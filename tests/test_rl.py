@@ -6,6 +6,7 @@ import pytest
 from catan_engine.engine import IllegalAction
 from catan_engine.model import Resource
 from catan_engine.rl import RandomPolicy, SeafarersEnv
+from catan_engine.seafarers import SeafarersGame
 from catan_engine.benchmark import run_episode
 
 
@@ -138,3 +139,170 @@ def test_everyone_trade_schedules_remaining_recipients():
     assert env.actor == 2
     env.step(2, {"type": "accept_trade", "id": tid})
     assert env.actor == 0 and env.game.pending_trade is None
+
+
+def paired_rollout(scenario, seed, max_steps, *, players=3, cities_knights=False, **options):
+    """Run safe and fast envs side by side with identical policies and compare every step."""
+    envs = [SeafarersEnv(scenario, players, max_steps, cities_knights=cities_knights, **options),
+            SeafarersEnv(scenario, players, max_steps, cities_knights=cities_knights, fast=True, **options)]
+    observations = [env.reset(seed=seed) for env in envs]
+    policies = [[RandomPolicy(seed * 1009 + s, favor_building=True) for s in range(players)] for _ in envs]
+    fast_results, frozen = [], []
+    while envs[0].actor is not None:
+        actor = envs[0].actor
+        assert envs[1].actor == actor
+        results = []
+        for i, env in enumerate(envs):
+            results.append(env.step(actor, policies[i][actor].choose_action(observations[i])))
+            observations[i] = results[-1]["observation"]
+        assert results[0] == results[1]
+        # Keep fast-mode results alive: later in-place steps must not mutate them.
+        fast_results.append(results[1])
+        frozen.append(json.dumps(results[1], sort_keys=True))
+    assert envs[1].actor is None
+    assert [json.dumps(r, sort_keys=True) for r in fast_results] == frozen
+    assert envs[0].trace == envs[1].trace and envs[0].history == envs[1].history
+    assert envs[0].fingerprint() == envs[1].fingerprint()
+    assert envs[0].replay_record() == envs[1].replay_record()
+    return envs[1]
+
+
+@pytest.mark.parametrize("scenario,seed,steps,players,ck", [
+    ("base", 1, 600, 3, False), ("base", 2, 600, 4, False),
+    ("new-shores", 1, 450, 3, False), ("fog-islands", 3, 400, 3, False),
+    ("base", 1, 500, 3, True), ("new-shores", 2, 400, 4, True),
+])
+def test_fast_mode_matches_transactional_mode(scenario, seed, steps, players, ck):
+    env = paired_rollout(scenario, seed, steps, players=players, cities_knights=ck)
+    assert env.steps == steps or env.terminated
+
+
+def test_fast_mode_full_game_matches_and_replays():
+    env = paired_rollout("base", 3, 5000)
+    assert env.terminated and env.game.winner is not None
+    assert SeafarersEnv.replay(env.replay_record(), fast=True).fingerprint() == env.fingerprint()
+
+
+def test_fast_mode_failure_after_validation_poisons_env(monkeypatch):
+    from catan_engine.rl import EnvFailed
+    env = SeafarersEnv("base", 3, fast=True)
+    observation = env.reset(seed=1)
+    policy = RandomPolicy(0, favor_building=True)
+    for _ in range(3):
+        observation = env.step(env.actor, policy.choose_action(observation))["observation"]
+    prefix = env.replay_record()
+    # A template mismatch is rejected before mutation and keeps the env usable.
+    with pytest.raises(IllegalAction):
+        env.step(env.actor, {"type": "setup_settlement", "vertex": "invalid"})
+    assert env.failed is None
+    action = policy.choose_action(observation)
+
+    def partial_act(player, submitted):
+        env.game.players[player].resources[Resource.ORE] += 1
+        raise IllegalAction("handler rejected after partial mutation")
+
+    monkeypatch.setattr(env.game, "act", partial_act)
+    with pytest.raises(IllegalAction, match="partial mutation"):
+        env.step(env.actor, action)
+    assert env.failed and "partial mutation" in env.failed
+    for call in (lambda: env.step(env.actor, action), env.observe):
+        with pytest.raises(EnvFailed, match="reset"):
+            call()
+    # The record covers only applied decisions and its fingerprint is rebuilt
+    # from them, so it still replays even though live state is corrupt.
+    assert env.replay_record() == prefix
+    SeafarersEnv.replay(env.replay_record())
+    env.reset(seed=1)
+    assert env.failed is None and env.observe()["action_templates"]
+
+
+def test_safe_mode_rolls_back_the_same_partial_failure(monkeypatch):
+    env = SeafarersEnv("base", 3)
+    observation = env.reset(seed=1)
+    before = env.fingerprint()
+    original = SeafarersGame.act
+
+    def partial_act(game, player, submitted):
+        game.players[player].resources[Resource.ORE] += 1
+        raise IllegalAction("handler rejected after partial mutation")
+
+    monkeypatch.setattr(SeafarersGame, "act", partial_act)
+    with pytest.raises(IllegalAction):
+        env.step(0, observation["action_templates"][0])
+    monkeypatch.setattr(SeafarersGame, "act", original)
+    assert env.fingerprint() == before and env.failed is None
+    env.step(0, observation["action_templates"][0])
+
+
+def play_out(env, seed, *, favor_building=True):
+    observation = env.reset(seed=seed)
+    policies = [RandomPolicy(seed * 1009 + s, favor_building=favor_building) for s in range(env.players)]
+    templates = []
+    while env.actor is not None:
+        templates.extend(observation["action_templates"])
+        observation = env.step(env.actor, policies[env.actor].choose_action(observation))["observation"]
+    return templates
+
+
+def test_target_score_ends_game_early_and_replays():
+    env = SeafarersEnv("base", 3, 5000, target_score=5, fast=True)
+    play_out(env, 4)
+    assert env.terminated and env.game.target_score == 5
+    assert 5 <= env.game._score(env.game.winner, reveal_vp=True) < 10
+    record = json.loads(json.dumps(env.replay_record()))
+    assert record["target_score"] == 5
+    replayed = SeafarersEnv.replay(record)
+    assert replayed.game.target_score == 5 and replayed.terminated
+    # Without the field the default target applies, so the record diverges.
+    legacy = {k: v for k, v in record.items() if k != "target_score"}
+    with pytest.raises(ValueError, match="diverged"):
+        SeafarersEnv.replay(legacy)
+    env.reset(seed=9)
+    assert env.game.target_score == 5
+
+
+@pytest.mark.parametrize("value", [4, 31, "10", 10.0, True])
+def test_target_score_is_validated(value):
+    with pytest.raises(ValueError, match="target_score"):
+        SeafarersEnv("base", 3, target_score=value)
+
+
+def test_default_records_are_unchanged_and_legacy_records_replay():
+    env = SeafarersEnv("base", 3, 80)
+    rollout(env, 80)
+    record = env.replay_record()
+    assert set(record) == {"schema_version", "scenario", "players", "seed", "max_steps",
+                           "cities_knights", "decisions", "fingerprint"}
+    legacy = {k: v for k, v in record.items() if k != "cities_knights"} | {"schema_version": 1}
+    assert SeafarersEnv.replay(legacy).fingerprint() == env.fingerprint()
+
+
+def test_domestic_trade_can_be_disabled_and_replay_honors_it():
+    for seed in (1, 2, 3):
+        env = SeafarersEnv("base", 3, 400, domestic_trade=False, fast=True)
+        templates = play_out(env, seed, favor_building=False)
+        assert templates and all(t["type"] != "propose_trade" for t in templates)
+        assert all(d["action"]["type"] not in {"propose_trade", "accept_trade", "reject_trade"}
+                   for d in env.trace)
+    env = SeafarersEnv("base", 3, domestic_trade=False, fast=True)
+    env.reset(seed=0)
+    env.game.phase, env.game.acting_players = "action", [0]
+    env.game.players[0].resources[Resource.BRICK] = 1
+    observation = env.observe()
+    assert "propose_trade" not in observation["parameters"]
+    before = env.fingerprint()
+    with pytest.raises(IllegalAction, match="domestic trade"):
+        env.step(0, {"type": "propose_trade", "to": "all", "give": {"BRICK": 1}, "receive": {"WOOL": 1}})
+    assert env.fingerprint() == before and env.failed is None
+    env = SeafarersEnv("base", 3, 60, domestic_trade=False)
+    rollout(env, 60)
+    record = env.replay_record()
+    assert record["domestic_trade"] is False
+    replayed = SeafarersEnv.replay(record)
+    assert replayed.domestic_trade is False and replayed.fingerprint() == env.fingerprint()
+
+
+@pytest.mark.parametrize("option", [{"domestic_trade": 0}, {"fast": 1}])
+def test_boolean_options_are_validated(option):
+    with pytest.raises(ValueError):
+        SeafarersEnv("base", 3, **option)

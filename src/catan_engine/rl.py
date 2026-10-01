@@ -13,6 +13,7 @@ from enum import Enum
 import hashlib
 import json
 import random
+from types import SimpleNamespace
 from typing import Any, Protocol
 
 from .engine import IllegalAction
@@ -46,30 +47,62 @@ class Policy(Protocol):
     def choose_action(self, observation: dict[str, Any]) -> dict[str, Any]: ...
 
 
+class EnvFailed(RuntimeError):
+    """A fast-mode action failed mid-mutation; the live state is untrustworthy."""
+
+
+def _facts_snapshot(game: SeafarersGame) -> SimpleNamespace:
+    """Detached copy of exactly the pre-action fields transition_facts reads.
+
+    A namespace rather than a partial game: if transition_facts starts reading
+    another field, fast mode fails loudly instead of diverging silently.
+    """
+    return SimpleNamespace(
+        turn=game.turn, pending_progress_choice=deepcopy(game.pending_progress_choice),
+        players=[SimpleNamespace(id=p.id, resources=dict(p.resources), commodities=dict(p.commodities),
+                                 development=list(p.development), new_development=list(p.new_development),
+                                 progress_cards=list(p.progress_cards)) for p in game.players])
+
+
 class SeafarersEnv:
     """One submitted player decision per step, with engine-owned chance.
 
     Multiple pending actors (e.g. discards) resolve in ascending seat order.
     Rewards are zero until victory, then +1 for the winner and -1 for others.
     A decision cap truncates an episode without inventing a winner or reward.
+
+    ``target_score`` overrides the VP goal like a room host (5-30).
+    ``domestic_trade=False`` removes player-to-player offers. ``fast=True``
+    acts in place instead of copying the whole game per step: identical
+    results, but an engine rejection after template validation poisons the
+    env (``EnvFailed``) because the state may be half-mutated.
     """
 
     def __init__(self, scenario: str = "new-shores", players: int = 3,
-                 max_steps: int = 5000, *, cities_knights: bool = False):
+                 max_steps: int = 5000, *, cities_knights: bool = False,
+                 target_score: int | None = None, domestic_trade: bool = True, fast: bool = False):
         if type(max_steps) is not int or max_steps < 1:
             raise ValueError("max_steps must be a positive integer")
+        if target_score is not None and (type(target_score) is not int or not 5 <= target_score <= 30):
+            raise ValueError("target_score must be an integer from 5 to 30")
+        if type(domestic_trade) is not bool or type(fast) is not bool:
+            raise ValueError("domestic_trade and fast must be booleans")
         self.scenario, self.players, self.max_steps = scenario, players, max_steps
         self.cities_knights = cities_knights
+        self.target_score, self.domestic_trade, self.fast = target_score, domestic_trade, fast
         self.reset(seed=0)
 
     def reset(self, *, seed: int) -> dict[str, Any]:
         if type(seed) is not int:
             raise ValueError("an integer seed is required for replay")
         self.game = SeafarersGame(self.scenario, self.players, seed=seed, cities_knights=self.cities_knights)
+        if self.target_score is not None:
+            self.game.target_score = self.target_score  # as the server does after construction
         for player in self.game.players:
             player.is_bot = False
         self.seed = seed
         self.steps = 0
+        self.failed: str | None = None
         self.trace: list[dict[str, Any]] = []
         self.history: list[dict[str, Any]] = []
         return self.observe()
@@ -91,7 +124,13 @@ class SeafarersEnv:
         """Game's next actor, retained at a time limit for RL bootstrapping."""
         return None if self.terminated else min(self.game.acting_players)
 
+    def _require_usable(self) -> None:
+        if self.failed is not None:
+            raise EnvFailed(f"fast-mode env failed at step {self.steps} ({self.failed}); "
+                            "state may be half-mutated, reset before continuing")
+
     def observe(self, player: int | None = None) -> dict[str, Any]:
+        self._require_usable()
         actor = self.actor
         if player is None:
             player = actor if actor is not None else self.game.current_player
@@ -123,6 +162,8 @@ class SeafarersEnv:
         actions = sorted(view.pop("legal_actions"), key=lambda a: json.dumps(a, sort_keys=True))
         if player != self.scheduled_actor:
             actions = []
+        if not self.domestic_trade:
+            actions = [action for action in actions if action["type"] != "propose_trade"]
         parameters = {}
         for action in actions:
             kind = action["type"]
@@ -146,24 +187,38 @@ class SeafarersEnv:
                 "view": view, "action_templates": actions, "parameters": parameters}
 
     def step(self, player: int, action: dict[str, Any]) -> dict[str, Any]:
+        self._require_usable()
         if self.actor is None:
             raise IllegalAction("episode has ended; reset before stepping")
         if type(player) is not int or player != self.actor:
             raise IllegalAction("only the selected actor may step")
         if not isinstance(action, dict) or not isinstance(action.get("type"), str):
             raise IllegalAction("action must be an object with a type")
+        if not self.domestic_trade and action["type"] == "propose_trade":
+            raise IllegalAction("domestic trade is disabled in this environment")
         variable = {"discard": {"resources"}, "choose_gold": {"resources"},
                     "propose_trade": {"give", "receive"}, "progress_choice": {"cards"}}.get(action.get("type"), set())
         templates = self.game._legal_actions(player)
         if not any(all(action.get(k) == v for k, v in template.items())
                    and set(action) <= set(template) | variable for template in templates):
             raise IllegalAction("action does not match an available template")
-        # Transactional boundary: even malformed parameter choices cannot alter
-        # a training episode or consume its chance stream on rejection.
-        candidate = deepcopy(self.game)
-        candidate.act(player, deepcopy(action))
-        facts = transition_facts(self.game, candidate, player, action, self.steps)
-        self.game = candidate
+        if self.fast:
+            # In place: ~3-7 ms of whole-game copying saved per step. Any failure
+            # from here on may leave partial mutations, so the env is poisoned.
+            before = _facts_snapshot(self.game)
+            try:
+                self.game.act(player, deepcopy(action))
+                facts = transition_facts(before, self.game, player, action, self.steps)
+            except BaseException as error:
+                self.failed = f"{type(error).__name__}: {error}"
+                raise
+        else:
+            # Transactional boundary: even malformed parameter choices cannot alter
+            # a training episode or consume its chance stream on rejection.
+            candidate = deepcopy(self.game)
+            candidate.act(player, deepcopy(action))
+            facts = transition_facts(self.game, candidate, player, action, self.steps)
+            self.game = candidate
         self.history.append(facts)
         self.steps += 1
         self.trace.append({"player": player, "action": deepcopy(action)})
@@ -186,22 +241,40 @@ class SeafarersEnv:
         return hashlib.sha256(json.dumps(payload, sort_keys=True).encode()).hexdigest()
 
     def replay_record(self) -> dict[str, Any]:
-        """Offline research artifact; contains private choices, never a room log."""
-        return {"schema_version": SCHEMA_VERSION, "scenario": self.scenario,
-                "players": self.players, "seed": self.seed, "max_steps": self.max_steps,
-                "cities_knights": self.cities_knights,
-                "decisions": deepcopy(self.trace), "fingerprint": self.fingerprint()}
+        """Offline research artifact; contains private choices, never a room log.
+
+        Non-default options are added only when set, so default records keep
+        their previous shape. A failed fast env records its applied decisions
+        with the fingerprint rebuilt by re-executing them.
+        """
+        record = {"schema_version": SCHEMA_VERSION, "scenario": self.scenario,
+                  "players": self.players, "seed": self.seed, "max_steps": self.max_steps,
+                  "cities_knights": self.cities_knights,
+                  "decisions": deepcopy(self.trace), "fingerprint": None}
+        if self.target_score is not None:
+            record["target_score"] = self.target_score
+        if not self.domestic_trade:
+            record["domestic_trade"] = False
+        if self.failed is None:
+            record["fingerprint"] = self.fingerprint()
+        else:
+            record["fingerprint"] = SeafarersEnv.replay({**record, "fingerprint": None}, fast=True,
+                                                        verify=False).fingerprint()
+        return record
 
     @classmethod
-    def replay(cls, record: dict[str, Any]) -> SeafarersEnv:
+    def replay(cls, record: dict[str, Any], *, fast: bool = False, verify: bool = True) -> SeafarersEnv:
+        """Re-execute a record; ``verify=False`` is for deliberately cut prefixes."""
         if record.get("schema_version") not in (1, SCHEMA_VERSION):
             raise ValueError("unsupported replay schema")
         env = cls(record["scenario"], record["players"], record["max_steps"],
-                  cities_knights=record.get("cities_knights", False))
+                  cities_knights=record.get("cities_knights", False),
+                  target_score=record.get("target_score"),
+                  domestic_trade=record.get("domestic_trade", True), fast=fast)
         env.reset(seed=record["seed"])
         for decision in record["decisions"]:
             env.step(decision["player"], decision["action"])
-        if env.fingerprint() != record["fingerprint"]:
+        if verify and env.fingerprint() != record["fingerprint"]:
             raise ValueError("replay diverged from recorded result")
         return env
 
