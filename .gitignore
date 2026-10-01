@@ -6,4 +6,6 @@ dist/
 build/
 *.egg-info/
 .venv/
-work/policy-sessions/
+
+# Experiment output, screenshots and review evidence stay local.
+work/
