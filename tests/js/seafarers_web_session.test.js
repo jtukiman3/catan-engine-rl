@@ -1,0 +1,601 @@
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const vm = require("node:vm");
+
+const app = fs.readFileSync("src/catan_engine/seafarers_web/app.js", "utf8");
+const lifecycleStart = app.indexOf("const $=id=>document.getElementById(id)");
+const lifecycleMarker = '\ndocument.querySelectorAll("[data-tab]").forEach';
+const lifecycleMarkerAt = app.indexOf(lifecycleMarker, lifecycleStart) + 1;
+const lifecycleEnd = app.indexOf("\n", lifecycleMarkerAt) + 1;
+const restoreStart = app.indexOf("const retryDelay=");
+const restoreEnd = app.indexOf("\n(async()=>", restoreStart);
+assert.ok(lifecycleStart >= 0 && lifecycleEnd > lifecycleStart && restoreStart >= 0 && restoreEnd > restoreStart);
+
+function deferred() {
+  let resolve, reject;
+  const promise = new Promise((yes, no) => { resolve = yes; reject = no; });
+  return {promise, resolve, reject};
+}
+
+function response(status, body, statusText="") {
+  return {ok: status >= 200 && status < 300, status, statusText, json: async () => body};
+}
+
+function harness() {
+  const elements = new Map();
+  const storage = new Map();
+  const element = id => {
+    if (!elements.has(id)) elements.set(id, {
+      id, hidden: false, disabled: false, textContent: "", value: "", dataset: {},
+      classList: {add(){}, remove(){}, toggle(){}},
+    });
+    return elements.get(id);
+  };
+  let fetchImpl = async () => { throw new Error("fetch not configured"); };
+  let intervalId = 0;
+  const context = vm.createContext({
+    document: {getElementById: element, querySelectorAll: () => []},
+    localStorage: {
+      getItem: key => storage.get(key) ?? null,
+      setItem: (key, value) => storage.set(key, value),
+      removeItem: key => storage.delete(key),
+    },
+    location: {hash: "", pathname: "/", search: "", origin: "http://test"},
+    history: {replaceState(){}},
+    fetch: (...args) => fetchImpl(...args),
+    AbortController,
+    setInterval: () => ++intervalId,
+    clearInterval() {},
+    setTimeout,
+    clearTimeout,
+    console: {warn(){}},
+    resetBoardCamera() {},
+    resetPresentation() {},
+    processGameEvents() {},
+    renderCalls: 0,
+    render() { this.renderCalls++; },
+  });
+  const source = app.slice(lifecycleStart, lifecycleEnd) + app.slice(restoreStart, restoreEnd) + `
+    globalThis.testSession = {
+      api, refresh, restoreSavedSession, terminalSession, abandonReconnect, showReconnect,
+      setState(state) {
+        if ("room" in state) room=state.room;
+        if ("token" in state) token=state.token;
+        if ("view" in state) view=state.view;
+        if ("poll" in state) poll=state.poll;
+        if ("generation" in state) sessionGeneration=state.generation;
+        if ("selectedType" in state) selectedType=state.selectedType;
+        if ("selectedSource" in state) selectedSource=state.selectedSource;
+        if ("drag" in state) drag=state.drag;
+        if ("actionDialog" in state) actionDialog=state.actionDialog;
+      },
+      state() { return {room,token,view,poll,sessionGeneration,connectionFailures,selectedType,selectedSource,drag,actionDialog}; }
+    };
+  `;
+  vm.runInContext(source, context);
+  return {context, elements, storage, session: context.testSession, setFetch(fn) { fetchImpl = fn; }};
+}
+
+function actionHarness() {
+  const start = app.indexOf("function renderActions");
+  const end = app.indexOf("function bundle", start);
+  assert.ok(start >= 0 && end > start);
+  const elements = new Map();
+  const inputs = new Map();
+  let dialog = null, submitted = null, confirmed = null, toastText = null, closeCount = 0;
+  const basicElement = id => {
+    if (!elements.has(id)) elements.set(id, {id, hidden:false, value:"0", dataset:{}, className:"", querySelectorAll:()=>[]});
+    return elements.get(id);
+  };
+  const tray = basicElement("actionTray");
+  Object.defineProperty(tray, "innerHTML", {
+    set(html) { this.html=html; this.buttons=[...html.matchAll(/data-type="([^"]+)"/g)].map(match=>({dataset:{type:match[1]}})); },
+    get() { return this.html || ""; },
+  });
+  tray.querySelectorAll = () => tray.buttons || [];
+  const context = vm.createContext({
+    $: basicElement,
+    document: {getElementById: basicElement, querySelectorAll: selector => inputs.get(selector) || []},
+    view: {seats:[{name:"Host"},{name:'<img src=x onerror="bad()"> & Mate'}], game:{you:{ports:[]}}},
+    selectedType: null,
+    selectedSource: null,
+    materialSymbols: {},
+    labels: {progress_choice:"Resolve progress card", steal:"Choose a player"},
+    pretty: value => String(value).toLowerCase().replaceAll("_", " ").replace(/\b\w/g, c=>c.toUpperCase()),
+    esc: value => String(value).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])),
+    bundle: values => Object.entries(values||{}).map(([key,n])=>`${n} ${key}`).join(", ") || "nothing",
+    typeLabel: value => value,
+    renderGame() {},
+    openDialog(title, html) { dialog={title,html}; },
+    closeDialog() { closeCount++; },
+    submit(action) { submitted=action; },
+    confirmAction(action) { confirmed=action; },
+    toast(message) { toastText=message; },
+  });
+  vm.runInContext(app.slice(start, end) + `globalThis.testActions={renderActions,parameterize,parameterizeProgressChoice,choose,actionDetail,readCounts,resourceChoiceKey};`, context);
+  return {
+    context, elements, inputs, actions:context.testActions,
+    result:()=>({dialog,submitted,confirmed,toastText,closeCount}),
+    reset:()=>{dialog=submitted=confirmed=toastText=null;closeCount=0;},
+  };
+}
+
+async function delayedPollCannotRollBackView() {
+  const h = harness();
+  const slow = deferred();
+  let notifications=0;h.context.processGameEvents=()=>notifications++;
+  let calls = 0;
+  h.setFetch(() => { calls++; return slow.promise; });
+  h.session.setState({room:"ABC123", token:"seat", view:{room:"ABC123", revision:10}, generation:4});
+  const first = h.session.refresh();
+  const overlapping = h.session.refresh();
+  assert.equal(calls, 1, "overlapping polls should share one request");
+  h.session.setState({view:{room:"ABC123", revision:14}});
+  slow.resolve(response(200, {room:"ABC123", revision:10}));
+  await Promise.all([first, overlapping]);
+  assert.equal(h.session.state().view.revision, 14, "a delayed older response must be ignored");
+
+  h.setFetch(async () => response(200, {room:"ABC123", revision:15}));
+  await h.session.refresh();
+  assert.equal(h.session.state().view.revision, 15, "a newer room revision should be accepted");
+  assert.equal(notifications,1,"only accepted new views trigger presentation events");
+}
+
+async function activeSessionDistinguishesTransientAndTerminalFailures() {
+  const h = harness();
+  h.storage.set("seafarers:ABC123", "seat");
+  h.session.setState({room:"ABC123", token:"seat", view:{room:"ABC123", revision:1}, poll:99, generation:2});
+  h.setFetch(async () => { throw new TypeError("network down"); });
+  await h.session.refresh();
+  await h.session.refresh();
+  assert.equal(h.session.state().token, "seat");
+  assert.equal(h.storage.get("seafarers:ABC123"), "seat");
+  assert.match(h.elements.get("connectionStatus").textContent, /reconnecting/i);
+
+  h.setFetch(async () => response(404, {error:"room not found"}, "Not Found"));
+  await h.session.refresh();
+  assert.equal(h.session.state().room, null);
+  assert.equal(h.storage.has("seafarers:ABC123"), false);
+  assert.equal(h.elements.get("landing").hidden, false);
+  assert.equal(h.elements.get("joinCode").value, "ABC123");
+  assert.match(h.elements.get("landingError").textContent, /no longer available/i);
+}
+
+async function restoreKeepsTokenAcrossTransientFailure() {
+  const h = harness();
+  h.storage.set("seafarers:ABC123", "saved-seat");
+  h.setFetch(async () => { throw new TypeError("offline"); });
+  await h.session.restoreSavedSession("ABC123", 2, 0);
+  assert.equal(h.session.state().token, "saved-seat");
+  assert.equal(h.storage.get("seafarers:ABC123"), "saved-seat");
+  assert.equal(h.elements.get("reconnectPanel").hidden, false);
+  assert.match(h.elements.get("landingError").textContent, /saved seat has been kept/i);
+
+  h.setFetch(async () => response(403, {error:"invalid seat token"}, "Forbidden"));
+  await h.session.restoreSavedSession("ABC123", 1, 0);
+  assert.equal(h.session.state().token, null);
+  assert.equal(h.storage.has("seafarers:ABC123"), false);
+  assert.match(h.elements.get("landingError").textContent, /no longer valid/i);
+}
+
+async function hungRequestTimesOutAndSessionTeardownClearsInteraction() {
+  const h = harness();
+  h.setFetch((_url, options) => new Promise((_resolve, reject) => {
+    options.signal.addEventListener("abort", () => {
+      const error = new Error("aborted");
+      error.name = "AbortError";
+      reject(error);
+    });
+  }));
+  await assert.rejects(h.session.api("/rooms/ABC123", {}, "seat", 5), error => error.code === "TIMEOUT");
+
+  h.storage.set("seafarers:ABC123", "seat");
+  h.context.document.getElementById("dialog").hidden=false;
+  h.session.setState({
+    room:"ABC123",token:"seat",view:{room:"ABC123",revision:2},generation:7,
+    selectedType:"move_ship",selectedSource:"e5",drag:{pointerId:4},actionDialog:{revision:2},
+  });
+  assert.equal(h.session.terminalSession({status:404},"ABC123","seat",7),true);
+  assert.equal(h.elements.get("dialog").hidden,true);
+  assert.equal(h.session.state().selectedType,null);
+  assert.equal(h.session.state().selectedSource,null);
+  assert.equal(h.session.state().drag,null);
+  assert.equal(h.session.state().actionDialog,null);
+}
+
+function capabilityParsingRestrictsLegacyServers() {
+  const start=app.indexOf("function parseScenarioCapabilities");
+  const end=app.indexOf("function updatePlayerChoices",start);
+  const context=vm.createContext({scenarioCatalog:[]});
+  vm.runInContext(app.slice(start,end)+"globalThis.capabilities={parseScenarioCapabilities,scenariosForMode};",context);
+  const legacy=context.capabilities.parseScenarioCapabilities({scenarios:[
+    {id:"new-shores",title:"New Shores",players:[3,4]},
+    {id:"four-islands",title:"Four Islands",players:[4]},
+  ]});
+  assert.equal(legacy.citiesKnights,false);
+  assert.deepEqual(
+    Array.from(context.capabilities.scenariosForMode("seafarers",legacy.items),item=>item.id),
+    ["new-shores","four-islands"],
+  );
+  const current=context.capabilities.parseScenarioCapabilities({scenarios:[
+    ...legacy.items,{id:"base",title:"CATAN",players:[3,4]},
+  ]});
+  assert.equal(current.citiesKnights,true);
+  assert.deepEqual(Array.from(context.capabilities.scenariosForMode("cities_knights",current.items),item=>item.id),["base"]);
+}
+
+function mixedActionsAndNamesStayUsableAndSafe() {
+  const h = actionHarness();
+  const game = {legal_actions:[
+    {type:"progress_choice", vertex:"v1", level:"BASIC"},
+    {type:"progress_choice", vertex:null},
+  ]};
+  h.actions.renderActions(game);
+  h.elements.get("actionTray").buttons[0].onclick();
+  assert.deepEqual(h.result().confirmed, {type:"progress_choice", vertex:null});
+  assert.equal(h.actions.actionDetail(h.result().confirmed), "Place nowhere");
+
+  h.reset();
+  h.actions.choose([{type:"steal",victim:1},{type:"steal",victim:0}]);
+  assert.doesNotMatch(h.result().dialog.html, /<img/);
+  assert.match(h.result().dialog.html, /&lt;img/);
+  assert.equal(
+    h.actions.actionDetail({type:"commercial_harbor_offer",resource:"ORE",player:1}),
+    'Offer 1 Ore to <img src=x onerror="bad()"> & Mate',
+  );
+}
+
+function resourceDialogsRejectInvalidCountsWithoutClosing() {
+  const h = actionHarness();
+  const game = {you:{resources:{GRAIN:1,ORE:1},commodities:{}},bank:{GRAIN:1,ORE:1},players:[{id:0},{id:1}]};
+  const input = (dataset,value) => ({dataset,value,focus(){}});
+
+  h.inputs.set(".resource-count", [input({resource:"GRAIN"},"2"),input({resource:"ORE"},"0")]);
+  assert.equal(h.actions.readCounts('.resource-count',i=>game.you.resources[i.dataset.resource]),null);
+  assert.match(h.result().toastText, /Grain: choose at most 1/);
+  assert.equal(h.result().closeCount, 0);
+  assert.equal(h.result().submitted, null);
+
+  h.reset();
+  h.inputs.set(".resource-count", [input({resource:"GRAIN"},"0.5"),input({resource:"ORE"},"0.5")]);
+  assert.equal(h.actions.readCounts('.resource-count',i=>game.bank[i.dataset.resource]),null);
+  assert.match(h.result().toastText, /whole number/);
+  assert.equal(h.result().closeCount, 0);
+
+  const state={seat:0,revision:1,game:{phase:'discard',you:{id:0,resources:{GRAIN:4},commodities:{}},bank:{GRAIN:10},legal_actions:[{type:'discard',count:2}]}};
+  const key=h.actions.resourceChoiceKey(state,'discard');
+  const next=JSON.parse(JSON.stringify(state));next.revision++;next.game.bank.GRAIN++;
+  assert.equal(h.actions.resourceChoiceKey(next,'discard'),key,'another player discarding must retain an unchanged private choice');
+  next.game.you.resources.GRAIN--;
+  assert.notEqual(h.actions.resourceChoiceKey(next,'discard'),key,'changed private hand invalidates the choice');
+  const goldKey=h.actions.resourceChoiceKey(state,'choose_gold');next.game.you.resources.GRAIN++;
+  assert.notEqual(h.actions.resourceChoiceKey(next,'choose_gold'),goldKey,'gold choices must recheck changed bank availability');
+
+  h.reset();
+  const progressGame = {you:{resources:{GRAIN:1},commodities:{}},progress_choice:{cards:{GRAIN:1}}};
+  h.actions.parameterizeProgressChoice({type:"progress_choice",choice:"give",count:2}, progressGame);
+  h.inputs.set(".progress-count", [input({material:"GRAIN"},"2")]);
+  h.elements.get("progressConfirm").onclick();
+  assert.match(h.result().toastText, /Grain: choose at most 1/);
+  assert.equal(h.result().closeCount, 0);
+}
+
+function boardGeometryUsesScreenScaleAndCenteredZoom() {
+  const helperStart = app.indexOf("function boardViewport");
+  const helperEnd = app.indexOf("function terrainArt", helperStart);
+  const dragStart = app.indexOf("function beginBoardDrag");
+  const dragEnd = app.indexOf('$("boardViewport").addEventListener("pointerdown"', dragStart);
+  assert.ok(helperStart >= 0 && helperEnd > helperStart && dragStart >= 0 && dragEnd > dragStart);
+  const board = {
+    captured:null,viewportUpdates:0,style:{},classList:{add(){},remove(){}},
+    getAttribute(){return this.viewport;},
+    setAttribute(name,value){assert.equal(name,"viewBox");this.viewportUpdates++;this.viewport=value;},
+    getScreenCTM:()=>({a:2,b:0,c:0,d:2}),
+    getBoundingClientRect:()=>({left:40,top:60,width:1800,height:1300}),
+    setPointerCapture(id){this.captured=id;},
+  };
+  const frames=new Map();let frameId=0;
+  const flushFrame=()=>{const callbacks=[...frames.values()];frames.clear();callbacks.forEach(fn=>fn());};
+  const context = vm.createContext({Number,Math,board,renderCount:0,
+    setTimeout:()=>1,clearTimeout(){},
+    requestAnimationFrame(fn){frames.set(++frameId,fn);return frameId;},
+    cancelAnimationFrame(id){frames.delete(id);},
+  });
+  vm.runInContext(`
+    let zoom=1,pan={x:0,y:0},drag=null,boardMode="2d",board3D=null;function updateBotFocus(){}
+    let view={game:{layout:{view_box:{x:0,y:0,width:900,height:650}}}};
+    const $=()=>board;
+    function layoutData(g){return {l:g.layout||{}}}
+    function renderBoard(){renderCount++}
+    ${app.slice(helperStart, helperEnd)}
+    ${app.slice(dragStart, dragEnd)}
+    globalThis.geometry={
+      boardViewport,dragConversion,beginBoardDrag,moveBoardDrag,endBoardDrag,zoomBoardWheel,
+      setZoom(value){zoom=value},setView(value){view=value},
+      state(){return {zoom,pan,drag}}
+    };
+  `, context);
+  const vb={x:0,y:0,width:900,height:650};
+  const atOne=context.geometry.boardViewport(vb,1,{x:30,y:-10});
+  const atTwo=context.geometry.boardViewport(vb,2,{x:30,y:-10});
+  assert.equal(atOne.x+atOne.width/2, atTwo.x+atTwo.width/2);
+  assert.equal(atOne.y+atOne.height/2, atTwo.y+atTwo.height/2);
+
+  let nativePrevented=false;
+  context.geometry.beginBoardDrag({pointerId:7,clientX:100,clientY:80,target:{closest:()=>null},preventDefault(){nativePrevented=true;}});
+  assert.equal(nativePrevented,true,"map grips must not start native browser selection/dragging");
+  context.geometry.moveBoardDrag({pointerId:8,clientX:160,clientY:80});
+  assert.equal(context.geometry.state().pan.x, 0, "another pointer must not move the board");
+  context.geometry.moveBoardDrag({pointerId:7,clientX:160,clientY:80});
+  assert.equal(context.geometry.state().pan.x, 30, "a 60px right drag at 2px/user-unit should move the map right by 30 user units");
+  assert.equal(context.renderCount, 0, "dragging must retain the board DOM and artwork");
+  assert.equal(board.viewportUpdates, 0, "pointer events wait for the next display frame");
+  context.geometry.moveBoardDrag({pointerId:7,clientX:160,clientY:80});
+  assert.equal(frames.size,1,"coalesce multiple input events into one camera frame");
+  flushFrame();
+  assert.equal(board.viewportUpdates,1,"initialize a fixed SVG viewport once");
+  assert.match(board.style.transform,/translate3d\(60px,0px,0\) scale\(1\)/);
+  context.geometry.moveBoardDrag({pointerId:7,clientX:180,clientY:80});
+  flushFrame();
+  assert.equal(board.viewportUpdates,1,"panning must not invalidate SVG layout or painting");
+  assert.match(board.style.transform,/translate3d\(80px,0px,0\) scale\(1\)/);
+  context.geometry.endBoardDrag({pointerId:8});
+  assert.ok(context.geometry.state().drag);
+  context.geometry.endBoardDrag({pointerId:7});
+  assert.equal(context.geometry.state().drag, null);
+
+  board.getScreenCTM=()=>null;
+  board.getBoundingClientRect=()=>({left:40,top:60,width:390,height:600});
+  const fallback=context.geometry.dragConversion(board,vb);
+  assert.ok(Math.abs(fallback.xx-900/390)<1e-9, "fallback must account for CSS-to-viewBox scale");
+  let prevented=0;
+  const wheel={clientX:310,clientY:220,deltaY:-100,deltaMode:0,preventDefault(){prevented++;}};
+  const underCursor=()=>{
+    const camera=context.geometry.boardViewport(vb),scale=Math.max(camera.width/390,camera.height/600);
+    return {x:camera.x+camera.width/2+(wheel.clientX-235)*scale,
+            y:camera.y+camera.height/2+(wheel.clientY-360)*scale};
+  };
+  const anchor=underCursor();
+  // A burst arrives before RAF paints; getScreenCTM would still describe the old camera.
+  board.getScreenCTM=()=>({a:390/900,b:0,c:0,d:390/900});
+  context.geometry.zoomBoardWheel(wheel);
+  assert.ok(context.geometry.state().zoom>1,"scroll up zooms in");
+  assert.ok(Math.abs(underCursor().x-anchor.x)<1e-9);
+  assert.ok(Math.abs(underCursor().y-anchor.y)<1e-9,"zoom preserves the cursor anchor with SVG letterboxing");
+  context.geometry.zoomBoardWheel(wheel);
+  assert.ok(Math.abs(underCursor().x-anchor.x)<1e-9,"coalesced wheel input retains its cursor anchor");
+  assert.ok(Math.abs(underCursor().y-anchor.y)<1e-9);
+  context.geometry.zoomBoardWheel({...wheel,deltaY:100});
+  context.geometry.zoomBoardWheel({...wheel,deltaY:100});
+  assert.ok(Math.abs(context.geometry.state().zoom-1)<1e-9,"scroll down zooms out");
+  for(let i=0;i<20;i++)context.geometry.zoomBoardWheel({...wheel,deltaMode:1});
+  assert.equal(context.geometry.state().zoom,2.5);
+  for(let i=0;i<20;i++)context.geometry.zoomBoardWheel({...wheel,deltaY:1,deltaMode:2});
+  assert.equal(context.geometry.state().zoom,.65);
+  assert.equal(context.renderCount,0,"wheel zoom must retain board nodes and click handlers");
+  const beforeIgnored=prevented;
+  context.geometry.zoomBoardWheel({...wheel,ctrlKey:true});
+  assert.equal(prevented,beforeIgnored,"preserve browser Ctrl-wheel zoom");
+  context.geometry.setView(null);
+  context.geometry.zoomBoardWheel(wheel);
+  assert.equal(prevented,beforeIgnored,"do not capture wheel outside an active game");
+  context.geometry.beginBoardDrag({pointerId:9,clientX:0,clientY:0,target:{closest:()=>null}});
+  assert.equal(context.geometry.state().drag, null);
+}
+
+function tradesStatsAndLogStayClearAndAccurate() {
+  const h = actionHarness(), c = h.context;
+  const start = app.indexOf("function renderTradeOffer"), end = app.indexOf("function statusText", start);
+  vm.runInContext(app.slice(start,end), c);
+  c.view.game = {phase:"trade_response",you:{id:0},pending_trade:{id:7,from:1,to:0,give:{WOOL:2},receive:{GRAIN:1}},legal_actions:[{type:"accept_trade",id:7},{type:"reject_trade",id:7}]};
+  c.renderTradeOffer(c.view.game);
+  let panel=h.elements.get("tradeOffer");
+  assert.equal(panel.hidden,false);
+  assert.match(panel.innerHTML,/You give<\/span><b>1 GRAIN/);
+  assert.match(panel.innerHTML,/You receive<\/span><b>2 WOOL/);
+  assert.ok(!panel.innerHTML.includes('<img src=x'));
+  h.actions.renderActions(c.view.game);
+  h.elements.get("actionTray").buttons.find(b=>b.dataset.type==="accept_trade").onclick();
+  assert.deepEqual(h.result().confirmed,{type:"accept_trade",id:7});
+  assert.equal(h.result().submitted,null,"accepting first reviews the terms");
+  assert.match(h.actions.actionDetail({type:"accept_trade"}),/You give 1 GRAIN; you receive 2 WOOL/);
+  c.view.game.you.id=1;
+  c.renderTradeOffer(c.view.game);
+  assert.match(panel.innerHTML,/You give<\/span><b>2 WOOL/);
+  c.view.game.you.id=0;c.view.game.legal_actions=[{type:"reject_trade",id:7}];
+  c.renderTradeOffer(c.view.game);
+  assert.match(panel.innerHTML,/don’t have the requested cards/);
+  c.view.game.pending_trade.to="all";c.view.game.acting_players=[0,2];
+  c.renderTradeOffer(c.view.game);assert.match(panel.innerHTML,/Everyone/);assert.match(panel.innerHTML,/You give<\/span><b>1 GRAIN/);
+  c.view.game.legal_actions=[];c.view.game.acting_players=[2];
+  c.renderTradeOffer(c.view.game);assert.match(panel.innerHTML,/You declined/);assert.match(panel.innerHTML,/Waiting for Player 3/);
+  c.view.game.pending_trade=null;c.renderTradeOffer(c.view.game);
+  assert.equal(panel.hidden,true);assert.equal(panel.innerHTML,"");
+
+  const legacy={log:["Player 1 rolled 7.","Player 2 rolled 12 / Science.","Navigator 3 moved", "Player 1 rolled 7.", "Player 1 rolled 99."]};
+  const stats=c.rollDistribution(legacy);
+  assert.equal(stats.total,3);assert.equal(stats.counts[5],2);assert.equal(stats.counts[10],1);assert.equal(stats.complete,false);
+  assert.equal(c.rollDistribution(legacy).total,3,"polls do not inflate counts");
+  assert.equal(c.rollDistribution({log:[]}).total,0,"a checkpoint or new room can reset counts");
+  const full={...legacy,roll_stats:{counts:{7:200,12:50}}};
+  assert.equal(c.rollDistribution(full).total,250,"server totals take precedence over log window");
+  c.renderRollStats(full);h.elements.get("rollDetails").onclick();
+  c.showRollDetails(full);
+  assert.match(h.result().dialog.html,/80.0%/);assert.match(h.result().dialog.html,/16.7%/);
+  c.showRollDetails({log:[]});assert.ok(!h.result().dialog.html.includes('NaN'));
+
+  h.elements.set("logFilter",{value:"all"});
+  h.elements.set("logPlayer",{value:"all"});
+  c.view.event_log_version=1;
+  c.view.events=[{turn:1,player:0,summary:"Ended the turn.",category:"turn"},{revision:3,message:"Host test control: enable"},{turn:2,player:1,bot:true,category:"roll",summary:"Rolled 3 + 4 = 7.",details:["Player 1 collected 1 card."]}];
+  c.renderGameLog(c.view.game);
+  const log=h.elements.get("log").innerHTML;
+  assert.ok(log.indexOf('Turn 2')<log.indexOf('Turn 1'));
+  assert.ok(log.includes('bot-badge'));
+  assert.ok(!log.includes('<img src=x'));
+  assert.ok(!log.includes('Host test control'));
+  assert.match(h.elements.get('roomActivity').innerHTML,/Host test control/);
+  h.elements.get("logFilter").value="bots";c.renderGameLog(c.view.game);
+  assert.ok(!h.elements.get("log").innerHTML.includes('Ended the turn'));
+  c.view.events.push({turn:3,player:0,summary:"Built a road.",category:"build",vp_changes:[{player:1,delta:-2,before:5,after:3,sources:[{source:"Longest Road",delta:-2}]},{player:0,delta:2,before:4,after:6,sources:[{source:"Longest Road",delta:2}]}]});
+  h.elements.get("logFilter").value="vp";c.renderGameLog(c.view.game);
+  const vpLog=h.elements.get("log").innerHTML;
+  assert.match(vpLog,/Host: \+2 VP/);assert.match(vpLog,/Longest Road \(\+2\)/);
+  assert.match(vpLog,/-2 VP/);assert.match(vpLog,/5 → 3 VP/);
+  assert.ok(!vpLog.includes('<img src=x'));assert.ok(!vpLog.includes('Ended the turn'));
+  delete c.view.event_log_version;c.view.seats[1].bot=true;
+  assert.equal(c.gameplayEntries(legacy).length,5,"legacy room events never reorder game history");
+  assert.equal(c.gameplayEntries(legacy)[1].bot,true);
+}
+
+function tradeStepperAndEveryoneDefault() {
+  const h=actionHarness(),c=h.context;
+  const inputs=[],buttons=[];
+  for(const side of ["give","receive"])for(const r of ["BRICK","WOOL"]){
+    const id=`trade-${side}-${r}`;
+    const input={id,value:"0",max:side==="give"?(r==="BRICK"?"2":"0"):"19",dataset:{side,resource:r},setAttribute(){}};
+    inputs.push(input);h.elements.set(id,input);
+    for(const step of [-1,1])buttons.push({dataset:{input:id,tradeStep:String(step)}});
+  }
+  h.inputs.set(".trade-count",inputs);h.inputs.set("[data-trade-step]",buttons);
+  const g={you:{id:0,resources:{BRICK:2,WOOL:0}},players:[{id:0},{id:1}],legal_actions:[{type:"propose_trade",to:"all"},{type:"propose_trade",to:1}]};
+  h.actions.parameterize("propose_trade",g.legal_actions[0],g);
+  assert.match(h.result().dialog.html,/<select id="tradeTo"><option value="all">Everyone<\/option>/);
+  assert.ok(!h.result().dialog.html.includes('<img src=x'));
+  assert.equal(h.elements.get("tradeConfirm").disabled,true);
+  h.elements.set("tradeTo",{value:"all"});
+  const press=(side,r,n)=>buttons.find(b=>b.dataset.input===`trade-${side}-${r}`&&b.dataset.tradeStep===String(n)).onclick();
+  press("give","BRICK",1);press("receive","WOOL",1);
+  assert.equal(h.elements.get("tradeConfirm").disabled,false);
+  assert.match(h.elements.get("tradeSummary").textContent,/Give 1 BRICK → receive 1 WOOL/);
+  press("give","BRICK",1);
+  assert.equal(buttons.find(b=>b.dataset.input==="trade-give-BRICK"&&b.dataset.tradeStep==="1").disabled,true);
+  press("receive","BRICK",1);
+  assert.equal(h.elements.get("tradeConfirm").disabled,true,"same material on both sides is invalid");
+  press("receive","BRICK",-1);
+  const wool=h.elements.get("trade-receive-WOOL");
+  for(const value of ["", "-1", "1.5", "20"]){wool.value=value;wool.oninput();h.elements.get("tradeConfirm").onclick();assert.equal(h.result().submitted,null)}
+  wool.value="1";wool.oninput();h.elements.get("tradeConfirm").onclick();
+  assert.equal(JSON.stringify(h.result().submitted),JSON.stringify({type:"propose_trade",to:"all",give:{BRICK:2},receive:{WOOL:1}}));
+  h.elements.get("tradeTo").value="1";h.elements.get("tradeConfirm").onclick();
+  assert.equal(h.result().submitted.to,1);
+  h.elements.get("tradeClear").onclick();
+  assert.ok(inputs.every(i=>i.value==="0"));assert.equal(h.elements.get("tradeConfirm").disabled,true);
+}
+
+function escapeDismissesOneLayerWithoutSubmitting() {
+  const dialog={hidden:false},table={classList:{contains:()=>true}};
+  let closed=0,sidebarClosed=0,rendered=0,focused=0,prevented=0;
+  const context=vm.createContext({
+    $:id=>id==="dialog"?dialog:["eventNotice","mapPreviewCaption"].includes(id)?{hidden:true}:table,
+    document:{querySelector:()=>({focus(){focused++}})},
+    closeDialog(){closed++;dialog.hidden=true},
+    setTableSidebar(){sidebarClosed++;table.classList.contains=()=>false},
+    selectedType:"move_ship",selectedSource:"e1",view:{game:{}},renderGame(){rendered++},
+  });
+  const start=app.indexOf("function dismissTopLayer"),end=app.indexOf('document.addEventListener("keydown",dismissTopLayer)',start);
+  vm.runInContext(app.slice(start,end),context);
+  const event={key:"Escape",preventDefault(){prevented++}};
+  context.dismissTopLayer({...event,key:"Enter"});assert.equal(closed,0);
+  context.dismissTopLayer(event);assert.equal(closed,1);assert.equal(sidebarClosed,0);assert.equal(context.selectedSource,"e1");
+  context.dismissTopLayer(event);assert.equal(sidebarClosed,1);assert.equal(rendered,0);
+  context.dismissTopLayer(event);assert.equal(context.selectedType,null);assert.equal(context.selectedSource,null);assert.equal(rendered,1);assert.equal(focused,1);
+  context.dismissTopLayer(event);assert.equal(prevented,3);
+}
+
+function finalResultsRankTiesAndReopenWithoutPollingPopups() {
+  const h=actionHarness(),c=h.context;
+  c.view.game={winner:null,players:[]};c.view.test={};c.view.seat=0;c.room="RESULT";c.shownResultKey=null;
+  const start=app.indexOf("function finalStandings"),end=app.indexOf("function renderTradeOffer",start);
+  vm.runInContext(app.slice(start,end),c);
+  const dialog=c.$("dialog");dialog.hidden=true;let opened=0,html="";
+  c.openDialog=(title,body)=>{opened++;html=body;dialog.hidden=false};c.closeDialog=()=>{dialog.hidden=true};
+  c.renderGameSummary(c.view.game);assert.equal(opened,0);
+  const g={winner:0,turn:43,scenario:{title:"Four Islands",target_score:13},players:[{id:0,score:13},{id:1,score:9},{id:2,score:9},{id:3,score:7}]};
+  c.view.game=g;
+  assert.equal(JSON.stringify(c.finalStandings(g).map(p=>[p.id,p.place])),JSON.stringify([[0,1],[1,2],[2,2],[3,4]]));
+  c.renderGameSummary(g);assert.equal(opened,1);assert.match(html,/Host wins!/);assert.match(html,/4th/);assert.match(html,/Tied on points/);assert.ok(!html.includes('<img src=x'));
+  c.$("summaryBack").onclick();assert.equal(dialog.hidden,true);
+  c.renderGameSummary(g);assert.equal(opened,1,"polls should not reopen a dismissed summary");
+  h.actions.renderActions(g);c.$("showGameSummary").onclick();assert.equal(opened,2);
+  c.renderGameSummary({...g,winner:null});assert.equal(dialog.hidden,true,"restoring a live position dismisses obsolete results");
+  c.renderGameSummary(g);assert.equal(opened,3,"winning after a restore can open results again");
+  const odd={...g,players:[{id:0,score:13},{id:1,score:14},{id:2,score:13}]};
+  assert.equal(JSON.stringify(c.finalStandings(odd).map(p=>p.id)),JSON.stringify([0,1,2]),"the declared winner stays first regardless of off-turn scores");
+  const three={...g,players:[{id:0,score:13},{id:1,score:10},{id:2,score:8}]};
+  assert.equal(JSON.stringify(c.finalStandings(three).map(p=>p.place)),JSON.stringify([1,2,3]));
+}
+
+function mapDefaultsAndExpansionTargetsStayAccurate() {
+  const elements=new Map(),element=id=>{if(!elements.has(id))elements.set(id,{value:"",hidden:false,disabled:false});return elements.get(id)};
+  const c=vm.createContext({$:element,scenarioCapabilitiesReady:true,scenarioCatalog:[{id:"new-shores",players:[3,4],target_score:14},{id:"base",players:[3,4],target_score:10}]});
+  const start=app.indexOf("function updatePlayerChoices"),end=app.indexOf("function updateScenarioChoices",start);
+  vm.runInContext(app.slice(start,end),c);
+  element("scenario").value="new-shores";element("expansionMode").value="seafarers";c.updatePlayerChoices();assert.equal(element("createTargetScore").value,"14");
+  element("expansionMode").value="combined";c.updatePlayerChoices();assert.equal(element("createTargetScore").value,"16");
+  element("scenario").value="base";c.updatePlayerChoices();assert.equal(element("createTargetScore").value,"13");
+  c.scenarioCatalog[1].target_score=null;c.updatePlayerChoices();assert.equal(element("createTargetSetting").hidden,true);assert.equal(element("createTargetScore").disabled,true);
+}
+
+function awardCardPopupsAndBotCuesRespectPrivacyAndCheckpoints() {
+  const elements=new Map(),element=id=>{if(!elements.has(id))elements.set(id,{hidden:true,checked:false,disabled:false,style:{},classList:{remove(){},add(){}}});return elements.get(id)};
+  let timerId=0;const timers=new Map();
+  const c=vm.createContext({
+    $:element,clearMapPreview(){},updateMapPreview(){},localStorage:{getItem:()=>null,setItem(){}},setTimeout:fn=>{timers.set(++timerId,fn);return timerId},clearTimeout:id=>timers.delete(id),
+    pretty:s=>String(s).toLowerCase().replaceAll("_"," ").replace(/\b\w/g,x=>x.toUpperCase()),
+    esc:s=>String(s).replaceAll("<","&lt;").replaceAll(">","&gt;"),developmentArt:{},view:{game:{},is_host:true},
+  });
+  const start=app.indexOf("let popupQueue="),end=app.indexOf("function finalStandings",start);
+  vm.runInContext(app.slice(start,end),c);
+  const seats=[{name:"Host"},{name:"<Guest>"}],events=[{revision:2,player:1,cue:{type:"play_progress",card:"ALCHEMIST"},details:["Chose 3 + 4 = 7."]},{revision:3,player:1,vp_changes:[{player:0,sources:[{source:"Longest Road",delta:-2}]},{player:1,sources:[{source:"Longest Road",delta:2}]}]}];
+  const notices=c.eventNotifications(events,seats);
+  assert.equal(notices.length,2);assert.match(notices[0].title,/Alchemist/);assert.match(notices[0].body,/3 \+ 4/);
+  assert.match(notices[1].title,/gains Longest Road/);assert.match(notices[1].body,/taken from Host/);
+  assert.equal(c.eventNotifications([{cue:{type:"buy_development"}},{cue:{type:"choose_progress"}}],seats).length,0,"private draws have no card reveal popup");
+  const previous={room:"ROOM",revision:1},next={room:"ROOM",revision:3,seats,events,game:{},bot_animation:false};
+  c.processGameEvents(null,next);assert.equal(element("eventNotice").hidden,true,"joining does not replay old events");
+  c.processGameEvents(previous,next);assert.equal(element("eventNotice").hidden,false);
+  assert.match(element("eventNoticeContent").innerHTML,/&lt;Guest&gt;/);assert.ok(!element("eventNoticeContent").innerHTML.includes('<Guest>'));
+  c.dismissEventNotice();assert.match(element("eventNoticeContent").innerHTML,/Longest Road/);
+  c.processGameEvents(next,{...next,revision:4,events:[...events,{revision:4,phase:"checkpoint"}]});
+  assert.equal(element("eventNotice").hidden,true);assert.equal(timers.size,0);
+  c.processGameEvents(previous,next);element("eventPopups").checked=false;element("eventPopups").onchange();assert.equal(element("eventNotice").hidden,true);assert.equal(timers.size,0);
+  const layout={vertices:{a:{x:0,y:0},b:{x:20,y:10}},edges:{e:{a:"a",b:"b"}},hexes:{h:{x:8,y:9}}};
+  const focus=c.botFocusPoint({targets:[{kind:"edge",id:"missing"},{kind:"edge",id:"e"}]},layout);
+  assert.equal(JSON.stringify(focus),JSON.stringify({x:10,y:5,z:20}));
+  assert.equal(c.botFocusPoint({targets:[]},layout),null);
+  let shown=null;c.showBotAction=event=>shown=event;
+  const bot={revision:5,player:1,bot:true,summary:"Built a ship.",cue:{type:"build_route",targets:[{kind:"edge",id:"e"}]}};
+  c.processGameEvents(next,{...next,revision:5,bot_animation:true,events:[bot]});assert.equal(shown,bot);
+  c.processGameEvents(next,{...next,revision:5,bot_animation:false,events:[bot]});assert.equal(element("botActionHighlight").hidden,true);
+}
+
+function topPlayerCardsShowOwnPrivateTotalAndPublicOpponentTotals() {
+  const c=vm.createContext({view:{seat:0,seats:[{name:"Me"},{name:"Friend"}]},hasCitiesKnights:()=>false,colors:["red","blue"],esc:x=>String(x)});
+  const start=app.indexOf("function playerCard"),end=app.indexOf("// Small vector symbols",start);
+  vm.runInContext(app.slice(start,end),c);
+  const p={id:0,score:6,visible_score:3,public_hand_count:4,development_count:2,played_knights:3,has_largest_army:true};
+  const own=c.playerCard(p,{current_player:1},true),other=c.playerCard({...p,id:1},{current_player:1},false);
+  assert.match(own,/id="yourPlayer"/);assert.match(own,/>You<\/small>/);assert.match(own,/player-score">6/);
+  assert.match(own,/4 cards/);assert.match(own,/3 played knights/);assert.match(own,/Largest Army/);
+  assert.match(other,/player-score">3/);assert.ok(!other.includes('id="yourPlayer"'));
+}
+
+(async () => {
+  await delayedPollCannotRollBackView();
+  await activeSessionDistinguishesTransientAndTerminalFailures();
+  await restoreKeepsTokenAcrossTransientFailure();
+  await hungRequestTimesOutAndSessionTeardownClearsInteraction();
+  mixedActionsAndNamesStayUsableAndSafe();
+  resourceDialogsRejectInvalidCountsWithoutClosing();
+  boardGeometryUsesScreenScaleAndCenteredZoom();
+  capabilityParsingRestrictsLegacyServers();
+  tradesStatsAndLogStayClearAndAccurate();
+  tradeStepperAndEveryoneDefault();
+  escapeDismissesOneLayerWithoutSubmitting();
+  finalResultsRankTiesAndReopenWithoutPollingPopups();
+  mapDefaultsAndExpansionTargetsStayAccurate();
+  awardCardPopupsAndBotCuesRespectPrivacyAndCheckpoints();
+  topPlayerCardsShowOwnPrivateTotalAndPublicOpponentTotals();
+  process.stdout.write("seafarers web session regression checks passed\n");
+})().catch(error => { console.error(error); process.exitCode = 1; });

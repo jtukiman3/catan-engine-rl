@@ -1,0 +1,44 @@
+/* Shared polygon models: game illustrations, studio previews and OBJ export. */
+(function(global){
+'use strict';
+const terrains={forest:['Pinewood','#367b62'],pasture:['Meadow','#8cbf74'],fields:['Harvest','#d9ad53'],hills:['Clay quarry','#be745b'],mountains:['High peaks','#758b98'],desert:['Dunes','#d8ba83'],gold:['Gold reef','#dab84f'],sea:['Open water','#318f9e']};
+const pieces=['settlement','city','road','ship','robber','pirate'];
+function model(kind,color='#e9785c',tile=true){
+ const faces=[];
+ const face=(v,c)=>faces.push({v,c});
+ function prism(x,y,z,r,h,n,c,phase=0){const a=Array.from({length:n},(_,i)=>[x+r*Math.cos(i*2*Math.PI/n+phase),y+r*Math.sin(i*2*Math.PI/n+phase),z]);const b=a.map(p=>[p[0],p[1],z+h]);face([...a].reverse(),c);face(b,c);a.forEach((p,i)=>face([p,a[(i+1)%n],b[(i+1)%n],b[i]],c));}
+ function box(x,y,z,w,d,h,c){const a=[[x-w/2,y-d/2,z],[x+w/2,y-d/2,z],[x+w/2,y+d/2,z],[x-w/2,y+d/2,z]];const b=a.map(p=>[p[0],p[1],z+h]);face([...a].reverse(),c);face(b,c);a.forEach((p,i)=>face([p,a[(i+1)%4],b[(i+1)%4],b[i]],c));}
+ function cone(x,y,z,r,h,n,c){const a=Array.from({length:n},(_,i)=>[x+r*Math.cos(i*2*Math.PI/n),y+r*Math.sin(i*2*Math.PI/n),z]);a.forEach((p,i)=>face([p,a[(i+1)%n],[x,y,z+h]],c));face([...a].reverse(),c);}
+ function house(x,y,s){box(x,y,0,19*s,16*s,16*s,color);face([[x-12*s,y-10*s,16*s],[x+12*s,y-10*s,16*s],[x,y-10*s,29*s]],'#f2b079');face([[x-12*s,y+10*s,16*s],[x,y+10*s,29*s],[x+12*s,y+10*s,16*s]],color);face([[x-12*s,y-10*s,16*s],[x,y-10*s,29*s],[x,y+10*s,29*s],[x-12*s,y+10*s,16*s]],'#573d43');face([[x,y-10*s,29*s],[x+12*s,y-10*s,16*s],[x+12*s,y+10*s,16*s],[x,y+10*s,29*s]],'#8c5150');box(x,y-8.2*s,0,5*s,.5,10*s,'#ffe4a6');}
+ if(terrains[kind]){
+  if(tile){prism(0,0,-7,50,7,6,'#284c50');prism(0,0,0,50,1,6,terrains[kind][1]);}
+  if(kind==='forest')for(const [x,y,s] of [[-22,-12,1],[3,-22,.8],[24,0,.85],[-13,18,.8],[12,20,.65]]){prism(x,y,1,2,10,5,'#66503b');cone(x,y,7,12*s,25*s,5,'#205847');cone(x,y,18,9*s,20*s,5,'#4a9870');}
+  if(kind==='mountains'){cone(-15,0,1,25,40,5,'#687d89');cone(16,9,1,23,31,5,'#92a4ac');cone(-15,0,29,7.5,12,5,'#f4f3db');cone(16,9,25,5,7,5,'#f4f3db');}
+  if(kind==='hills'){for(const [x,y,r,h] of [[-18,-5,23,19],[16,9,24,24],[2,-22,17,13]])cone(x,y,1,r,h,6,'#c68161');for(let i=0;i<5;i++)box(-22+i*9,17,1,8,7,5,'#e6a07a');}
+  if(kind==='fields'){for(let row=-2;row<=2;row++)for(let j=-2;j<=2;j++){let x=j*12,y=row*10;if(Math.abs(x)<14&&Math.abs(y)<14)continue;box(x,y,1,8,7,2,'#b8873b');prism(x,y,3,1,9,4,'#fae39b');cone(x,y,9,3,7,4,'#f5d476');}}
+  if(kind==='pasture'){for(const [x,y] of [[-20,-12],[17,-3],[-3,22]]){prism(x,y,1,9,7,7,'#f5efd9');box(x+8,y,3,6,5,5,'#555655');for(let i of [-4,4])box(x+i,y-3,1,2,2,3,'#555655');}for(let i=0;i<8;i++)cone(Math.cos(i*2)*32,Math.sin(i*2)*30,1,3,6,4,'#537e4d');}
+  if(kind==='desert'){cone(-14,4,1,28,12,6,'#edce96');cone(19,-8,1,23,10,6,'#cba36f');prism(12,19,1,3,15,5,'#548775');box(17,19,8,10,4,3,'#548775');}
+  if(kind==='gold'){cone(0,0,1,30,16,6,'#7d8274');for(const [x,y,h] of [[-13,0,21],[4,8,28],[17,-8,18]]){prism(x,y,7,5,h,5,'#f2c64e');cone(x,y,7+h,5,6,5,'#ffe9a0');}}
+  if(kind==='sea')for(let row=-1;row<=1;row++)for(let j=-1;j<=1;j++)box(j*22+row*3,row*19,1,12,1.5,.5,'#79c7c7');
+ }else if(kind==='settlement')house(0,0,1);
+ else if(kind==='city'){box(0,1,0,34,24,19,color);box(-10,-3,19,14,15,17,color);cone(-10,-3,36,12,12,4,color);house(12,7,.65);box(-10,-10.7,23,5,.5,8,'#fff2c5');box(-8,13.3,0,7,.5,12,'#fff2c5');box(10,13.3,7,5,.5,6,'#fff2c5');}
+ else if(kind==='wall'){for(const y of [-19,19]){box(0,y,0,46,5,13,color);for(let x=-20;x<=20;x+=10)box(x,y,13,6,5,5,color);}for(const x of [-21,21])box(x,0,0,5,38,13,color);}
+ else if(kind==='knight'){prism(0,0,0,13,4,12,color);cone(0,0,4,10,21,6,color);prism(0,0,24,6,8,8,'#e7dbc1');cone(0,0,31,8,9,6,color);}
+ else if(kind==='road'){box(0,0,0,43,9,6,color);box(0,0,6,39,5,1,'#f5b78a');}
+ else if(kind==='ship'||kind==='pirate'){const hull=kind==='pirate'?'#394b59':color;const base=[[-22,-7,2],[12,-8,2],[25,0,2],[12,8,2],[-22,7,2],[-27,0,2]],top=base.map(p=>[p[0],p[1],11]);face(top,hull);base.forEach((p,i)=>face([p,base[(i+1)%6],top[(i+1)%6],top[i]],hull));box(-3,0,11,29,10,2,'#c3a175');prism(0,0,12,1,34,6,'#76553b');face([[2,0,16],[2,0,42],[21,0,17]],kind==='pirate'?'#273745':'#fff1cb');face([[2,-.1,16],[2,-.1,28],[13,-.1,17]],hull);face([[-2,0,17],[-2,0,36],[-17,0,17]],'#fff1cb');face([[0,0,47],[15,0,43],[0,0,38]],hull);}
+ else if(kind==='robber'){prism(0,0,0,12,4,8,'#253a46');cone(0,0,4,11,27,8,'#394c59');prism(0,0,23,6,8,8,'#d4ab80');cone(0,0,29,10,10,8,'#253a46');}
+ return faces;
+}
+function projected(faces,yaw=-.45,tilt=.65){const cy=Math.cos(yaw),sy=Math.sin(yaw),ct=Math.cos(tilt),st=Math.sin(tilt);const rotate=p=>{let x=p[0]*cy-p[1]*sy,y=p[0]*sy+p[1]*cy;return [x,y*st-p[2]*ct,y*ct+p[2]*st]};return faces.map(f=>{const v=f.v.map(rotate),a=v[0],b=v[1],c=v[2],u=b.map((n,i)=>n-a[i]),w=c.map((n,i)=>n-a[i]),normal=[u[1]*w[2]-u[2]*w[1],u[2]*w[0]-u[0]*w[2],u[0]*w[1]-u[1]*w[0]],len=Math.hypot(...normal)||1;let light=.72+.28*Math.abs((normal[0]*-.4+normal[1]*-.7+normal[2]*.6)/len);const rgb=f.c.match(/\w\w/g).map(h=>Math.min(255,Math.round(parseInt(h,16)*light)));return {v,c:`rgb(${rgb.join(',')})`,depth:v.reduce((s,p)=>s+p[2],0)/v.length};}).sort((a,b)=>a.depth-b.depth);}
+function paths(faces,yaw=-.45,tilt=.65){return projected(faces,yaw,tilt).map(f=>`<polygon points="${f.v.map(p=>`${p[0].toFixed(2)},${p[1].toFixed(2)}`).join(' ')}" fill="${f.c}" stroke="${f.c}" stroke-width=".35" stroke-linejoin="round"/>`).join('');}
+function svg(kind,color){return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="-65 -65 130 115" role="img" aria-label="${kind}">${paths(model(kind,color))}</svg>`;}
+const ports={port_any:['Free harbor',null],port_brick:['Clay wharf','BRICK'],port_lumber:['Timber dock','LUMBER'],port_wool:['Wool quay','WOOL'],port_grain:['Harvest pier','GRAIN'],port_ore:['Stone harbor','ORE']};
+function harbor(resource,ratio=resource?2:3){
+ const colors={BRICK:'#be745b',LUMBER:'#397f63',WOOL:'#83a86b',GRAIN:'#cea445',ORE:'#808080'},color=colors[resource]||'#387f91';
+ const icons={BRICK:'<path d="M-9 0L3-5 10-1-2 4Z" fill="#e8a17a"/><path d="M-9 0v6l7 4V4Z" fill="#ad5d48"/><path d="M-2 4L10-1v6l-12 5Z" fill="#cc7b59"/>',LUMBER:'<path d="M-8 2L4-6 10-2-2 7Z" fill="#ba915b"/><path d="M-8 2v5l6 4V7l12-9v5L-2 11" fill="#84623f"/><ellipse cx="-5" cy="6" rx="3" ry="4" fill="#e3bb7f"/><path d="M1-6l-6 8H7Z" fill="#255c47"/>',WOOL:'<path d="M-5 5v5m9-5v5" stroke="#43565a" stroke-width="2"/><path d="M-9 1q-3-6 3-6q3-5 7-1q7-2 8 4q4 6-3 7H-4q-7 0-5-5" fill="#fff4d5"/><ellipse cx="8" cy="3" rx="3" ry="4" fill="#43565a"/>',GRAIN:'<path d="M0 11V-7m0 11l-5-5m5 1l5-5m-5 2l-4-5m4 2l4-5" stroke="#fff0b2" stroke-width="2.5" stroke-linecap="round"/>',ORE:'<path d="M-10 6l5-11 9-3 7 12-8 6Z" fill="#c4c4c0"/><path d="M-5-5L0 4-10 6m10-2l4-12 7 12-8 6Z" fill="#707070"/>',ANY:'<path d="M0-7V8m-8-6q0 9 8 9t8-9M-4-3H4" fill="none" stroke="#fff0cf" stroke-width="2" stroke-linecap="round"/><circle cy="-9" r="2" fill="none" stroke="#fff0cf" stroke-width="2"/>'};
+ return `<g class="harbor-art"><ellipse cy="22" rx="23" ry="5" fill="#102f4333"/><path d="M-27 20q5 3 10 0m32-1q5 3 10 0M-19 27q5 2 10 0m13 0q5 2 10 0" stroke="#a6e0d8" stroke-width="1" opacity=".65" fill="none"/><path d="M-14 3v19m28-19v19" stroke="#634933" stroke-width="3"/><path d="M-14 3v17m28-17v17" stroke="#c4a370" stroke-width="1"/><rect x="-20" y="-3" width="40" height="24" rx="4" fill="#573e32"/><rect x="-20" y="-5" width="40" height="24" rx="4" fill="#f4e5bc" stroke="#987950" stroke-width="1"/><path d="M-16-1H16M-16 15H16" stroke="#d6be91" stroke-width=".6"/><path d="M-23-7L0-16 23-7v5H-23Z" fill="${color}"/><path d="M-23-7L0-16 23-7" stroke="#ffffff66" fill="none" stroke-width="1"/><g transform="translate(0 -23) scale(.75)">${icons[resource]||icons.ANY}</g><text x="0" y="6" style="font:700 15px Georgia,serif;fill:#334d50;text-anchor:middle;dominant-baseline:middle">${ratio}:1</text><circle cx="-16" cy="7" r="1" fill="#a78a59"/><circle cx="16" cy="7" r="1" fill="#a78a59"/></g>`;
+}
+function harborSvg(kind){return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="-40 -42 80 80" role="img" aria-label="${ports[kind][0]}">${harbor(ports[kind][1])}</svg>`;}
+function obj(kind,color){let lines=['# Catan Graphics Studio — Z-up, units arbitrary'],offset=1;for(const f of model(kind,color)){lines.push(...f.v.map(v=>'v '+v.join(' ')),'f '+f.v.map((_,i)=>offset+i).join(' '));offset+=f.v.length;}return lines.join('\n')+'\n';}
+global.CatanArt={terrains,pieces,ports,harbor,harborSvg,model,projected,paths,svg,obj};
+})(globalThis);

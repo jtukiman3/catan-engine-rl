@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Catan Rules Sandbox</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="/assets/style.css">
+</head>
+<body>
+  <header>
+    <div>
+      <p class="eyebrow">Combined engine laboratory</p>
+      <h1>Catan Rules Sandbox</h1>
+    </div>
+    <p class="scope"><strong>Scenario sandbox</strong> — tests implemented Seafarers + Cities &amp; Knights rules. It is not a complete match: setup, sevens, trading, cards, scoring and victory are still out of scope.</p>
+  </header>
+
+  <main>
+    <section class="toolbar card">
+      <label>Scenario<select id="scenario"></select></label>
+      <p id="scenario-help"></p>
+      <div class="toolbar-buttons">
+        <button id="new-session">Load scenario</button>
+        <button id="undo">Undo</button>
+        <button id="reset">Reset</button>
+        <button id="export">Export replay</button>
+        <button id="import">Import replay</button>
+        <button id="run-verification">Run verification</button>
+        <input id="replay-file" type="file" accept="application/json,.json" hidden>
+      </div>
+    </section>
+
+    <section class="card verification" id="verification" hidden>
+      <div class="section-title">
+        <div><p class="eyebrow">Scripted evidence</p><h2>Implemented-rule verification</h2></div>
+        <button id="close-verification">Return to sandbox</button>
+      </div>
+      <p class="verification-notice" id="verification-notice"></p>
+      <div class="verification-grid">
+        <ol id="verification-results"></ol>
+        <div class="verification-playback">
+          <div class="section-title"><strong id="verification-frame-title">Select a check</strong><span id="verification-frame-count"></span></div>
+          <p id="verification-frame-meta"></p>
+          <svg id="verification-board" role="img" aria-label="Verification playback board"></svg>
+          <div id="verification-players"></div>
+          <div class="playback-buttons"><button id="verification-previous">Previous</button><button id="verification-next">Next</button></div>
+          <div id="verification-values"></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="statusbar card">
+      <div><span>Turn</span><strong id="turn"></strong></div>
+      <div><span>Phase</span><strong id="phase"></strong></div>
+      <div><span>Acting</span><strong id="acting"></strong></div>
+      <div class="fleet"><span>Barbarian fleet</span><strong id="barbarian"></strong><div id="barbarian-track"></div></div>
+    </section>
+
+    <section class="workspace">
+      <div class="board-card card">
+        <div class="board-heading">
+          <div>
+            <p class="eyebrow">Interactive board</p>
+            <h2 id="scenario-title"></h2>
+          </div>
+          <p id="selection-help">Choose a highlighted piece or location.</p>
+        </div>
+        <svg id="board" role="img" aria-label="Clickable Catan scenario board"></svg>
+        <div class="legend">
+          <span><i class="road"></i>road</span><span><i class="ship"></i>ship</span>
+          <span><i class="p0"></i>Player 1</span><span><i class="p1"></i>Player 2</span><span><i class="p2"></i>Player 3</span>
+        </div>
+      </div>
+
+      <aside>
+        <section class="card dice-card">
+          <div class="section-title"><h2>Controlled roll</h2><span id="roll-total"></span></div>
+          <div class="dice-row">
+            <label>Red die<select id="red-die"></select></label>
+            <label>Yellow die<select id="yellow-die"></select></label>
+            <label>Event<select id="event-die"><option>BARBARIAN</option><option>SCIENCE</option><option>TRADE</option><option>POLITICS</option></select></label>
+          </div>
+          <button id="roll">Apply roll</button>
+          <p id="seven-warning">A total of 7 is unsupported. Choose a different recorded result.</p>
+        </section>
+
+        <section class="card choice-card" id="choices">
+          <h2>Available choices</h2>
+          <div id="choice-buttons"></div>
+        </section>
+
+        <section class="card">
+          <h2>Players</h2>
+          <div id="players"></div>
+        </section>
+      </aside>
+    </section>
+
+    <section class="card log-card">
+      <div class="section-title"><h2>Action log</h2><span id="revision"></span></div>
+      <ol id="log"></ol>
+    </section>
+  </main>
+  <div id="toast" role="status" aria-live="polite"></div>
+  <script src="/assets/app.js"></script>
+</body>
+</html>

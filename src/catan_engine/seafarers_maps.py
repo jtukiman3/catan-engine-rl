@@ -1,0 +1,592 @@
+from __future__ import annotations
+
+from dataclasses import dataclass, field
+import math
+import random
+from typing import Any
+
+from .model import Board, Edge, Hex, Resource, RouteKind, Terrain
+
+
+@dataclass(frozen=True, slots=True)
+class Port:
+    id: str
+    vertices: tuple[str, str]
+    ratio: int
+    resource: Resource | None = None
+
+
+@dataclass(frozen=True, slots=True)
+class Scenario:
+    scenario_id: str
+    title: str
+    player_count: int
+    board: Board
+    layout: dict[str, Any]
+    ports: tuple[Port, ...]
+    island_by_vertex: dict[str, str]
+    start_islands: frozenset[str]
+    target_score: int
+    bonus_points: int
+    # The public board contains ordinary SEA placeholders at these locations.
+    # Only the match controller consults this table when a player explores one.
+    fog_truth: dict[str, tuple[Terrain, int | None]] = field(default_factory=dict)
+    allow_ships: bool = True
+
+
+_NEIGHBORS = ((1, 0), (1, -1), (0, -1), (-1, 0), (-1, 1), (0, 1))
+
+
+def _rectangle(width: int, height: int) -> set[tuple[int, int]]:
+    return {(q, r) for r in range(height) for q in range(width)}
+
+
+def _standard_35() -> set[tuple[int, int]]:
+    """The 7 staggered columns inside the 3-player Seafarers frame."""
+    return ({(0, k) for k in range(2, 10, 2)} |
+            {(1, k) for k in range(1, 10, 2)} |
+            {(2, k) for k in range(0, 11, 2)} |
+            {(3, k) for k in range(1, 10, 2)} |
+            {(4, k) for k in range(0, 11, 2)} |
+            {(5, k) for k in range(1, 10, 2)} |
+            {(6, k) for k in range(2, 10, 2)})
+
+
+def _standard_42() -> set[tuple[int, int]]:
+    return ({(0, k) for k in range(2, 11, 2)} |
+            {(1, k) for k in range(1, 12, 2)} |
+            {(2, k) for k in range(0, 13, 2)} |
+            {(3, k) for k in range(1, 12, 2)} |
+            {(4, k) for k in range(0, 13, 2)} |
+            {(5, k) for k in range(1, 12, 2)} |
+            {(6, k) for k in range(2, 11, 2)})
+
+
+def _islands(specs: dict[tuple[int, int], tuple[Terrain, int | None]], scenario: str) -> dict[str, set[tuple[int, int]]]:
+    remaining = set(specs)
+    components: list[set[tuple[int, int]]] = []
+    # In (column, half-row) coordinates, these are the six touching cells.
+    neighbors = ((-1, -1), (-1, 1), (0, -2), (0, 2), (1, -1), (1, 1))
+    while remaining:
+        component = {remaining.pop()}
+        todo = list(component)
+        while todo:
+            q, k = todo.pop()
+            for dq, dk in neighbors:
+                adjacent = (q + dq, k + dk)
+                if adjacent in remaining:
+                    remaining.remove(adjacent)
+                    component.add(adjacent)
+                    todo.append(adjacent)
+        components.append(component)
+    components.sort(key=lambda cells: (sum(k for _, k in cells) / len(cells), sum(q for q, _ in cells) / len(cells)))
+    if scenario == "new-shores":
+        main = max(components, key=len)
+        result = {"main": main}
+        for i, cells in enumerate((component for component in components if component is not main), 1):
+            result[f"small-{i}"] = cells
+        return result
+    return {f"island-{i}": cells for i, cells in enumerate(components, 1)}
+
+
+def _four_islands(players: int) -> tuple[set[tuple[int, int]], dict[tuple[int, int], tuple[Terrain, int]], dict[str, set[tuple[int, int]]]]:
+    positions = _standard_35()
+    if players == 3:
+        rows = [
+            (0,2,Terrain.PASTURE,12),(1,1,Terrain.FOREST,5),(1,3,Terrain.PASTURE,9),
+            (2,0,Terrain.FIELDS,11),(2,2,Terrain.MOUNTAINS,8),(2,4,Terrain.FOREST,3),
+            (4,0,Terrain.PASTURE,6),(4,2,Terrain.MOUNTAINS,10),(4,6,Terrain.FOREST,8),
+            (5,1,Terrain.MOUNTAINS,4),(5,3,Terrain.FOREST,9),(5,7,Terrain.FIELDS,9),(5,9,Terrain.HILLS,5),
+            (6,6,Terrain.FIELDS,4),(6,8,Terrain.PASTURE,3),
+            (1,7,Terrain.MOUNTAINS,2),(1,9,Terrain.FIELDS,5),(2,8,Terrain.HILLS,10),(2,10,Terrain.HILLS,6),
+            (4,8,Terrain.HILLS,11),
+        ]
+    else:
+        rows = [
+            (0,2,Terrain.PASTURE,10),(0,4,Terrain.FIELDS,11),(0,8,Terrain.FIELDS,4),
+            (1,1,Terrain.FIELDS,6),(1,3,Terrain.MOUNTAINS,4),(1,5,Terrain.HILLS,2),(1,9,Terrain.MOUNTAINS,8),
+            (2,0,Terrain.HILLS,4),(2,2,Terrain.PASTURE,9),(2,8,Terrain.FOREST,9),(2,10,Terrain.PASTURE,11),
+            (4,0,Terrain.FIELDS,5),(4,2,Terrain.FOREST,3),(3,5,Terrain.FOREST,6),(4,6,Terrain.HILLS,5),(4,8,Terrain.MOUNTAINS,10),
+            (5,1,Terrain.HILLS,10),(5,5,Terrain.MOUNTAINS,3),(5,7,Terrain.FIELDS,12),(5,9,Terrain.PASTURE,5),
+            (6,2,Terrain.PASTURE,8),(6,6,Terrain.FOREST,9),(6,8,Terrain.FOREST,11),
+        ]
+    specs = {(q,k):(terrain,number) for q,k,terrain,number in rows}
+    islands = _islands(specs, "four-islands")
+    return positions, specs, islands
+
+
+def _new_shores(players: int) -> tuple[set[tuple[int, int]], dict[tuple[int, int], tuple[Terrain, int | None]], dict[str, set[tuple[int, int]]]]:
+    if players == 4:
+        positions = _standard_42()
+        rows = [
+            (0,2,Terrain.FIELDS,8),(0,4,Terrain.FOREST,2),(0,6,Terrain.MOUNTAINS,10),(0,10,Terrain.FIELDS,6),
+            (1,1,Terrain.MOUNTAINS,3),(1,3,Terrain.PASTURE,4),(1,5,Terrain.HILLS,9),(1,7,Terrain.PASTURE,8),(1,11,Terrain.HILLS,3),
+            (2,0,Terrain.HILLS,6),(2,2,Terrain.FOREST,10),(2,4,Terrain.DESERT,None),(2,6,Terrain.FIELDS,11),(2,8,Terrain.FOREST,5),
+            (3,1,Terrain.FIELDS,12),(3,3,Terrain.HILLS,11),(3,5,Terrain.FIELDS,3),(3,7,Terrain.PASTURE,9),(3,11,Terrain.GOLD,10),
+            (4,2,Terrain.PASTURE,5),(4,4,Terrain.FOREST,6),(4,6,Terrain.MOUNTAINS,4),(4,10,Terrain.FOREST,9),
+            (5,9,Terrain.HILLS,5),(5,11,Terrain.MOUNTAINS,2),
+            (6,2,Terrain.MOUNTAINS,8),(6,4,Terrain.PASTURE,11),(6,8,Terrain.GOLD,4),
+        ]
+    else:
+        positions = _standard_35()
+        rows = [
+            (0,2,Terrain.FIELDS,6),(0,4,Terrain.FOREST,5),(0,8,Terrain.HILLS,10),
+            (1,1,Terrain.FIELDS,11),(1,3,Terrain.MOUNTAINS,3),(1,5,Terrain.HILLS,11),(1,9,Terrain.GOLD,8),
+            (2,0,Terrain.HILLS,8),(2,2,Terrain.PASTURE,10),(2,4,Terrain.PASTURE,9),(2,6,Terrain.FOREST,8),
+            (3,1,Terrain.PASTURE,2),(3,3,Terrain.MOUNTAINS,5),(3,5,Terrain.FOREST,10),(3,9,Terrain.MOUNTAINS,4),
+            (4,2,Terrain.FIELDS,4),(4,4,Terrain.PASTURE,6),(4,8,Terrain.FIELDS,3),
+            (5,7,Terrain.PASTURE,4),(5,9,Terrain.MOUNTAINS,9),
+            (6,2,Terrain.HILLS,12),(6,4,Terrain.GOLD,5),
+        ]
+    specs = {(q,k):(terrain,number) for q,k,terrain,number in rows}
+    islands = _islands(specs, "new-shores")
+    return positions, specs, islands
+
+
+def _assemble(scenario_id: str, players: int, seed: int | None) -> Scenario:
+    positions, land_specs, islands = _new_shores(players) if scenario_id == "new-shores" else _four_islands(players)
+    frame_positions = {(3, -1), (3, 13) if players == 4 and scenario_id == "new-shores" else (3, 11)}
+    positions |= frame_positions
+    size = 52.0
+    raw: dict[tuple[int, int], tuple[str, Terrain, int | None, list[tuple[float, float]]]] = {}
+    all_points: set[tuple[float, float]] = set()
+    centers: dict[str, dict[str, float]] = {}
+    for q, r in sorted(positions, key=lambda p: (p[1], p[0])):
+        hex_id = f"h_q{q}_r{r}"
+        terrain, number = land_specs.get((q, r), (Terrain.SEA, None))
+        cx, cy = 80 + size * 1.5 * q, 80 + size * math.sqrt(3) * 0.5 * r
+        corners = [(round(cx + size * math.cos(math.radians(60 * i)), 3),
+                    round(cy + size * math.sin(math.radians(60 * i)), 3)) for i in range(6)]
+        raw[(q, r)] = (hex_id, terrain, number, corners)
+        all_points.update(corners)
+        centers[hex_id] = {"x": round(cx, 3), "y": round(cy, 3)}
+    point_ids = {p: f"v{i:03d}" for i, p in enumerate(sorted(all_points, key=lambda p: (p[1], p[0])))}
+    edge_hexes: dict[tuple[str, str], list[Terrain]] = {}
+    hexes: dict[str, Hex] = {}
+    pos_hex: dict[tuple[int, int], str] = {}
+    for pos, (hex_id, terrain, number, corners) in raw.items():
+        vertices = tuple(point_ids[p] for p in corners)
+        hexes[hex_id] = Hex(hex_id, terrain, number, vertices)
+        centers[hex_id].update({"terrain": terrain.name.lower(), "number": number,
+                                "vertices": list(vertices)})
+        pos_hex[pos] = hex_id
+        for i, a in enumerate(vertices):
+            pair = tuple(sorted((a, vertices[(i + 1) % 6])))
+            edge_hexes.setdefault(pair, []).append(terrain)
+    edges: dict[str, Edge] = {}
+    edge_layout: dict[str, dict[str, str]] = {}
+    for i, (pair, adjacent) in enumerate(sorted(edge_hexes.items())):
+        allows: set[RouteKind] = set()
+        if any(t is not Terrain.SEA for t in adjacent):
+            allows.add(RouteKind.ROAD)
+        if len(adjacent) == 1 or any(t is Terrain.SEA for t in adjacent):
+            allows.add(RouteKind.SHIP)
+        eid = f"e{i:03d}"
+        edges[eid] = Edge(eid, pair[0], pair[1], frozenset(allows))
+        edge_layout[eid] = {"a": pair[0], "b": pair[1]}
+    vertex_islands: dict[str, str] = {}
+    for island, cells in islands.items():
+        for pos in cells:
+            for vertex in hexes[pos_hex[pos]].vertices:
+                vertex_islands[vertex] = island
+    port_anchors = {
+        ("new-shores", 3): [(2,0,3),(2,0,5),(0,2,4),(4,2,4),(0,4,3),(0,4,1),(4,4,1),(2,6,0)],
+        ("new-shores", 4): [(2,0,3),(2,0,5),(0,2,3),(4,2,5),(0,4,2),(4,4,0),(1,7,2),(3,7,0),(2,8,1)],
+        ("four-islands", 3): [(2,0,3),(4,0,5),(2,0,0),(1,3,2),(5,3,2),(1,7,5),(4,8,3),(2,10,2),(5,9,0)],
+        ("four-islands", 4): [(2,0,3),(0,2,4),(4,0,5),(4,2,3),(1,5,5),(3,5,5),(2,10,2),(2,10,5),(5,9,2)],
+    }[(scenario_id, players)]
+    edge_by_pair = {(edge.a, edge.b): edge for edge in edges.values()}
+    edge_by_pair.update({(edge.b, edge.a): edge for edge in edges.values()})
+    chosen = []
+    for q, r, side in port_anchors:
+        vertices = hexes[pos_hex[(q, r)]].vertices
+        chosen.append(edge_by_pair[(vertices[side], vertices[(side + 1) % 6])])
+    port_count = len(chosen)
+    tokens: list[Resource | None] = list(Resource) + [None] * (port_count - 5)
+    random.Random(seed).shuffle(tokens)
+    ports = tuple(Port(f"port{i}", (edge.a, edge.b), 3 if token is None else 2, token)
+                  for i, (edge, token) in enumerate(zip(chosen, tokens)))
+    robber = next((h.id for h in hexes.values() if h.terrain is Terrain.DESERT), None)
+    if robber is None:
+        robber = next(h.id for h in hexes.values() if h.number == 12 and h.terrain is not Terrain.SEA)
+    pirate_position = ({("new-shores", 3): (3, 11), ("new-shores", 4): (3, 13),
+                        ("four-islands", 3): (3, 5), ("four-islands", 4): (3, 11)}
+                       [(scenario_id, players)])
+    pirate = pos_hex[pirate_position]
+    board = Board(frozenset(point_ids.values()), edges, hexes, robber_hex=robber, pirate_hex=pirate)
+    vertex_layout = {vid: {"x": p[0], "y": p[1]} for p, vid in point_ids.items()}
+    min_x, max_x = min(p[0] for p in all_points), max(p[0] for p in all_points)
+    min_y, max_y = min(p[1] for p in all_points), max(p[1] for p in all_points)
+    layout = {"width": round(max_x - min_x + 48, 3), "height": round(max_y - min_y + 48, 3),
+              "view_box": {"x": round(min_x - 24, 3), "y": round(min_y - 24, 3),
+                           "width": round(max_x - min_x + 48, 3), "height": round(max_y - min_y + 48, 3)},
+              "hex_size": size, "hex_orientation": "flat",
+              "frame_hex_ids": [pos_hex[pos] for pos in sorted(frame_positions)],
+              "vertices": vertex_layout, "edges": edge_layout, "hexes": centers,
+              "ports": [{"id": port.id, "vertices": list(port.vertices), "ratio": port.ratio,
+                          "resource": port.resource.name.lower() if port.resource else None}
+                         for port in ports]}
+    title = "Heading for New Shores" if scenario_id == "new-shores" else "The Four Islands"
+    return Scenario(scenario_id, title, players, board, layout, ports, vertex_islands,
+                    frozenset({"main"}) if scenario_id == "new-shores" else frozenset(islands),
+                    14 if scenario_id == "new-shores" else 13, 2)
+
+
+def _standard_19() -> set[tuple[int, int]]:
+    return ({(0, k) for k in (2, 4, 6)} |
+            {(1, k) for k in (1, 3, 5, 7)} |
+            {(2, k) for k in (0, 2, 4, 6, 8)} |
+            {(3, k) for k in (1, 3, 5, 7)} |
+            {(4, k) for k in (2, 4, 6)})
+
+
+def _coastal_ports(
+    count: int,
+    allowed_regions: frozenset[str],
+    edges: dict[str, Edge],
+    hexes: dict[str, Hex],
+    vertex_regions: dict[str, str],
+    vertex_layout: dict[str, dict[str, float]],
+    seed: int | None,
+) -> tuple[Port, ...]:
+    """Choose evenly distributed, non-touching coasts for shuffled harbors."""
+    candidates: list[tuple[float, Edge]] = []
+    xs = [point["x"] for point in vertex_layout.values()]
+    ys = [point["y"] for point in vertex_layout.values()]
+    center = (sum(xs) / len(xs), sum(ys) / len(ys))
+    for edge in edges.values():
+        if vertex_regions.get(edge.a) not in allowed_regions or vertex_regions.get(edge.b) not in allowed_regions:
+            continue
+        adjacent = [h for h in hexes.values() if edge.a in h.vertices and edge.b in h.vertices]
+        if not any(h.terrain is not Terrain.SEA for h in adjacent):
+            continue
+        if len(adjacent) > 1 and not any(h.terrain is Terrain.SEA for h in adjacent):
+            continue
+        midpoint = ((vertex_layout[edge.a]["x"] + vertex_layout[edge.b]["x"]) / 2,
+                    (vertex_layout[edge.a]["y"] + vertex_layout[edge.b]["y"]) / 2)
+        candidates.append((math.atan2(midpoint[1] - center[1], midpoint[0] - center[0]), edge))
+    candidates.sort(key=lambda item: item[0])
+    chosen: list[Edge] = []
+    used: set[str] = set()
+    # Walk the complete perimeter repeatedly at equally spaced offsets. This is
+    # deterministic and avoids adjacent harbor tokens without hard-coded IDs.
+    for offset in range(len(candidates)):
+        chosen.clear(); used.clear()
+        for step in range(count):
+            index = round((offset + step * len(candidates) / count)) % len(candidates)
+            for delta in range(len(candidates)):
+                edge = candidates[(index + delta) % len(candidates)][1]
+                if edge.a not in used and edge.b not in used and edge not in chosen:
+                    chosen.append(edge); used.update((edge.a, edge.b)); break
+        if len(chosen) == count:
+            break
+    if len(chosen) != count:
+        raise ValueError("scenario does not expose enough non-touching harbor coasts")
+    tokens: list[Resource | None] = list(Resource) + [None] * (count - 5)
+    random.Random(seed).shuffle(tokens)
+    return tuple(Port(f"port{i}", (edge.a, edge.b), 3 if token is None else 2, token)
+                 for i, (edge, token) in enumerate(zip(chosen, tokens)))
+
+
+def _assemble_custom(
+    scenario_id: str,
+    title: str,
+    players: int,
+    seed: int | None,
+    positions: set[tuple[int, int]],
+    visible_specs: dict[tuple[int, int], tuple[Terrain, int | None]],
+    regions: dict[str, set[tuple[int, int]]],
+    *,
+    start_regions: frozenset[str],
+    target_score: int,
+    bonus_points: int,
+    port_count: int,
+    port_regions: frozenset[str],
+    pirate_position: tuple[int, int] | None,
+    fog_positions: set[tuple[int, int]] = frozenset(),
+    fog_terrains: tuple[Terrain, ...] = (),
+    fog_numbers: tuple[int, ...] = (),
+    frame_positions: set[tuple[int, int]] = frozenset(),
+    allow_ships: bool = True,
+    port_anchors: tuple[tuple[int, int, int], ...] = (),
+    pointy: bool = False,
+) -> Scenario:
+    positions = set(positions) | set(frame_positions)
+    rng = random.Random(seed)
+    shuffled_terrain = list(fog_terrains); rng.shuffle(shuffled_terrain)
+    shuffled_numbers = list(fog_numbers); rng.shuffle(shuffled_numbers)
+    truth_by_pos: dict[tuple[int, int], tuple[Terrain, int | None]] = {}
+    number_index = 0
+    for pos, terrain in zip(sorted(fog_positions), shuffled_terrain):
+        number = None
+        if terrain is not Terrain.SEA:
+            number = shuffled_numbers[number_index]
+            number_index += 1
+        truth_by_pos[pos] = (terrain, number)
+
+    size = 52.0
+    raw: dict[tuple[int, int], tuple[str, Terrain, int | None, list[tuple[float, float]]]] = {}
+    all_points: set[tuple[float, float]] = set()
+    centers: dict[str, dict[str, Any]] = {}
+    for q, r in sorted(positions, key=lambda p: (p[1], p[0])):
+        hex_id = f"h_q{q}_r{r}"
+        terrain, number = visible_specs.get((q, r), (Terrain.SEA, None))
+        cx, cy = 80 + size * 1.5 * q, 80 + size * math.sqrt(3) * 0.5 * r
+        if pointy:
+            cx, cy = cy, cx
+        angle = 30 if pointy else 0
+        corners = [(round(cx + size * math.cos(math.radians(angle + 60 * i)), 3),
+                    round(cy + size * math.sin(math.radians(angle + 60 * i)), 3)) for i in range(6)]
+        raw[(q, r)] = (hex_id, terrain, number, corners)
+        all_points.update(corners)
+        centers[hex_id] = {"x": round(cx, 3), "y": round(cy, 3)}
+    point_ids = {point: f"v{i:03d}" for i, point in enumerate(sorted(all_points, key=lambda p: (p[1], p[0])))}
+    edge_hexes: dict[tuple[str, str], list[Terrain]] = {}
+    hexes: dict[str, Hex] = {}
+    pos_hex: dict[tuple[int, int], str] = {}
+    for pos, (hex_id, terrain, number, corners) in raw.items():
+        vertices = tuple(point_ids[p] for p in corners)
+        hexes[hex_id] = Hex(hex_id, terrain, number, vertices)
+        hidden = pos in fog_positions
+        centers[hex_id].update({"terrain": "hidden" if hidden else terrain.name.lower(),
+                                "number": None if hidden else number,
+                                "vertices": list(vertices)})
+        if hidden:
+            centers[hex_id]["fog"] = True
+        pos_hex[pos] = hex_id
+        for i, a in enumerate(vertices):
+            edge_hexes.setdefault(tuple(sorted((a, vertices[(i + 1) % 6]))), []).append(terrain)
+    edges: dict[str, Edge] = {}
+    edge_layout: dict[str, dict[str, str]] = {}
+    for i, (pair, adjacent) in enumerate(sorted(edge_hexes.items())):
+        allows: set[RouteKind] = set()
+        if any(t is not Terrain.SEA for t in adjacent):
+            allows.add(RouteKind.ROAD)
+        if allow_ships and (len(adjacent) == 1 or any(t is Terrain.SEA for t in adjacent)):
+            allows.add(RouteKind.SHIP)
+        eid = f"e{i:03d}"
+        edges[eid] = Edge(eid, pair[0], pair[1], frozenset(allows))
+        edge_layout[eid] = {"a": pair[0], "b": pair[1]}
+    vertex_regions: dict[str, str] = {}
+    for region, cells in regions.items():
+        for pos in cells:
+            for vertex in hexes[pos_hex[pos]].vertices:
+                vertex_regions[vertex] = region
+    vertex_layout = {vid: {"x": point[0], "y": point[1]} for point, vid in point_ids.items()}
+    if port_anchors:
+        edge_by_pair = {(edge.a, edge.b): edge for edge in edges.values()}
+        edge_by_pair.update({(edge.b, edge.a): edge for edge in edges.values()})
+        chosen = []
+        for q, r, side in port_anchors:
+            vertices = hexes[pos_hex[(q, r)]].vertices
+            chosen.append(edge_by_pair[(vertices[side], vertices[(side + 1) % 6])])
+        tokens: list[Resource | None] = list(Resource) + [None] * (len(chosen) - 5)
+        random.Random(seed).shuffle(tokens)
+        ports = tuple(Port(f"port{i}", (edge.a, edge.b), 3 if token is None else 2, token)
+                      for i, (edge, token) in enumerate(zip(chosen, tokens)))
+    else:
+        ports = (_coastal_ports(port_count, port_regions, edges, hexes, vertex_regions, vertex_layout, seed)
+                 if port_count else ())
+    robber = next((h.id for h in hexes.values() if h.terrain is Terrain.DESERT), None)
+    if robber is None:
+        robber = next((h.id for h in hexes.values() if h.number == 12 and h.terrain is not Terrain.SEA), None)
+    pirate = pos_hex[pirate_position] if pirate_position is not None else None
+    board = Board(frozenset(point_ids.values()), edges, hexes, robber_hex=robber, pirate_hex=pirate)
+    min_x, max_x = min(p[0] for p in all_points), max(p[0] for p in all_points)
+    min_y, max_y = min(p[1] for p in all_points), max(p[1] for p in all_points)
+    layout = {"width": round(max_x - min_x + 48, 3), "height": round(max_y - min_y + 48, 3),
+              "view_box": {"x": round(min_x - 24, 3), "y": round(min_y - 24, 3),
+                           "width": round(max_x - min_x + 48, 3), "height": round(max_y - min_y + 48, 3)},
+              "hex_size": size, "hex_orientation": "pointy" if pointy else "flat",
+              "frame_hex_ids": [pos_hex[pos] for pos in sorted(frame_positions)],
+              "vertices": vertex_layout, "edges": edge_layout, "hexes": centers,
+              "ports": [{"id": port.id, "vertices": list(port.vertices), "ratio": port.ratio,
+                          "resource": port.resource.name.lower() if port.resource else None} for port in ports]}
+    fog_truth = {pos_hex[pos]: truth for pos, truth in truth_by_pos.items()}
+    return Scenario(scenario_id, title, players, board, layout, ports, vertex_regions,
+                    start_regions, target_score, bonus_points, fog_truth, allow_ships)
+
+
+def _base(players: int, seed: int | None) -> Scenario:
+    rows = [
+        (0,2,Terrain.FOREST,5),(0,4,Terrain.PASTURE,2),(0,6,Terrain.FIELDS,6),
+        (1,1,Terrain.HILLS,3),(1,3,Terrain.FIELDS,8),(1,5,Terrain.MOUNTAINS,10),(1,7,Terrain.FOREST,9),
+        (2,0,Terrain.PASTURE,10),(2,2,Terrain.FOREST,11),(2,4,Terrain.DESERT,None),(2,6,Terrain.HILLS,4),(2,8,Terrain.FIELDS,8),
+        (3,1,Terrain.FIELDS,4),(3,3,Terrain.PASTURE,9),(3,5,Terrain.FOREST,12),(3,7,Terrain.MOUNTAINS,5),
+        (4,2,Terrain.MOUNTAINS,6),(4,4,Terrain.PASTURE,3),(4,6,Terrain.HILLS,11),
+    ]
+    specs = {(q,k):(terrain,number) for q,k,terrain,number in rows}
+    return _assemble_custom("base", "CATAN", players, seed, _standard_19(), specs, {"main": set(specs)},
+                            start_regions=frozenset({"main"}), target_score=10, bonus_points=0,
+                            port_count=9, port_regions=frozenset({"main"}), pirate_position=None,
+                            allow_ships=False)
+
+
+_FOG_TERRAINS = (Terrain.SEA, Terrain.SEA, Terrain.GOLD, Terrain.GOLD,
+                 Terrain.FIELDS, Terrain.FIELDS, Terrain.HILLS, Terrain.HILLS,
+                 Terrain.MOUNTAINS, Terrain.MOUNTAINS, Terrain.PASTURE, Terrain.FOREST)
+
+
+def _fog_islands(players: int, seed: int | None) -> Scenario:
+    if players == 3:
+        rows = [
+            (0,4,Terrain.PASTURE,12),(1,3,Terrain.MOUNTAINS,8),(1,5,Terrain.FIELDS,10),
+            (2,2,Terrain.HILLS,11),(2,4,Terrain.FOREST,9),(3,1,Terrain.FOREST,6),(3,3,Terrain.PASTURE,5),
+            (3,9,Terrain.MOUNTAINS,4),(3,11,Terrain.PASTURE,9),(4,10,Terrain.PASTURE,8),
+            (5,9,Terrain.FOREST,5),(5,11,Terrain.FIELDS,3),(6,8,Terrain.HILLS,6),(6,10,Terrain.FOREST,11),
+        ]
+        fog = {(0,8),(0,10),(1,9),(1,11),(2,8),(3,7),(4,6),(5,1),(5,3),(5,5),(6,2),(6,4)}
+        numbers = (3,3,4,5,6,8,9,10,11,12)
+        upper = {(q,k) for q,k,_,_ in rows if k <= 5}
+        lower = {(q,k) for q,k,_,_ in rows if k >= 8}
+        port_count = 8
+        port_anchors = ((0,4,4),(1,3,4),(2,2,4),(1,5,2),
+                        (3,9,2),(3,11,1),(6,10,1),(6,8,0))
+    else:
+        rows = [
+            (0,2,Terrain.PASTURE,2),(0,4,Terrain.FOREST,5),(1,1,Terrain.HILLS,9),(1,3,Terrain.PASTURE,8),
+            (2,0,Terrain.FIELDS,6),(2,2,Terrain.FOREST,4),(2,12,Terrain.FOREST,5),(3,1,Terrain.MOUNTAINS,3),
+            (3,11,Terrain.FIELDS,11),(4,10,Terrain.PASTURE,10),(4,12,Terrain.MOUNTAINS,8),
+            (5,7,Terrain.PASTURE,9),(5,9,Terrain.FOREST,6),(5,11,Terrain.HILLS,12),
+            (6,6,Terrain.HILLS,4),(6,8,Terrain.FIELDS,10),(6,10,Terrain.MOUNTAINS,3),
+        ]
+        fog = {(0,8),(0,10),(1,7),(1,9),(2,6),(2,8),(3,5),(3,7),(4,2),(4,4),(5,1),(6,2)}
+        numbers = (3,4,5,6,8,9,10,11,11,12)
+        upper = {(q,k) for q,k,_,_ in rows if k <= 4}
+        lower = {(q,k) for q,k,_,_ in rows if k >= 6}
+        port_count = 9
+        port_anchors = ((0,2,4),(0,2,2),(2,0,3),(3,1,4),
+                        (4,12,2),(5,11,1),(6,10,1),(6,8,0),(6,6,0))
+    specs = {(q,k):(terrain,number) for q,k,terrain,number in rows}
+    return _assemble_custom("fog-islands", "The Fog Islands", players, seed, _standard_42(), specs,
+                            {"upper": upper, "lower": lower},
+                            start_regions=frozenset({"upper", "lower"}), target_score=12, bonus_points=0,
+                            port_count=port_count, port_regions=frozenset({"upper", "lower"}),
+                            pirate_position=(3, -1), fog_positions=fog, fog_terrains=_FOG_TERRAINS,
+                            fog_numbers=numbers, frame_positions={(3, -1), (3, 13)},
+                            port_anchors=port_anchors)
+
+
+def _oceania(players: int, seed: int | None) -> Scenario:
+    """Contours and face-up tiles transcribed from user-provided CU screenshots.
+
+    Rows run top to bottom; '?' is undiscovered and '-' is visible water.
+    Pointy geometry preserves the diagonal islands and winding sea channels.
+    """
+    if players == 3:
+        rows = [
+            "- - - - - -",
+            "- ? ? - W8 H10 -",
+            "- ? ? ? - W11 P12 -",
+            "- - - - ? - T6 M5 -",
+            "- - P8 M9 - ? - P11 - -",
+            "- - T3 P4 - ? - - -",
+            "- - T6 T5 - ? ? -",
+            "- - H9 - ? ? -",
+            "- - - - - -",
+        ]
+        port_count = 8
+    else:
+        rows = [
+            "- - - - - -",
+            "- ? - M8 T5 M12 -",
+            "- ? ? - H2 H3 W6 -",
+            "- - - ? - - P5 W3 -",
+            "- - T9 - ? ? - T4 - -",
+            "- P10 H9 - ? ? - P6 -",
+            "- T4 P11 - ? ? - -",
+            "- M10 W8 - ? ? -",
+            "- - - - - -",
+        ]
+        port_count = 9
+    terrain_keys = {"P": Terrain.PASTURE, "M": Terrain.MOUNTAINS, "T": Terrain.FOREST,
+                    "H": Terrain.HILLS, "W": Terrain.FIELDS}
+    positions, fog, specs = set(), set(), {}
+    for row, values in enumerate(rows):
+        for column, value in enumerate(values.split()):
+            pos = (row, abs(4 - row) + 2 * column)
+            positions.add(pos)
+            if value == "?":
+                fog.add(pos)
+            elif value != "-":
+                specs[pos] = (terrain_keys[value[0]], int(value[1:]))
+    left = {pos for pos in specs if pos[1] < 9}; right = set(specs) - left
+    hidden_numbers = ((3,3,4,5,6,8,9,10,11,12) if players == 3
+                      else (3,4,5,6,8,9,10,11,11,12))
+    return _assemble_custom("oceania", "Oceania", players, seed, positions, specs,
+                            {"west": left, "east": right}, start_regions=frozenset({"west", "east"}),
+                            target_score=12, bonus_points=0, port_count=port_count,
+                            port_regions=frozenset({"west", "east"}), pirate_position=(7,15) if players == 3 else (8,12),
+                            fog_positions=fog, fog_terrains=_FOG_TERRAINS, fog_numbers=hidden_numbers,
+                            pointy=True)
+
+
+def _through_desert(players: int, seed: int | None) -> Scenario:
+    if players == 3:
+        rows = [
+            (0,2,Terrain.PASTURE,8),(0,4,Terrain.PASTURE,4),(0,8,Terrain.MOUNTAINS,5),
+            (1,1,Terrain.MOUNTAINS,10),(1,3,Terrain.FIELDS,9),(1,5,Terrain.FOREST,8),(1,9,Terrain.FIELDS,9),
+            (2,0,Terrain.FOREST,11),(2,2,Terrain.HILLS,6),(2,4,Terrain.FIELDS,2),(2,6,Terrain.HILLS,9),
+            (3,3,Terrain.MOUNTAINS,3),(3,5,Terrain.FOREST,10),(3,9,Terrain.GOLD,5),
+            (4,0,Terrain.FIELDS,6),(4,2,Terrain.DESERT,None),(4,4,Terrain.HILLS,5),(4,6,Terrain.PASTURE,6),
+            (5,1,Terrain.FOREST,3),(5,3,Terrain.DESERT,None),(5,5,Terrain.FOREST,4),(5,9,Terrain.PASTURE,11),
+            (6,2,Terrain.GOLD,4),(6,4,Terrain.DESERT,None),(6,8,Terrain.MOUNTAINS,8),
+        ]
+        foreign_strip = {(4,0),(5,1),(6,2)}
+        foreign = {"foreign-west": {(0,8),(1,9)}, "foreign-center": {(3,9)},
+                   "foreign-east": {(5,9),(6,8)}, "foreign-strip": foreign_strip}
+        port_count = 8; positions = _standard_35(); frame = {(3,-1),(3,11)}; pirate = (3,11)
+        port_anchors = ((1,1,3),(2,0,4),(2,2,5),(0,4,3),
+                        (0,4,1),(1,5,1),(3,5,1),(5,5,0))
+    else:
+        rows = [
+            (0,4,Terrain.FOREST,9),(0,8,Terrain.MOUNTAINS,6),(0,10,Terrain.FIELDS,12),
+            (1,1,Terrain.PASTURE,3),(1,3,Terrain.PASTURE,11),(1,5,Terrain.MOUNTAINS,4),
+            (2,0,Terrain.HILLS,12),(2,2,Terrain.HILLS,6),(2,4,Terrain.FIELDS,5),(2,6,Terrain.FOREST,8),(2,10,Terrain.FIELDS,5),(2,12,Terrain.PASTURE,3),
+            (3,3,Terrain.FOREST,10),(3,5,Terrain.HILLS,11),(3,7,Terrain.PASTURE,9),
+            (4,0,Terrain.FIELDS,8),(4,2,Terrain.DESERT,None),(4,4,Terrain.MOUNTAINS,8),(4,6,Terrain.FIELDS,10),(4,8,Terrain.FOREST,4),(4,12,Terrain.HILLS,2),
+            (5,1,Terrain.MOUNTAINS,11),(5,3,Terrain.DESERT,None),(5,5,Terrain.HILLS,3),(5,7,Terrain.PASTURE,6),(5,11,Terrain.GOLD,4),
+            (6,2,Terrain.GOLD,10),(6,4,Terrain.DESERT,None),(6,6,Terrain.FOREST,5),(6,10,Terrain.MOUNTAINS,9),
+        ]
+        foreign_strip = {(4,0),(5,1),(6,2)}
+        foreign = {"foreign-west": {(0,8),(0,10)}, "foreign-southwest": {(2,10),(2,12)},
+                   "foreign-southeast": {(4,12),(5,11),(6,10)},
+                   "foreign-strip": foreign_strip}
+        port_count = 9; positions = _standard_42(); frame = {(3,-1),(3,13)}; pirate = (3,13)
+        port_anchors = ((1,1,4),(1,1,2),(0,4,3),(1,5,2),(3,3,4),
+                        (2,6,2),(4,8,2),(5,7,1),(6,6,0))
+    specs = {(q,k):(terrain,number) for q,k,terrain,number in rows}
+    foreign_cells = set().union(*foreign.values())
+    # Deserts remain ordinary road-building land in the main region. The strip
+    # is nevertheless a separate scoring region across that physical bridge.
+    regions = {"main": set(specs) - foreign_cells, **foreign}
+    return _assemble_custom("through-the-desert", "Through the Desert", players, seed, positions, specs, regions,
+                            start_regions=frozenset({"main"}), target_score=14, bonus_points=2,
+                            port_count=port_count, port_regions=frozenset({"main"}), pirate_position=pirate,
+                            frame_positions=frame, port_anchors=port_anchors)
+
+
+def build_scenario(scenario_id: str, player_count: int, seed: int | None = None) -> Scenario:
+    if scenario_id not in {"base", "new-shores", "four-islands", "through-the-desert", "oceania", "fog-islands"}:
+        raise ValueError(f"unknown Seafarers scenario: {scenario_id!r}")
+    if player_count not in {3, 4}:
+        raise ValueError("Seafarers scenarios require 3 or 4 players")
+    if scenario_id == "base":
+        return _base(player_count, seed)
+    if scenario_id == "through-the-desert":
+        return _through_desert(player_count, seed)
+    if scenario_id == "oceania":
+        return _oceania(player_count, seed)
+    if scenario_id == "fog-islands":
+        return _fog_islands(player_count, seed)
+    return _assemble(scenario_id, player_count, seed)
+
+
+SCENARIO_METADATA = (
+    {"id": "base", "title": "CATAN", "player_counts": (3, 4), "target_score": 10},
+    {"id": "new-shores", "title": "Heading for New Shores", "player_counts": (3, 4), "target_score": 14},
+    {"id": "four-islands", "title": "The Four Islands", "player_counts": (3, 4), "target_score": 13},
+    {"id": "through-the-desert", "title": "Through the Desert", "player_counts": (3, 4), "target_score": 14},
+    {"id": "oceania", "title": "Oceania (adapted layout)", "player_counts": (3, 4), "target_score": 12},
+    {"id": "fog-islands", "title": "The Fog Islands", "player_counts": (3, 4), "target_score": 12},
+)
