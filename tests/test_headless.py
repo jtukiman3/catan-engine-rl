@@ -312,3 +312,73 @@ def test_ctrl_c_stops_parallel_run_and_its_workers_promptly():
         if proc.poll() is None:
             os.killpg(proc.pid, signal.SIGKILL)
     assert proc.returncode != 0
+
+
+def test_setup_failures_become_rows_and_batch_continues(monkeypatch):
+    real_make_env, real_reset = headless.make_env, SeafarersEnv.reset
+
+    def make_env(*args, **kwargs):
+        env = real_make_env(*args, **kwargs)
+        if not hasattr(make_env, "calls"):
+            make_env.calls = 0
+        make_env.calls += 1
+        if make_env.calls == 2:
+            raise RuntimeError("constructor boom")
+        return env
+
+    def reset(env, *, seed):
+        if seed == 3:
+            raise RuntimeError("reset boom")
+        return real_reset(env, seed=seed)
+
+    monkeypatch.setattr(headless, "make_env", make_env)
+    monkeypatch.setattr(SeafarersEnv, "reset", reset)
+    rows = run_batch([1, 2, 3], ["weighted"] * 3, scenario="base", max_steps=40, workers=1, keep_replays=True)
+    assert [r["outcome"] for r in rows] == ["truncated", "error", "error"]
+    for row, message in zip(rows[1:], ("constructor boom", "reset boom")):
+        assert row["error"]["stage"] == "setup" and message in row["error"]["message"]
+        assert row["steps"] == 0 and row["public_scores"] is None and row["winner"] is None
+        assert row["replay"] is None
+    assert summarize(rows, wall_seconds=1.0)["overall"]["errors"] == 2
+
+
+def test_inspecting_a_live_env_does_not_change_later_play():
+    def play(inspect):
+        env = make_env("new-shores", 3, max_steps=260)
+        observation = env.reset(seed=6)
+        policies = [RandomPolicy(6 * 1009 + seat, favor_building=True) for seat in range(3)]
+        while env.actor is not None:
+            if inspect:
+                describe(env), describe(env, viewer=env.actor), position_json(env, viewer=0)
+            observation = env.step(env.actor, policies[env.actor].choose_action(observation))["observation"]
+        return env.trace, json.dumps(observation), env.fingerprint()
+
+    assert play(True) == play(False)
+
+
+def test_jev_runs_default_to_one_worker_and_are_flagged_nondeterministic(monkeypatch):
+    rows = [{"seed": 1, "rotation": 0, "seats": ["jev", "random", "random"], "error": None, "terminated": True,
+             "truncated": False, "winner": 0, "winner_policy": "jev", "steps": 10, "turns": 2,
+             "true_scores": [10, 2, 2], "seconds": 1.0}]
+    summary = summarize(rows, wall_seconds=1.0, args={"policies": ["jev", "random", "random"]})
+    assert any("not seed-reproducible" in note for note in summary["notes"])
+    assert headless._default_workers(["jev", "random", "random"]) == 1
+    assert headless._default_workers(["weighted", "random", "random"]) >= 1
+
+
+def test_failure_right_after_a_win_reports_no_winner(monkeypatch):
+    from catan_engine.seafarers import SeafarersGame
+    original = SeafarersGame.act
+
+    def act_then_fail(game, player, action):
+        original(game, player, action)
+        if game.winner is not None:
+            raise RuntimeError("failed after assigning the winner")
+
+    monkeypatch.setattr(SeafarersGame, "act", act_then_fail)
+    row = play_game(4, ["weighted"] * 3, scenario="base", target_score=5, max_steps=5000, keep_replay=True)
+    assert row["outcome"] == "error" and "after assigning" in row["error"]["message"]
+    assert row["winner"] is None and row["winner_policy"] is None and row["turns"] is None
+    monkeypatch.setattr(SeafarersGame, "act", original)
+    replayed = SeafarersEnv.replay(row["replay"])
+    assert replayed.steps == row["steps"] and replayed.game.winner is None

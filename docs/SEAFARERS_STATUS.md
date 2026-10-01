@@ -29,7 +29,7 @@ complete. The human checks below are explicit limitations to verify during use.
   (weighted vs two random seats) took 153 s on 8 cores: 2,266 steps/s while
   another project loaded the machine. Engine legal-action generation is now
   the main cost (New Shores ship moves, ~3 ms, computed twice per step).
-- Validation: 515 tests passed. Evidence and Codex review dispositions:
+- Validation: 519 tests passed. Evidence and Codex review dispositions:
   `work/headless-20261001/`.
 
 ## Follow-up from human playtesting, 1 October 2026

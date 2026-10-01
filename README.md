@@ -455,8 +455,10 @@ PYTHONPATH=src python -m catan_engine.headless show --replay work/my-run/replays
 PYTHONPATH=src python -m catan_engine.headless show --snapshot ~/Downloads/test-case.json --as-player 2
 ```
 
-`run` uses all cores; results are identical for any `--workers` (only timings
-differ). Each policy is seeded with `seed * 1009 + seat`, as in the benchmark.
+`run` uses all cores (one worker when `jev` plays). With local policies the
+results are identical for any `--workers` (only timings differ); `jev` answers
+come from an external service and are not seed-reproducible. Each policy is
+seeded with `seed * 1009 + seat`, as in the benchmark.
 The table and `summary.json` give per-policy win rates with Wilson 95% intervals
 both counting truncations as non-wins and over completed games only, plus seat
 wins, truncation and error counts. Errors become rows (exit status 1), never

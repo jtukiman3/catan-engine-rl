@@ -243,7 +243,8 @@ class SeafarersEnv:
     def replay_record(self) -> dict[str, Any]:
         """Offline research artifact; contains private choices, never a room log.
 
-        Non-default options are added only when set, so default records keep
+        ``target_score`` (when given, even if equal to the scenario's) and
+        ``domestic_trade=False`` are added only when set, so default records keep
         their previous shape. A failed fast env records its applied decisions
         with the fingerprint rebuilt by re-executing them.
         """

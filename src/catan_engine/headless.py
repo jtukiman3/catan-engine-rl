@@ -97,20 +97,22 @@ def play_game(seed: int, policies: list[str], *, rotation: int = 0, scenario: st
               domestic_trade: bool = True, max_steps: int = 5000, fast: bool = True,
               jev_max_requests: int = 100, jev_state_format: str = "structured",
               keep_replay: bool = False) -> dict[str, Any]:
-    """Play one game; failures become an ``error`` row instead of raising.
+    """Play one game; any failure, including setup, becomes an ``error`` row.
 
-    Randomness depends only on the seed and seat, never on worker or order.
+    Randomness depends only on the seed and seat, never on worker or order
+    (external policies such as ``jev`` excepted).
     """
     seats = seat_assignment(policies, rotation)
     if players is not None and players != len(seats):
         raise ValueError("one policy per seat is required")
-    env = make_env(scenario, len(seats), cities_knights=cities_knights, target_score=target_score,
-                   domestic_trade=domestic_trade, max_steps=max_steps, fast=fast)
     actions: Counter = Counter()
-    error, stage, actor = None, "setup", None
+    env, ready, error, stage, actor = None, False, None, "setup", None
     started = time.perf_counter()
     try:
+        env = make_env(scenario, len(seats), cities_knights=cities_knights, target_score=target_score,
+                       domestic_trade=domestic_trade, max_steps=max_steps, fast=fast)
         observation = env.reset(seed=seed)
+        ready = True
         agents = [resolve_policy(name, jev_max_requests=jev_max_requests, jev_state_format=jev_state_format)(
             seed * 1009 + seat) for seat, name in enumerate(seats)]
         while env.actor is not None:
@@ -121,21 +123,25 @@ def play_game(seed: int, policies: list[str], *, rotation: int = 0, scenario: st
             actions[action["type"]] += 1
     except Exception as exc:
         error = {"type": type(exc).__name__, "message": str(exc)[:300], "where": _where(exc),
-                 "stage": stage, "step": env.steps, "player": actor}
+                 "stage": stage, "step": env.steps if ready else 0, "player": actor}
     seconds = time.perf_counter() - started
-    game = env.game
-    # A failed fast env may be half-mutated; its scores would be fiction.
-    consistent = env.failed is None
+    # A failed fast env may be half-mutated: its winner/scores would be fiction.
+    consistent = ready and env.failed is None
+    game = env.game if consistent else None
+    winner = game.winner if game else None
     row = {"seed": seed, "rotation": rotation, "seats": seats,
            "outcome": "error" if error else "completed" if env.terminated else "truncated",
-           "winner": game.winner, "winner_policy": None if game.winner is None else seats[game.winner],
-           "steps": env.steps, "turns": game.turn, "terminated": env.terminated and not error,
-           "truncated": env.truncated and not error, "error": error,
-           "public_scores": [game._score(i, reveal_vp=False) for i in range(len(seats))] if consistent else None,
-           "true_scores": [game._score(i, reveal_vp=True) for i in range(len(seats))] if consistent else None,
+           "winner": winner, "winner_policy": None if winner is None else seats[winner],
+           "steps": env.steps if ready else 0, "turns": game.turn if game else None,
+           "terminated": not error and env.terminated, "truncated": not error and env.truncated, "error": error,
+           "public_scores": [game._score(i, reveal_vp=False) for i in range(len(seats))] if game else None,
+           "true_scores": [game._score(i, reveal_vp=True) for i in range(len(seats))] if game else None,
            "actions": dict(sorted(actions.items())), "seconds": round(seconds, 3)}
     if keep_replay:
-        row["replay"] = env.replay_record()
+        try:
+            row["replay"] = env.replay_record() if ready else None
+        except Exception as exc:  # e.g. a failed env's prefix no longer re-executes
+            row["replay"], row["replay_error"] = None, f"{type(exc).__name__}: {str(exc)[:300]}"
     return row
 
 
@@ -236,7 +242,9 @@ def summarize(rows: list[dict[str, Any]], *, wall_seconds: float, args: dict[str
     return {"schema_version": 1, "args": args or {}, "overall": overall, "policies": policies,
             "seat_wins": [sum(row["winner"] == seat for row in completed) for seat in range(players)],
             "chance_win_rate": _rate(1, players),
-            "notes": ["win_rate: wins / seat-games in completed+truncated games (truncation = no win); "
+            "notes": [*(["jev decisions come from an external service: not seed-reproducible or "
+                          "worker-independent."] if any("jev" in row["seats"] for row in rows) else []),
+                      "win_rate: wins / seat-games in completed+truncated games (truncation = no win); "
                       "decided_win_rate: completed games only. Errored games are excluded and fail the run.",
                       "Wilson 95% intervals treat seat-games as independent. Rotations of one seed share "
                       "a board, and a policy in several seats of one game cannot win twice: approximate.",
@@ -636,6 +644,11 @@ def _check_policies(parser: argparse.ArgumentParser, names: list[str], args: arg
             parser.error(f"jev: {error}")
 
 
+def _default_workers(policies: list[str]) -> int:
+    """All cores, except one for paid external policies (rate limits, cost bursts)."""
+    return 1 if EXTERNAL_POLICIES & set(policies) else os.cpu_count() or 1
+
+
 def _run(parser: argparse.ArgumentParser, args: argparse.Namespace) -> int:
     seeds = list(args.seeds or []) + [seed for span in args.seed_range or [] for seed in span]
     if not seeds:
@@ -659,7 +672,7 @@ def _run(parser: argparse.ArgumentParser, args: argparse.Namespace) -> int:
             args.output.mkdir(parents=True, exist_ok=False, mode=0o700)
         except FileExistsError:
             parser.error(f"--output {args.output} already exists")
-    workers = args.workers or os.cpu_count() or 1
+    workers = args.workers or _default_workers(policies)
     step = max(1, len(tasks) // 10)
 
     def progress(done: int, total: int) -> None:
@@ -729,7 +742,7 @@ def main(argv: list[str] | None = None) -> int:
     run.add_argument("--policies", help="comma list, one per seat (default weighted,random,...); "
                                         "names: random, weighted, jev (paid, opt-in), module:factory")
     run.add_argument("--rotate", action="store_true", help="play every cyclic seat rotation per seed")
-    run.add_argument("--workers", type=int, help="processes (default: all cores)")
+    run.add_argument("--workers", type=int, help="processes (default: all cores; 1 with jev)")
     run.add_argument("--output", type=Path, help="new directory for summary.json and games.jsonl")
     run.add_argument("--save-replays", action="store_true", help="also write each game's replay record")
     run.add_argument("--json", action="store_true", help="print summary JSON instead of the table")
