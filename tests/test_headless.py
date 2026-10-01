@@ -382,3 +382,14 @@ def test_failure_right_after_a_win_reports_no_winner(monkeypatch):
     monkeypatch.setattr(SeafarersGame, "act", original)
     replayed = SeafarersEnv.replay(row["replay"])
     assert replayed.steps == row["steps"] and replayed.game.winner is None
+
+
+def test_missing_requested_replay_is_an_error(monkeypatch):
+    def broken(env):
+        raise OSError("disk full")
+
+    monkeypatch.setattr(SeafarersEnv, "replay_record", broken)
+    row = play_game(1, ["weighted"] * 3, scenario="base", max_steps=30, keep_replay=True)
+    assert row["outcome"] == "error" and row["error"]["stage"] == "replay" and row["replay"] is None
+    assert row["error"]["type"] == "OSError" and summarize([row], wall_seconds=1.0)["overall"]["errors"] == 1
+    assert play_game(1, ["weighted"] * 3, scenario="base", max_steps=30)["outcome"] == "truncated"

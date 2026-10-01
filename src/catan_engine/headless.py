@@ -140,8 +140,14 @@ def play_game(seed: int, policies: list[str], *, rotation: int = 0, scenario: st
     if keep_replay:
         try:
             row["replay"] = env.replay_record() if ready else None
-        except Exception as exc:  # e.g. a failed env's prefix no longer re-executes
-            row["replay"], row["replay_error"] = None, f"{type(exc).__name__}: {str(exc)[:300]}"
+        except Exception as exc:  # a requested artifact must never go silently missing
+            row["replay"] = None
+            if error is None:
+                row.update(outcome="error", terminated=False, truncated=False, error={
+                    "type": type(exc).__name__, "message": str(exc)[:300], "where": _where(exc),
+                    "stage": "replay", "step": row["steps"], "player": None})
+            else:
+                row["replay_error"] = f"{type(exc).__name__}: {str(exc)[:300]}"
     return row
 
 
