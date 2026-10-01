@@ -440,6 +440,47 @@ use `--scenario base` for C&K without Seafarers. Commodity trades/discards and
 parameterized progress-card choices use the same constrained-action boundary.
 This does not extend the separate browser test-case snapshot importer.
 
+### Headless runs and position inspection
+
+`python -m catan_engine.headless` runs experiments and inspects positions from
+the terminal, without the browser or the benchmark's full-state journals:
+
+```bash
+# 200 base games, seat-rotated: weighted random vs two uniform random seats
+PYTHONPATH=src python -m catan_engine.headless run --scenario base \
+  --seed-range 1:201 --policies weighted,random,random --rotate --output work/my-run --save-replays
+# Variants: --players 4, --cities-knights, --target-vp 8, --no-domestic-trade, --json
+PYTHONPATH=src python -m catan_engine.headless show --seed 5 --steps 300 --policies weighted
+PYTHONPATH=src python -m catan_engine.headless show --replay work/my-run/replays/seed-7-rot-1.json --step 120
+PYTHONPATH=src python -m catan_engine.headless show --snapshot ~/Downloads/test-case.json --as-player 2
+```
+
+`run` uses all cores; results are identical for any `--workers` (only timings
+differ). Each policy is seeded with `seed * 1009 + seat`, as in the benchmark.
+The table and `summary.json` give per-policy win rates with Wilson 95% intervals
+both counting truncations as non-wins and over completed games only, plus seat
+wins, truncation and error counts. Errors become rows (exit status 1), never
+silently replaced. Intervals treat seat-games as independent; rotations share a
+board, so read them as approximate. `--output` must be new and receives
+`summary.json`, `games.jsonl` and optional `replays/`. Policies are `random`,
+`weighted`, opt-in paid `jev` (capped by `--jev-max-requests` per game and seat),
+or any `module:factory` taking a seed; extend `headless.POLICIES` at import time.
+
+`show` is omniscient by default; `--as-player P` renders only that seat's
+knowledge (others' hands and cards as counts, no fog truth or seed). It lists
+VP, hands, pieces left, route length, ports, land hexes with pips and buildings,
+expected production per roll, recent events and the numbered legal actions in
+observation order. `--json` prints the same data. Browser snapshots cover
+base/Seafarers only, as in the browser. Python callers can use `make_env`,
+`play_game`, `run_batch`, `describe` and `position_json`.
+
+Both use `SeafarersEnv(..., fast=True)`, which acts in place instead of copying
+the game each step: identical traces, observations and fingerprints, about
+1.5–2.8× faster. An engine rejection after template validation then makes the
+env unusable (`EnvFailed`); `--safe` restores transactional steps. The env
+also accepts `target_score=` and `domestic_trade=False`; replay records store
+them only when set, so older records replay unchanged.
+
 ### Typesafe AI JEV arm
 
 `catan_engine.jev.JevPolicy` uses the official

@@ -11,6 +11,27 @@ Cities & Knights; the research/RL/JEV boundary now supports it as a follow-up.
 The requested initial testing, RL foundation, and JEV integration milestone is
 complete. The human checks below are explicit limitations to verify during use.
 
+## Headless experiments and faster RL steps, 1 October 2026
+
+- `python -m catan_engine.headless run` plays seeded, optionally seat-rotated
+  matchups on all cores without the browser or full-state journals. It reports
+  per-policy win rates with Wilson 95% intervals (truncation as a non-win, and
+  completed games only), seat wins, truncations and error rows. Results are
+  identical for any worker count. `show` prints a compact omniscient or
+  `--as-player` position from a seed, replay prefix or browser test case.
+- `SeafarersEnv(fast=True)` acts in place and copies only the fields visibility
+  facts read. Traces, observations, history and fingerprints matched
+  transactional mode on base, three Seafarers maps and C&K; 200 base games gave
+  identical rows. A post-validation engine failure poisons the env instead of
+  continuing. New `target_score`/`domestic_trade` options replay; old records too.
+- Single core, weighted policies, seeds 1-3, best of three: base 296 -> 838
+  steps/s, New Shores 89 -> 133, base C&K 278 -> 753. 200 base games
+  (weighted vs two random seats) took 153 s on 8 cores: 2,266 steps/s while
+  another project loaded the machine. Engine legal-action generation is now
+  the main cost (New Shores ship moves, ~3 ms, computed twice per step).
+- Validation: 515 tests passed. Evidence and Codex review dispositions:
+  `work/headless-20261001/`.
+
 ## Follow-up from human playtesting, 1 October 2026
 
 - RL/JEV recording follow-up: benchmark and `run_episode` sessions automatically
