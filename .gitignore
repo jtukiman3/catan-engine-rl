@@ -9,3 +9,8 @@ build/
 
 # Experiment output, screenshots and review evidence stay local.
 work/
+
+# Optional Rust engine builds are local to each checkout/interpreter.
+native/target/
+src/catan_engine/_catan_native*.so
+src/catan_engine/_catan_native*.pyd

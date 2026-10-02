@@ -51,11 +51,18 @@ def pips(number: int | None) -> int:
 
 def make_env(scenario: str = "base", players: int = 3, *, cities_knights: bool = False,
              target_score: int | None = None, domestic_trade: bool = True, max_steps: int = 5000,
-             fast: bool = True, turn_rule: str = "paired") -> SeafarersEnv:
+             fast: bool = True, turn_rule: str = "paired", backend: str = "python") -> SeafarersEnv:
     """Fast (in-place) env by default: identical results, no rollback on engine errors."""
     if scenario not in SCENARIOS:
         raise ValueError(f"unknown scenario {scenario!r}; choose from {', '.join(SCENARIOS)}")
-    return SeafarersEnv(scenario, players, max_steps, cities_knights=cities_knights,
+    if backend not in ("python", "rust"):
+        raise ValueError("backend must be python or rust")
+    if backend == "rust":
+        from .rust_backend import RustSeafarersEnv
+        env_class = RustSeafarersEnv
+    else:
+        env_class = SeafarersEnv
+    return env_class(scenario, players, max_steps, cities_knights=cities_knights,
                         target_score=target_score, domestic_trade=domestic_trade, fast=fast,
                         turn_rule=turn_rule)
 
@@ -95,7 +102,7 @@ def play_game(seed: int, policies: list[str], *, rotation: int = 0, scenario: st
               players: int | None = None, cities_knights: bool = False, target_score: int | None = None,
               domestic_trade: bool = True, max_steps: int = 5000, fast: bool = True,
               jev_max_requests: int = 100, jev_state_format: str = "structured",
-              keep_replay: bool = False, turn_rule: str = "paired") -> dict[str, Any]:
+              keep_replay: bool = False, turn_rule: str = "paired", backend: str = "python") -> dict[str, Any]:
     """Play one game; any failure, including setup, becomes an ``error`` row.
 
     Randomness depends only on the seed and seat, never on worker or order
@@ -109,7 +116,7 @@ def play_game(seed: int, policies: list[str], *, rotation: int = 0, scenario: st
     started = time.perf_counter()
     try:
         env = make_env(scenario, len(seats), cities_knights=cities_knights, target_score=target_score,
-                       domestic_trade=domestic_trade, max_steps=max_steps, fast=fast, turn_rule=turn_rule)
+                       domestic_trade=domestic_trade, max_steps=max_steps, fast=fast, turn_rule=turn_rule, backend=backend)
         observation = env.reset(seed=seed)
         ready = True
         agents = [resolve_policy(name, jev_max_requests=jev_max_requests, jev_state_format=jev_state_format)(
@@ -136,6 +143,8 @@ def play_game(seed: int, policies: list[str], *, rotation: int = 0, scenario: st
            "public_scores": [game._score(i, reveal_vp=False) for i in range(len(seats))] if game else None,
            "true_scores": [game._score(i, reveal_vp=True) for i in range(len(seats))] if game else None,
            "actions": dict(sorted(actions.items())), "seconds": round(seconds, 3)}
+    if backend == "rust":
+        row["engine"] = "rust-base-v1"
     if keep_replay:
         try:
             row["replay"] = env.replay_record() if ready else None
@@ -244,6 +253,11 @@ def summarize(rows: list[dict[str, Any]], *, wall_seconds: float, args: dict[str
                "game_cpu_seconds": round(sum(row["seconds"] for row in rows), 3)}
     fingerprints = source_fingerprints()
     fingerprints["headless.py"] = hashlib.sha256(Path(__file__).read_bytes()).hexdigest()
+    if (args or {}).get("backend") == "rust":
+        root = Path(__file__).resolve().parents[2]
+        for path in [root / "src/catan_engine/rust_backend.py", root / "src/catan_engine/rl.py",
+                     *sorted((root / "native/src").glob("*.rs")), root / "native/Cargo.toml", root / "native/Cargo.lock"]:
+            fingerprints[str(path.relative_to(root))] = hashlib.sha256(path.read_bytes()).hexdigest()
     return {"schema_version": 1, "args": args or {}, "overall": overall, "policies": policies,
             "seat_wins": [sum(row["winner"] == seat for row in completed) for seat in range(players)],
             "chance_win_rate": _rate(1, players),
@@ -643,7 +657,8 @@ def _game_options(parser: argparse.ArgumentParser) -> None:
 def _options(args: argparse.Namespace) -> dict[str, Any]:
     return {"scenario": args.scenario, "cities_knights": args.cities_knights, "target_score": args.target_vp,
             "turn_rule": args.turn_rule,
-            "domestic_trade": not args.no_domestic_trade, "max_steps": args.max_steps, "fast": not args.safe}
+            "domestic_trade": not args.no_domestic_trade, "max_steps": args.max_steps, "fast": not args.safe,
+            **({"backend": args.backend} if hasattr(args, "backend") else {})}
 
 
 def _check_policies(parser: argparse.ArgumentParser, names: list[str], args: argparse.Namespace) -> None:
@@ -677,7 +692,7 @@ def _run(parser: argparse.ArgumentParser, args: argparse.Namespace) -> int:
         policies = _policy_list(args.policies or ",".join(["weighted"] + ["random"] * (args.players - 1)), args.players)
         make_env(players=args.players, **_options(args))
         tasks = _tasks(seeds, policies, args.rotate)
-    except ValueError as error:
+    except (ValueError, ImportError) as error:
         parser.error(str(error))
     _check_policies(parser, policies, args)
     if "jev" in policies:
@@ -701,7 +716,7 @@ def _run(parser: argparse.ArgumentParser, args: argparse.Namespace) -> int:
                      jev_max_requests=args.jev_max_requests, jev_state_format=args.jev_state_format)
     wall = time.perf_counter() - started
     echo = {"scenario": args.scenario, "players": args.players, "cities_knights": args.cities_knights,
-            "turn_rule": args.turn_rule,
+            "turn_rule": args.turn_rule, "backend": args.backend,
             "target_vp": args.target_vp, "domestic_trade": not args.no_domestic_trade, "max_steps": args.max_steps,
             "policies": policies, "rotate": args.rotate, "seeds": sorted(seeds), "workers": workers,
             "fast": not args.safe, "jev_max_requests": args.jev_max_requests if "jev" in policies else None}
@@ -752,6 +767,8 @@ def main(argv: list[str] | None = None) -> int:
     commands = parser.add_subparsers(dest="command", required=True)
     run = commands.add_parser("run", help="batch matchups with win-rate statistics")
     _game_options(run)
+    run.add_argument("--backend", choices=("python", "rust"), default="python",
+                     help="Rust supports Base 3–6 players; build with scripts/build_native.py")
     run.add_argument("--seeds", type=int, nargs="+")
     run.add_argument("--seed-range", type=_seed_range, action="append", metavar="START:STOP")
     run.add_argument("--policies", help="comma list, one per seat (default weighted,random,...); "

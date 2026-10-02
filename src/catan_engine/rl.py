@@ -158,44 +158,11 @@ class SeafarersEnv:
             elif pending["kind"] == "spy":
                 view["progress_choice"]["revealed_progress_cards"] = list(
                     self.game.players[pending["queue"][0]].progress_cards)
-        view["visible_events"] = [filter_event(event, player) for event in self.history[-64:]]
-        view["history_start_step"] = max(0, self.steps - 64)
-        view["visibility_version"] = VISIBILITY_VERSION
-        hand = {**view["you"]["resources"], **(view["you"]["commodities"] if self.cities_knights else {})}
-        # Ordering is canonical even when internal dictionaries were reordered
-        # by legality probes. IDs are local to this decision, not global logits.
-        actions = sorted(view.pop("legal_actions"), key=lambda a: json.dumps(a, sort_keys=True))
-        if player != self.scheduled_actor:
-            actions = []
-        if not self.domestic_trade:
-            actions = [action for action in actions if action["type"] != "propose_trade"]
-        parameters = {}
-        for action in actions:
-            kind = action["type"]
-            if kind == "discard":
-                parameters[kind] = {"field": "resources", "format": "counts",
-                                    "total": action["count"], "maximum": hand}
-            elif kind == "progress_choice" and "count" in action:
-                parameters[kind] = {"field": "cards", "format": "counts",
-                                    "total": action["count"], "maximum": view["progress_choice"]["cards"]}
-            elif kind == "choose_gold":
-                parameters[kind] = {"field": "resources", "format": "list",
-                                    "total": action["count"], "maximum": view["bank"]}
-            elif kind == "maritime_trade":
-                limits = parameters.setdefault(kind, {"field": "count", "format": "integer",
-                                                      "minimum": 1, "default": 1, "maximum_by_pair": {}})
-                bank = {**view["bank"], **view.get("commodity_bank", {})}
-                limits["maximum_by_pair"].setdefault(action["give"], {})[action["get"]] = min(
-                    hand[action["give"]] // action["ratio"], bank[action["get"]])
-            elif kind == "propose_trade":
-                parameters[kind] = {"fields": ["give", "receive"], "format": "counts",
-                                    "give_maximum": hand,
-                                    "resource_names": list(hand),
-                                    "constraints": "Both bundles nonempty; no resource on both sides. Opponent may reject."}
-        return {"schema_version": SCHEMA_VERSION, "actor": actor, "scheduled_actor": self.scheduled_actor,
-                "step": self.steps,
-                "terminated": self.terminated, "truncated": self.truncated,
-                "view": view, "action_templates": actions, "parameters": parameters}
+        return observation_from_view(view, player=player, actor=actor,
+                                     scheduled_actor=self.scheduled_actor, steps=self.steps,
+                                     terminated=self.terminated, truncated=self.truncated,
+                                     history=self.history, cities_knights=self.cities_knights,
+                                     domestic_trade=self.domestic_trade)
 
     def step(self, player: int, action: dict[str, Any]) -> dict[str, Any]:
         self._require_usable()
@@ -281,6 +248,8 @@ class SeafarersEnv:
     @classmethod
     def replay(cls, record: dict[str, Any], *, fast: bool = False, verify: bool = True) -> SeafarersEnv:
         """Re-execute a record; ``verify=False`` is for deliberately cut prefixes."""
+        if record.get("engine") not in (None, "python"):
+            raise ValueError("native replay requires RustSeafarersEnv.replay")
         if record.get("schema_version") not in (1, SCHEMA_VERSION):
             raise ValueError("unsupported replay schema")
         env = cls(record["scenario"], record["players"], record["max_steps"],
@@ -295,6 +264,48 @@ class SeafarersEnv:
             raise ValueError("replay diverged from recorded result")
         return env
 
+
+def observation_from_view(view, *, player, actor, scheduled_actor, steps,
+                          terminated, truncated, history, cities_knights, domestic_trade):
+    """Shared policy projection for Python and native engines; owns its input view."""
+    view["visible_events"] = [filter_event(event, player) for event in history[-64:]]
+    view["history_start_step"] = max(0, steps - 64)
+    view["visibility_version"] = VISIBILITY_VERSION
+    hand = {**view["you"]["resources"], **(view["you"]["commodities"] if cities_knights else {})}
+    # Ordering is canonical even when internal dictionaries were reordered
+    # by legality probes. IDs are local to this decision, not global logits.
+    actions = sorted(view.pop("legal_actions"), key=lambda a: json.dumps(a, sort_keys=True))
+    if player != scheduled_actor:
+        actions = []
+    if not domestic_trade:
+        actions = [action for action in actions if action["type"] != "propose_trade"]
+    parameters = {}
+    for action in actions:
+        kind = action["type"]
+        if kind == "discard":
+            parameters[kind] = {"field": "resources", "format": "counts",
+                                "total": action["count"], "maximum": hand}
+        elif kind == "progress_choice" and "count" in action:
+            parameters[kind] = {"field": "cards", "format": "counts",
+                                "total": action["count"], "maximum": view["progress_choice"]["cards"]}
+        elif kind == "choose_gold":
+            parameters[kind] = {"field": "resources", "format": "list",
+                                "total": action["count"], "maximum": view["bank"]}
+        elif kind == "maritime_trade":
+            limits = parameters.setdefault(kind, {"field": "count", "format": "integer",
+                                                  "minimum": 1, "default": 1, "maximum_by_pair": {}})
+            bank = {**view["bank"], **view.get("commodity_bank", {})}
+            limits["maximum_by_pair"].setdefault(action["give"], {})[action["get"]] = min(
+                hand[action["give"]] // action["ratio"], bank[action["get"]])
+        elif kind == "propose_trade":
+            parameters[kind] = {"fields": ["give", "receive"], "format": "counts",
+                                "give_maximum": hand,
+                                "resource_names": list(hand),
+                                "constraints": "Both bundles nonempty; no resource on both sides. Opponent may reject."}
+    return {"schema_version": SCHEMA_VERSION, "actor": actor, "scheduled_actor": scheduled_actor,
+            "step": steps,
+            "terminated": terminated, "truncated": truncated,
+            "view": view, "action_templates": actions, "parameters": parameters}
 
 class RandomPolicy:
     """Reproducible baseline using only the supplied player's observation."""
