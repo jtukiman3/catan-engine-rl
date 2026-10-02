@@ -31,10 +31,10 @@ class Transport:
                 'probabilities': {k: int(k == key) for k in criteria}}}}
 
 
-def room_with_jev(transport, *, ck=False, budget=100):
+def room_with_jev(transport, *, ck=False, budget=100, backend="python"):
     def factory(seats, max_requests):
         return {p: JevPolicy(transport, max_requests=max_requests) for p in seats}
-    app = RoomApplication(jev_available=True, jev_policy_factory=factory)
+    app = RoomApplication(jev_available=True, jev_policy_factory=factory, backend=backend)
     room, host = app.create({'scenario_id': 'base', 'player_count': 3,
                              'options': {'domestic_trade': False},
                              'expansions': ['cities_knights'] if ck else []})
@@ -54,9 +54,11 @@ def wait_until(predicate):
 
 
 @pytest.mark.parametrize('ck', [False, True])
-def test_solo_jev_opponents_complete_setup_and_return_to_human(ck):
+@pytest.mark.parametrize('backend', ['python', 'rust'])
+def test_solo_jev_opponents_complete_setup_and_return_to_human(ck, backend):
+    if backend=='rust':pytest.importorskip('catan_engine._catan_native')
     transport = Transport()
-    room, host = room_with_jev(transport, ck=ck)
+    room, host = room_with_jev(transport, ck=ck, backend=backend)
     while room.game.phase.startswith('setup_'):
         wait_until(lambda: room._jev_job is None and room.game.acting_players == [0])
         action = room.game.view(0)['legal_actions'][0]

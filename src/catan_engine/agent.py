@@ -1,6 +1,6 @@
 """JSON-lines interface for local agents using either game engine.
 
-Requests: {"op":"reset","seed":17}, {"op":"observe"},
+Requests: {"op":"describe"}, {"op":"reset","seed":17}, {"op":"observe"},
 {"op":"observe","player":1}, or {"op":"step","player":0,"action":{...}}.
 Each response is one JSON object. Observe returns the selected seat's knowledge,
 canonical action_templates and parameters, never the research state or seed.
@@ -12,12 +12,31 @@ import json
 import sys
 
 from .headless import make_env
+from .rl import SCHEMA_VERSION
+
+PROTOCOL_VERSION = 1
 
 
 def dispatch(env, request):
     if not isinstance(request, dict):
         raise ValueError("request must be an object")
     op = request.get("op", "observe")
+    if op == "describe":
+        if set(request) - {"op"}:
+            raise ValueError("describe accepts only op")
+        native = hasattr(env.game, "native")
+        return {"protocol_version": PROTOCOL_VERSION, "observation_schema_version": SCHEMA_VERSION,
+                "backend": "rust" if native else "python", "visibility": "player",
+                "transactional_steps": native or not env.fast,
+                "game": {"scenario": env.scenario, "players": env.players, "cities_knights": env.cities_knights,
+                         "turn_rule": env.turn_rule, "domestic_trade": env.domestic_trade,
+                         "target_score": env.game.view(0)["scenario"]["target_score"], "max_steps": env.max_steps},
+                "operations": {"describe": {"required": ["op"]},
+                               "observe": {"required": ["op"], "optional": ["player"]},
+                               "state": {"alias_of": "observe"},
+                               "reset": {"required": ["op", "seed"]},
+                               "step": {"required": ["op", "player", "action"]}},
+                "action_contract": "Copy a current action_template and fill its parameters. Only actor may step; actor=null ends the episode."}
     if op in ("observe", "state"):
         if set(request) - {"op", "player"}:
             raise ValueError("observe accepts op and player")
@@ -30,7 +49,7 @@ def dispatch(env, request):
         if set(request) - {"op", "player", "action"}:
             raise ValueError("step accepts op, player and action")
         return env.step(request["player"], request["action"])
-    raise ValueError("op must be observe, state, reset or step")
+    raise ValueError("op must be describe, observe, state, reset or step")
 
 
 def main(argv=None):

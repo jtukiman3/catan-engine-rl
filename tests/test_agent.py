@@ -64,3 +64,23 @@ def test_rebuilding_native_does_not_break_an_already_running_agent():
         process.wait(timeout=20)
         process.stdout.close();process.stderr.close()
     assert process.returncode==0
+
+
+@pytest.mark.parametrize('backend',['python','rust'])
+def test_discovery_reports_versions_public_config_and_commands_without_mutation(backend):
+    if backend=='rust':pytest.importorskip('catan_engine._catan_native')
+    from catan_engine.headless import make_env
+    from catan_engine.rl import SCHEMA_VERSION
+    env=make_env('fog-islands',5,cities_knights=True,turn_rule='classic',max_steps=12,
+                 domestic_trade=False,target_score=14,backend=backend,fast=False)
+    before=env.fingerprint()
+    info=dispatch(env,{'op':'describe'})
+    assert info['protocol_version']==1 and info['observation_schema_version']==SCHEMA_VERSION
+    assert info['backend']==backend and info['transactional_steps']
+    assert info['game']=={'scenario':'fog-islands','players':5,'cities_knights':True,
+                         'turn_rule':'classic','domestic_trade':False,'target_score':14,'max_steps':12}
+    assert set(info['operations'])=={'describe','observe','state','reset','step'}
+    assert 'seed' not in info['game'] and 'rng' not in info['game']
+    assert env.fingerprint()==before
+    with pytest.raises(ValueError):dispatch(env,{'op':'describe','player':0})
+    assert env.fingerprint()==before
