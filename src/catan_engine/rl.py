@@ -72,6 +72,8 @@ class SeafarersEnv:
     A decision cap truncates an episode without inventing a winner or reward.
 
     ``target_score`` overrides the VP goal like a room host (5-30).
+    ``turn_rule`` selects paired turns (default) or classic special building
+    (beta, 5-6 players only). The selected rule survives reset and replay.
     ``domestic_trade=False`` removes player-to-player offers. ``fast=True``
     acts in place instead of copying the whole game per step: identical
     results, but an engine rejection after template validation poisons the
@@ -80,7 +82,8 @@ class SeafarersEnv:
 
     def __init__(self, scenario: str = "new-shores", players: int = 3,
                  max_steps: int = 5000, *, cities_knights: bool = False,
-                 target_score: int | None = None, domestic_trade: bool = True, fast: bool = False):
+                 target_score: int | None = None, domestic_trade: bool = True, fast: bool = False,
+                 turn_rule: str = "paired"):
         if type(max_steps) is not int or max_steps < 1:
             raise ValueError("max_steps must be a positive integer")
         if target_score is not None and (type(target_score) is not int or not 5 <= target_score <= 30):
@@ -89,13 +92,15 @@ class SeafarersEnv:
             raise ValueError("domestic_trade and fast must be booleans")
         self.scenario, self.players, self.max_steps = scenario, players, max_steps
         self.cities_knights = cities_knights
+        self.turn_rule = turn_rule
         self.target_score, self.domestic_trade, self.fast = target_score, domestic_trade, fast
         self.reset(seed=0)
 
     def reset(self, *, seed: int) -> dict[str, Any]:
         if type(seed) is not int:
             raise ValueError("an integer seed is required for replay")
-        self.game = SeafarersGame(self.scenario, self.players, seed=seed, cities_knights=self.cities_knights)
+        self.game = SeafarersGame(self.scenario, self.players, seed=seed, cities_knights=self.cities_knights,
+                                  turn_rule=self.turn_rule, domestic_trade=self.domestic_trade)
         if self.target_score is not None:
             self.game.target_score = self.target_score  # as the server does after construction
         for player in self.game.players:
@@ -176,6 +181,12 @@ class SeafarersEnv:
             elif kind == "choose_gold":
                 parameters[kind] = {"field": "resources", "format": "list",
                                     "total": action["count"], "maximum": view["bank"]}
+            elif kind == "maritime_trade":
+                limits = parameters.setdefault(kind, {"field": "count", "format": "integer",
+                                                      "minimum": 1, "default": 1, "maximum_by_pair": {}})
+                bank = {**view["bank"], **view.get("commodity_bank", {})}
+                limits["maximum_by_pair"].setdefault(action["give"], {})[action["get"]] = min(
+                    hand[action["give"]] // action["ratio"], bank[action["get"]])
             elif kind == "propose_trade":
                 parameters[kind] = {"fields": ["give", "receive"], "format": "counts",
                                     "give_maximum": hand,
@@ -197,7 +208,8 @@ class SeafarersEnv:
         if not self.domestic_trade and action["type"] == "propose_trade":
             raise IllegalAction("domestic trade is disabled in this environment")
         variable = {"discard": {"resources"}, "choose_gold": {"resources"},
-                    "propose_trade": {"give", "receive"}, "progress_choice": {"cards"}}.get(action.get("type"), set())
+                    "propose_trade": {"give", "receive"}, "progress_choice": {"cards"},
+                    "maritime_trade": {"count"}}.get(action.get("type"), set())
         templates = self.game._legal_actions(player)
         if not any(all(action.get(k) == v for k, v in template.items())
                    and set(action) <= set(template) | variable for template in templates):
@@ -245,7 +257,8 @@ class SeafarersEnv:
 
         ``target_score`` (when given, even if equal to the scenario's) and
         ``domestic_trade=False`` are added only when set, so default records keep
-        their previous shape. A failed fast env records its applied decisions
+        their previous shape. Five/six-player records always identify the turn
+        rule; older records without it use paired turns. A failed fast env records its applied decisions
         with the fingerprint rebuilt by re-executing them.
         """
         record = {"schema_version": SCHEMA_VERSION, "scenario": self.scenario,
@@ -256,6 +269,8 @@ class SeafarersEnv:
             record["target_score"] = self.target_score
         if not self.domestic_trade:
             record["domestic_trade"] = False
+        if self.players >= 5:
+            record["turn_rule"] = self.turn_rule
         if self.failed is None:
             record["fingerprint"] = self.fingerprint()
         else:
@@ -271,6 +286,7 @@ class SeafarersEnv:
         env = cls(record["scenario"], record["players"], record["max_steps"],
                   cities_knights=record.get("cities_knights", False),
                   target_score=record.get("target_score"),
+                  turn_rule=record.get("turn_rule", "paired"),
                   domestic_trade=record.get("domestic_trade", True), fast=fast)
         env.reset(seed=record["seed"])
         for decision in record["decisions"]:

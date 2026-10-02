@@ -77,7 +77,7 @@ function harness() {
 }
 
 function actionHarness() {
-  const start = app.indexOf("function renderActions");
+  const start = app.indexOf("function smithChoiceAvailable");
   const end = app.indexOf("function bundle", start);
   assert.ok(start >= 0 && end > start);
   const elements = new Map();
@@ -222,6 +222,14 @@ function capabilityParsingRestrictsLegacyServers() {
   ]});
   assert.equal(current.citiesKnights,true);
   assert.deepEqual(Array.from(context.capabilities.scenariosForMode("cities_knights",current.items),item=>item.id),["base"]);
+  const extended=context.capabilities.parseScenarioCapabilities({scenarios:[
+    {id:"base",title:"CATAN",players:[3,4,5,6,7,"6"]},
+    {id:"new-shores",title:"New Shores",players:[3,4]},
+  ],game_options:["turn_rule"]});
+  assert.deepEqual(Array.from(extended.items[0].players),[3,4,5,6]);
+  assert.deepEqual(Array.from(extended.items[1].players),[3,4]);
+  assert.equal(extended.turnRules,true);
+  assert.equal(legacy.turnRules,false);
 }
 
 function mixedActionsAndNamesStayUsableAndSafe() {
@@ -443,6 +451,12 @@ function tradesStatsAndLogStayClearAndAccurate() {
   assert.match(vpLog,/Host: \+2 VP/);assert.match(vpLog,/Longest Road \(\+2\)/);
   assert.match(vpLog,/-2 VP/);assert.match(vpLog,/5 → 3 VP/);
   assert.ok(!vpLog.includes('<img src=x'));assert.ok(!vpLog.includes('Ended the turn'));
+  const oldEvent={revision:4,summary:"Built a road.",map_changes:[{entity:"route",kind:"edge",id:"e1",before:null,after:{owner:0,kind:"ROAD"}}]};
+  assert.equal(c.mapPreviewChanges(oldEvent).length,1);
+  assert.equal(c.mapPreviewChanges({cue:{targets:[{kind:"vertex",id:"v1"}]}})[0].locationOnly,true);
+  c.view.events.push({revision:5,phase:"checkpoint",summary:"Imported a position."});
+  assert.equal(c.mapPreviewChanges(oldEvent).length,0,"do not project old locations onto an imported map");
+  assert.equal(c.mapPreviewChanges({...oldEvent,revision:6}).length,1);
   delete c.view.event_log_version;c.view.seats[1].bot=true;
   assert.equal(c.gameplayEntries(legacy).length,5,"legacy room events never reorder game history");
   assert.equal(c.gameplayEntries(legacy)[1].bot,true);
@@ -528,12 +542,13 @@ function finalResultsRankTiesAndReopenWithoutPollingPopups() {
 
 function mapDefaultsAndExpansionTargetsStayAccurate() {
   const elements=new Map(),element=id=>{if(!elements.has(id))elements.set(id,{value:"",hidden:false,disabled:false});return elements.get(id)};
-  const c=vm.createContext({$:element,scenarioCapabilitiesReady:true,scenarioCatalog:[{id:"new-shores",players:[3,4],target_score:14},{id:"base",players:[3,4],target_score:10}]});
+  const c=vm.createContext({$:element,updateGameOptions(){},scenarioCapabilitiesReady:true,scenarioCatalog:[{id:"new-shores",players:[3,4],target_score:14},{id:"base",players:[3,4],target_score:10}]});
   const start=app.indexOf("function updatePlayerChoices"),end=app.indexOf("function updateScenarioChoices",start);
   vm.runInContext(app.slice(start,end),c);
   element("scenario").value="new-shores";element("expansionMode").value="seafarers";c.updatePlayerChoices();assert.equal(element("createTargetScore").value,"14");
   element("expansionMode").value="combined";c.updatePlayerChoices();assert.equal(element("createTargetScore").value,"16");
   element("scenario").value="base";c.updatePlayerChoices();assert.equal(element("createTargetScore").value,"13");
+  element("expansionMode").value="base";c.updatePlayerChoices();assert.equal(element("createTargetScore").value,"10");
   c.scenarioCatalog[1].target_score=null;c.updatePlayerChoices();assert.equal(element("createTargetSetting").hidden,true);assert.equal(element("createTargetScore").disabled,true);
 }
 
@@ -541,7 +556,7 @@ function awardCardPopupsAndBotCuesRespectPrivacyAndCheckpoints() {
   const elements=new Map(),element=id=>{if(!elements.has(id))elements.set(id,{hidden:true,checked:false,disabled:false,style:{},classList:{remove(){},add(){}}});return elements.get(id)};
   let timerId=0;const timers=new Map();
   const c=vm.createContext({
-    $:element,clearMapPreview(){},updateMapPreview(){},localStorage:{getItem:()=>null,setItem(){}},setTimeout:fn=>{timers.set(++timerId,fn);return timerId},clearTimeout:id=>timers.delete(id),
+    $:element,clearMapPreview(){},updateMapPreview(){},animateDrawnProgress(){},progressArt(){return null},localStorage:{getItem:()=>null,setItem(){}},setTimeout:fn=>{timers.set(++timerId,fn);return timerId},clearTimeout:id=>timers.delete(id),
     pretty:s=>String(s).toLowerCase().replaceAll("_"," ").replace(/\b\w/g,x=>x.toUpperCase()),
     esc:s=>String(s).replaceAll("<","&lt;").replaceAll(">","&gt;"),developmentArt:{},view:{game:{},is_host:true},
   });

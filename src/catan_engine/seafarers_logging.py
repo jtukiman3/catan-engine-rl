@@ -34,6 +34,23 @@ def public_vp_changes(before: dict[str, Any], after: dict[str, Any]) -> list[dic
     return changes
 
 
+CITY_ABILITIES = {"SCIENCE": "Aqueduct", "TRADE": "Trading House", "POLITICS": "Fortress"}
+
+
+def public_improvement_changes(before: dict[str, Any], after: dict[str, Any]) -> list[dict[str, Any]]:
+    """Public track advances, shared by ordinary improvements and Crane."""
+    old_players = {p["id"]: p for p in before.get("players", [])}
+    changes = []
+    for player in after.get("players", []):
+        old = old_players.get(player["id"], {}).get("improvements", {})
+        for track, level in player.get("improvements", {}).items():
+            previous = old.get(track, 0)
+            if level > previous:
+                changes.append({"player": player["id"], "track": track, "before": previous,
+                                "after": level, "ability": CITY_ABILITIES.get(track) if previous < 3 <= level else None})
+    return changes
+
+
 def public_action_cue(action: dict[str, Any]) -> dict[str, Any]:
     """Allowlisted public locations for animation; never copy the raw action."""
     kind = action.get("type", "action")
@@ -141,7 +158,7 @@ def action_description(before: dict[str, Any], action: dict[str, Any] | None,
         give, get = action["give"], action["get"]
         old = {**before["you"].get("resources", {}), **before["you"].get("commodities", {})}
         new = {**after["you"].get("resources", {}), **after["you"].get("commodities", {})}
-        summary = f"Traded {old[give] - new[give]} {give.lower()} for 1 {get.lower()} with the bank."
+        summary = f"Traded {old[give] - new[give]} {give.lower()} for {new[get] - old[get]} {get.lower()} with the bank."
     elif kind in {"propose_trade", "accept_trade", "reject_trade", "cancel_trade"}:
         category = "trade"
         trade = after.get("pending_trade") if kind == "propose_trade" else before.get("pending_trade")
@@ -161,7 +178,14 @@ def action_description(before: dict[str, Any], action: dict[str, Any] | None,
     elif kind == "end_turn":
         category = "turn"
         summary = "Ended the turn." if after.get("current_player") != before.get("current_player") else "Requested to end the turn; a choice is still required."
-        if after.get("current_player") != before.get("current_player"):
+        extension = after.get("paired_turn") or after.get("special_build")
+        if (before.get("special_build") or {}).get("is_special"):
+            summary = "Ended the special building phase."
+        if after.get("current_player") != before.get("current_player") and extension and after.get("winner") is None:
+            next_phase = ("classic special building (Beta)" if after.get("special_build")
+                          else "a special action turn (bank trades only)") if extension["is_special"] else "a normal turn (roll dice)"
+            details.append(f"Player {after['current_player'] + 1} begins {next_phase}.")
+        elif after.get("current_player") != before.get("current_player") and after.get("winner") is None:
             details.append(f"Player {after['current_player'] + 1} is next.")
     elif kind in {"play_development", "play_progress", "buy_development"}:
         category = "card"
@@ -196,7 +220,12 @@ def action_description(before: dict[str, Any], action: dict[str, Any] | None,
     for message in new_log[overlap:]:
         if any(word in message for word in ("(+", "discovered", "won the game", "barbarians", "Setup complete", "revealed")):
             details.append(message)
+    improvements = public_improvement_changes(before, after)
+    for change in improvements:
+        if change["ability"]:
+            details.append(f"Player {change['player'] + 1} unlocked {change['ability']} ({change['track'].title()} level 3).")
     return {"summary": summary, "details": details, "category": category,
+            "improvement_changes": improvements,
             "cue": public_action_cue(action),
             "map_changes": public_map_changes(before, after),
             "vp_changes": public_vp_changes(before, after),

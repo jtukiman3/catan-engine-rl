@@ -91,9 +91,40 @@ from the repository root:
 PYTHONPATH=src python -m catan_engine.seafarers_server
 ```
 
-Open <http://127.0.0.1:8766>, choose standard **CATAN** or one of five Seafarers
-boards, and optionally enable **Cities & Knights**. This supports standalone
-C&K on the standard island and combined C&K + Seafarers on every scenario.
+Open <http://127.0.0.1:8766> and choose **Base**, **Seafarers**, **Cities & Knights**,
+or **C&K + Seafarers**, then a compatible map.
+**Base**, **Cities & Knights**, and four Seafarers maps support **3–6 players**:
+Heading for New Shores, Four / Six Islands, Fog Islands, and Through the Desert.
+These maps also support C&K combined play. The separately adapted **Oceania** map
+remains at 3–4 players; its larger layout has no verified project reference.
+
+With 5–6 players, expanded supplies and current **paired-player turns** are the
+default. After a normal turn, the player three seats ahead gets an action turn
+with building, bank trades, cards, and ship/knight actions, without rolling or
+trading with players. Either player can win on their action turn.
+Under **Game options → 5–6 player turn rules**, select **Classic special building
+phase (Beta)** to give every other player a building phase in clockwise order.
+Classic phases allow building and buying development cards, but no trades,
+card play, ship movement, or wins. C&K players may recruit, activate, and promote
+knights and improve cities. The next normal turn follows after every opponent
+has built or passed.
+
+The Base/C&K island has 30 fixed terrain/number tiles, two deserts and eleven
+seeded coastal harbors. Larger Seafarers layouts follow the 2025 extension:
+New Shores has a seeded variable main island, Six Islands has six starting
+islands, Fog Islands has eighteen hidden tiles, and Through the Desert has a
+five-desert barrier. All have eleven harbors. Base and Seafarers test-case files
+preserve these larger boards and special turns; C&K files remain unsupported.
+The separate random-desert option is available only on supported 3–4 player maps.
+
+**Game options** also includes random
+first player (on by default in the browser), friendly robber/pirate, an optional
+reproducible seed, and random desert placement on maps with a movable desert.
+**Disable player trades** blocks normal offers between players; bank/harbor
+trades and progress-card effects stay available. Saved test cases retain this
+option, and older test cases default to allowing player trades.
+The seed is visible only to the host. The victory target starts at the map/mode
+default and can be customized before play.
 **Oceania** follows the user-provided 3/4-player CATAN Universe screenshots for
 its diagonal islands, sea channels, fog, and face-up tiles; its harbors remain
 seeded coastal placements. The other four Seafarers maps transcribe their printed layouts.
@@ -112,14 +143,49 @@ The board returns to 2D if WebGL becomes unavailable.
 Open **Graphics quality** in the right panel to choose Balanced, Sharper while
 moving, or Low power for 3D. The choice is saved in your browser. Panning reuses
 the current image; only rotation adjusts detail in Balanced and Low power.
-Other players sit across the top of the table. Your private hand, score, and
-actions stay at the bottom; swipe or scroll the card row to see a larger hand.
+All player summaries, including your score, sit across the top of the table.
+Your private hand and actions stay at the bottom; swipe or scroll the card row
+to see a larger hand. Click a progress card to read its effect and play it.
+Inventor selects two highlighted tiles and previews the number-token swap.
+For a metropolis, choose an improvement track, then click the receiving city.
+Resource choices have illustrations; map confirmations name the action and cost.
+Bank trades use selectable resource cards and large − / + / Max controls for
+bulk quantities of one resource pair (for example, 6 grain for 3 ore at 2:1).
+The form previews the total exchange and respects hand, bank and port limits.
+Smith is blocked when politics or knight-piece supply prevents every selected
+promotion; an invalid play keeps the card in hand.
+C&K's barbarian indicator compares active knight strength with city-based attack
+strength. Level-three abilities have public unlock logs/popups and clickable
+track badges. The merchant has an owner-colored map marker in 2D/3D; click it
+for its trade benefit. Escape closes dialogs or cancels a map selection.
 The right panel holds the log, roll statistics, and host controls. On smaller
 screens, open it with **Log & stats** and use **Back to table** to close it.
 Share the room link
 using the same browser-accessible address. A seat token is saved in each
 player's browser so refreshing reconnects to the same private hand. The host can
 fill empty seats with legal random bots or keep every seat human.
+
+For solo play, select **Bot opponents → JEV (Typesafe AI)** in the lobby before
+**Fill open seats with bots**, then select **I'm ready → Start game**. This
+fills the other seats with JEV opponents in any supported mode. JEV uses the
+server's Typesafe API account; the lobby's request limit (default 1,000) covers
+all JEV opponents in that room, including failed calls. Forced decisions need
+no request. The table stays responsive while JEV chooses a move; the sidebar
+shows requests used. Errors or an exhausted limit pause the bots. **Resume bots**
+tries again; **Use local bots** explicitly switches the opponents to local play.
+
+Start the server with `TYPESAFE_API_KEY` already in its environment, or name
+an existing environment file explicitly:
+
+```bash
+PYTHONPATH=src python -m catan_engine.seafarers_server \
+  --jev-key-file ~/.config/aoe2-bot/typesafe.env
+```
+
+The key remains on the server. Each JEV opponent receives its own private hand,
+public board information, and any hand revelation authorized by a progress card.
+Playable rooms keep normal game logs; the separate benchmark/RL journal workflow
+below remains the route for saved research datasets.
 
 For play across your local network, explicitly bind the game to all interfaces:
 
@@ -133,6 +199,90 @@ accounts and is intended for a trusted local network. The original deterministic
 scenario sandbox remains available on port 8765 with
 `python -m catan_engine.sandbox`. Rooms and games are held in memory; restarting
 the Seafarers server ends active rooms.
+
+### Internet playtests with friends
+
+With Python 3.12+ and Tailscale installed and signed in, run this from the
+repository root:
+
+```bash
+./scripts/playtest-online
+```
+
+This starts the current game code on `127.0.0.1:8767` and a temporary
+[Tailscale Funnel](https://tailscale.com/docs/features/tailscale-funnel).
+On first use, follow the activation link printed by Tailscale. If Tailscale
+reports a local permission error, use `./scripts/playtest-online --sudo`;
+only the Funnel command runs through sudo, and it may ask for your password.
+No router port forwarding is needed, and friends do not need Tailscale.
+
+1. Open the **HTTPS URL printed by Tailscale** on your own browser before
+   creating a room, so the lobby's join link uses the public address.
+2. Choose three players for two humans plus one bot. Send your friend the
+   lobby's **Copy** link and wait for them to join before filling empty seats
+   with bots. Both humans select **I'm ready**, then the host starts the game.
+3. Check the public link from a phone on mobile data (Wi-Fi and VPN off).
+4. Keep the terminal open and the host PC awake. **Ctrl+C closes the tunnel
+   and this game server.** Rooms are in memory and end when the launcher stops.
+
+Use **Log & stats → Copy bug report** plus a screenshot and expected/actual
+behavior for feedback. For a base CATAN or Seafarers rules issue, **Enable test
+mode → Download test case** saves the exact position before you stop. These
+files include private hands; C&K snapshot export is not supported.
+
+The URL is public, without an account login on the game. Use it for temporary
+friend playtests and close the launcher afterward. This is not a permanent
+public hosting setup. The launcher refuses an occupied local port or an
+existing Tailscale Serve/Funnel configuration, and does not touch the separate
+server on port 8766. Check or preview without opening internet access:
+
+```bash
+./scripts/playtest-online --check
+./scripts/playtest-online --local
+```
+
+Use `--port 8768` if needed. Each launch reads the current Python game code;
+changing Python files during a session still requires a restart to take effect.
+
+### Phone playtest
+
+Before a full match, spend five minutes with the actual phone. For remote play,
+use `./scripts/playtest-online` above, open its HTTPS address on the host, and
+send the room link. Choose three seats for two humans and one bot; wait for the
+friend to join before filling the last seat. Start on an iPhone in Safari,
+portrait orientation, with **2D** selected.
+
+Check that the friend can read their hand and score, place both starting
+settlements/routes, exchange a trade, open and close **Log & stats**, and reload
+into the same seat. Use **+** to enlarge the board, drag to pan, and **Fit map**
+to reset. Swipe the standings, hand, actions, and narrow board toolbar to reach
+more items. Scroll the page outside the board to reach the hand on short screens.
+Try rotating the phone and switching away from the browser and back. Also check
+the HTTPS link over mobile data.
+
+The phone toolbar and action buttons have at least 44px touch targets, with
+larger hand labels and a bounded board height instead of shrinking everything
+to fit. Resource-choice steppers also have 44px targets; the smallest screens
+use one column. These client changes load on refresh.
+Run the isolated engine checks with Playwright and its browser dependencies:
+
+```bash
+python scripts/check_seafarers_mobile.py --engine chromium
+python scripts/check_seafarers_mobile.py --engine webkit
+```
+
+Chromium uses a Pixel 7 profile and WebKit an iPhone 13 profile, with a separate
+desktop host. Both check touch placements, trades, dice-seven discards, short
+dialogs, delayed requests, offline recovery, reload, and phone/landscape layouts.
+Chromium additionally checks native touch panning followed by a build tap and
+Fit map. Screenshots, video, traces and JSON summaries are written under
+`work/mobile-realism-20261002/`. `--webkit-executable` accepts a custom local
+WebKit launcher when platform libraries require it. These are browser-engine
+tests, not actual Android/iOS devices; a reduced viewport only approximates
+keyboard layout pressure and does not verify Safari's native keyboard.
+Pass the real-device check when the friend can complete those actions without
+repeated missed taps or asking what a label says. Save a screenshot and browser/
+phone details for anything awkward before committing to a full game.
 
 ### Graphics Studio
 
@@ -309,16 +459,19 @@ The engine contains no runtime dependencies.
 
 `catan_engine.rl.SeafarersEnv` wraps the **same `SeafarersGame` used by the
 browser**. It supports the five Seafarers maps and `base`, optionally with
-Cities & Knights. Each step takes one player's JSON action. Chance belongs to
+Cities & Knights. The same 3–6 player limits as the browser apply (Oceania
+remains 3–4). Use `turn_rule="paired"` (default) or `turn_rule="classic"` for
+Classic special building (Beta, 5–6 players). Each step takes one player's
+JSON action. Chance belongs to
 the engine; policies receive only that seat's observation and use separate
 random generators. Several pending actors resolve in ascending seat order.
 
 ```python
 from catan_engine.rl import RandomPolicy, SeafarersEnv
 
-env = SeafarersEnv("new-shores", players=3, max_steps=5000)
+env = SeafarersEnv("new-shores", players=6, max_steps=5000, turn_rule="paired")
 observation = env.reset(seed=17)
-policies = [RandomPolicy(seed, favor_building=True) for seed in range(3)]
+policies = [RandomPolicy(seed, favor_building=True) for seed in range(env.players)]
 while env.actor is not None:
     actor = env.actor
     action = policies[actor].choose_action(observation)
@@ -328,9 +481,37 @@ record = env.replay_record()
 replayed = SeafarersEnv.replay(record)  # verifies the final fingerprint
 ```
 
+The extra-turn context is public and is retained in the external-policy
+projection as well as RL observations:
+
+| Field | Meaning |
+| --- | --- |
+| `actor` / `scheduled_actor` | Seat answering this decision; the latter remains available at a time limit for bootstrapping. |
+| `view.current_player` | Owner of the current action turn. A trade/discard responder may be a different `actor`. |
+| `view.options.turn_rule` | Selected `paired` or `classic` rule. |
+| `view.paired_turn` | Normal-turn owner, paired special player, and `is_special`; null outside paired 5–6 player games. |
+| `view.special_build` | Normal-turn owner, current builder, and `is_special`; null outside Classic. |
+| `view.turn_order` / `view.turn` | Seat order and action-turn counter. Special turns advance the counter without another dice roll. |
+| `view.supply` | Expanded resource/commodity totals and the Base/Seafarers knight-card total (not C&K knight pieces). |
+
+Check `phase` first: setup and pending choices are distinct from an ordinary
+`action` phase. The available action templates are the legality mask; only the
+scheduled actor receives them. Paired special turns omit rolls and domestic
+trade. Classic turns additionally omit bank trades, card play and ship/knight
+movement, while allowing required gold-discovery choices. Template indices
+are local to a decision, so neither board IDs nor action indices should be
+assumed to fit a fixed four-player tensor or a fixed global action space.
+Five/six-player replay records and recording manifests retain the selected
+rule; old records without it default to paired turns. Source provenance also
+includes the larger-map definitions.
+
 `action_templates` lists available choices in canonical order. Discard, gold,
 and domestic-trade templates require fields described by `parameters`; other
-templates are executable directly. Pass the complete template with your chosen
+templates are executable directly. Bank-trade templates also accept an optional
+positive integer `count` (default 1, number of cards received); per-pair limits
+are in `parameters.maritime_trade.maximum_by_pair`. The engine computes the
+actual rate and validates the entire exchange before transferring any cards.
+Pass the complete template with your chosen
 fields to `step`. These are variable structured actions, not a fixed discrete
 action space. Policies can offer arbitrary valid trade bundles; the supplied
 random baseline only offers one-for-one trades. Rejected actions leave match
@@ -346,7 +527,7 @@ Run an offline, seat-rotated weighted-random versus uniform-random benchmark:
 
 ```bash
 PYTHONPATH=src python -m catan_engine.benchmark \
-  --scenario new-shores --players 3 --seeds 17 18 --max-steps 5000 \
+  --scenario new-shores --players 6 --turn-rule paired --seeds 17 18 --max-steps 5000 \
   --output work/my-seafarers-benchmark
 ```
 
@@ -420,7 +601,9 @@ The player export excludes research state and seeds. Rows are **one global engin
 action**, with a same-seat next observation and explicit `next_actor`; they are
 not transitions to that player's next turn. Termination and truncation remain
 separate; time-limit observations retain the scheduled actor and available
-actions for value bootstrapping. Policy metadata identifies the JEV transport
+actions for value bootstrapping. Keep recurrent policy memory per
+`(session_id, player)`: combining every seat's private observations into one
+seat's history would reveal opponents' hands. Policy metadata identifies the JEV transport
 so simulated/custom transports can be distinguished from `HttpTransport`.
 JEV probabilities are retained as provider metadata, never presented
 as behavior-policy sampling probabilities for importance weighting. Invariant
@@ -449,7 +632,7 @@ the terminal, without the browser or the benchmark's full-state journals:
 # 200 base games, seat-rotated: weighted random vs two uniform random seats
 PYTHONPATH=src python -m catan_engine.headless run --scenario base \
   --seed-range 1:201 --policies weighted,random,random --rotate --output work/my-run --save-replays
-# Variants: --players 4, --cities-knights, --target-vp 8, --no-domestic-trade, --json
+# Variants: --players 5 --turn-rule classic (Beta), --cities-knights, --target-vp 8, --no-domestic-trade, --json
 PYTHONPATH=src python -m catan_engine.headless show --seed 5 --steps 300 --policies weighted
 PYTHONPATH=src python -m catan_engine.headless show --replay work/my-run/replays/seed-7-rot-1.json --step 120
 PYTHONPATH=src python -m catan_engine.headless show --snapshot ~/Downloads/test-case.json --as-player 2
@@ -472,7 +655,8 @@ or any `module:factory` taking a seed; extend `headless.POLICIES` at import time
 knowledge (others' hands and cards as counts, no fog truth or seed). It lists
 VP, hands, pieces left, route length, ports, land hexes with pips and buildings,
 expected production per roll, recent events and the numbered legal actions in
-observation order. `--json` prints the same data. Browser snapshots cover
+observation order. For 5–6 players it also identifies the rule, normal-turn
+owner, and special-turn flag. `--json` prints the same data. Browser snapshots cover
 base/Seafarers only, as in the browser. Python callers can use `make_env`,
 `play_game`, `run_batch`, `describe` and `position_json`.
 

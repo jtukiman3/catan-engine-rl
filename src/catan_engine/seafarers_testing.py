@@ -69,7 +69,7 @@ def edit_position(game, data):
         if not isinstance(values, dict) or set(values) != {r.name for r in Resource}:
             raise ValueError("supply all five resource counts")
         for r in Resource:
-            n = integer(values[r.name], 0, 19, r.name)
+            n = integer(values[r.name], 0, g.resource_supply, r.name)
             available = g.bank[r] + p.resources[r]
             if n > available:
                 raise ValueError(f"only {available} {r.name} available including this hand")
@@ -80,7 +80,7 @@ def edit_position(game, data):
             if not isinstance(commodity_values, dict) or set(commodity_values) != {c.name for c in Commodity}:
                 raise ValueError("supply all three commodity counts")
             for c in Commodity:
-                n = integer(commodity_values[c.name], 0, 12, c.name)
+                n = integer(commodity_values[c.name], 0, g.commodity_supply, c.name)
                 available = g.commodity_bank[c] + p.commodities[c]
                 if n > available:
                     raise ValueError(f"only {available} {c.name} available including this hand")
@@ -125,11 +125,12 @@ def edit_position(game, data):
         else:
             raise ValueError("invalid progress-card destination")
     elif kind == "history":
-        p.played_knights = integer(data.get("played_knights"), 0, 14, "played knights")
+        knight_supply = g.development_supply.count("KNIGHT")
+        p.played_knights = integer(data.get("played_knights"), 0, knight_supply, "played knights")
         # Return all unheld knight cards to the pool, then reserve played copies.
-        available = 14 - sum(x.played_knights + x.development.count("KNIGHT") + x.new_development.count("KNIGHT") for x in g.players)
+        available = knight_supply - sum(x.played_knights + x.development.count("KNIGHT") + x.new_development.count("KNIGHT") for x in g.players)
         if available < 0:
-            raise ValueError("played and held knights exceed 14")
+            raise ValueError(f"played and held knights exceed {knight_supply}")
         g.development_deck = [c for c in g.development_deck if c != "KNIGHT"] + ["KNIGHT"] * available
         p.island_points = integer(data.get("island_points"), 0, 100, "island points")
         if g.cities_knights:
@@ -187,11 +188,11 @@ def prepare_play(game, data):
         p.settled_islands |= occupied | p.home_islands
         p.merchant_fleet = None
     for r in Resource:
-        if g.bank[r] < 0 or g.bank[r] + sum(p.resources[r] for p in g.players) != 19:
+        if g.bank[r] < 0 or g.bank[r] + sum(p.resources[r] for p in g.players) != g.resource_supply:
             raise ValueError(f"invalid {r.name} supply")
     if g.cities_knights:
         for c in Commodity:
-            if g.commodity_bank[c] < 0 or g.commodity_bank[c] + sum(p.commodities[c] for p in g.players) != 12:
+            if g.commodity_bank[c] < 0 or g.commodity_bank[c] + sum(p.commodities[c] for p in g.players) != g.commodity_supply:
                 raise ValueError(f"invalid {c.name} supply")
         if any(vertex not in g.board.buildings
                or g.board.buildings[vertex].kind not in (BuildingKind.CITY, BuildingKind.METROPOLIS)
@@ -203,7 +204,7 @@ def prepare_play(game, data):
     for p in g.players:
         cards.update(p.development + p.new_development)
         cards["KNIGHT"] += p.played_knights
-    if not g.cities_knights and any(n > Counter(DEVELOPMENT_DECK)[c] for c, n in cards.items()):
+    if not g.cities_knights and any(n > Counter(g.development_supply)[c] for c, n in cards.items()):
         raise ValueError("development cards exceed supply")
     if g.cities_knights:
         held = Counter(card for p in g.players for card in p.progress_cards)
@@ -215,6 +216,7 @@ def prepare_play(game, data):
         if total != sum(map(len, PROGRESS_DECKS.values())):
             raise ValueError("invalid progress card supply")
     g.current_player, g.phase, g.acting_players = pid, phase, [pid]
+    g.normal_turn_player, g.special_turn = pid, False
     g.turn += 1
     g.winner = None
     g.last_roll = None

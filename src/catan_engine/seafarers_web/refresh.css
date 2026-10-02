@@ -435,3 +435,166 @@
 .log-item:has(.preview-map):hover,.log-item:focus-within {background:#31776c15}
 .log-player-filter {margin-top:7px}
 @media(max-width:600px){.map-preview-caption {max-height:110px;padding:8px 32px 8px 10px}.map-preview-caption strong {font-size:.7rem}}
+
+/* Game configuration, readable action choices, and public table status. */
+.trade-preferences,.presentation-settings {border-top:0}
+.game-options {margin:14px 0;padding:12px;border:1px solid var(--line);border-radius:10px;font-size:.8rem}
+.game-options summary {font-weight:750;cursor:pointer}
+.game-options label {display:flex;align-items:flex-start;gap:9px;margin-top:12px;line-height:1.4}
+.game-options input[type="checkbox"] {width:20px;height:20px;flex:none;margin:0;accent-color:var(--deep)}
+.game-options label:has(input[type="number"]) {display:grid}
+.game-options small,.options-summary {display:block;font-size:.7rem;line-height:1.5;color:var(--muted,#536b68);margin:5px 0}
+.game-options label:has(input:disabled) {opacity:.6;cursor:default}
+.barbarian-approach {display:flex;align-items:center;gap:18px;max-width:1180px;margin:10px auto 0;padding:8px 12px;border:1px solid #759a99;border-radius:9px;background:#163942;color:#edf5eb}
+.barbarian-heading {flex:none;font-size:.76rem}.barbarian-heading strong,.barbarian-heading span {display:block}.barbarian-heading span {font-size:.65rem;margin-top:3px}
+.barbarian-route {display:flex;flex:1;align-items:center;justify-content:space-between;gap:4px;max-width:360px;background:linear-gradient(#88b6b1,#88b6b1) center/100% 2px no-repeat}
+.barbarian-stop {display:grid;place-items:center;width:25px;height:25px;flex:none;border-radius:50%;background:#24515a;color:#afc7c3;border:1px solid #789b98;font-size:1.2rem}
+.barbarian-stop.passed {border-color:#e2c886}.barbarian-stop.fleet-here {background:#f4dfa9;color:#203b3e;border-color:#f4dfa9;box-shadow:0 0 0 2px #e2c88640}
+.barbarian-strength {margin-left:auto;font-size:.73rem}.barbarian-strength small {display:block;font-size:.62rem;margin-top:3px}.barbarian-strength span {margin:0 4px}
+.barbarian-approach.near-attack {border-color:#e6a079;background:#513a34}.near-attack .barbarian-heading span {color:#ffe0b8;font-weight:700}
+@media(max-width:650px){.barbarian-approach {display:grid;grid-template-columns:1fr 1fr;gap:5px 8px;padding:7px 9px}.barbarian-heading strong {display:inline;margin-right:5px;font-size:.65rem}.barbarian-heading span {font-size:.58rem}.barbarian-route {grid-column:1/-1;grid-row:2;max-width:none}.barbarian-stop {width:20px;height:20px;font-size:1rem}.barbarian-strength {font-size:.61rem;text-align:right}.barbarian-strength small {font-size:.55rem}}
+#table #log {border:1px solid var(--line);border-radius:10px;background:var(--paper);padding:10px 12px;overflow-y:scroll;scrollbar-width:auto;scrollbar-gutter:stable;scrollbar-color:#829c91 #e5ebe2;box-shadow:inset 0 -5px 12px #17323a08;outline-offset:2px}
+#table #log:focus-visible {outline:2px solid var(--deep)}
+#log .log-turn:first-child {margin-top:0}#log .log-item:last-child {border-bottom:0}
+#log::-webkit-scrollbar {width:10px}#log::-webkit-scrollbar-track {background:#e5ebe2;border-radius:10px}#log::-webkit-scrollbar-thumb {background:#829c91;border:2px solid #e5ebe2;border-radius:10px}
+.log-scroll-hint {font-size:.66rem;color:#536b68;margin:7px 2px 0}
+[data-theme="dark"] #table #log {border-color:#64817d;scrollbar-color:#8caaa1 #17282e;box-shadow:inset 0 -5px 12px #0002}
+[data-theme="dark"] #log::-webkit-scrollbar-track {background:#17282e}[data-theme="dark"] #log::-webkit-scrollbar-thumb {background:#8caaa1;border-color:#17282e}
+[data-theme="dark"] .log-scroll-hint {color:var(--muted)}
+button:hover {transform:none;box-shadow:none}
+button:not(:disabled):hover {border-color:var(--deep);box-shadow:inset 0 0 0 1px var(--deep)}
+#table .action-tray button:focus-visible {outline:2px solid var(--deep);outline-offset:-3px}
+.action-confirmation p {font-size:.9rem;line-height:1.6;overflow-wrap:anywhere}
+.confirmation-cost {padding:12px;background:#eaf0e6;border-radius:8px;font-weight:700}
+.confirmation-buttons {display:flex;gap:10px;margin-top:18px}.confirmation-buttons button {min-height:44px}.confirmation-buttons .primary {flex:1}
+[data-theme="dark"] .confirmation-cost {background:var(--surface)}
+#hand .progress-hand {position:relative;flex-wrap:nowrap;padding-top:19px;gap:7px}
+#hand .progress-hand>b {position:absolute;left:0;top:0;white-space:nowrap}
+#hand .progress-hand .illustrated-card {flex:0 0 100px;height:94px;align-items:center;justify-content:center;gap:2px;padding:3px 5px;border-bottom:3px solid var(--development-accent);background:linear-gradient(145deg,#fffdf4,#eee8d6);text-align:center}
+.progress-card-info>svg {display:block;width:120px;height:96px;margin:0 auto 10px}.progress-card-info>strong {display:block;text-align:center;font-size:.8rem}
+.progress-card-info p {font-size:.9rem;line-height:1.55}.progress-availability {color:#536b68}.progress-card-info button {width:100%;min-height:44px}
+[data-theme="dark"] #hand .progress-hand .illustrated-card {background:linear-gradient(145deg,#354446,#253138)}
+[data-theme="dark"] .progress-availability {color:var(--muted)}
+.card-arrived {animation:progress-arrives .65s ease-out}
+@keyframes progress-arrives {0%{opacity:.35;scale:.9}55%{opacity:1;box-shadow:inset 0 0 0 2px var(--development-accent)}100%{scale:1}}
+@media(max-width:600px){#hand .progress-hand {padding-top:16px}#hand .progress-hand .illustrated-card {flex-basis:92px;height:80px;padding:2px 4px}}
+@media(prefers-reduced-motion:reduce){.card-arrived {animation:none}}
+.choice-grid>button {display:flex;align-items:center;gap:10px;text-align:left;min-height:70px}
+.choice-art {display:inline-flex;align-items:center;justify-content:center;gap:3px;flex:none}.choice-art svg {width:44px;height:44px}
+.action-confirmation>.choice-art svg {width:58px;height:58px}
+#hand .improvement-badge {padding:4px 7px;border-left:3px solid var(--track-color,var(--line));font-size:inherit;min-height:28px}
+#hand .improvement-badge.track-science {--track-color:#75a882}#hand .improvement-badge.track-trade {--track-color:#d5b45e}#hand .improvement-badge.track-politics {--track-color:#829aca}
+#hand .improvement-badge.ability-unlocked {box-shadow:inset 0 0 0 1px var(--track-color)}.ability-description>span {font-size:2.5rem}
+#hand:has(.progress-hand) {height:130px;overflow-y:hidden}#hand:has(.progress-hand) .hand-resources {flex:none}
+.hand-extras:has(.progress-hand) {display:flex;align-items:flex-start;gap:14px;flex:none;max-width:none;max-height:none;overflow:visible}
+#hand:has(.progress-hand) .city-improvements {flex-direction:column;flex-wrap:nowrap;flex:none}#hand:has(.progress-hand) .city-improvements>b {flex-basis:auto}
+@media(max-width:600px){#hand:has(.progress-hand) {height:118px}}
+.improvement-choices {display:grid;gap:10px}.improvement-choices button {display:grid;grid-template-columns:34px 1fr;text-align:left;gap:5px 8px;min-height:90px}.improvement-choices button>span {grid-row:1/4;font-size:1.7rem}.improvement-choices small {grid-column:2;font-weight:400}
+#inventorSelection {position:absolute;inset:0;pointer-events:none;z-index:5;overflow:hidden}
+.inventor-pin {position:absolute;width:60px;height:60px;transform:translate(-50%,-50%);border:3px dashed #fff7d5;border-radius:50%;box-shadow:0 0 0 3px #286e81}
+.inventor-pin b {position:absolute;right:-8px;top:-8px;display:grid;place-items:center;width:25px;height:25px;border-radius:50%;background:#fff7d5;color:#173d4b;border:2px solid #286e81;font-size:.9rem}
+.inventor-preview {display:flex;align-items:center;justify-content:center;gap:18px;margin:16px 0}.inventor-preview>b {font-size:1.7rem}
+.swap-tile {display:flex;flex-direction:column;align-items:center;gap:7px;font-size:.8rem}.swap-token {display:grid;place-items:center;width:46px;height:46px;border-radius:50%;background:#fff0c7;color:#322d21;border:2px solid #a88b50;font-size:1.5rem;font-weight:800}.swap-token.next {border:3px solid #5eac96;box-shadow:0 0 0 2px #5eac9633}
+#merchantMarker {position:absolute;z-index:6;display:flex;flex-direction:column;align-items:center;gap:0;width:46px;padding:0;transform:translate(-50%,-50%);border:0;border-radius:9px;background:transparent;color:#293b38;box-shadow:none;font-size:8px;line-height:1;cursor:help}
+#merchantMarker svg {width:26px;height:26px;padding:2px;border:2px solid var(--merchant-owner);border-radius:50%;background:#fff2d5;box-shadow:0 1px 3px #132c3960}#merchantMarker span {font-weight:850;background:#fff2d5;border:1px solid var(--merchant-owner);border-radius:4px;padding:1px 3px}
+#merchantMarker:hover {transform:translate(-50%,-50%);background:transparent;box-shadow:none}#merchantMarker:hover svg {box-shadow:0 0 0 2px #fff1ce}
+
+/* Bank exchanges share the illustrated materials and large trade steppers. */
+.modal-card:has(.bank-trade-dialog) {max-width:660px;padding:25px}
+.bank-intro,.bank-trade-help {font-size:.8rem;line-height:1.5;color:var(--muted,#536b68);margin:8px 0 14px}
+.bank-trade-columns {display:grid;grid-template-columns:1fr 1fr;gap:18px}.bank-trade-columns section {min-width:0}
+.bank-trade-columns h3 {font-size:.9rem;margin:0 0 9px}
+.bank-material-grid {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.bank-material {display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;padding:6px 2px;min-width:0;min-height:90px;border-radius:8px}
+.bank-material svg {width:35px;height:35px}.bank-material strong {font-size:.7rem}.bank-material small {font-size:.6rem;font-weight:400;white-space:nowrap}
+.bank-material.picked {border-color:var(--deep);background:#e4f1e7;box-shadow:inset 0 0 0 2px var(--deep)}
+.bank-material:disabled {opacity:.35}
+.bank-trade-preview {display:flex;align-items:center;justify-content:space-evenly;gap:12px;margin:18px 0;padding:12px;border:1px solid var(--line);border-radius:10px;background:var(--paper)}
+.bank-trade-preview>div {display:flex;flex-direction:column;align-items:center;gap:4px}.bank-trade-preview svg {width:45px;height:45px}.bank-trade-preview>span {font-size:1.8rem}.bank-trade-preview strong {font-size:.85rem}.bank-trade-preview small {font-size:.65rem;color:var(--muted,#536b68)}
+.bank-quantity {display:flex;align-items:center;gap:10px;flex-wrap:wrap}.bank-quantity label {font-size:.85rem;font-weight:700;flex:1}.bank-quantity .trade-stepper {grid-template-columns:44px 52px 44px}.bank-quantity button {min-height:44px}
+.bank-trade-footer {display:flex;gap:9px;padding-top:10px;position:sticky;bottom:-25px;background:var(--paper);padding-bottom:8px}.bank-trade-footer .primary {flex:1;min-height:46px;font-size:.85rem}
+[data-theme="dark"] .bank-material.picked {background:#29473e}
+@media(max-width:480px){.modal-card:has(.bank-trade-dialog) {padding:18px}.bank-trade-columns {gap:9px}.bank-material-grid {grid-template-columns:repeat(2,minmax(0,1fr))}.bank-material {min-height:76px}.bank-material svg {width:28px;height:28px}.bank-quantity {gap:7px}.bank-quantity label {flex-basis:100%}.bank-trade-footer {bottom:-18px}.bank-trade-preview {margin:12px 0}}
+
+/* Six seats keep readable cards and scroll within the table on smaller displays. */
+#players.extended-table {max-width:1500px;justify-content:flex-start;overflow-x:auto;padding:3px;scrollbar-width:thin}
+#players.extended-table .player {flex:1 0 175px;max-width:none}
+.paired-turn-status {margin:7px 0 0;text-align:center;font-size:.73rem;color:var(--text-muted,#9dafb0)}
+@media(max-width:600px) {#players.extended-table .player {flex:0 0 156px}.paired-turn-status {font-size:.65rem;text-align:left}}
+@media(min-width:351px) and (max-width:480px){.modal-card:has(.bank-trade-dialog) {max-height:92vh}.bank-material-grid {grid-template-columns:repeat(3,minmax(0,1fr))}.bank-material {min-height:70px}.bank-material small {font-size:.55rem}.bank-material strong {font-size:.65rem}.bank-material svg {width:26px;height:26px}}
+
+.bank-material small span {display:block;line-height:1.25}
+
+/* Read the position: solid knight states, distinct selection and larger numbers. */
+#board .knight-piece {opacity:1;filter:url(#pieceShadow)}
+#board .knight-piece .knight-selection {fill:none;stroke:#ffe68b;stroke-width:3;opacity:0}
+#board .knight-piece:is(.legal,.source-vertex) .knight-selection {opacity:1}
+#board .knight-piece .piece-hit {fill:transparent;stroke:none}
+#board .edge.occupied.legal {stroke-width:20}
+#board .number-text {font:800 20px ui-sans-serif,system-ui,sans-serif;fill:#263a40}
+#board .number-pips {font-size:9px;fill:#4e5b51;letter-spacing:.6px}
+#board .number-token.hot .number-text,#board .number-token.hot .number-pips {fill:#ad3029}
+#board .number {fill:#fff5dc;stroke:#795f3e;stroke-width:1.5}
+#board .number-token.hot .number {stroke:#ad3029;stroke-width:2}
+.player-defense {display:flex;align-items:center;gap:4px;margin-top:5px;font-size:.67rem;white-space:nowrap}
+.knight-count {margin-left:auto;font-size:.64rem}
+.defense-shield {display:grid;place-items:center;width:13px;height:15px;background:#286d5c;color:#fff7e2;clip-path:polygon(50% 0,100% 15%,94% 72%,50% 100%,6% 72%,0 15%);font-weight:800;font-size:.6rem}
+#table .map-legend {display:flex;align-items:center;gap:14px;max-width:calc(100% - 28px);padding:4px 10px;border:1px solid #ffffff30;border-radius:9px;background:#193942eb;color:#f7f0dc;font-size:.7rem;line-height:1.3}
+.route-legend {white-space:nowrap}
+.knight-legend {display:flex;align-items:center;gap:10px;border-left:1px solid #ffffff40;padding-left:10px}
+.knight-legend>span {display:flex;align-items:center;gap:4px;white-space:nowrap}
+.knight-legend svg {width:23px;height:26px;overflow:visible;flex:none}
+.knight-legend-strength {font-size:.65rem;color:#c7d8d6}
+#table .board-hint {bottom:7px}
+#table .board-panel {padding-bottom:36px}
+#table .action-tray {min-height:45px;max-height:51px;gap:8px}
+#table .action-tray button {display:inline-flex;align-items:center;gap:10px;height:41px;padding:7px 12px;font-size:.8rem;border-radius:9px}
+.action-cost {display:inline-flex;align-items:center;gap:3px;padding-left:8px;border-left:1px solid var(--line)}
+.action-cost>span {display:inline-flex;align-items:center;gap:1px}
+.action-cost svg {width:22px;height:24px;flex:none}
+.action-cost b {font-size:.7rem}
+#hand .resource-count-badge {font-size:.95rem;min-width:22px;height:22px;display:grid;place-items:center;top:3px;right:3px;border-radius:5px;background:#ffffffab;color:#203b40;line-height:1}
+[data-theme="dark"] #hand .resource-count-badge {background:#11282ee6;color:#fff5de}
+@media(max-width:600px) {
+  #players .player-cards small {font-size:.65rem}
+  .player-defense {font-size:.6rem;gap:3px;margin-top:4px}
+  #table .map-legend {left:50%;right:auto;transform:translateX(-50%);max-width:calc(100% - 12px);width:max-content;gap:8px;font-size:.64rem;padding:3px 7px;bottom:5px}
+  .knight-legend {gap:8px;padding-left:0;border-left:0}
+  .map-legend:has(.knight-legend) .route-legend {display:none}
+  .knight-legend .knight-legend-strength {display:none}
+  .knight-legend svg {width:20px;height:23px}
+  #table .action-tray {min-height:46px;max-height:50px}
+  #table .action-tray button {height:42px;font-size:.74rem;padding:6px 10px;gap:6px}
+  #table .board-panel {padding-bottom:36px}
+  #table .board-hint {display:none}
+}
+
+/* Keep phone controls tappable and the map usable on short screens. */
+@media(max-width:600px), (pointer:coarse) and (max-width:1100px), (max-width:1100px) and (max-height:600px) {
+  #table {height:auto;min-height:calc(100dvh - 66px);grid-template-rows:auto clamp(410px,62dvh,640px) auto}
+  #table .board-panel {padding-top:98px}
+  #table .board-tools {top:39px;left:8px;right:8px;justify-content:flex-start;gap:8px;overflow-x:auto;padding-bottom:5px;scrollbar-width:thin}
+  .board-mode,.board-zoom {flex:none}
+  #table .board-tools button {min-width:44px;min-height:44px;padding:8px;font-size:.875rem;white-space:nowrap}
+  #table .board-panel>.status {font-size:.8rem}
+  #table .action-tray {min-height:50px;max-height:54px}
+  #table .action-tray button {min-height:44px;height:44px;font-size:.875rem}
+  #players .player-line {font-size:.875rem}
+  #players .player-cards small {font-size:.75rem}
+  #players .player-score small,#players #yourPlayer .player-score small {font-size:.75rem}
+  .hand-controls .turn-card>strong {font-size:.875rem}
+  #hand {height:116px}
+  #hand .resource {width:65px;flex-basis:65px;height:86px}
+  #hand .resource>span,.hand-heading strong {font-size:.875rem}
+  .hand-heading small {font-size:.75rem}
+  .close,#closeMapPreview,#closeEventNotice {min-width:44px;min-height:44px}
+  .picker-stepper {grid-template-columns:44px minmax(44px,1fr) 44px}
+  .picker-stepper button,.picker-art,.picker-buttons button {min-height:44px}
+  #hand .held-card,#hand .improvement-badge {min-height:44px}
+  .preview-map {min-height:44px;font-size:.8rem}
+  input,select {font-size:16px}
+  .trade-count,.picker-stepper input,.bank-quantity input,.log-filter select {font-size:16px}
+}
+@media(max-width:360px) {
+  .resource-picker-grid {grid-template-columns:minmax(0,1fr)}
+}

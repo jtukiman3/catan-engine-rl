@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 import math
 import random
 from typing import Any
@@ -248,6 +248,7 @@ def _coastal_ports(
     vertex_regions: dict[str, str],
     vertex_layout: dict[str, dict[str, float]],
     seed: int | None,
+    extra_resources: tuple[Resource, ...] = (),
 ) -> tuple[Port, ...]:
     """Choose evenly distributed, non-touching coasts for shuffled harbors."""
     candidates: list[tuple[float, Edge]] = []
@@ -282,7 +283,7 @@ def _coastal_ports(
             break
     if len(chosen) != count:
         raise ValueError("scenario does not expose enough non-touching harbor coasts")
-    tokens: list[Resource | None] = list(Resource) + [None] * (count - 5)
+    tokens: list[Resource | None] = list(Resource) + list(extra_resources) + [None] * (count - 5 - len(extra_resources))
     random.Random(seed).shuffle(tokens)
     return tuple(Port(f"port{i}", (edge.a, edge.b), 3 if token is None else 2, token)
                  for i, (edge, token) in enumerate(zip(chosen, tokens)))
@@ -310,6 +311,7 @@ def _assemble_custom(
     allow_ships: bool = True,
     port_anchors: tuple[tuple[int, int, int], ...] = (),
     pointy: bool = False,
+    extra_port_resources: tuple[Resource, ...] = (),
 ) -> Scenario:
     positions = set(positions) | set(frame_positions)
     rng = random.Random(seed)
@@ -319,7 +321,7 @@ def _assemble_custom(
     number_index = 0
     for pos, terrain in zip(sorted(fog_positions), shuffled_terrain):
         number = None
-        if terrain is not Terrain.SEA:
+        if terrain not in {Terrain.SEA, Terrain.DESERT}:
             number = shuffled_numbers[number_index]
             number_index += 1
         truth_by_pos[pos] = (terrain, number)
@@ -380,12 +382,12 @@ def _assemble_custom(
         for q, r, side in port_anchors:
             vertices = hexes[pos_hex[(q, r)]].vertices
             chosen.append(edge_by_pair[(vertices[side], vertices[(side + 1) % 6])])
-        tokens: list[Resource | None] = list(Resource) + [None] * (len(chosen) - 5)
+        tokens: list[Resource | None] = list(Resource) + list(extra_port_resources) + [None] * (len(chosen) - 5 - len(extra_port_resources))
         random.Random(seed).shuffle(tokens)
         ports = tuple(Port(f"port{i}", (edge.a, edge.b), 3 if token is None else 2, token)
                       for i, (edge, token) in enumerate(zip(chosen, tokens)))
     else:
-        ports = (_coastal_ports(port_count, port_regions, edges, hexes, vertex_regions, vertex_layout, seed)
+        ports = (_coastal_ports(port_count, port_regions, edges, hexes, vertex_regions, vertex_layout, seed, extra_port_resources)
                  if port_count else ())
     robber = next((h.id for h in hexes.values() if h.terrain is Terrain.DESERT), None)
     if robber is None:
@@ -408,6 +410,8 @@ def _assemble_custom(
 
 
 def _base(players: int, seed: int | None) -> Scenario:
+    if players >= 5:
+        return _base_extended(players, seed)
     rows = [
         (0,2,Terrain.FOREST,5),(0,4,Terrain.PASTURE,2),(0,6,Terrain.FIELDS,6),
         (1,1,Terrain.HILLS,3),(1,3,Terrain.FIELDS,8),(1,5,Terrain.MOUNTAINS,10),(1,7,Terrain.FOREST,9),
@@ -420,6 +424,28 @@ def _base(players: int, seed: int | None) -> Scenario:
                             start_regions=frozenset({"main"}), target_score=10, bonus_points=0,
                             port_count=9, port_regions=frozenset({"main"}), pirate_position=None,
                             allow_ships=False)
+
+
+def _base_extended(players: int, seed: int | None) -> Scenario:
+    """2025 extension p.2 terrain/tokens; normal snake placement, seeded harbors.
+
+    Pointy rows use the same half-row coordinates as the other maps, transposed
+    by the assembler. The extension adds a second wool harbor and one 3:1 port.
+    """
+    rows = [
+        [(Terrain.HILLS,10), (Terrain.PASTURE,6), (Terrain.DESERT,None)],
+        [(Terrain.HILLS,6), (Terrain.FIELDS,2), (Terrain.MOUNTAINS,9), (Terrain.HILLS,11)],
+        [(Terrain.FOREST,3), (Terrain.MOUNTAINS,11), (Terrain.FOREST,5), (Terrain.FIELDS,10), (Terrain.PASTURE,4)],
+        [(Terrain.DESERT,None), (Terrain.PASTURE,5), (Terrain.FIELDS,4), (Terrain.MOUNTAINS,6), (Terrain.PASTURE,3), (Terrain.FIELDS,8)],
+        [(Terrain.FOREST,12), (Terrain.MOUNTAINS,10), (Terrain.PASTURE,2), (Terrain.HILLS,4), (Terrain.FOREST,11)],
+        [(Terrain.FOREST,8), (Terrain.FIELDS,3), (Terrain.FOREST,9), (Terrain.FIELDS,5)],
+        [(Terrain.HILLS,9), (Terrain.PASTURE,12), (Terrain.MOUNTAINS,8)],
+    ]
+    specs = {(q, abs(q - 3) + 2 * i): tile for q, row in enumerate(rows) for i, tile in enumerate(row)}
+    return _assemble_custom("base", "CATAN", players, seed, set(specs), specs, {"main": set(specs)},
+                            start_regions=frozenset({"main"}), target_score=10, bonus_points=0,
+                            port_count=11, port_regions=frozenset({"main"}), pirate_position=None,
+                            allow_ships=False, pointy=True, extra_port_resources=(Resource.WOOL,))
 
 
 _FOG_TERRAINS = (Terrain.SEA, Terrain.SEA, Terrain.GOLD, Terrain.GOLD,
@@ -566,13 +592,37 @@ def _through_desert(players: int, seed: int | None) -> Scenario:
                             frame_positions=frame, port_anchors=port_anchors)
 
 
+def supports_random_desert(scenario_id: str, players: int) -> bool:
+    return (scenario_id == "base" and players in (3, 4)) or (scenario_id == "new-shores" and players == 4)
+
+
+def relocate_desert(scenario: Scenario, destination: str) -> None:
+    """Swap the desert with a starting-island tile, carrying its number with it."""
+    if not supports_random_desert(scenario.scenario_id, scenario.player_count):
+        raise ValueError("this map has no movable desert")
+    board = scenario.board
+    source = next(h for h in board.hexes.values() if h.terrain is Terrain.DESERT)
+    target = board.hexes.get(destination)
+    if (target is None or target.terrain is Terrain.SEA or
+            not all(scenario.island_by_vertex.get(v) in scenario.start_islands for v in target.vertices)):
+        raise ValueError("desert must stay on the starting island")
+    board.hexes[source.id] = replace(source, terrain=target.terrain, number=target.number)
+    board.hexes[target.id] = replace(target, terrain=source.terrain, number=source.number)
+    for tile in (board.hexes[source.id], board.hexes[target.id]):
+        scenario.layout["hexes"][tile.id].update(terrain=tile.terrain.name.lower(), number=tile.number)
+    board.robber_hex = destination
+
+
 def build_scenario(scenario_id: str, player_count: int, seed: int | None = None) -> Scenario:
     if scenario_id not in {"base", "new-shores", "four-islands", "through-the-desert", "oceania", "fog-islands"}:
         raise ValueError(f"unknown Seafarers scenario: {scenario_id!r}")
-    if player_count not in {3, 4}:
-        raise ValueError("Seafarers scenarios require 3 or 4 players")
+    if type(player_count) is not int or player_count not in ({3, 4} if scenario_id == "oceania" else {3, 4, 5, 6}):
+        raise ValueError("Oceania requires 3 or 4 players" if scenario_id == "oceania" else "this map supports 3 to 6 players")
     if scenario_id == "base":
         return _base(player_count, seed)
+    if player_count >= 5:
+        from .seafarers_extended_maps import build_extended_scenario
+        return build_extended_scenario(scenario_id, player_count, seed)
     if scenario_id == "through-the-desert":
         return _through_desert(player_count, seed)
     if scenario_id == "oceania":
@@ -583,10 +633,10 @@ def build_scenario(scenario_id: str, player_count: int, seed: int | None = None)
 
 
 SCENARIO_METADATA = (
-    {"id": "base", "title": "CATAN", "player_counts": (3, 4), "target_score": 10},
-    {"id": "new-shores", "title": "Heading for New Shores", "player_counts": (3, 4), "target_score": 14},
-    {"id": "four-islands", "title": "The Four Islands", "player_counts": (3, 4), "target_score": 13},
-    {"id": "through-the-desert", "title": "Through the Desert", "player_counts": (3, 4), "target_score": 14},
+    {"id": "base", "title": "CATAN", "player_counts": (3, 4, 5, 6), "target_score": 10},
+    {"id": "new-shores", "title": "Heading for New Shores", "player_counts": (3, 4, 5, 6), "target_score": 14},
+    {"id": "four-islands", "title": "The Four / Six Islands", "player_counts": (3, 4, 5, 6), "target_score": 13},
+    {"id": "through-the-desert", "title": "Through the Desert", "player_counts": (3, 4, 5, 6), "target_score": 14},
     {"id": "oceania", "title": "Oceania (adapted layout)", "player_counts": (3, 4), "target_score": 12},
-    {"id": "fog-islands", "title": "The Fog Islands", "player_counts": (3, 4), "target_score": 12},
+    {"id": "fog-islands", "title": "The Fog Islands", "player_counts": (3, 4, 5, 6), "target_score": 12},
 )

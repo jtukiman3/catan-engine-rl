@@ -51,14 +51,13 @@ def pips(number: int | None) -> int:
 
 def make_env(scenario: str = "base", players: int = 3, *, cities_knights: bool = False,
              target_score: int | None = None, domestic_trade: bool = True, max_steps: int = 5000,
-             fast: bool = True) -> SeafarersEnv:
+             fast: bool = True, turn_rule: str = "paired") -> SeafarersEnv:
     """Fast (in-place) env by default: identical results, no rollback on engine errors."""
     if scenario not in SCENARIOS:
         raise ValueError(f"unknown scenario {scenario!r}; choose from {', '.join(SCENARIOS)}")
-    if players not in (3, 4):
-        raise ValueError("players must be 3 or 4")
     return SeafarersEnv(scenario, players, max_steps, cities_knights=cities_knights,
-                        target_score=target_score, domestic_trade=domestic_trade, fast=fast)
+                        target_score=target_score, domestic_trade=domestic_trade, fast=fast,
+                        turn_rule=turn_rule)
 
 
 def resolve_policy(name: str, *, jev_max_requests: int = 100,
@@ -96,7 +95,7 @@ def play_game(seed: int, policies: list[str], *, rotation: int = 0, scenario: st
               players: int | None = None, cities_knights: bool = False, target_score: int | None = None,
               domestic_trade: bool = True, max_steps: int = 5000, fast: bool = True,
               jev_max_requests: int = 100, jev_state_format: str = "structured",
-              keep_replay: bool = False) -> dict[str, Any]:
+              keep_replay: bool = False, turn_rule: str = "paired") -> dict[str, Any]:
     """Play one game; any failure, including setup, becomes an ``error`` row.
 
     Randomness depends only on the seed and seat, never on worker or order
@@ -110,7 +109,7 @@ def play_game(seed: int, policies: list[str], *, rotation: int = 0, scenario: st
     started = time.perf_counter()
     try:
         env = make_env(scenario, len(seats), cities_knights=cities_knights, target_score=target_score,
-                       domestic_trade=domestic_trade, max_steps=max_steps, fast=fast)
+                       domestic_trade=domestic_trade, max_steps=max_steps, fast=fast, turn_rule=turn_rule)
         observation = env.reset(seed=seed)
         ready = True
         agents = [resolve_policy(name, jev_max_requests=jev_max_requests, jev_state_format=jev_state_format)(
@@ -129,7 +128,7 @@ def play_game(seed: int, policies: list[str], *, rotation: int = 0, scenario: st
     consistent = ready and env.failed is None
     game = env.game if consistent else None
     winner = game.winner if game else None
-    row = {"seed": seed, "rotation": rotation, "seats": seats,
+    row = {"seed": seed, "rotation": rotation, "seats": seats, "turn_rule": turn_rule,
            "outcome": "error" if error else "completed" if env.terminated else "truncated",
            "winner": winner, "winner_policy": None if winner is None else seats[winner],
            "steps": env.steps if ready else 0, "turns": game.turn if game else None,
@@ -264,6 +263,7 @@ def format_summary(summary: dict[str, Any]) -> str:
     interval = lambda ci: "-" if ci is None else f"[{100 * ci[0]:4.1f},{100 * ci[1]:5.1f}]"
     lines = [f"{args.get('scenario', '?')} {args.get('players', '?')}p"
              f"{' C&K' if args.get('cities_knights') else ''} target={args.get('target_vp') or 'default'}"
+             f" turn_rule={args.get('turn_rule', 'paired')}"
              f" trade={'on' if args.get('domestic_trade', True) else 'off'} max_steps={args.get('max_steps')}"
              f" | games {overall['games']} completed {overall['completed']} truncated {overall['truncated']}"
              f" errors {overall['errors']} (truncation {percent(overall['truncation_rate']).strip()})",
@@ -336,6 +336,8 @@ def position_json(env: SeafarersEnv, viewer: int | None = None) -> dict[str, Any
         "expansions": list(game.expansions), "target_score": game.target_score,
         "domestic_trade": env.domestic_trade, "step": env.steps, "max_steps": env.max_steps,
         "turn": game.turn, "phase": game.phase, "current_player": game.current_player,
+        "turn_rule": game.turn_rule, "normal_turn_player": game.normal_turn_player,
+        "special_turn": game.special_turn, "turn_order": game.setup_order[:count],
         "acting_players": list(game.acting_players), "actor": _actor(env), "winner": game.winner,
         "terminated": env.terminated, "truncated": env.truncated,
         "last_roll": list(game.last_roll) if game.last_roll else None,
@@ -480,6 +482,11 @@ def describe(env: SeafarersEnv, viewer: int | None = None, *, max_actions: int =
              f"bank {_counts(pos['bank'])}"
              + (f" | commodities {_counts(pos['commodity_bank'])} | progress decks {_counts(pos['progress_decks'])}"
                 if "commodity_bank" in pos else f" | development deck {pos['development_deck']}")]
+    if pos["player_count"] >= 5:
+        lines.insert(2, f"turn rule {pos['turn_rule']}{' (Beta)' if pos['turn_rule'] == 'classic' else ''}"
+                     f" | normal owner {name(pos['normal_turn_player'])}"
+                     f" | special {'yes' if pos['special_turn'] else 'no'}"
+                     f" | order {' '.join(map(name, pos['turn_order']))}")
     if "barbarian" in pos:
         barbarian = pos["barbarian"]
         lines.append(f"barbarians distance {barbarian['distance']} | strength {barbarian['strength']} (cities) vs "
@@ -573,7 +580,7 @@ def env_from_snapshot(document: Any, *, fast: bool = True) -> SeafarersEnv:
     game = import_snapshot(document)
     if game.cities_knights:
         raise ValueError("Cities & Knights snapshots are not supported")
-    env = make_env(game.scenario.scenario_id, len(game.players), fast=fast)
+    env = make_env(game.scenario.scenario_id, len(game.players), fast=fast, turn_rule=game.turn_rule)
     env.game, env.seed = game, None
     return env
 
@@ -621,8 +628,10 @@ def _seed_range(text: str) -> range:
 
 def _game_options(parser: argparse.ArgumentParser) -> None:
     parser.add_argument("--scenario", choices=SCENARIOS, default="base")
-    parser.add_argument("--players", type=int, choices=(3, 4), default=3)
+    parser.add_argument("--players", type=int, choices=(3, 4, 5, 6), default=3)
     parser.add_argument("--cities-knights", action="store_true")
+    parser.add_argument("--turn-rule", choices=("paired", "classic"), default="paired",
+                        help="5-6 players: paired turns (default) or classic special building (Beta)")
     parser.add_argument("--target-vp", type=int, help="VP to win, 5-30 (default: scenario standard)")
     parser.add_argument("--no-domestic-trade", action="store_true", help="remove player-to-player trade offers")
     parser.add_argument("--max-steps", type=int, default=5000, help="decision cap (truncation)")
@@ -633,6 +642,7 @@ def _game_options(parser: argparse.ArgumentParser) -> None:
 
 def _options(args: argparse.Namespace) -> dict[str, Any]:
     return {"scenario": args.scenario, "cities_knights": args.cities_knights, "target_score": args.target_vp,
+            "turn_rule": args.turn_rule,
             "domestic_trade": not args.no_domestic_trade, "max_steps": args.max_steps, "fast": not args.safe}
 
 
@@ -665,7 +675,7 @@ def _run(parser: argparse.ArgumentParser, args: argparse.Namespace) -> int:
         parser.error("--workers must be positive")
     try:
         policies = _policy_list(args.policies or ",".join(["weighted"] + ["random"] * (args.players - 1)), args.players)
-        make_env(args.scenario, args.players, target_score=args.target_vp, max_steps=args.max_steps)
+        make_env(players=args.players, **_options(args))
         tasks = _tasks(seeds, policies, args.rotate)
     except ValueError as error:
         parser.error(str(error))
@@ -691,6 +701,7 @@ def _run(parser: argparse.ArgumentParser, args: argparse.Namespace) -> int:
                      jev_max_requests=args.jev_max_requests, jev_state_format=args.jev_state_format)
     wall = time.perf_counter() - started
     echo = {"scenario": args.scenario, "players": args.players, "cities_knights": args.cities_knights,
+            "turn_rule": args.turn_rule,
             "target_vp": args.target_vp, "domestic_trade": not args.no_domestic_trade, "max_steps": args.max_steps,
             "policies": policies, "rotate": args.rotate, "seeds": sorted(seeds), "workers": workers,
             "fast": not args.safe, "jev_max_requests": args.jev_max_requests if "jev" in policies else None}
@@ -725,9 +736,7 @@ def _show(parser: argparse.ArgumentParser, args: argparse.Namespace) -> int:
         else:
             policies = _policy_list(args.policies or "weighted", args.players)
             _check_policies(parser, policies, args)
-            env = make_env(args.scenario, args.players, cities_knights=args.cities_knights,
-                           target_score=args.target_vp, domestic_trade=not args.no_domestic_trade,
-                           max_steps=args.max_steps, fast=not args.safe)
+            env = make_env(players=args.players, **_options(args))
             advance(env, args.seed, policies, args.steps, jev_max_requests=args.jev_max_requests,
                     jev_state_format=args.jev_state_format)
         position = position_json(env, args.as_player)

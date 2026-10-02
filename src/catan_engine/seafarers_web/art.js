@@ -3,13 +3,14 @@
 'use strict';
 const terrains={forest:['Pinewood','#367b62'],pasture:['Meadow','#8cbf74'],fields:['Harvest','#d9ad53'],hills:['Clay quarry','#be745b'],mountains:['High peaks','#758b98'],desert:['Dunes','#d8ba83'],gold:['Gold reef','#dab84f'],sea:['Open water','#318f9e']};
 const pieces=['settlement','city','road','ship','robber','pirate'];
+function shade(color,amount){const parts=color.match(/\w\w/g).map(h=>Math.round(parseInt(h,16)*amount));return '#'+parts.map(n=>Math.min(255,n).toString(16).padStart(2,'0')).join('');}
 function model(kind,color='#e9785c',tile=true){
  const faces=[];
  const face=(v,c)=>faces.push({v,c});
  function prism(x,y,z,r,h,n,c,phase=0){const a=Array.from({length:n},(_,i)=>[x+r*Math.cos(i*2*Math.PI/n+phase),y+r*Math.sin(i*2*Math.PI/n+phase),z]);const b=a.map(p=>[p[0],p[1],z+h]);face([...a].reverse(),c);face(b,c);a.forEach((p,i)=>face([p,a[(i+1)%n],b[(i+1)%n],b[i]],c));}
  function box(x,y,z,w,d,h,c){const a=[[x-w/2,y-d/2,z],[x+w/2,y-d/2,z],[x+w/2,y+d/2,z],[x-w/2,y+d/2,z]];const b=a.map(p=>[p[0],p[1],z+h]);face([...a].reverse(),c);face(b,c);a.forEach((p,i)=>face([p,a[(i+1)%4],b[(i+1)%4],b[i]],c));}
  function cone(x,y,z,r,h,n,c){const a=Array.from({length:n},(_,i)=>[x+r*Math.cos(i*2*Math.PI/n),y+r*Math.sin(i*2*Math.PI/n),z]);a.forEach((p,i)=>face([p,a[(i+1)%n],[x,y,z+h]],c));face([...a].reverse(),c);}
- function house(x,y,s){box(x,y,0,19*s,16*s,16*s,color);face([[x-12*s,y-10*s,16*s],[x+12*s,y-10*s,16*s],[x,y-10*s,29*s]],'#f2b079');face([[x-12*s,y+10*s,16*s],[x,y+10*s,29*s],[x+12*s,y+10*s,16*s]],color);face([[x-12*s,y-10*s,16*s],[x,y-10*s,29*s],[x,y+10*s,29*s],[x-12*s,y+10*s,16*s]],'#573d43');face([[x,y-10*s,29*s],[x+12*s,y-10*s,16*s],[x+12*s,y+10*s,16*s],[x,y+10*s,29*s]],'#8c5150');box(x,y-8.2*s,0,5*s,.5,10*s,'#ffe4a6');}
+ function house(x,y,s){box(x,y,0,19*s,16*s,16*s,color);face([[x-12*s,y-10*s,16*s],[x+12*s,y-10*s,16*s],[x,y-10*s,29*s]],shade(color,1.15));face([[x-12*s,y+10*s,16*s],[x,y+10*s,29*s],[x+12*s,y+10*s,16*s]],color);face([[x-12*s,y-10*s,16*s],[x,y-10*s,29*s],[x,y+10*s,29*s],[x-12*s,y+10*s,16*s]],shade(color,.6));face([[x,y-10*s,29*s],[x+12*s,y-10*s,16*s],[x+12*s,y+10*s,16*s],[x,y+10*s,29*s]],shade(color,.85));box(x,y-8.2*s,0,5*s,.5,10*s,'#fff0ca');}
  if(terrains[kind]){
   if(tile){prism(0,0,-7,50,7,6,'#284c50');prism(0,0,0,50,1,6,terrains[kind][1]);}
   if(kind==='forest')for(const [x,y,s] of [[-22,-12,1],[3,-22,.8],[24,0,.85],[-13,18,.8],[12,20,.65]]){prism(x,y,1,2,10,5,'#66503b');cone(x,y,7,12*s,25*s,5,'#205847');cone(x,y,18,9*s,20*s,5,'#4a9870');}
@@ -24,7 +25,7 @@ function model(kind,color='#e9785c',tile=true){
  else if(kind==='city'){box(0,1,0,34,24,19,color);box(-10,-3,19,14,15,17,color);cone(-10,-3,36,12,12,4,color);house(12,7,.65);box(-10,-10.7,23,5,.5,8,'#fff2c5');box(-8,13.3,0,7,.5,12,'#fff2c5');box(10,13.3,7,5,.5,6,'#fff2c5');}
  else if(kind==='wall'){for(const y of [-19,19]){box(0,y,0,46,5,13,color);for(let x=-20;x<=20;x+=10)box(x,y,13,6,5,5,color);}for(const x of [-21,21])box(x,0,0,5,38,13,color);}
  else if(kind==='knight'){prism(0,0,0,13,4,12,color);cone(0,0,4,10,21,6,color);prism(0,0,24,6,8,8,'#e7dbc1');cone(0,0,31,8,9,6,color);}
- else if(kind==='road'){box(0,0,0,43,9,6,color);box(0,0,6,39,5,1,'#f5b78a');}
+ else if(kind==='road'){box(0,0,0,43,10,6,color);box(0,0,6,39,5,1,shade(color,1.2));}
  else if(kind==='ship'||kind==='pirate'){const hull=kind==='pirate'?'#394b59':color;const base=[[-22,-7,2],[12,-8,2],[25,0,2],[12,8,2],[-22,7,2],[-27,0,2]],top=base.map(p=>[p[0],p[1],11]);face(top,hull);base.forEach((p,i)=>face([p,base[(i+1)%6],top[(i+1)%6],top[i]],hull));box(-3,0,11,29,10,2,'#c3a175');prism(0,0,12,1,34,6,'#76553b');face([[2,0,16],[2,0,42],[21,0,17]],kind==='pirate'?'#273745':'#fff1cb');face([[2,-.1,16],[2,-.1,28],[13,-.1,17]],hull);face([[-2,0,17],[-2,0,36],[-17,0,17]],'#fff1cb');face([[0,0,47],[15,0,43],[0,0,38]],hull);}
  else if(kind==='robber'){prism(0,0,0,12,4,8,'#253a46');cone(0,0,4,11,27,8,'#394c59');prism(0,0,23,6,8,8,'#d4ab80');cone(0,0,29,10,10,8,'#253a46');}
  return faces;
@@ -40,5 +41,21 @@ function harbor(resource,ratio=resource?2:3){
 }
 function harborSvg(kind){return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="-40 -42 80 80" role="img" aria-label="${ports[kind][0]}">${harbor(ports[kind][1])}</svg>`;}
 function obj(kind,color){let lines=['# Catan Graphics Studio — Z-up, units arbitrary'],offset=1;for(const f of model(kind,color)){lines.push(...f.v.map(v=>'v '+v.join(' ')),'f '+f.v.map((_,i)=>offset+i).join(' '));offset+=f.v.length;}return lines.join('\n')+'\n';}
-global.CatanArt={terrains,pieces,ports,harbor,harborSvg,model,projected,paths,svg,obj};
+function knightStrength(level){return {BASIC:1,STRONG:2,MIGHTY:3}[String(level).toUpperCase()]||Math.max(1,Math.min(3,Number(level)||1));}
+// One drawing supplies SVG pieces and the camera-facing WebGL atlas. Owner,
+// strength and activity remain separate cues, even without color perception.
+function knightShapes(color,active){return [
+ {d:'M3 7 22 2 41 7V25Q41 39 22 48Q3 39 3 25Z',fill:color,stroke:'#172e38',width:2},
+ {d:'M7 10 22 6 37 10V25Q37 36 22 43Q7 36 7 25Z',fill:active?'#fff4d8':'#293f4c',stroke:active?'#fffdf0':'#91a2aa',width:1},
+ {d:'M16 18v-3a6 6 0 0 1 12 0v3l-3 3h-6Z',fill:active?'#506b76':'#b8c9d0'},
+ {d:'M17 16h10',fill:'none',stroke:active?'#fff4d8':'#293f4c',width:2},
+ {d:'M45 42a9 9 0 1 1-18 0a9 9 0 1 1 18 0',fill:active?'#236c5a':'#293f4c',stroke:'#fff4d8',width:2},
+ {d:active?'m32 42 3 3 5-6':'M32 42h8',fill:'none',stroke:'#fff9e9',width:2.6}
+];}
+function knightBadge(color,active,level){return `${knightShapes(color,active).map(s=>`<path d="${s.d}" style="fill:${s.fill};stroke:${s.stroke||'none'};stroke-width:${s.width||0};stroke-linejoin:round;stroke-linecap:round"/>`).join('')}<text x="22" y="36" style="font:800 18px system-ui,sans-serif;fill:${active?'#203741':'#fff4d8'};stroke:none;text-anchor:middle">${knightStrength(level)}</text>`;}
+function paintKnightBadge(ctx,color,active,level){
+ for(const s of knightShapes(color,active)){const path=new Path2D(s.d);ctx.lineJoin='round';ctx.lineCap='round';if(s.fill!=='none'){ctx.fillStyle=s.fill;ctx.fill(path)}if(s.stroke){ctx.strokeStyle=s.stroke;ctx.lineWidth=s.width;ctx.stroke(path)}}
+ ctx.fillStyle=active?'#203741':'#fff4d8';ctx.font='800 18px system-ui,sans-serif';ctx.textAlign='center';ctx.fillText(knightStrength(level),22,36);
+}
+global.CatanArt={terrains,pieces,ports,harbor,harborSvg,model,projected,paths,svg,obj,knightStrength,knightBadge,paintKnightBadge};
 })(globalThis);

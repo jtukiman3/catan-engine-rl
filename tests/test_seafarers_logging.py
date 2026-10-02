@@ -189,3 +189,17 @@ def test_real_room_map_delta_is_shared_and_exported_with_existing_events():
                                      'before': None, 'after': {'owner': 0, 'kind': 'SETTLEMENT'}}]
     assert room.view(guest)['events'] == room.view(room.host_token)['events']
     assert room.report(room.host_token)['events'] == room.view(room.host_token)['events']
+
+
+def test_level_three_abilities_log_once_for_regular_and_crane_improvements():
+    for track, ability in [("SCIENCE", "Aqueduct"), ("TRADE", "Trading House"), ("POLITICS", "Fortress")]:
+        for action in [{"type": "improve_city", "track": track}, {"type": "play_progress", "card": "CRANE", "track": track}]:
+            before = {"players": [{"id": 0, "improvements": {track: 2}}]}
+            after = {"players": [{"id": 0, "improvements": {track: 3}}]}
+            event = action_description(before, action, after)
+            assert event["improvement_changes"] == [{"player": 0, "track": track, "before": 2, "after": 3, "ability": ability}]
+            assert any(f"unlocked {ability}" in line for line in event["details"])
+            unchanged = action_description(after, {"type": "end_turn"}, after)
+            assert unchanged["improvement_changes"] == []
+            higher = {"players": [{"id": 0, "improvements": {track: 4}}]}
+            assert action_description(after, action, higher)["improvement_changes"][0]["ability"] is None

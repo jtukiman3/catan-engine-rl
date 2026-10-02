@@ -61,3 +61,70 @@ def test_invalid_optional_improvement_vertex_is_atomic_illegal_action():
     assert game.players[0].commodities == before.players[0].commodities
     assert game.players[0].improvements == before.players[0].improvements
     assert game.commodity_bank == before.commodity_bank
+
+
+@pytest.mark.parametrize('crane', [False, True])
+def test_metropolis_uses_the_explicitly_chosen_city(crane):
+    game = _action_game()
+    cities = list(game.board.vertices)[:3]
+    for vertex in cities:
+        game.board.buildings[vertex] = Building(0, BuildingKind.CITY)
+    game.players[0].improvements['SCIENCE'] = 3
+    game.players[0].commodities[Commodity.PAPER] = 4
+    game.commodity_bank[Commodity.PAPER] -= 4
+    if crane:
+        game.players[0].progress_cards = ['CRANE']
+    action = {'type': 'play_progress', 'card': 'CRANE', 'track': 'SCIENCE'} if crane else {'type': 'improve_city', 'track': 'SCIENCE'}
+    legal = game.view(0)['legal_actions']
+    assert all({**action, 'vertex': vertex} in legal for vertex in cities)
+    with pytest.raises(IllegalAction):
+        game.act(0, action)
+    assert game.players[0].improvements['SCIENCE'] == 3
+    game.act(0, {**action, 'vertex': cities[-1]})
+    assert game.metropolis_tracks == {cities[-1]: 'SCIENCE'}
+    assert [game.board.buildings[v].kind for v in cities] == [BuildingKind.CITY, BuildingKind.CITY, BuildingKind.METROPOLIS]
+
+
+def smith_game(levels, politics=2):
+    from catan_engine.model import Knight, KnightLevel
+    game = _action_game()
+    game.players[0].progress_cards = ['SMITH']
+    game.players[0].improvements['POLITICS'] = politics
+    vertices = list(game.board.vertices)[:len(levels)]
+    for v, level in zip(vertices, levels):
+        game.board.knights[v] = Knight(0, KnightLevel(level))
+    return game, vertices
+
+
+def test_smith_blocks_full_strong_supply_without_fortress_and_keeps_card():
+    game, vertices = smith_game([2,2,1])
+    before = deepcopy(game)
+    assert not any(a.get('card') == 'SMITH' for a in game.view(0)['legal_actions'])
+    with pytest.raises(IllegalAction):
+        game.act(0, {'type':'play_progress', 'card':'SMITH', 'vertices':[vertices[-1]]})
+    assert game.players[0].progress_cards == ['SMITH']
+    assert game.board.knights == before.board.knights
+    assert game.progress_decks == before.progress_decks
+
+
+def test_smith_cannot_partially_promote_two_basics_into_one_free_piece():
+    game, vertices = smith_game([1,1,2])
+    choices = [a for a in game.view(0)['legal_actions'] if a.get('card')=='SMITH']
+    assert {tuple(a['vertices']) for a in choices} == {(vertices[0],), (vertices[1],)}
+    with pytest.raises(IllegalAction):
+        game.act(0, {'type':'play_progress', 'card':'SMITH', 'vertices':vertices[:2]})
+    assert game.players[0].progress_cards == ['SMITH']
+    assert [int(k.level) for k in game.board.knights.values()] == [1,1,2]
+    game.act(0, choices[0])
+    assert [int(k.level) for k in game.board.knights.values()] == [2,1,2]
+    assert game.players[0].progress_cards == []
+
+
+def test_smith_pair_can_free_a_strong_piece_before_promoting_a_basic():
+    game, vertices = smith_game([1,2,2], politics=3)
+    action = {'type':'play_progress', 'card':'SMITH', 'vertices':vertices[:2]}
+    assert action in game.view(0)['legal_actions']
+    game.act(0, action)
+    assert [int(k.level) for k in game.board.knights.values()] == [2,3,2]
+    assert game.players[0].progress_cards == []
+    assert all(game.board.knights[v].promoted_turn == game.turn for v in vertices[:2])

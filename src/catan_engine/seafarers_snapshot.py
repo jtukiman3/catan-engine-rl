@@ -16,7 +16,7 @@ from typing import Any, get_args, get_origin, get_type_hints
 
 from .model import Board, Building, BuildingKind, Commodity, Edge, Hex, Resource, Route, RouteKind, Terrain
 from .seafarers import DEVELOPMENT_DECK, PROGRESS_DECKS, SFPlayer, SeafarersGame
-from .seafarers_maps import Port, Scenario
+from .seafarers_maps import Port, Scenario, relocate_desert
 
 FORMAT = "catan-seafarers-test-case"
 VERSION = 1
@@ -30,6 +30,7 @@ ENUMS = {cls.__name__: cls for cls in (Resource, Commodity, Terrain, RouteKind, 
 # Every field must be accounted for; adding engine state requires a deliberate
 # schema update rather than silently losing replay-relevant information.
 GAME_TYPES = {
+    "random_start": bool, "friendly_robber": bool, "random_desert": bool, "domestic_trade": bool,
     "rng": random.Random, "scenario": Scenario, "board": Board,
     "layout": dict[str, Any], "fog_truth": dict[str, tuple[Terrain, int | None]],
     "discovered_fog": set[str], "players": list[SFPlayer], "cities_knights": bool,
@@ -37,6 +38,7 @@ GAME_TYPES = {
     "commodity_bank": dict[Commodity, int], "development_deck": list[str],
     "progress_decks": dict[str, list[str]], "progress_discards": dict[str, list[str]],
     "phase": str, "current_player": int, "acting_players": list[int], "turn": int,
+    "normal_turn_player": int, "special_turn": bool, "turn_rule": str,
     "last_roll": tuple[int, int] | None, "roll_counts": dict[int, int], "winner": int | None,
     "longest_route_owner": int | None, "largest_army_owner": int | None,
     "played_development_this_turn": bool, "moved_ship_this_turn": bool, "free_routes": int,
@@ -297,9 +299,9 @@ def _validate(game, baseline):
     cards = Counter(game.development_deck)
     for index, player in enumerate(game.players):
         _require(player.id == index and len(player.name) <= 100 and set(player.resources) == set(Resource), "invalid player")
-        _require(all(0 <= amount <= 19 for amount in player.resources.values()), "invalid hand count")
+        _require(all(0 <= amount <= game.resource_supply for amount in player.resources.values()), "invalid hand count")
         _require(player.home_islands <= islands and player.settled_islands <= islands, "unknown player island history")
-        _require(0 <= player.played_knights <= 14 and 0 <= player.island_points <= 100, "invalid history points")
+        _require(0 <= player.played_knights <= game.development_supply.count("KNIGHT") and 0 <= player.island_points <= 100, "invalid history points")
         _require(player.commodities == baseline.players[index].commodities and not player.progress_cards
                  and player.improvements == baseline.players[index].improvements and player.defender_points == 0
                  and player.progress_vp == 0 and player.merchant_fleet is None, "Cities & Knights player state unsupported")
@@ -309,9 +311,9 @@ def _validate(game, baseline):
             _require(sum(r.owner == index and r.kind is kind for r in game.board.routes.values()) <= 15, "route piece limit exceeded")
         cards.update(player.development + player.new_development)
         cards["KNIGHT"] += player.played_knights
-    supply = Counter(DEVELOPMENT_DECK)
+    supply = Counter(game.development_supply)
     _require(all(card in supply and 0 <= count <= supply[card] for card, count in cards.items()), "development card supply exceeded")
-    _require(all(0 <= game.bank[r] <= 19 and game.bank[r] + sum(p.resources[r] for p in game.players) == 19 for r in Resource), "resource conservation failed")
+    _require(all(0 <= game.bank[r] <= game.resource_supply and game.bank[r] + sum(p.resources[r] for p in game.players) == game.resource_supply for r in Resource), "resource conservation failed")
     _require(game.commodity_bank == baseline.commodity_bank, "commodity state unsupported")
     for key in ("last_event", "barbarian_distance", "barbarian_start_distance", "barbarians_have_attacked", "walls",
                 "metropolis_tracks", "merchant", "pending_city_losses", "pending_progress", "pending_progress_discards",
@@ -321,11 +323,30 @@ def _validate(game, baseline):
     _require(set(game.progress_decks) == set(PROGRESS_DECKS) and all(Counter(game.progress_decks[k]) == Counter(v)
              for k, v in PROGRESS_DECKS.items()), "invalid dormant progress decks")
     _require(game.phase in PHASES and seat(game.current_player) and 0 <= game.turn <= 1_000_000, "invalid turn")
+    _require(seat(game.normal_turn_player), "invalid normal turn player")
+    _require(game.turn_rule in {"paired", "classic"} and (n >= 5 or game.turn_rule == "paired"), "invalid turn rule")
+    _require(not game.special_turn or n >= 5, "special turn requires 5 or 6 players")
+    if game.paired_turns and not game.phase.startswith("setup_"):
+        expected = (game.normal_turn_player + 3) % n if game.special_turn else game.normal_turn_player
+        _require(game.current_player == expected, "invalid paired turn actor")
+    if game.special_turn:
+        _require(game.phase not in {"roll", "discard", "trade_response", "setup_settlement", "setup_route"}
+                 and game.resume_phase != "roll" and game.pending_trade is None, "invalid paired special phase")
+    if game.turn_rule == "classic" and not game.phase.startswith("setup_"):
+        _require(game.current_player != game.normal_turn_player if game.special_turn
+                 else game.current_player == game.normal_turn_player, "invalid classic build actor")
+        _require(not game.special_turn or game.phase in {"action", "choose_gold"}, "invalid classic build phase")
+        if game.special_turn and game.phase == "choose_gold":
+            _require(game.gold_resume_phase == "action" and game.gold_resume_actors == [game.current_player]
+                     and set(game.pending_gold) == {game.current_player}, "invalid classic discovery choice")
     _require(all(seat(p) for p in game.acting_players) and len(set(game.acting_players)) == len(game.acting_players), "invalid actors")
     _require(all(owner is None or seat(owner) for owner in (game.winner, game.longest_route_owner, game.largest_army_owner)), "invalid award owner")
     _require(set(game.roll_counts) == set(range(2, 13)) and all(0 <= count <= 1_000_000 for count in game.roll_counts.values()), "invalid roll history")
     _require(game.last_roll is None or all(1 <= die <= 6 for die in game.last_roll), "invalid last roll")
-    _require(game.setup_order == list(range(n)) + list(reversed(range(n))) and 0 <= game.setup_index <= 2*n, "invalid setup history")
+    _require(len(game.setup_order) == 2*n and all(seat(p) for p in game.setup_order), "invalid setup order")
+    first = game.setup_order[0] if game.random_start else 0
+    order = [(first+i) % n for i in range(n)]
+    _require(game.setup_order == order + list(reversed(order)) and 0 <= game.setup_index <= 2*n, "invalid setup history")
     _require(game.resume_phase in {"roll", "action"} and game.gold_resume_phase in {"setup_settlement", "roll", "action", "road_building"}
              and all(seat(p) for p in game.gold_resume_actors), "invalid resume state")
     _require(0 <= game.free_routes <= 2 and game.next_trade_id >= 1, "invalid counters")
@@ -359,6 +380,7 @@ def _validate(game, baseline):
     if game.phase == "steal":
         _require(bool(game.pending_victims) and game.current_player not in game.pending_victims, "invalid theft victims")
     if game.pending_trade is not None:
+        _require(game.domestic_trade, "trade while player trading is disabled")
         trade = game.pending_trade
         _require(set(trade) == {"id", "from", "to", "give", "receive"} and type(trade["id"]) is int
                  and 1 <= trade["id"] < game.next_trade_id and seat(trade["from"])
@@ -397,15 +419,42 @@ def import_snapshot(document):
     _require(type(document) is dict and set(document) == {"format", "version", "scenario", "players", "state"}, "invalid document fields")
     _require(document["format"] == FORMAT and type(document["version"]) is int and document["version"] == VERSION, "unsupported format/version")
     _require(type(document["scenario"]) is str and document["scenario"] in SCENARIOS
-             and type(document["players"]) is int and document["players"] in {3, 4}, "unsupported scenario/player count")
+             and type(document["players"]) is int
+             and document["players"] in ({3, 4} if document["scenario"] == "oceania" else {3, 4, 5, 6}), "unsupported scenario/player count")
     baseline = SeafarersGame(document["scenario"], document["players"], seed=0)
     try:
         state = _decode(document["state"])
+        # Version-1 files saved before game options used the fixed/default rules.
+        if type(state) is dict:
+            state.setdefault("random_start", False)
+            state.setdefault("friendly_robber", False)
+            state.setdefault("random_desert", False)
+            state.setdefault("domestic_trade", True)
+            state.setdefault("turn_rule", "paired")
+            if document["players"] <= 4:
+                state.setdefault("normal_turn_player", state.get("current_player"))
+                state.setdefault("special_turn", False)
         _require(type(state) is dict and set(state) == set(GAME_TYPES), "game field mismatch")
         _require(all(_typed(state[key], hint) for key, hint in GAME_TYPES.items()), "game field type mismatch")
         game = deepcopy(baseline)
         game.__dict__.update(state)
         _require(game.scenario.scenario_id == document["scenario"] and len(game.players) == document["players"], "metadata/state mismatch")
+        if document["scenario"] == "new-shores" and document["players"] >= 5:
+            # This map has a variable main island, but fixed satellite islands.
+            # Validate its terrain inventory and regenerate the alphabetical
+            # number spiral before the usual topology/layout checks.
+            from .seafarers_extended_maps import MAIN_SPIRAL, new_shores_main
+            terrains = [game.board.hexes[f"h_q{q}_r{r}"].terrain for q, r in MAIN_SPIRAL]
+            for (q, r), (terrain, number) in new_shores_main(terrains).items():
+                hid = f"h_q{q}_r{r}"
+                baseline.board.hexes[hid] = replace(baseline.board.hexes[hid], terrain=terrain, number=number)
+                baseline.scenario.layout["hexes"][hid].update(terrain=terrain.name.lower(), number=number)
+            baseline.layout = deepcopy(baseline.scenario.layout)
+        if game.random_desert:
+            deserts = [h.id for h in game.board.hexes.values() if h.terrain is Terrain.DESERT]
+            _require(len(deserts) == 1, "random desert count mismatch")
+            relocate_desert(baseline.scenario, deserts[0])
+            baseline.layout = deepcopy(baseline.scenario.layout)
         _validate(game, baseline)
         game.scenario = replace(game.scenario, board=game.board)
         return game

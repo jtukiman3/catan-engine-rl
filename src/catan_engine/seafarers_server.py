@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import secrets
 import string
 import threading
@@ -13,10 +14,11 @@ from typing import Any
 from urllib.parse import parse_qs, urlparse
 
 from .seafarers import SeafarersGame
-from .seafarers_maps import SCENARIO_METADATA
+from .seafarers_maps import SCENARIO_METADATA, supports_random_desert
 from .seafarers_logging import action_description
 from .seafarers_testing import edit_position, prepare_play, integer
 from .seafarers_snapshot import export_snapshot, import_snapshot
+from .seafarers_bots import bot_observation, jev_policies, load_jev_key
 from .model import EventDie
 
 
@@ -39,15 +41,31 @@ def _name(value: object, default: str = "Player") -> str:
 class Room:
     def __init__(self, code: str, scenario_id: str, player_count: int, host_name: str,
                  *, seed: int | None = None, expansions: list[str] | None = None,
-                 target_score: int | None = None) -> None:
+                 target_score: int | None = None, options: dict | None = None,
+                 jev_available: bool | None = None, jev_policy_factory=None) -> None:
         if scenario_id not in SCENARIOS:
             raise ValueError("unknown scenario")
         if player_count not in SCENARIOS[scenario_id]["players"]:
-            raise ValueError("this scenario supports three or four players")
+            raise ValueError("unsupported player count for this map")
         self.code = code
         self.scenario_id = scenario_id
         self.player_count = player_count
-        self.seed = seed
+        self.seed = seed if seed is not None else secrets.randbelow(2**32)
+        if options is None:
+            options = {}
+        if (type(options) is not dict or set(options) - {"random_desert", "friendly_robber", "random_start", "turn_rule", "domestic_trade"}
+                or any(type(value) is not bool for key, value in options.items() if key != "turn_rule")
+                or options.get("turn_rule", "paired") not in ("paired", "classic")):
+            raise ValueError("invalid game options")
+        if options.get("turn_rule") == "classic" and player_count < 5:
+            raise ValueError("classic special building requires 5–6 players")
+        self.options = {"random_start": options.get("random_start", False), "random_desert": options.get("random_desert", False),
+                        "friendly_robber": options.get("friendly_robber", False),
+                        "domestic_trade": options.get("domestic_trade", True)}
+        if player_count >= 5:
+            self.options["turn_rule"] = options.get("turn_rule", "paired")
+        if self.options["random_desert"] and not supports_random_desert(scenario_id, player_count):
+            raise ValueError("this map has no movable desert")
         if expansions is not None and (
             not isinstance(expansions, list)
             or any(type(item) is not str for item in expansions)
@@ -73,6 +91,12 @@ class Room:
         self.bot_animation = False
         self._bot_timer = None
         self._bot_timer_generation = 0
+        self.jev_available = bool(os.environ.get("TYPESAFE_API_KEY")) if jev_available is None else jev_available
+        self._jev_policy_factory = jev_policy_factory or jev_policies
+        self._jev_policies = {}
+        self._jev_job = None
+        self.jev_max_requests = 1000
+        self.bot_error = None
         self.test_enabled = False
         self.test_seat = 0
         self.test_draft = None
@@ -149,18 +173,29 @@ class Room:
             if target is not None:
                 self._event(f"Host set the victory target to {target} VP")
 
-    def fill_bots(self, token: str, expected: object) -> None:
+    def fill_bots(self, token: str, expected: object, *, policy: str = "local", max_requests: int = 1000) -> None:
         with self.lock:
             if token != self.host_token:
                 raise PermissionError("only the host can fill seats")
             self._check_revision(expected)
             if self.started:
                 raise ValueError("game has already started")
+            if policy not in ("local", "jev"):
+                raise ValueError("bot policy must be local or jev")
+            max_requests = integer(max_requests, 1, 10000, "JEV request limit")
+            if policy == "jev" and not self.jev_available:
+                raise ValueError("JEV needs TYPESAFE_API_KEY on the server")
+            open_seats = [seat for seat, value in enumerate(self.seats) if value is None]
+            policies = self._jev_policy_factory(open_seats, max_requests) if policy == "jev" and open_seats else {}
             for seat, value in enumerate(self.seats):
                 if value is None:
-                    self._claim(seat, f"Navigator {seat + 1}", bot=True)
+                    self._claim(seat, f"JEV {seat + 1}" if policy == "jev" else f"Navigator {seat + 1}", bot=True)
+                    self.seats[seat]["bot_policy"] = policy
+            self._jev_policies.update(policies)
+            if policies:
+                self.jev_max_requests = max_requests
             self.revision += 1
-            self._event("Open seats were filled with bots")
+            self._event(f"Open seats were filled with {'JEV' if policy == 'jev' else 'local'} bots")
 
     def preferences(self, token: str, payload: dict[str, Any]) -> None:
         with self.lock:
@@ -190,6 +225,7 @@ class Room:
                     for old_token in old_tokens:
                         del self.tokens[old_token]
                     self.seats[seat] = None
+                    self._jev_policies.pop(seat, None)
                     removed += 1
             if removed:
                 self.revision += 1
@@ -210,7 +246,7 @@ class Room:
             if "cities_knights" in self.expansions:
                 game_args["cities_knights"] = True
             self.game = SeafarersGame(
-                self.scenario_id, self.player_count, self.seed, **game_args
+                self.scenario_id, self.player_count, self.seed, **self.options, **game_args
             )
             self.game.target_score = self.target_score
             # Room ownership, rather than seat number, decides who is automated.
@@ -268,6 +304,9 @@ class Room:
                 self._schedule_bots(1.8)
                 break
             player = bots[0]
+            if self.seats[player].get("bot_policy") == "jev":
+                self._start_jev(player, single_step=not chain)
+                break
             before = self.game.view(player)
             action = self.game.bot_step(player)
             after = self.game.view(player)
@@ -285,6 +324,56 @@ class Room:
         ):
             self._schedule_bots(0.01)
         return count
+
+    def _start_jev(self, player: int, *, single_step: bool) -> None:
+        if self._jev_job is not None:
+            return
+        self.bot_error = None
+        job = {"player": player, "revision": self.revision, "game": self.game,
+               "generation": self._bot_timer_generation, "single_step": single_step}
+        observation = bot_observation(self.game, player)
+        self._jev_job = job
+        threading.Thread(target=self._run_jev, args=(job, observation), daemon=True).start()
+
+    def _run_jev(self, job: dict, observation: dict) -> None:
+        # Network IO never holds the room lock. Pauses/edits invalidate the job.
+        player = job["player"]
+        policy = self._jev_policies[player]
+        recent_actions = deepcopy(policy.recent_actions)
+        try:
+            action = policy.choose_action(observation)
+            error = None
+        except Exception:
+            action, error = None, "JEV could not choose a move (API failure or request limit). Resume to try again, or use local bots."
+        with self.lock:
+            self._jev_job = None
+            valid = (job["game"] is self.game and job["revision"] == self.revision
+                     and job["generation"] == self._bot_timer_generation
+                     and self.test_draft is None and player in self._acting_players()
+                     and (job["single_step"] or not self.bots_paused))
+            if valid and error is None:
+                before = self.game.view(player)
+                try:
+                    # Validate transactionally so a malformed external choice
+                    # can never leave the live table partially mutated.
+                    candidate = deepcopy(self.game)
+                    candidate.act(player, action)
+                    self.game = candidate
+                    self.revision += 1
+                    self._action_event(f"{self.seats[player]['name']} moved", player, before, action,
+                                       self.game.view(player))
+                    self._auto_decline_trades()
+                except Exception:
+                    error = "JEV returned an invalid move. Resume to try again, or use local bots."
+            if valid and error:
+                self.bot_error = error
+                self.bots_paused = True
+                self.revision += 1
+                self._event(error)
+            if not valid or error:
+                policy.recent_actions = recent_actions
+            if not self.bots_paused:
+                self._pump_bots()
 
     def _auto_decline_trades(self) -> None:
         trade = getattr(self.game, "pending_trade", None)
@@ -338,6 +427,7 @@ class Room:
                 self.bots_paused = True
                 self.revision += 1
             elif command == "resume":
+                self.bot_error = None
                 self.bots_paused = False
                 self.revision += 1
                 self._pump_bots()
@@ -346,8 +436,18 @@ class Room:
                 self.bots_paused = False
                 moved = self._pump_bots(limit=1, chain=False)
                 self.bots_paused = True
-                if not moved:
+                if not moved and self._jev_job is None:
                     self.revision += 1
+            elif command == "use-local":
+                self._cancel_bot_timer()
+                for seat in self.seats:
+                    if seat and seat["bot"]:
+                        seat["bot_policy"] = "local"
+                self.bot_error = None
+                self.bots_paused = False
+                self.revision += 1
+                self._event("Host switched to local bots")
+                self._pump_bots()
             elif command == "animation":
                 enabled = payload.get("enabled")
                 if type(enabled) is not bool:
@@ -357,7 +457,7 @@ class Room:
                 self.revision += 1
                 self._pump_bots()
             else:
-                raise ValueError("command must be pause, resume, step, or animation")
+                raise ValueError("command must be pause, resume, step, animation, or use-local")
 
     def export_test_case(self, token: str) -> dict[str, Any]:
         with self.lock:
@@ -497,6 +597,9 @@ class Room:
                 "room": self.code,
                 "scenario": {"id": self.scenario_id, **SCENARIOS[self.scenario_id]},
                 "target_score": getattr(source, "target_score", self.target_score),
+                "seed": self.seed if token == self.host_token else None,
+                "options": ({"random_desert": source.random_desert, "friendly_robber": source.friendly_robber, "random_start": source.random_start, "domestic_trade": getattr(source, "domestic_trade", True), **({"turn_rule": source.turn_rule} if self.player_count >= 5 else {})}
+                            if source else dict(self.options)),
                 "expansions": list(self.expansions),
                 "player_count": self.player_count,
                 "seat": seat,
@@ -505,6 +608,11 @@ class Room:
                 "revision": self.revision,
                 "bots_paused": self.bots_paused,
                 "bot_animation": self.bot_animation,
+                "bot_error": self.bot_error,
+                "bot_thinking": self._jev_job["player"] if self._jev_job is not None else None,
+                "bot_policies": ["local"] + (["jev"] if self.jev_available else []),
+                "jev": {"requests": self._jev_request_count(),
+                        "max_requests": self.jev_max_requests},
                 "test": test_view,
                 "seats": [{"seat": i, **value} if value else {"seat": i, "name": None, "bot": False, "ready": False}
                           for i, value in enumerate(self.seats)],
@@ -512,6 +620,12 @@ class Room:
                 "events": deepcopy(self.events),
                 "event_log_version": 1,
             }
+
+    def _jev_request_count(self) -> int:
+        transports = {id(p.transport): p.transport for p in self._jev_policies.values()}
+        if transports and all(hasattr(t, "requests") for t in transports.values()):
+            return sum(t.requests for t in transports.values())
+        return sum(p.request_count for p in self._jev_policies.values())
 
     def report(self, token: str) -> dict[str, Any]:
         view = self.view(token)
@@ -528,14 +642,17 @@ class Room:
                     if "visible_score" in player:
                         player["score"] = player["visible_score"]
         return {"room": self.code, "scenario": self.scenario_id,
+                "seed": view["seed"], "options": view["options"],
                 "expansions": list(self.expansions),
                 "revision": self.revision, "state": game, "events": view["events"]}
 
 
 class RoomApplication:
-    def __init__(self) -> None:
+    def __init__(self, *, jev_policy_factory=None, jev_available: bool | None = None) -> None:
         self.rooms: dict[str, Room] = {}
         self.lock = threading.RLock()
+        self.jev_policy_factory = jev_policy_factory
+        self.jev_available = bool(os.environ.get("TYPESAFE_API_KEY")) if jev_available is None else jev_available
 
     def _code(self) -> str:
         alphabet = string.ascii_uppercase.replace("I", "").replace("O", "") + "23456789"
@@ -560,7 +677,8 @@ class RoomApplication:
         with self.lock:
             room = Room(
                 self._code(), scenario, count, _name(payload.get("name"), "Host"),
-                seed=seed, expansions=expansions, target_score=payload.get("target_score"),
+                seed=seed, expansions=expansions, target_score=payload.get("target_score"), options=payload.get("options"),
+                jev_policy_factory=self.jev_policy_factory, jev_available=self.jev_available,
             )
             self.rooms[room.code] = room
         return room, room.host_token
@@ -628,7 +746,7 @@ def make_handler(app: RoomApplication) -> type[BaseHTTPRequestHandler]:
                 if len(parts) == 2 and parts[0] == "assets" and parts[1] in {"app.js", "style.css", "fixes.css", "art.js", "studio.js", "studio.css", "refresh.css"}:
                     return self._file(parts[1], "text/javascript; charset=utf-8" if parts[1].endswith("js") else "text/css; charset=utf-8")
                 if parts == ["api", "scenarios"]:
-                    return self._json(200, {"scenarios": [{"id": k, **v} for k, v in SCENARIOS.items()]})
+                    return self._json(200, {"scenarios": [{"id": k, **v, "random_desert_players": [p for p in v["players"] if supports_random_desert(k, p)]} for k, v in SCENARIOS.items()], "expansions": ["seafarers", "cities_knights"], "game_options": ["random_desert", "friendly_robber", "random_start", "seed", "turn_rule", "domestic_trade"]})
                 if len(parts) == 3 and parts[:2] == ["api", "rooms"]:
                     return self._json(200, app.get(parts[2]).view(self._token()))
                 if len(parts) == 4 and parts[:2] == ["api", "rooms"] and parts[3] == "report":
@@ -655,7 +773,7 @@ def make_handler(app: RoomApplication) -> type[BaseHTTPRequestHandler]:
                 token = self._token(payload)
                 if command == "configure": room.configure(token, payload)
                 elif command == "preferences": room.preferences(token, payload)
-                elif command == "fill-bots": room.fill_bots(token, payload.get("revision"))
+                elif command == "fill-bots": room.fill_bots(token, payload.get("revision"), policy=payload.get("policy", "local"), max_requests=payload.get("max_requests", 1000))
                 elif command == "remove-bots": room.remove_bots(token, payload.get("revision"))
                 elif command == "start": room.start(token, payload.get("revision"))
                 elif command == "actions": room.act(token, payload.get("action"), payload.get("revision"))
@@ -691,7 +809,10 @@ def main() -> None:
     parser = argparse.ArgumentParser(description="Play Catan: Seafarers in a browser")
     parser.add_argument("--host", default="127.0.0.1")
     parser.add_argument("--port", type=int, default=8766)
+    parser.add_argument("--jev-key-file", help="env file containing TYPESAFE_API_KEY (kept on the server)")
     args = parser.parse_args()
+    if args.jev_key_file:
+        load_jev_key(args.jev_key_file)
     run(args.host, args.port)
 
 

@@ -4,13 +4,14 @@ if(!globalThis.CatanArt){
 'use strict';
 const terrains={forest:['Pinewood','#367b62'],pasture:['Meadow','#8cbf74'],fields:['Harvest','#d9ad53'],hills:['Clay quarry','#be745b'],mountains:['High peaks','#758b98'],desert:['Dunes','#d8ba83'],gold:['Gold reef','#dab84f'],sea:['Open water','#318f9e']};
 const pieces=['settlement','city','road','ship','robber','pirate'];
+function shade(color,amount){const parts=color.match(/\w\w/g).map(h=>Math.round(parseInt(h,16)*amount));return '#'+parts.map(n=>Math.min(255,n).toString(16).padStart(2,'0')).join('');}
 function model(kind,color='#e9785c',tile=true){
  const faces=[];
  const face=(v,c)=>faces.push({v,c});
  function prism(x,y,z,r,h,n,c,phase=0){const a=Array.from({length:n},(_,i)=>[x+r*Math.cos(i*2*Math.PI/n+phase),y+r*Math.sin(i*2*Math.PI/n+phase),z]);const b=a.map(p=>[p[0],p[1],z+h]);face([...a].reverse(),c);face(b,c);a.forEach((p,i)=>face([p,a[(i+1)%n],b[(i+1)%n],b[i]],c));}
  function box(x,y,z,w,d,h,c){const a=[[x-w/2,y-d/2,z],[x+w/2,y-d/2,z],[x+w/2,y+d/2,z],[x-w/2,y+d/2,z]];const b=a.map(p=>[p[0],p[1],z+h]);face([...a].reverse(),c);face(b,c);a.forEach((p,i)=>face([p,a[(i+1)%4],b[(i+1)%4],b[i]],c));}
  function cone(x,y,z,r,h,n,c){const a=Array.from({length:n},(_,i)=>[x+r*Math.cos(i*2*Math.PI/n),y+r*Math.sin(i*2*Math.PI/n),z]);a.forEach((p,i)=>face([p,a[(i+1)%n],[x,y,z+h]],c));face([...a].reverse(),c);}
- function house(x,y,s){box(x,y,0,19*s,16*s,16*s,color);face([[x-12*s,y-10*s,16*s],[x+12*s,y-10*s,16*s],[x,y-10*s,29*s]],'#f2b079');face([[x-12*s,y+10*s,16*s],[x,y+10*s,29*s],[x+12*s,y+10*s,16*s]],color);face([[x-12*s,y-10*s,16*s],[x,y-10*s,29*s],[x,y+10*s,29*s],[x-12*s,y+10*s,16*s]],'#573d43');face([[x,y-10*s,29*s],[x+12*s,y-10*s,16*s],[x+12*s,y+10*s,16*s],[x,y+10*s,29*s]],'#8c5150');box(x,y-8.2*s,0,5*s,.5,10*s,'#ffe4a6');}
+ function house(x,y,s){box(x,y,0,19*s,16*s,16*s,color);face([[x-12*s,y-10*s,16*s],[x+12*s,y-10*s,16*s],[x,y-10*s,29*s]],shade(color,1.15));face([[x-12*s,y+10*s,16*s],[x,y+10*s,29*s],[x+12*s,y+10*s,16*s]],color);face([[x-12*s,y-10*s,16*s],[x,y-10*s,29*s],[x,y+10*s,29*s],[x-12*s,y+10*s,16*s]],shade(color,.6));face([[x,y-10*s,29*s],[x+12*s,y-10*s,16*s],[x+12*s,y+10*s,16*s],[x,y+10*s,29*s]],shade(color,.85));box(x,y-8.2*s,0,5*s,.5,10*s,'#fff0ca');}
  if(terrains[kind]){
   if(tile){prism(0,0,-7,50,7,6,'#284c50');prism(0,0,0,50,1,6,terrains[kind][1]);}
   if(kind==='forest')for(const [x,y,s] of [[-22,-12,1],[3,-22,.8],[24,0,.85],[-13,18,.8],[12,20,.65]]){prism(x,y,1,2,10,5,'#66503b');cone(x,y,7,12*s,25*s,5,'#205847');cone(x,y,18,9*s,20*s,5,'#4a9870');}
@@ -25,7 +26,7 @@ function model(kind,color='#e9785c',tile=true){
  else if(kind==='city'){box(0,1,0,34,24,19,color);box(-10,-3,19,14,15,17,color);cone(-10,-3,36,12,12,4,color);house(12,7,.65);box(-10,-10.7,23,5,.5,8,'#fff2c5');box(-8,13.3,0,7,.5,12,'#fff2c5');box(10,13.3,7,5,.5,6,'#fff2c5');}
  else if(kind==='wall'){for(const y of [-19,19]){box(0,y,0,46,5,13,color);for(let x=-20;x<=20;x+=10)box(x,y,13,6,5,5,color);}for(const x of [-21,21])box(x,0,0,5,38,13,color);}
  else if(kind==='knight'){prism(0,0,0,13,4,12,color);cone(0,0,4,10,21,6,color);prism(0,0,24,6,8,8,'#e7dbc1');cone(0,0,31,8,9,6,color);}
- else if(kind==='road'){box(0,0,0,43,9,6,color);box(0,0,6,39,5,1,'#f5b78a');}
+ else if(kind==='road'){box(0,0,0,43,10,6,color);box(0,0,6,39,5,1,shade(color,1.2));}
  else if(kind==='ship'||kind==='pirate'){const hull=kind==='pirate'?'#394b59':color;const base=[[-22,-7,2],[12,-8,2],[25,0,2],[12,8,2],[-22,7,2],[-27,0,2]],top=base.map(p=>[p[0],p[1],11]);face(top,hull);base.forEach((p,i)=>face([p,base[(i+1)%6],top[(i+1)%6],top[i]],hull));box(-3,0,11,29,10,2,'#c3a175');prism(0,0,12,1,34,6,'#76553b');face([[2,0,16],[2,0,42],[21,0,17]],kind==='pirate'?'#273745':'#fff1cb');face([[2,-.1,16],[2,-.1,28],[13,-.1,17]],hull);face([[-2,0,17],[-2,0,36],[-17,0,17]],'#fff1cb');face([[0,0,47],[15,0,43],[0,0,38]],hull);}
  else if(kind==='robber'){prism(0,0,0,12,4,8,'#253a46');cone(0,0,4,11,27,8,'#394c59');prism(0,0,23,6,8,8,'#d4ab80');cone(0,0,29,10,10,8,'#253a46');}
  return faces;
@@ -41,7 +42,23 @@ function harbor(resource,ratio=resource?2:3){
 }
 function harborSvg(kind){return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="-40 -42 80 80" role="img" aria-label="${ports[kind][0]}">${harbor(ports[kind][1])}</svg>`;}
 function obj(kind,color){let lines=['# Catan Graphics Studio — Z-up, units arbitrary'],offset=1;for(const f of model(kind,color)){lines.push(...f.v.map(v=>'v '+v.join(' ')),'f '+f.v.map((_,i)=>offset+i).join(' '));offset+=f.v.length;}return lines.join('\n')+'\n';}
-global.CatanArt={terrains,pieces,ports,harbor,harborSvg,model,projected,paths,svg,obj};
+function knightStrength(level){return {BASIC:1,STRONG:2,MIGHTY:3}[String(level).toUpperCase()]||Math.max(1,Math.min(3,Number(level)||1));}
+// One drawing supplies SVG pieces and the camera-facing WebGL atlas. Owner,
+// strength and activity remain separate cues, even without color perception.
+function knightShapes(color,active){return [
+ {d:'M3 7 22 2 41 7V25Q41 39 22 48Q3 39 3 25Z',fill:color,stroke:'#172e38',width:2},
+ {d:'M7 10 22 6 37 10V25Q37 36 22 43Q7 36 7 25Z',fill:active?'#fff4d8':'#293f4c',stroke:active?'#fffdf0':'#91a2aa',width:1},
+ {d:'M16 18v-3a6 6 0 0 1 12 0v3l-3 3h-6Z',fill:active?'#506b76':'#b8c9d0'},
+ {d:'M17 16h10',fill:'none',stroke:active?'#fff4d8':'#293f4c',width:2},
+ {d:'M45 42a9 9 0 1 1-18 0a9 9 0 1 1 18 0',fill:active?'#236c5a':'#293f4c',stroke:'#fff4d8',width:2},
+ {d:active?'m32 42 3 3 5-6':'M32 42h8',fill:'none',stroke:'#fff9e9',width:2.6}
+];}
+function knightBadge(color,active,level){return `${knightShapes(color,active).map(s=>`<path d="${s.d}" style="fill:${s.fill};stroke:${s.stroke||'none'};stroke-width:${s.width||0};stroke-linejoin:round;stroke-linecap:round"/>`).join('')}<text x="22" y="36" style="font:800 18px system-ui,sans-serif;fill:${active?'#203741':'#fff4d8'};stroke:none;text-anchor:middle">${knightStrength(level)}</text>`;}
+function paintKnightBadge(ctx,color,active,level){
+ for(const s of knightShapes(color,active)){const path=new Path2D(s.d);ctx.lineJoin='round';ctx.lineCap='round';if(s.fill!=='none'){ctx.fillStyle=s.fill;ctx.fill(path)}if(s.stroke){ctx.strokeStyle=s.stroke;ctx.lineWidth=s.width;ctx.stroke(path)}}
+ ctx.fillStyle=active?'#203741':'#fff4d8';ctx.font='800 18px system-ui,sans-serif';ctx.textAlign='center';ctx.fillText(knightStrength(level),22,36);
+}
+global.CatanArt={terrains,pieces,ports,harbor,harborSvg,model,projected,paths,svg,obj,knightStrength,knightBadge,paintKnightBadge};
 })(globalThis);
 }
 /* Orthographic WebGL board. Uploaded meshes and labels are reused during camera movement. */
@@ -192,13 +209,14 @@ class Board3D{
   this.buffers={terrain:gl.createBuffer(),pieces:gl.createBuffer(),labels:gl.createBuffer()};this.counts={terrain:0,pieces:0,labels:0};this.makeAtlas();
  }
  makeAtlas(){
-  const canvas=document.createElement('canvas');canvas.width=1024;canvas.height=512;const ctx=canvas.getContext('2d');this.atlasItems=new Map();let index=0;
-  const item=(key,draw,w=36,h=36)=>{const column=index%8,row=Math.floor(index/8),x=column*128,y=row*128;ctx.save();ctx.translate(x,y);draw(ctx);ctx.restore();this.atlasItems.set(key,{u:x/1024,v:y/512,du:128/1024,dv:128/512,w,h});index++;};
-  for(let n=2;n<=12;n++)item('n'+n,c=>{const hot=n===6||n===8;c.fillStyle='#193c4440';c.beginPath();c.arc(64,68,57,0,TAU);c.fill();c.fillStyle='#fff5d8';c.strokeStyle=hot?'#b5322d':'#927348';c.lineWidth=4;c.beginPath();c.arc(64,62,54,0,TAU);c.fill();c.stroke();c.fillStyle=hot?'#b5322d':'#293d40';c.font='bold 57px Georgia';c.textAlign='center';c.fillText(n,64,76);c.font='bold 20px sans-serif';c.fillText('•'.repeat(6-Math.abs(7-n)),64,102);});
+  const canvas=document.createElement('canvas');canvas.width=1024;canvas.height=1024;const ctx=canvas.getContext('2d');this.atlasItems=new Map();let index=0;
+  const item=(key,draw,w=42,h=42)=>{const column=index%8,row=Math.floor(index/8),x=column*128,y=row*128;ctx.save();ctx.translate(x,y);draw(ctx);ctx.restore();this.atlasItems.set(key,{u:x/canvas.width,v:y/canvas.height,du:128/canvas.width,dv:128/canvas.height,w,h});index++;};
+  for(let n=2;n<=12;n++)item('n'+n,c=>{const hot=n===6||n===8;c.fillStyle='#193c4440';c.beginPath();c.arc(64,68,57,0,TAU);c.fill();c.fillStyle='#fff5d8';c.strokeStyle=hot?'#b5322d':'#927348';c.lineWidth=4;c.beginPath();c.arc(64,62,54,0,TAU);c.fill();c.stroke();c.fillStyle=hot?'#b5322d':'#293d40';c.font='800 57px system-ui,sans-serif';c.textAlign='center';c.fillText(n,64,76);c.font='bold 20px sans-serif';c.fillText('•'.repeat(6-Math.abs(7-n)),64,102);});
   const names={BRICK:'Brick',LUMBER:'Lumber',WOOL:'Wool',GRAIN:'Grain',ORE:'Ore',ANY:'Any'};
   for(const [resource,name] of Object.entries(names))item('port'+resource,c=>{c.fillStyle='#fff1cd';c.strokeStyle='#856749';c.lineWidth=4;c.beginPath();c.roundRect(3,20,122,87,12);c.fill();c.stroke();c.fillStyle='#29494b';c.textAlign='center';c.font='bold 30px sans-serif';c.fillText(resource==='ANY'?'3:1':'2:1',64,58);c.font='bold 22px sans-serif';c.fillText(name,64,88);},47,47);
   for(const text of ['?','1','2','3','S','T','P'])item('badge'+text,c=>{c.fillStyle='#fff5d9';c.strokeStyle='#4a6768';c.lineWidth=5;c.beginPath();c.arc(64,64,46,0,TAU);c.fill();c.stroke();c.fillStyle='#234349';c.font='bold 62px sans-serif';c.textAlign='center';c.fillText(text,64,86);},22,22);
   for(const kind of ['robber','pirate'])item('token'+kind,c=>{c.fillStyle='#fff4d5';c.strokeStyle='#a54735';c.lineWidth=6;c.beginPath();c.roundRect(3,39,122,50,14);c.fill();c.stroke();c.fillStyle='#713524';c.font='bold 25px sans-serif';c.textAlign='center';c.fillText(kind.toUpperCase(),64,74);},46,46);
+  for(let owner=0;owner<(this.knightColors||[]).length;owner++)for(const active of [false,true])for(let level=1;level<=3;level++)item(`knight-${owner}-${active}-${level}`,c=>{c.translate(17,9);c.scale(2,2);CatanArt.paintKnightBadge(c,this.knightColors[owner],active,level)},48,48);
   const gl=this.gl;this.texture=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,this.texture);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,canvas);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
  }
  model(kind,color){const key=kind+color;if(!this.models.has(key))this.models.set(key,CatanArt.model(kind,color,false));return this.models.get(key);}
@@ -206,6 +224,7 @@ class Board3D{
  setGame(g,targets,colors,selected){
   if(this.lost)throw Error('3D context unavailable');
   this.dirty=true;this.game=g;this.targets=targets;this.colors=colors;this.layout=g.layout;const l=g.layout,hexes=l.hexes,vertices=l.vertices,surface=boardSurface(l);
+  if(JSON.stringify(this.knightColors)!==JSON.stringify(colors)){this.knightColors=colors.slice();this.gl.deleteTexture(this.texture);this.makeAtlas();}
   const terrainKey=JSON.stringify(l);
   if(terrainKey!==this.terrainKey){
    this.terrainKey=terrainKey;const mesh=new Mesh();this.staticLabels=[];
@@ -236,8 +255,8 @@ class Board3D{
   const mesh=new Mesh(),labels=this.staticLabels.slice();
   for(const [id,e] of Object.entries(l.edges)){
    const a=vertices[e.a],b=vertices[e.b],piece=g.routes?.[id],legal=targets.legalE.has(id);
-   if(legal)mesh.line(a,b,id===selected?12:9,9.5,id===selected?'#fff8c4':'#ffe36c');
-   if(piece){const angle=Math.atan2(b.y-a.y,b.x-a.x),ship=piece.kind==='SHIP';mesh.model(this.model(ship?'ship':'road',colors[piece.owner]),(a.x+b.x)/2,(a.y+b.y)/2,ship?5:9,ship?.67:.94,angle);}
+   if(legal)mesh.line(a,b,piece?18:id===selected?12:9,9.2,id===selected?'#fff8c4':'#ffe36c');
+   if(piece){const angle=Math.atan2(b.y-a.y,b.x-a.x),ship=piece.kind==='SHIP';if(!ship){const x=(a.x+b.x)/2,y=(a.y+b.y)/2,dx=Math.cos(angle)*21,dy=Math.sin(angle)*21;mesh.line({x:x-dx,y:y-dy},{x:x+dx,y:y+dy},12,9.1,'#fff0d1');}mesh.model(this.model(ship?'ship':'road',colors[piece.owner]),(a.x+b.x)/2,(a.y+b.y)/2,ship?5:9.3,ship?.67:.94,angle);}
   }
   const walls=new Set(Array.isArray(g.walls)?g.walls:Object.keys(g.walls||{}));
   for(const [id,v] of Object.entries(vertices)){
@@ -245,7 +264,7 @@ class Board3D{
    if(legal||surface.landVertices.has(id))mesh.disc(v.x,v.y,9,legal?9:1.7,legal?'#ffe36c':'#65795f');
    if(piece){const color=colors[piece.owner];mesh.disc(v.x,v.y,9.2,15,'#fff1cc');mesh.disc(v.x,v.y,9.3,12,color);if(walls.has(id))mesh.model(this.model('wall',color),v.x,v.y,10,.85);mesh.model(this.model(piece.kind==='SETTLEMENT'?'settlement':'city',color),v.x,v.y,10,.8);
     if(piece.kind==='METROPOLIS'){const track=g.metropolis_tracks?.[id]||'';labels.push({key:'badge'+(track[0]||'S'),x:v.x,y:v.y,z:52});}
-   }else if(knight){const color=colors[knight.owner];mesh.model(this.model('knight',color),v.x,v.y,10,.8);if(knight.active)mesh.disc(v.x,v.y,10,14,'#ffe36c');const level={BASIC:1,STRONG:2,MIGHTY:3}[knight.level]||knight.level||1;labels.push({key:'badge'+level,x:v.x,y:v.y,z:34});}
+   }else if(knight){const color=colors[knight.owner];mesh.disc(v.x,v.y,9.2,13,'#fff1cc');mesh.disc(v.x,v.y,9.3,11,color);if(legal)mesh.disc(v.x,v.y,9.4,16,'#ffe36c');labels.push({key:`knight-${knight.owner}-${!!knight.active}-${CatanArt.knightStrength(knight.level)}`,x:v.x,y:v.y,z:22});}
   }
   for(const id of targets.legalH){const h=hexes[id];if(!h)continue;const ps=polygonPoints(h,l);for(let i=0;i<ps.length;i++)mesh.line(ps[i],ps[(i+1)%ps.length],4,10,'#ffe36c');}
   for(const [id,kind] of [[g.robber_hex,'robber'],[g.pirate_hex,'pirate']])if(hexes[id]){
@@ -303,53 +322,96 @@ class Board3D{
 }
 global.CatanBoard3D={Board3D,project,unproject,boardScale,coastEdges,portPosition,polygonPoints,boardFrame,boardSurface};
 })(globalThis);
-const $=id=>document.getElementById(id), colors=["#e9785c","#55a9d1","#e5b74f","#83b488"];
+const $=id=>document.getElementById(id), colors=["#e9785c","#55a9d1","#e5b74f","#83b488","#b08cdb","#d0b8a0"];
 let boardMode="2d",board3D=null,orbitMode=false,boardYaw=0,boardTilt=.95,boardQuality="balanced",testFeedback=null;
 let shownResultKey=null;
-let room=null,token=null,view=null,poll=null,refreshInFlight=null,sessionGeneration=0,connectionFailures=0,actionDialog=null,zoom=1,pan={x:0,y:0},drag=null,selectedType=null,selectedSource=null;
+let room=null,token=null,view=null,poll=null,refreshInFlight=null,sessionGeneration=0,connectionFailures=0,actionDialog=null,zoom=1,pan={x:0,y:0},drag=null,selectedType=null,selectedSource=null,selectedProgressCard=null,selectedActionTrack=null,selectedInventorHex=null,selectedInventorSecond=null;
 const labels={setup_settlement:"Place settlement",setup_route:"Place route",roll:"Roll dice",discard:"Discard cards",move_token:"Move robber or pirate",steal:"Choose a player",choose_gold:"Choose gold resources",choose_aqueduct:"Choose aqueduct resource",build_route:"Build road or ship",move_ship:"Move a ship",build_settlement:"Build settlement",build_city:"Upgrade to city",buy_development:"Buy development card",play_development:"Play development card",maritime_trade:"Trade with the bank",propose_trade:"Offer a trade",accept_trade:"Accept trade",reject_trade:"Decline trade",cancel_trade:"Cancel offer",build_knight:"Recruit knight",activate_knight:"Activate knight",promote_knight:"Promote knight",move_knight:"Move knight",displace_knight:"Displace knight",retreat_knight:"Retreat knight",chase_token:"Chase robber or pirate",build_wall:"Build city wall",improve_city:"Improve city",play_progress:"Play progress card",commercial_harbor_offer:"Commercial Harbor offer",discard_progress:"Discard progress card",choose_progress:"Choose progress card",progress_choice:"Resolve progress card",choose_city_loss:"Choose city to lose",end_turn:"End turn"};
 const fallbackScenarios=[{id:"new-shores",title:"Heading for New Shores",players:[3,4]},{id:"four-islands",title:"The Four Islands",players:[3,4]}];
-let scenarioCatalog=fallbackScenarios,supportsCitiesKnights=false,scenarioCapabilitiesReady=false;
+let scenarioCatalog=fallbackScenarios,supportsCitiesKnights=false,scenarioCapabilitiesReady=false,supportsGameOptions=false,supportsTurnRules=false,supportsPlayerTrade=false;
 function toast(s){$("toast").textContent=s;$("toast").classList.add("show");setTimeout(()=>$("toast").classList.remove("show"),2400)}
 async function api(path,opt={},authToken=token,timeoutMs=8000){let controller=typeof AbortController==="function"?new AbortController():null,timer=controller?setTimeout(()=>controller.abort(),timeoutMs):null;opt={...opt,headers:{"Content-Type":"application/json",...(opt.headers||{}),...(authToken?{Authorization:`Bearer ${authToken}`}:{})},...(controller?{signal:controller.signal}:{})};try{let r=await fetch(`/api${path}`,opt),j=null;try{j=await r.json()}catch{}if(!r.ok||j===null){let e=Error(j?.error||r.statusText||`Request failed (${r.status})`);e.status=r.status;e.payload=j;throw e}return j}catch(error){if(controller?.signal.aborted){let timeout=Error("Request timed out; checking the connection before another action.");timeout.code="TIMEOUT";throw timeout}throw error}finally{if(timer!==null)clearTimeout(timer)}}
 function save(){if(room&&token)localStorage.setItem(`seafarers:${room}`,token);location.hash=room||""}
 function setConnection(message=""){$("connectionStatus").textContent=message;$("connectionStatus").hidden=!message}
 function resetConnection(){connectionFailures=0;setConnection()}
-function resetInteraction(){resetPresentation();shownResultKey=null;$("tableMode").hidden=true;$("gameHeader").classList.remove("has-table-mode");resetBoardCamera();testFeedback=null;$("dialog").hidden=true;actionDialog=null;selectedType=null;selectedSource=null;drag=null}
+function resetInteraction(){resetPresentation();shownResultKey=null;$("tableMode").hidden=true;$("gameHeader").classList.remove("has-table-mode");resetBoardCamera();testFeedback=null;$("dialog").hidden=true;actionDialog=null;selectedType=null;selectedSource=null;selectedProgressCard=null;selectedActionTrack=null;selectedInventorHex=null;selectedInventorSecond=null;drag=null}
 function selectLandingTab(tab){document.querySelectorAll("[data-tab]").forEach(x=>x.classList.toggle("active",x.dataset.tab===tab));$("createForm").hidden=tab!=="create";$("joinForm").hidden=tab!=="join";$("reconnectPanel").hidden=true}
 function abandonReconnect(){sessionGeneration++;clearInterval(poll);poll=null;refreshInFlight=null;room=null;token=null;view=null;resetInteraction();resetConnection();if(history.replaceState)history.replaceState(null,"",location.pathname+location.search)}
 function terminalSession(error,expectedRoom=room,expectedToken=token,generation=sessionGeneration){if(generation!==sessionGeneration||room!==expectedRoom||token!==expectedToken)return false;localStorage.removeItem(`seafarers:${expectedRoom}`);sessionGeneration++;clearInterval(poll);poll=null;refreshInFlight=null;room=null;token=null;view=null;resetInteraction();resetConnection();$("landing").hidden=false;$("lobby").hidden=true;$("table").hidden=true;$("roomBadge").textContent="";$("brandExpansion").textContent="EXPANSIONS";$("joinCode").value=expectedRoom;selectLandingTab("join");$("landingError").textContent=error.status===404?`Room ${expectedRoom} is no longer available on this server. Create or join another room.`:`Your saved seat for room ${expectedRoom} is no longer valid. Join again if the room is still open.`;if(history.replaceState)history.replaceState(null,"",location.pathname+location.search);return true}
 function showReconnect(code,message="The server could not be reached."){resetInteraction();$("landing").hidden=false;$("lobby").hidden=true;$("table").hidden=true;$("createForm").hidden=true;$("joinForm").hidden=true;$("reconnectRoom").textContent=code;$("reconnectPanel").hidden=false;$("landingError").textContent=`${message} Try reconnecting; your saved seat has been kept.`;resetConnection()}
-function acceptView(next,expectedRoom,expectedToken,generation){if(generation!==sessionGeneration||room!==expectedRoom||token!==expectedToken||next?.room!==expectedRoom)return false;if(view&&(!Number.isFinite(next.revision)||next.revision<=view.revision))return false;if(actionDialog&&(actionDialog.kind==="resource"?actionDialog.fingerprint!==resourceChoiceKey(next,actionDialog.type):(actionDialog.revision!==next.revision||actionDialog.seat!==next.seat))){closeDialog();selectedType=null;selectedSource=null;toast("Game changed — choose the action again")}const previous=view;view=next;render();processGameEvents(previous,next);return true}
+function acceptView(next,expectedRoom,expectedToken,generation){if(generation!==sessionGeneration||room!==expectedRoom||token!==expectedToken||next?.room!==expectedRoom)return false;if(view&&(!Number.isFinite(next.revision)||next.revision<=view.revision))return false;if(actionDialog&&(actionDialog.kind==="resource"?actionDialog.fingerprint!==resourceChoiceKey(next,actionDialog.type):(actionDialog.revision!==next.revision||actionDialog.seat!==next.seat))){closeDialog();selectedType=null;selectedSource=null;selectedProgressCard=null;selectedActionTrack=null;selectedInventorHex=null;selectedInventorSecond=null;toast("Game changed — choose the action again")}const previous=view;view=next;render();processGameEvents(previous,next);return true}
 function enter(result){sessionGeneration++;clearInterval(poll);refreshInFlight=null;resetInteraction();token=result.token||token;view=result.view||result;room=view.room;$("reconnectPanel").hidden=true;$("landingError").textContent="";resetConnection();save();render();poll=setInterval(()=>void refresh(),1200)}
 async function refresh(){if(!room||!token)return;if(refreshInFlight)return refreshInFlight;let expectedRoom=room,expectedToken=token,generation=sessionGeneration,task=(async()=>{try{let next=await api(`/rooms/${expectedRoom}`,{},expectedToken);if(generation!==sessionGeneration||room!==expectedRoom||token!==expectedToken)return;resetConnection();acceptView(next,expectedRoom,expectedToken,generation)}catch(error){if(generation!==sessionGeneration||room!==expectedRoom||token!==expectedToken)return;if(error.status===403||error.status===404)return terminalSession(error,expectedRoom,expectedToken,generation);connectionFailures++;if(connectionFailures>=2)setConnection("Connection lost — reconnecting…");console.warn(error)}})();refreshInFlight=task;try{return await task}finally{if(refreshInFlight===task)refreshInFlight=null}}
 document.querySelectorAll("[data-tab]").forEach(b=>b.onclick=()=>{if(!$("reconnectPanel").hidden)abandonReconnect();selectLandingTab(b.dataset.tab)});
 function setScenarioStatus(message,retry=false){let status=$("scenarioStatus"),button=$("retryScenarios");status.textContent=message;if(button){button.hidden=!retry;status.append(button)}}
-function parseScenarioCapabilities(result){let items=(result.scenarios||[]).filter(item=>typeof item?.id==="string"&&typeof item?.title==="string"&&Array.isArray(item.players)).map(item=>({id:item.id,title:item.title,players:item.players.filter(n=>n===3||n===4),target_score:Number.isInteger(item.target_score)?item.target_score:null})).filter(item=>item.players.length);if(!items.length)throw Error("No playable maps were advertised");let citiesKnights=Array.isArray(result.expansions)?result.expansions.includes("cities_knights"):items.some(item=>item.id==="base");return{items,citiesKnights}}
-function scenariosForMode(mode,catalog=scenarioCatalog){return catalog.filter(item=>mode==="cities_knights"?item.id==="base":item.id!=="base")}
-function updatePlayerChoices(){let scenario=scenarioCatalog.find(item=>item.id===$("scenario").value),players=scenario?.players||[],current=+$("playerCount").value;$("playerCount").innerHTML=players.map(n=>`<option value="${n}">${n}</option>`).join("");if(players.includes(current))$("playerCount").value=String(current);$("playerCount").disabled=!scenarioCapabilitiesReady||!players.length;$("createRoomBtn").disabled=!scenarioCapabilitiesReady||!players.length;$("createRoomBtn").textContent="Open the room";const supported=Number.isInteger(scenario?.target_score),ck=$("expansionMode").value!=="seafarers";$("createTargetSetting").hidden=!supported;$("createTargetScore").disabled=!supported;if(supported)$("createTargetScore").value=String(scenario.target_score+(ck?(scenario.id==="base"?3:2):0))}
+function parseScenarioCapabilities(result){let items=(result.scenarios||[]).filter(item=>typeof item?.id==="string"&&typeof item?.title==="string"&&Array.isArray(item.players)).map(item=>({id:item.id,title:item.title,players:item.players.filter(n=>Number.isInteger(n)&&n>=3&&n<=6),target_score:Number.isInteger(item.target_score)?item.target_score:null,random_desert_players:Array.isArray(item.random_desert_players)?item.random_desert_players:[]})).filter(item=>item.players.length);if(!items.length)throw Error("No playable maps were advertised");let citiesKnights=Array.isArray(result.expansions)?result.expansions.includes("cities_knights"):items.some(item=>item.id==="base");return{items,citiesKnights,playerTrade:Array.isArray(result.game_options)&&result.game_options.includes("domestic_trade"),turnRules:Array.isArray(result.game_options)&&result.game_options.includes("turn_rule"),gameOptions:Array.isArray(result.game_options)&&["random_desert","friendly_robber","random_start","seed"].every(key=>result.game_options.includes(key))}}
+function scenariosForMode(mode,catalog=scenarioCatalog){return catalog.filter(item=>["base","cities_knights"].includes(mode)?item.id==="base":item.id!=="base")}
+function updatePlayerChoices(){let scenario=scenarioCatalog.find(item=>item.id===$("scenario").value),players=scenario?.players||[],current=+$("playerCount").value;$("playerCount").innerHTML=players.map(n=>`<option value="${n}">${n}</option>`).join("");if(players.includes(current))$("playerCount").value=String(current);$("playerCount").disabled=!scenarioCapabilitiesReady||!players.length;$("createRoomBtn").disabled=!scenarioCapabilitiesReady||!players.length;$("createRoomBtn").textContent="Open the room";const supported=Number.isInteger(scenario?.target_score),ck=["cities_knights","combined"].includes($("expansionMode").value);$("createTargetSetting").hidden=!supported;$("createTargetScore").disabled=!supported;if(supported)$("createTargetScore").value=String(scenario.target_score+(ck?(scenario.id==="base"?3:2):0));updateGameOptions()}
 function updateScenarioChoices(){let mode=$("expansionMode").value,current=$("scenario").value,options=scenariosForMode(mode);$("scenario").innerHTML=options.map(item=>`<option value="${esc(item.id)}">${esc(item.title)}</option>`).join("");if(options.some(item=>item.id===current))$("scenario").value=current;$("scenario").disabled=!scenarioCapabilitiesReady||!options.length;updatePlayerChoices()}
-function updateExpansionChoices(){let current=$("expansionMode").value,modes=[["seafarers","Seafarers"],...(supportsCitiesKnights?[["cities_knights","Cities & Knights"],["combined","Seafarers + Cities & Knights"]]:[])];$("expansionMode").innerHTML=modes.map(([id,title])=>`<option value="${id}">${title}</option>`).join("");$("expansionMode").value=modes.some(([id])=>id===current)?current:"seafarers";$("expansionMode").disabled=!scenarioCapabilitiesReady;updateScenarioChoices()}
-async function loadScenarioCapabilities(){scenarioCapabilitiesReady=false;$("createRoomBtn").disabled=true;$("createRoomBtn").textContent="Checking available maps…";$("expansionMode").disabled=$("scenario").disabled=$("playerCount").disabled=true;setScenarioStatus("Checking this server’s available maps…");try{let parsed=parseScenarioCapabilities(await api("/scenarios",{},null));scenarioCatalog=parsed.items;supportsCitiesKnights=parsed.citiesKnights;scenarioCapabilitiesReady=true;setScenarioStatus(supportsCitiesKnights?"":"This server currently offers Seafarers games.");updateExpansionChoices()}catch(error){scenarioCatalog=fallbackScenarios;supportsCitiesKnights=false;scenarioCapabilitiesReady=true;setScenarioStatus("Could not confirm the server’s maps. Showing the standard Seafarers maps.",true);updateExpansionChoices()}}
+function updateExpansionChoices(){let current=$("expansionMode").value,modes=[...(scenarioCatalog.some(s=>s.id==="base")?[["base","Base game"]]:[]),["seafarers","Seafarers"],...(supportsCitiesKnights?[["cities_knights","Cities & Knights"],["combined","Seafarers + Cities & Knights"]]:[])];$("expansionMode").innerHTML=modes.map(([id,title])=>`<option value="${id}">${title}</option>`).join("");$("expansionMode").value=modes.some(([id])=>id===current)?current:"seafarers";$("expansionMode").disabled=!scenarioCapabilitiesReady;updateScenarioChoices()}
+async function loadScenarioCapabilities(){scenarioCapabilitiesReady=false;$("createRoomBtn").disabled=true;$("createRoomBtn").textContent="Checking available maps…";$("expansionMode").disabled=$("scenario").disabled=$("playerCount").disabled=true;setScenarioStatus("Checking this server’s available maps…");try{let parsed=parseScenarioCapabilities(await api("/scenarios",{},null));scenarioCatalog=parsed.items;supportsCitiesKnights=parsed.citiesKnights;supportsGameOptions=parsed.gameOptions;supportsTurnRules=parsed.turnRules;supportsPlayerTrade=parsed.playerTrade;scenarioCapabilitiesReady=true;setScenarioStatus(supportsGameOptions?"":"Restart the server to enable the new game options.");updateExpansionChoices()}catch(error){scenarioCatalog=fallbackScenarios;supportsCitiesKnights=false;supportsGameOptions=false,supportsTurnRules=false;supportsPlayerTrade=false;scenarioCapabilitiesReady=true;setScenarioStatus("Could not confirm the server’s maps. Showing the standard Seafarers maps.",true);updateExpansionChoices()}}
+function updateGameOptions(){
+  $("createGameOptions").hidden=!supportsGameOptions;
+  $("playerTradeSetting").hidden=$("playerTradeHelp").hidden=!supportsPlayerTrade;
+  $("disablePlayerTrade").disabled=!supportsPlayerTrade;
+  const extended=Number($("playerCount").value)>=5;
+  $("pairedRulesHelp").hidden=!extended;
+  $("turnRuleSetting").hidden=!extended||!supportsTurnRules;
+  $("turnRule").disabled=!extended||!supportsTurnRules;
+  if(!extended)$("turnRule").value="paired";
+  $("pairedRulesHelp").textContent=$("turnRule").value==="classic"?"Classic special building (Beta): each other player may build after every normal turn. Build ships and knights, activate or promote knights, and improve cities. No trades, card play, ship moves or wins.":"Paired-player turns: after each normal turn, the player three seats ahead may build, bank trade and play cards. No extra dice roll or player trades; either player can win.";
+  const scenario=scenarioCatalog.find(s=>s.id===$("scenario").value),movable=scenario?.random_desert_players?.includes(Number($("playerCount").value));
+  $("randomDesert").disabled=!supportsGameOptions||!movable;
+  if(!movable)$("randomDesert").checked=false;
+  $("randomDesertHelp").textContent=movable?"Swaps the desert with a random tile on the starting island; resource counts and number tokens stay the same.":scenario?.id==="through-the-desert"?"This map keeps its desert belt fixed.":"This map/player count has no movable desert.";
+}
+function gameOptionsText(){const options=view.game?.options||view.options;if(!options)return "";return `${view.player_count>=5?(options.turn_rule==="classic"?"Classic special building (Beta) · ":"Paired-player turns · "):""}${options.friendly_robber?"Friendly robber & pirate":"Standard robber & pirate"} · ${options.random_desert?"Random desert":"Fixed map"} · ${options.random_start?"Random first player":"Host starts"}${options.domestic_trade===false?" · Player trades disabled (bank & harbors available)":""}${view.seed!=null?` · Seed ${view.seed}`:""}`}
+$("playerCount").onchange=updateGameOptions;$("turnRule").onchange=updateGameOptions;
 $("expansionMode").onchange=updateScenarioChoices;$("scenario").onchange=updatePlayerChoices;$("retryScenarios").onclick=loadScenarioCapabilities;void loadScenarioCapabilities();
-$("createForm").onsubmit=async e=>{e.preventDefault();let mode=$("expansionMode").value;try{enter(await api("/rooms",{method:"POST",body:JSON.stringify({name:$("createName").value,scenario_id:$("scenario").value,player_count:+$("playerCount").value,...(!$("createTargetScore").disabled?{target_score:Number($("createTargetScore").value)}:{}),expansions:mode==="seafarers"?[]:["cities_knights"]})},null))}catch(x){$("landingError").textContent=x.message}};
+$("createForm").onsubmit=async e=>{e.preventDefault();let mode=$("expansionMode").value;try{enter(await api("/rooms",{method:"POST",body:JSON.stringify({name:$("createName").value,scenario_id:$("scenario").value,player_count:+$("playerCount").value,...(!$("createTargetScore").disabled?{target_score:Number($("createTargetScore").value)}:{}),...(supportsGameOptions?{options:{random_start:$("randomStart").checked,random_desert:!$("randomDesert").disabled&&$("randomDesert").checked,friendly_robber:$("friendlyRobber").checked,...(supportsPlayerTrade?{domestic_trade:!$("disablePlayerTrade").checked}:{}),...(!$("turnRule").disabled?{turn_rule:$("turnRule").value}:{})},...($("gameSeed").value.trim()!==""?{seed:Number($("gameSeed").value)}:{})}:{}),expansions:["cities_knights","combined"].includes(mode)?["cities_knights"]:[]})},null))}catch(x){$("landingError").textContent=x.message}};
 $("lobbyTargetForm").onsubmit=async e=>{e.preventDefault();if(await post("configure",{target_score:Number($("lobbyTargetScore").value)}))toast("Victory target updated")};
 $("joinForm").onsubmit=async e=>{e.preventDefault();let joiningRoom=$("joinCode").value.trim().toUpperCase();try{enter(await api(`/rooms/${joiningRoom}/join`,{method:"POST",body:JSON.stringify({name:$("joinName").value})},null))}catch(x){$("landingError").textContent=x.message}};
 $("copyLink").onclick=async()=>{if(await copyText($("shareUrl").value))toast("Join link copied");else{$("shareUrl").focus();$("shareUrl").select();toast("Link selected — press Ctrl+C")}};
 async function post(command,data={},onError=null){if(!room||!token||!view)return false;let expectedRoom=room,expectedToken=token,generation=sessionGeneration,revision=view.revision;try{let next=await api(`/rooms/${expectedRoom}/${command}`,{method:"POST",body:JSON.stringify({revision,...data})},expectedToken);if(generation!==sessionGeneration||room!==expectedRoom||token!==expectedToken)return false;resetConnection();acceptView(next,expectedRoom,expectedToken,generation);return true}catch(e){if(generation!==sessionGeneration||room!==expectedRoom||token!==expectedToken)return false;if(e.status===404||(e.status===403&&/token|seat/i.test(e.message))){terminalSession(e,expectedRoom,expectedToken,generation);return false}onError?.(e);toast(e.message);await refresh();return false}}
-$("readyBtn").onclick=()=>post("configure",{ready:!view.seats[view.seat].ready});$("fillBots").onclick=()=>post(view.seats.some(s=>s.bot)?"remove-bots":"fill-bots");$("startBtn").onclick=()=>post("start");
+$("readyBtn").onclick=()=>post("configure",{ready:!view.seats[view.seat].ready});$("fillBots").onclick=()=>post(view.seats.some(s=>s.bot)?"remove-bots":"fill-bots",view.seats.some(s=>s.bot)?{}:{policy:$("botPolicy").value,max_requests:Number($("jevMaxRequests").value)});
+$("botPolicy").onchange=renderBotPolicy;
+$("useLocalBots").onclick=()=>post("bots",{command:"use-local"});
+function renderBotPolicy(){
+  const policies=view.bot_policies||["local"],jev=policies.includes("jev"),filled=view.seats.some(s=>s.bot);
+  $("botPolicySetting").hidden=!view.is_host||!view.bot_policies;
+  $("botPolicy").querySelector('option[value="jev"]').disabled=!jev;
+  if(!jev)$("botPolicy").value="local";
+  if(filled){$("botPolicy").value=view.seats.some(s=>s.bot_policy==="jev")?"jev":"local";$("jevMaxRequests").value=String(view.jev?.max_requests??1000)}
+  $("botPolicy").disabled=filled;
+  $("jevMaxRequests").disabled=filled;
+  const selected=$("botPolicy").value==="jev";
+  $("jevBudgetSetting").hidden=!selected;
+  $("botPolicyHelp").textContent=selected?"JEV uses your server’s Typesafe API account. The request limit covers all JEV opponents; a decision may use several requests.":jev?"Choose JEV for AI opponents when playing solo, or keep local bots.":"To enable JEV, start this server with TYPESAFE_API_KEY or --jev-key-file.";
+}
+function renderJevStatus(){
+  const active=view.seats.some(s=>s.bot_policy==="jev");
+  $("jevStatus").hidden=!active;
+  $("jevStatus").textContent=active?`JEV API requests: ${view.jev?.requests??0} / ${view.jev?.max_requests??1000}${view.bot_thinking!=null?" · Choosing a move…":""}`:"";
+  $("botError").hidden=!view.bot_error;$("botError").textContent=view.bot_error||"";
+  $("useLocalBots").hidden=!view.is_host||!active;
+  $("useLocalBots").disabled=!!view.test?.editing;
+  $("botStep").disabled=!!view.test?.editing||view.bot_thinking!=null;
+}$("startBtn").onclick=()=>post("start");
 $("botToggle").onclick=()=>post("bots",{command:view.bots_paused?"resume":"pause"});$("botStep").onclick=async()=>{if(!view?.bots_paused&&!await post("bots",{command:"pause"}))return;await post("bots",{command:"step"})};
 $("report").onclick=async()=>{try{let report=await api(`/rooms/${room}/report`),text=JSON.stringify(report,null,2);if(await copyText(text))toast("Sanitized report copied");else{let a=document.createElement("a");a.href=URL.createObjectURL(new Blob([text],{type:"application/json"}));a.download=`seafarers-${room}-report.json`;a.click();URL.revokeObjectURL(a.href);toast("Sanitized report downloaded")}}catch(e){toast(e.message)}};
 async function copyText(text){try{if(navigator.clipboard&&isSecureContext){await navigator.clipboard.writeText(text);return true}}catch{}let area=document.createElement("textarea");area.value=text;area.style.position="fixed";area.style.opacity="0";document.body.append(area);area.select();let ok=false;try{ok=document.execCommand("copy")}catch{}area.remove();return ok}
 function expansionNames(){let values=view?.expansions||["seafarers"];return values.map(x=>x==="cities_knights"?"Cities & Knights":"Seafarers")}
 function render(){if(!view)return;$("landing").hidden=true;$("lobby").hidden=view.started;$("table").hidden=!view.started;$("roomBadge").textContent=`Room ${view.room}`;$("brandExpansion").textContent=expansionNames().join(" + ").toUpperCase()||"CATAN";if(!view.started)renderLobby();else renderGame()}
-function renderLobby(){const target=view.target_score;$("lobbyTargetInfo").textContent=target?`First to ${target} VP on their turn wins.`:"";$("lobbyTargetForm").hidden=!view.is_host||!Number.isInteger(target);if(document.activeElement!==$("lobbyTargetScore"))$("lobbyTargetScore").value=String(target||"");$("lobbyTitle").textContent=view.scenario.title;$("lobbyExpansions").textContent=expansionNames().join(" + ")||"Base game";$("shareUrl").value=`${location.origin}/#${view.room}`;$("seats").innerHTML=view.seats.map(s=>`<div class="seat" style="--seat-color:${colors[s.seat]}"><i class="pawn"></i><div><strong>${esc(s.name||"Open seat")}</strong><small>${s.bot?"Bot player":s.name?(s.ready?"Ready to play":"Getting ready"):"Waiting for a player"}</small></div></div>`).join("");let me=view.seats[view.seat];$("readyBtn").textContent=me.ready?"Ready ✓":"I’m ready";$("fillBots").hidden=!view.is_host;$("fillBots").textContent=view.seats.some(s=>s.bot)?"Open bot seats":"Fill open seats with bots";$("startBtn").hidden=!view.is_host;$("startBtn").disabled=view.seats.some(s=>!s.name||(!s.bot&&!s.ready))}
+function renderLobby(){renderBotPolicy();$("lobbyOptions").textContent=gameOptionsText();const target=view.target_score;$("lobbyTargetInfo").textContent=target?`First to ${target} VP on their turn wins.`:"";$("lobbyTargetForm").hidden=!view.is_host||!Number.isInteger(target);if(document.activeElement!==$("lobbyTargetScore"))$("lobbyTargetScore").value=String(target||"");$("lobbyTitle").textContent=view.scenario.title;$("lobbyExpansions").textContent=expansionNames().join(" + ")||"Base game";$("shareUrl").value=`${location.origin}/#${view.room}`;$("seats").innerHTML=view.seats.map(s=>`<div class="seat" style="--seat-color:${colors[s.seat]}"><i class="pawn"></i><div><strong>${esc(s.name||"Open seat")}</strong><small>${s.bot?(s.bot_policy==="jev"?"JEV opponent":"Local bot"):s.name?(s.ready?"Ready to play":"Getting ready"):"Waiting for a player"}</small></div></div>`).join("");let me=view.seats[view.seat];$("readyBtn").textContent=me.ready?"Ready ✓":"I’m ready";$("fillBots").hidden=!view.is_host;$("fillBots").textContent=view.seats.some(s=>s.bot)?"Open bot seats":"Fill open seats with bots";$("startBtn").hidden=!view.is_host;$("startBtn").disabled=view.seats.some(s=>!s.name||(!s.bot&&!s.ready))}
 function esc(s){return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
-function improvementSummary(values){return Object.entries(values||{}).map(([track,level])=>`${pretty(track)} ${level}`).join(" · ")}
+const cityAbilities={SCIENCE:{name:"Aqueduct",icon:"💧",effect:"When a roll other than 7 gives you no resources or commodities, choose one resource from the bank."},TRADE:{name:"Trading House",icon:"⚖",effect:"Trade any commodity at a 2:1 rate with the bank."},POLITICS:{name:"Fortress",icon:"🏰",effect:"You can promote strong knights to mighty knights (strength 3)."}};
+function improvementBadge(track,level){const a=cityAbilities[track];return `<button class="track-${track.toLowerCase()} improvement-badge ${level>=3?"ability-unlocked":""}" data-improvement="${track}" title="${esc(a.effect)}">${level>=3?`<span aria-hidden="true">${a.icon}</span> `:""}${pretty(track)} <b>${level}</b>${level>=3?` · ${a.name}`:""}</button>`}
+function showImprovement(track){const a=cityAbilities[track],level=view.game.you?.improvements?.[track]||0;openDialog(`${pretty(track)} · level ${level}`,`<div class="ability-description"><span aria-hidden="true">${a.icon}</span><h3>${a.name}${level>=3?" unlocked":" · unlocks at level 3"}</h3><p>${esc(a.effect)}</p></div>`)}
+function improvementSummary(values){return Object.entries(values||{}).map(([track,level])=>`${pretty(track)} ${level}${level>=3?` · ${cityAbilities[track]?.name||""}`:""}`).join(" · ")}
 function cardName(card){return pretty(typeof card==="string"?card:card?.name||card?.card||"Progress card")}
 function playerCard(p,g,own=false){
   const ck=hasCitiesKnights(),name=view.seats[p.id]?.name||p.name||`Player ${p.id+1}`,current=g.current_player===p.id;
-  return `<div ${own?'id="yourPlayer"':""} class="player ${own?"your-player":""} ${current?"current":""}" data-player="${p.id}" style="--seat-color:${colors[p.id]}"><div class="player-line"><span class="seat-avatar" aria-hidden="true">${esc(name[0]?.toUpperCase()||"?")}</span><span class="player-name" title="${esc(name)}">${esc(name)}${own?`<small>${p.id===view.seat?"You":"Playing as"}</small>`:""}</span><span class="player-score">${own?(p.score??0):(p.visible_score??0)} <small>VP${own?" · private":""}</small></span></div><div class="player-cards"><span class="card-back" aria-hidden="true"></span><small>${p.public_hand_count??0} cards${ck?` · ${p.progress_count??0} progress`:p.development_count!=null?` · ${p.development_count} development`:""}${!ck?` · ${p.played_knights??0} played knights`:""}${ck&&p.defender_points?` · ${p.defender_points} defender VP`:""}${ck&&p.walls?` · ${p.walls} wall${p.walls===1?"":"s"}`:""}</small></div>${p.has_longest_route||p.has_largest_army?`<div class="player-awards">${p.has_longest_route?"<span>Longest Road · +2 VP</span>":""}${p.has_largest_army?"<span>Largest Army · +2 VP</span>":""}</div>`:""}${ck&&p.improvements?`<div class="improvement-summary">${improvementSummary(p.improvements)}</div>`:""}</div>`;
+  return `<div ${own?'id="yourPlayer"':""} class="player ${own?"your-player":""} ${current?"current":""}" data-player="${p.id}" style="--seat-color:${colors[p.id]}"><div class="player-line"><span class="seat-avatar" aria-hidden="true">${esc(name[0]?.toUpperCase()||"?")}</span><span class="player-name" title="${esc(name)}">${esc(name)}${own||g.turn_order?`<small>${own?(p.id===view.seat?"You":"Playing as"):""}${g.turn_order?`${own?" · ":""}Start ${g.turn_order.indexOf(p.id)+1}/${g.turn_order.length}`:""}</small>`:""}</span><span class="player-score">${own?(p.score??0):(p.visible_score??0)} <small>VP${own?" · private":""}</small></span></div><div class="player-cards"><span class="card-back" aria-hidden="true"></span><small>${p.public_hand_count??0} cards${ck?` · ${p.progress_count??0} progress`:p.development_count!=null?` · ${p.development_count} development`:""}${!ck?` · ${p.played_knights??0} played knights`:""}${ck&&p.defender_points?` · ${p.defender_points} defender VP`:""}${ck&&p.walls?` · ${p.walls} wall${p.walls===1?"":"s"}`:""}</small></div>${p.has_longest_route||p.has_largest_army?`<div class="player-awards">${p.has_longest_route?"<span>Longest Road · +2 VP</span>":""}${p.has_largest_army?"<span>Largest Army · +2 VP</span>":""}</div>`:""}${ck&&p.improvements?`<div class="improvement-summary">${improvementSummary(p.improvements)}</div>`:""}${ck?knightSummary(p,g):""}</div>`;
 }
 // Small vector symbols keep the hand readable without raster assets or animation.
 const materialSymbols={
@@ -370,27 +432,115 @@ const developmentArt={
   MONOPOLY:{color:"#877393",art:'<circle cx="40" cy="30" r="27" fill="#e7ddeb"/><path d="m17 25 23-15 23 15Z" fill="#887b94"/><path d="M20 27h40v5H20Zm0 22h40v5H20Z" fill="#b6a9bc"/><path d="M25 32v17m15-17v17m15-17v17" stroke="#8c8196" stroke-width="6"/><ellipse cx="20" cy="49" rx="10" ry="5" fill="#b88e39"/><ellipse cx="20" cy="44" rx="10" ry="5" fill="#ecc46a" stroke="#b88e39"/><ellipse cx="60" cy="51" rx="10" ry="5" fill="#b88e39"/><ellipse cx="60" cy="46" rx="10" ry="5" fill="#ecc46a" stroke="#b88e39"/>'},
   VICTORY_POINT:{color:"#bd9343",art:'<circle cx="40" cy="30" r="27" fill="#f4e7bd"/><path d="m21 44-6-9 1-11m43 20 6-9-1-11" fill="none" stroke="#719067" stroke-width="3"/><path d="m15 35-6-3 2 8 8 1m-3-17-5-4-1 8 6 2m49 5 6-3-2 8-8 1m3-17 5-4 1 8-6 2" fill="#8da477"/><path d="m22 22 9 7 9-15 9 15 9-7-5 23H27Z" fill="#d9ad4d" stroke="#ad8136" stroke-width="2"/><path d="M28 40h24v8H28Z" fill="#f1d587"/><path d="m40 28 4 5-4 5-4-5Z" fill="#b26749"/>'}
 };
-function heldCard(card,note=""){
-  const art=developmentArt[card],name=cardName(card);
-  return `<span class="held-card${art?" illustrated-card":""}"${art?` style="--development-accent:${art.color}"`:""} title="${esc(name+(note?` · ${note}`:""))}">${art?`<svg viewBox="0 0 80 64" aria-hidden="true">${art.art}</svg>`:""}<span class="held-card-name">${esc(name)}</span>${note?`<small>${note}</small>`:""}</span>`;
+const progressIcons={
+ flask:'<path d="M32 9h16m-12 0v19L21 50q-2 6 5 6h28q7 0 5-6L44 28V9" fill="#c6e3ce" stroke="#426d60" stroke-width="3"/><path d="m30 40-7 12h34l-7-12Z" fill="#78ad85"/><circle cx="38" cy="42" r="3" fill="#f1de87"/>',
+ crane:'<path d="M19 55h42M28 53V10h7v43M17 17h46L32 8Zm40 0v21l-6 6h12" fill="none" stroke="#af7b42" stroke-width="5"/><path d="M47 45h20v11H47Z" fill="#c2b69a"/>',
+ wall:'<path d="M12 55V22h10v-8h10v8h16v-8h10v8h10v33Z" fill="#b68f79" stroke="#6f554b" stroke-width="2"/><path d="M14 35h52M14 46h52M27 24v11m24-11v11M40 35v11m-13 0v9m24-9v9" stroke="#eee0bd" stroke-width="2"/>',
+ gears:'<g fill="#d0b061" stroke="#816d40" stroke-width="4"><circle cx="29" cy="29" r="16"/><circle cx="53" cy="43" r="13"/></g><g fill="#edf0d6"><circle cx="29" cy="29" r="6"/><circle cx="53" cy="43" r="5"/></g><path d="M29 7v8m0 28v8M7 29h8m28 0h8M14 14l6 6m18 18 6 6" stroke="#816d40" stroke-width="5"/>',
+ wheat:'<path d="M38 53V13m0 16L25 18m13 20L24 29m14-7 14-12m-14 30 14-13" fill="none" stroke="#c7a34c" stroke-width="6" stroke-linecap="round"/><path d="M12 53q9-7 17 0t17 0t20 0" fill="none" stroke="#649da7" stroke-width="3"/>',
+ medicine:'<path d="M30 11h20v12l9 9v22H21V32l9-9Z" fill="#e6ece2" stroke="#567e70" stroke-width="3"/><path d="M29 8h22v9H29Z" fill="#aa7953"/><path d="M36 29h8v7h8v8h-8v7h-8v-7h-8v-8h8Z" fill="#a8594d"/>',
+ pick:'<path d="m25 53 28-36" stroke="#8b603f" stroke-width="8"/><path d="M18 25Q39-3 66 31L48 21 36 21Z" fill="#8ca6aa" stroke="#4d646c" stroke-width="3"/><path d="m7 56 8-16 12 4 9 12Z" fill="#849293"/>',
+ scroll:'<path d="M22 10h39v36q0 9-9 9H16q9-2 9-11V18q-1-8-10-8Z" fill="#f3e2b0" stroke="#a48956" stroke-width="2"/><path d="M33 21h19m-19 8h19m-19 8h13" stroke="#8a8768" stroke-width="3"/><circle cx="53" cy="46" r="7" fill="#b46b52"/>',
+ hammer:'<path d="M23 55 48 20" stroke="#986a45" stroke-width="8"/><path d="m33 13 10-7 21 15-9 13Z" fill="#8ca4a6" stroke="#4e666c" stroke-width="3"/><path d="M11 47h35l8 8H10Z" fill="#617f86"/>',
+ ship:'<path d="M12 44h57l-11 14H24Z" fill="#a16f49"/><path d="M38 10v34m0-33L17 39h21m5-25 21 25H43Z" fill="#f2e6bd" stroke="#6c8581" stroke-width="2"/><path d="M8 60h62" stroke="#70aab1" stroke-width="3"/>',
+ coins:'<g fill="#e6bd62" stroke="#a27d39" stroke-width="2"><ellipse cx="27" cy="47" rx="15" ry="7"/><ellipse cx="27" cy="40" rx="15" ry="7"/><ellipse cx="27" cy="33" rx="15" ry="7"/><ellipse cx="53" cy="49" rx="14" ry="7"/><ellipse cx="53" cy="42" rx="14" ry="7"/></g><path d="m45 12 7-5 7 5v12H45Z" fill="#b58558"/>',
+ bag:'<path d="m30 9 8 4 13-4-5 17q22 22 9 30H25q-15-8 9-30Z" fill="#c59b63" stroke="#8e6843" stroke-width="2"/><path d="M29 27h23" stroke="#5f7d65" stroke-width="4"/><circle cx="40" cy="43" r="8" fill="#edce7d"/>',
+ bishop:'<path d="M40 7q-20 13-13 27h26Q59 20 40 7Zm-8 31h16l8 18H24Z" fill="#c3c6df" stroke="#606b92" stroke-width="2"/><path d="m39 15 7 7m-9-2 7-7M23 57h34" stroke="#e8d394" stroke-width="3"/>',
+ boot:'<path d="M24 10h22v26l18 9v11H16V40l8-10Z" fill="#a58971" stroke="#665751" stroke-width="3"/><path d="M19 53h43M28 20h16m-17 9h16" stroke="#ead6ad" stroke-width="3"/>',
+ treaty:'<path d="m9 28 17-12 15 14 14-14 16 12-26 26-10-2Z" fill="#dec496" stroke="#8d7758" stroke-width="2"/><path d="m26 17 15 13-8 7m12-5 12 12M16 21l10 12m32-12-9 12" fill="none" stroke="#ac956f" stroke-width="3"/>',
+ mask:'<path d="M12 20q28 12 56 0v17Q40 65 12 37Z" fill="#8f87af" stroke="#5c5879" stroke-width="3"/><path d="m21 32 13 3-8 7Zm38 0-13 3 8 7Z" fill="#efe8d6"/>',
+ broken:'<path d="M14 54V21h21l-5 14 10 7-7 12Zm52 0V21H45l-4 13 10 7-5 13Z" fill="#9f8890" stroke="#615969" stroke-width="2"/><path d="M38 7 32 20l11 7-6 12" fill="none" stroke="#edcf80" stroke-width="4"/>',
+ eye:'<path d="M9 33q31-37 62 0Q40 69 9 33Z" fill="#ddd8e7" stroke="#747294" stroke-width="3"/><circle cx="40" cy="33" r="13" fill="#8c9cbe"/><circle cx="40" cy="33" r="6" fill="#344c60"/><circle cx="36" cy="28" r="3" fill="#fff7da"/>',
+ swords:'<path d="m17 8 8 2 33 39-6 5L17 18Zm46 0-8 2L22 49l6 5 35-36Z" fill="#c7d7d9" stroke="#697e8a" stroke-width="2"/><path d="m18 45 15 13m14-1 15-13" stroke="#d4b25d" stroke-width="5"/>',
+ rings:'<g fill="none" stroke="#d5b45e" stroke-width="7"><circle cx="29" cy="37" r="15"/><circle cx="51" cy="37" r="15"/></g><path d="m40 7 5 7-5 7-5-7Z" fill="#e3ddf0"/>'
+};
+const progressCards={
+ ALCHEMIST:["Science","flask","Choose the two production dice before rolling. The event die is still rolled."],
+ CRANE:["Science","crane","Make one city improvement at a discount of one commodity."],
+ ENGINEER:["Science","wall","Build a city wall for free."],
+ INVENTOR:["Science","gears","Swap two number tokens. Tokens 2, 6, 8 and 12 cannot be selected."],
+ IRRIGATION:["Science","wheat","Collect two grain per grain hex beside your settlements or cities, while the bank has supplies."],
+ MEDICINE:["Science","medicine","Upgrade a settlement to a city for 2 ore and 1 grain."],
+ MINING:["Science","pick","Collect two ore per mountain hex beside your settlements or cities, while the bank has supplies."],
+ PRINTER:["Science","scroll","One permanent victory point. This card is counted automatically when drawn."],
+ ROAD_BUILDING:["Science","crane","Build up to two roads or ships for free, following normal placement rules."],
+ SMITH:["Science","hammer","Promote up to two eligible knights for free."],
+ COMMERCIAL_HARBOR:["Trade","ship","Offer a resource to opponents in exchange for a commodity."],
+ MASTER_MERCHANT:["Trade","coins","Choose two cards from a player who has more victory points than you."],
+ MERCHANT:["Trade","bag","Place the merchant beside your settlement or city for 2:1 trade in that tile’s resource and 1 VP while you control it."],
+ MERCHANT_FLEET:["Trade","ship","Trade one chosen resource or commodity at 2:1 for this turn."],
+ RESOURCE_MONOPOLY:["Trade","bag","Take up to two of a chosen resource from each opponent."],
+ TRADE_MONOPOLY:["Trade","coins","Take up to one of a chosen commodity from each opponent."],
+ BISHOP:["Politics","bishop","Move the robber and steal one card from each eligible neighboring opponent. Available after the first barbarian attack."],
+ CONSTITUTION:["Politics","scroll","One permanent victory point. This card is counted automatically when drawn."],
+ DESERTER:["Politics","boot","An opponent removes a knight; you may place an available knight of the same or lower strength."],
+ DIPLOMAT:["Politics","treaty","Remove an open road or ship. If it is yours, you may relocate it."],
+ INTRIGUE:["Politics","mask","Displace an opponent’s knight touching your trade route."],
+ SABOTEUR:["Politics","broken","Players with at least as many victory points as you discard half their resource and commodity cards."],
+ SPY:["Politics","eye","Inspect an opponent’s progress cards and choose one to take."],
+ WARLORD:["Politics","swords","Activate all your inactive knights for free."],
+ WEDDING:["Politics","rings","Players with more victory points than you give you two resource or commodity cards, if they have them."]
+};
+function progressArt(card){const info=progressCards[card];if(!info)return null;const color={Science:"#75a882",Trade:"#d5b45e",Politics:"#829aca"}[info[0]];return {color,art:`<circle cx="40" cy="32" r="29" fill="${color}" opacity=".22"/>${progressIcons[info[1]]}`}}
+function chooseProgressCards(actions){const cards=[...new Set(actions.map(a=>a.card))];openDialog("Choose a progress card",cards.map(card=>`<button data-inspect-progress="${card}">${actionChoiceArt({card})}<span>${pretty(card)}</span></button>`).join(""));$("dialogBody").className="choice-grid";$("dialogBody").querySelectorAll("[data-inspect-progress]").forEach(b=>b.onclick=()=>showProgressCard(b.dataset.inspectProgress))}
+function showProgressCard(card){
+  const info=progressCards[card];if(!info)return;
+  const g=view.game,legal=humanActions(g).filter(a=>a.type==="play_progress"&&a.card===card),art=progressArt(card);
+  const unavailable=["PRINTER","CONSTITUTION"].includes(card)?"Already counted in your score.":g.winner!=null?"The game is over.":g.current_player!==g.you?.id?"Wait for your turn.":!["roll","action"].includes(g.phase)?"Finish the current choice first.":card==="ALCHEMIST"&&g.phase!=="roll"?"Play Alchemist before rolling the dice.":card==="BISHOP"&&!g.barbarian?.attacked?"Wait until after the first barbarian attack.":card==="SMITH"?smithUnavailableReason(g):"No legal play right now. Check the required resources and eligible targets.";
+  openDialog(pretty(card),`<div class="progress-card-info"><svg viewBox="0 0 80 64" aria-hidden="true">${art.art}</svg><strong>${info[0]} progress card</strong><p>${esc(info[2])}</p><p class="progress-availability">${legal.length?"Ready to play. You’ll confirm any choices before the card is used.":unavailable}</p><button id="playHeldProgress" class="primary" ${legal.length?"":"disabled"}>Play this card</button></div>`);
+  const expected=actionDialog={room,token,revision:view.revision,seat:view.seat};
+  $("playHeldProgress").onclick=()=>{
+    if(actionDialog!==expected||room!==expected.room||token!==expected.token||view.revision!==expected.revision||view.seat!==expected.seat){closeDialog();return toast("Game changed — choose the card again")}
+    const actions=humanActions(view.game).filter(a=>a.type==="play_progress"&&a.card===card);if(!actions.length)return showProgressCard(card);
+    closeDialog();selectedProgressCard=card;selectedType="play_progress";selectedSource=null;selectedActionTrack=null;selectedInventorHex=null;selectedInventorSecond=null;
+    if(card==="CRANE")return chooseImprovement(actions);
+    if(actions.every(hasTarget)){renderGame();toast(`${pretty(card)}: choose a highlighted place on the board`)}else choose(actions);
+  };
 }
-function renderCKStatus(g){let box=$("ckStatus"),barbarian=g.barbarian;if(!barbarian){box.innerHTML="";return}let start=barbarian.start_distance||7,distance=barbarian.distance??start,decks=g.progress_decks||{},merchant=g.merchant;box.innerHTML=`<div class="event-line"><b>${g.event_die?`Event: ${pretty(g.event_die)}`:"Event die"}</b><span>Barbarians ${distance}/${start}</span></div><div class="barbarian-track" aria-label="Barbarian fleet ${distance} spaces away">${Array.from({length:start},(_,i)=>`<i class="${i>=distance?"advanced":""}"></i>`).join("")}</div>${Object.keys(decks).length?`<div class="progress-decks">${Object.entries(decks).map(([track,n])=>`<span class="track-${track.toLowerCase()}">${pretty(track)} ${n}</span>`).join("")}</div>`:""}${merchant?`<small>Merchant: ${esc(view.seats[merchant.owner]?.name||`Player ${merchant.owner+1}`)} · ${pretty(merchant.resource)}</small>`:""}`}
+function animateDrawnProgress(previous,next){
+  const old=previous?.game?.you,now=next?.game?.you;
+  if(!old||!now||old.id!==now.id||previous.room!==next.room)return;
+  const counts={};for(const card of old.progress_cards||[])counts[card]=(counts[card]||0)+1;
+  $("hand").querySelectorAll("[data-progress-card]").forEach(el=>{const card=el.dataset.progressCard;if(counts[card])counts[card]--;else el.classList.add("card-arrived")});
+}
+function heldCard(card,note="",progress=false){
+  const art=progress?progressArt(card):developmentArt[card],name=cardName(card),ready=progress&&humanActions(view.game).some(a=>a.type==="play_progress"&&a.card===card);
+  if(progress)note=`${progressCards[card]?.[0]||"Progress"} · ${ready?"Play":"Inspect"}`;
+  const tag=progress?"button":"span";
+  return `<${tag} class="held-card${art?" illustrated-card":""}"${progress?` type="button" data-progress-card="${esc(card)}" aria-label="Inspect ${esc(name)}"`:""}${art?` style="--development-accent:${art.color}"`:""} title="${esc(name+(note?` · ${note}`:""))}">${art?`<svg viewBox="0 0 80 64" aria-hidden="true">${art.art}</svg>`:""}<span class="held-card-name">${esc(name)}</span>${note?`<small>${esc(note)}</small>`:""}</${tag}>`;
+}
+function renderBarbarianApproach(g){
+  const panel=$("barbarianApproach"),barbarian=g?.barbarian;panel.hidden=!barbarian;if(!barbarian){panel.innerHTML="";return}
+  const start=barbarian.start_distance||7,distance=Math.max(0,Math.min(start,barbarian.distance??start)),progress=barbarian.resolving?start:start-distance;
+  const strength=barbarian.strength??Object.values(g.buildings||{}).filter(b=>["CITY","METROPOLIS"].includes(b.kind)).length;
+  const defense=barbarian.defense??Object.values(g.knights||{}).reduce((n,k)=>n+(k.active?({BASIC:1,STRONG:2,MIGHTY:3}[k.level]||Number(k.level)||0):0),0);
+  panel.classList.toggle("near-attack",distance<=2||barbarian.resolving);
+  panel.innerHTML=`<div class="barbarian-heading"><strong>Barbarians</strong><span>${barbarian.resolving?"Attack resolving · choose city losses":`Attack in ${distance} advance${distance===1?"":"s"}`}</span></div><div class="barbarian-route" role="img" aria-label="Barbarian ship ${distance} advances from Catan">${Array.from({length:start+1},(_,i)=>`<span class="barbarian-stop ${i===progress?"fleet-here":""} ${i<=progress?"passed":""}" aria-hidden="true">${i===progress?"⛵":i===start?"🏰":"·"}</span>`).join("")}</div><div class="barbarian-strength">${barbarian.resolving?"All cities are assessed together":`🛡 Knights ${defense} <span>/</span> ⚔ Barbarians ${strength}<small>${defense>=strength?"Currently defended":"More active knights needed"}</small>`}</div>`;
+}
+function renderCKStatus(g){let box=$("ckStatus"),barbarian=g.barbarian;if(!barbarian){box.innerHTML="";return}let start=barbarian.start_distance||7,distance=barbarian.distance??start,decks=g.progress_decks||{},merchant=g.merchant;box.innerHTML=`<div class="event-line"><b>${g.event_die?`Event: ${pretty(g.event_die)}`:"Event die"}</b><span>Barbarians ${distance}/${start}</span></div><div class="barbarian-track" aria-label="Barbarian fleet ${distance} spaces away">${Array.from({length:start},(_,i)=>`<i class="${i>=distance?"advanced":""}"></i>`).join("")}</div>${Object.keys(decks).length?`<div class="progress-decks">${Object.entries(decks).map(([track,n])=>`<span class="track-${track.toLowerCase()}">${pretty(track)} ${n}</span>`).join("")}</div>`:""}${merchant?`<small>Merchant: ${esc(view.seats[merchant.owner]?.name||`Player ${merchant.owner+1}`)} · ${pretty(merchant.resource)} 2:1 · +1 VP</small>`:""}`}
 function renderTableMode(){let t=view.test||{},shown=!!(t.enabled||view.bots_paused),state=t.editing?"Host editing · play paused":view.bots_paused?"Bots paused":"Bots running";$("tableMode").hidden=!shown;$("tableMode").textContent=t.enabled?`Test mode · ${state}`:state;$("gameHeader").classList.toggle("has-table-mode",shown)}
 function renderTradePreferences(){
   const seat=view?.seats?.[view.seat],available=seat&&!seat.bot&&typeof seat.auto_decline_trades==="boolean";
-  $("tradePreferences").hidden=!available;
+  $("tradePreferences").hidden=!available||view.game?.options?.domestic_trade===false;
   if(available)$("autoDeclineTrades").checked=seat.auto_decline_trades;
 }
 $("autoDeclineTrades").onchange=async()=>{const input=$("autoDeclineTrades"),enabled=input.checked;input.disabled=true;try{await post("preferences",{auto_decline_trades:enabled})}finally{input.disabled=false;renderTradePreferences()}};
-function renderGame(){$("tableMap").textContent=view.game?.scenario?.title||view.scenario?.title||"CATAN";renderPresentationSettings();$("winTarget").textContent=`Victory target: ${view.game?.scenario?.target_score||view.target_score} VP`;renderTradePreferences();renderTableMode();renderTestPanel();let g=view.game||{},players=g.players||[],ck=hasCitiesKnights();
+function renderGame(){renderBarbarianApproach(view.game);$("gameOptionsSummary").textContent=gameOptionsText();$("tableMap").textContent=view.game?.scenario?.title||view.scenario?.title||"CATAN";renderPresentationSettings();$("winTarget").textContent=`Victory target: ${view.game?.scenario?.target_score||view.target_score} VP`;renderTradePreferences();renderTableMode();renderTestPanel();let g=view.game||{},players=g.players||[],ck=hasCitiesKnights();
   let youId=g.you?.id??view.seat;
+  $("players").classList.toggle("extended-table",players.length>=5);
+  const pair=g.paired_turn,classic=g.special_build,pairShown=!!(pair||classic)&&!String(g.phase).startsWith("setup_")&&g.winner==null;
+  $("pairedTurnStatus").hidden=!pairShown;
+  if(pairShown){const name=id=>view.seats[id]?.name||`Player ${id+1}`;$("pairedTurnStatus").textContent=classic?(classic.is_special?`${name(classic.builder)} · Classic special building (Beta): build or pass. No trades, card play, ship moves or wins. Next roll: ${name((classic.normal_player+1)%players.length)}.`:`${name(classic.normal_player)} · Normal turn. Classic special building (Beta) follows for every other player.`):pair.is_special?`${name(pair.special_player)} · Special turn: build, bank trade, play cards. No dice roll or player trades. Next roll: ${name((pair.normal_player+1)%players.length)}.`:`${name(pair.normal_player)} · Normal turn. Next: ${name(pair.special_player)} takes a special action turn.`;}
+
   $("players").innerHTML=players.slice().sort((a,b)=>(a.id-youId+players.length)%players.length-(b.id-youId+players.length)%players.length).map(p=>playerCard(p,g,p.id===youId)).join("");
-  $("turnText").textContent=g.winner!=null?`${view.seats[g.winner]?.name} wins!`:g.phase?.replaceAll("_"," ")||"In progress";$("dice").textContent=g.last_roll?`🎲 ${Array.isArray(g.last_roll)?g.last_roll.join(" + "):g.last_roll}`:"";
+  $("turnText").textContent=g.winner!=null?`${view.seats[g.winner]?.name} wins!`:(g.special_build?.is_special?"Special build · ":g.paired_turn?.is_special?"Special · ":"")+(g.phase?.replaceAll("_"," ")||"In progress");$("dice").textContent=g.last_roll?`🎲 ${Array.isArray(g.last_roll)?g.last_roll.join(" + "):g.last_roll}`:"";
   let resources=g.you?.resources||{},commodities=g.you?.commodities||{},ready=g.you?.development_cards||[],fresh=g.you?.new_development_cards||[],progress=g.you?.progress_cards||[];
   let freshVP=fresh.filter(c=>c==="VICTORY_POINT"),freshLater=fresh.filter(c=>c!=="VICTORY_POINT");
   const total=Object.values(resources).reduce((sum,n)=>sum+n,0)+(ck?Object.values(commodities).reduce((sum,n)=>sum+n,0)+progress.length:ready.length+fresh.length);
-  $("hand").innerHTML=`<div class="hand-resources"><div class="hand-heading"><strong>Your hand</strong><small>${total} card${total===1?"":"s"}</small></div><div class="resources" tabindex="0" aria-label="Resource cards">${Object.entries(resources).map(([k,n])=>materialCard(k,n)).join("")}${ck?Object.entries(commodities).map(([k,n])=>materialCard(k,n,true)).join(""):""}</div></div><div class="hand-extras">${ck&&g.you?.improvements?`<div class="city-improvements"><b>City improvements</b>${Object.entries(g.you.improvements).map(([track,level])=>`<span class="track-${track.toLowerCase()}">${pretty(track)} <b>${level}</b></span>`).join("")}</div>`:""}${ck&&progress.length?`<div class="progress-hand"><b>Progress cards</b>${progress.map(c=>heldCard(c)).join("")}</div>`:!ck&&(ready.length||fresh.length)?`<div class="development-hand"><b>Development cards</b>${ready.map(c=>heldCard(c,c==="VICTORY_POINT"?"Counted in your score":"Ready")).join("")}${freshVP.map(c=>heldCard(c,"Already counted")).join("")}${freshLater.map(c=>heldCard(c,"Next turn")).join("")}</div>`:""}</div>`;
-  if(ck)renderCKStatus(g);else $("ckStatus").innerHTML="";$("status").textContent=view.test?.editing?(view.is_host?"Editing position · choose a tool and click the board":"Host is editing · play paused"):selectedSource?"Now choose the glowing destination":statusText(g);renderGameLog(g);$("botToggle").hidden=$("botStep").hidden=!view.is_host;$("botToggle").textContent=view.bots_paused?"Resume bots":"Pause bots";renderBoard(g);renderActions(g);renderTradeOffer(g);renderRollStats(g);renderTestFeedback();renderGameSummary(g)}
+  $("hand").innerHTML=`<div class="hand-resources"><div class="hand-heading"><strong>Your hand</strong><small>${total} card${total===1?"":"s"}</small></div><div class="resources" tabindex="0" aria-label="Resource cards">${Object.entries(resources).map(([k,n])=>materialCard(k,n)).join("")}${ck?Object.entries(commodities).map(([k,n])=>materialCard(k,n,true)).join(""):""}</div></div><div class="hand-extras">${ck&&g.you?.improvements?`<div class="city-improvements"><b>City improvements</b>${Object.entries(g.you.improvements).map(([track,level])=>improvementBadge(track,level)).join("")}</div>`:""}${ck&&progress.length?`<div class="progress-hand"><b>Progress cards</b>${progress.map(c=>heldCard(c,"",true)).join("")}</div>`:!ck&&(ready.length||fresh.length)?`<div class="development-hand"><b>Development cards</b>${ready.map(c=>heldCard(c,c==="VICTORY_POINT"?"Counted in your score":"Ready")).join("")}${freshVP.map(c=>heldCard(c,"Already counted")).join("")}${freshLater.map(c=>heldCard(c,"Next turn")).join("")}</div>`:""}</div>`;
+  $("hand").querySelectorAll("[data-progress-card]").forEach(button=>button.onclick=()=>showProgressCard(button.dataset.progressCard));
+  $("hand").querySelectorAll("[data-improvement]").forEach(button=>button.onclick=()=>showImprovement(button.dataset.improvement));
+  if(ck)renderCKStatus(g);else $("ckStatus").innerHTML="";$("status").textContent=view.test?.editing?(view.is_host?"Editing position · choose a tool and click the board":"Host is editing · play paused"):selectedProgressCard==="INVENTOR"?(selectedInventorHex?"Inventor: choose the second tile · tap the first again to reset":"Inventor: choose the first tile"):selectedSource?"Now choose the glowing destination":selectedActionTrack?`${pretty(selectedActionTrack)}: choose a highlighted city`:selectedProgressCard?`${pretty(selectedProgressCard)}: choose a highlighted place`:statusText(g);renderGameLog(g);$("botToggle").hidden=$("botStep").hidden=!view.is_host;$("botToggle").textContent=view.bots_paused?"Resume bots":"Pause bots";renderBoard(g);renderActions(g);renderTradeOffer(g);renderRollStats(g);renderTestFeedback();renderJevStatus();renderGameSummary(g)}
 let popupQueue=[],popupTimer=null,botCueTimer=null,activeBotFocus=null,popupsEnabled=true;
 try{popupsEnabled=localStorage.getItem("catan:event-popups")!=="off"}catch{}
 function resetPresentation(){
@@ -415,14 +565,15 @@ function eventNotifications(events,seats){
       if(gain)items.push({title:`${name(gain.player)} gains ${award}`,body:`+2 VP${loss?` · taken from ${name(loss.player)}`:""}`,icon:"🏆"});
       else if(loss)items.push({title:`${name(loss.player)} loses ${award}`,body:"−2 VP · the award is unclaimed",icon:"🏆"});
     }
-    if(["play_development","play_progress"].includes(event.cue?.type))items.push({title:`${name(event.player)} plays ${pretty(event.cue.card)}`,body:event.details?.length?event.details.slice(0,2).join(" "):event.cue.type==="play_progress"?"Cities & Knights progress card":"Development card",icon:"📜",card:event.cue.card});
+    for(const change of event.improvement_changes||[]){const ability=cityAbilities[change.track];if(change.ability&&ability)items.push({title:`${name(change.player)} unlocks ${ability.name}`,body:`${pretty(change.track)} level ${change.after} · ${ability.effect}`,icon:ability.icon})}
+    if(["play_development","play_progress"].includes(event.cue?.type))items.push({title:`${name(event.player)} plays ${pretty(event.cue.card)}`,body:event.details?.length?event.details.slice(0,2).join(" "):event.cue.type==="play_progress"?"Cities & Knights progress card":"Development card",icon:"📜",card:event.cue.card,progress:event.cue.type==="play_progress"});
   }
   return items;
 }
 function showNextEventNotice(){
   clearTimeout(popupTimer);popupTimer=null;
   const item=popupQueue.shift();if(!item||!popupsEnabled){$("eventNotice").hidden=true;return}
-  const art=developmentArt[item.card];
+  const art=item.progress?progressArt(item.card):developmentArt[item.card]||progressArt(item.card);
   $("eventNoticeContent").innerHTML=`<span class="notice-icon" aria-hidden="true">${art?`<svg viewBox="0 0 80 64">${art.art}</svg>`:item.icon}</span><div><strong>${esc(item.title)}</strong><small>${esc(item.body)}</small></div>`;
   $("eventNotice").hidden=false;
   popupTimer=setTimeout(showNextEventNotice,3200);
@@ -433,6 +584,7 @@ function processGameEvents(previous,next){
   if(!previous||previous.room!==next.room)return;
   const events=(next.events||[]).filter(e=>e.revision>previous.revision);
   if(events.some(e=>e.phase==="checkpoint")||next.test?.editing){resetPresentation();return}
+  animateDrawnProgress(previous,next);
   if(popupsEnabled){popupQueue.push(...eventNotifications(events,next.seats||[]));popupQueue=popupQueue.slice(-8);if($("eventNotice").hidden)showNextEventNotice()}
   if(!next.bot_animation){clearTimeout(botCueTimer);activeBotFocus=null;$("botActionCaption").hidden=$("botActionHighlight").hidden=true;return}
   const bot=events.filter(e=>e.bot&&e.summary).at(-1);if(bot)showBotAction(bot,next);
@@ -451,8 +603,24 @@ function showBotAction(event,state){
   const ring=$("botActionHighlight");ring.classList.remove("pulse");void ring.offsetWidth;ring.classList.add("pulse");
   botCueTimer=setTimeout(()=>{activeBotFocus=null;$("botActionCaption").hidden=ring.hidden=true},2600);
 }
+function updateMerchantMarker(){
+  let marker=$("merchantMarker");if(!marker){marker=document.createElement("button");marker.id="merchantMarker";marker.type="button";marker.onpointerdown=e=>e.stopPropagation();$("boardViewport").append(marker);marker.onclick=()=>{const m=view?.game?.merchant;if(!m)return;const name=view.seats[m.owner]?.name||`Player ${m.owner+1}`;openDialog("Merchant",`<div class="merchant-info">${actionChoiceArt({resource:m.resource})}<p><strong>${esc(name)}</strong> controls the merchant.</p><p>Trade <strong>2 ${pretty(m.resource)} for 1</strong> with the bank. Worth <strong>1 VP</strong> while you control it.</p></div>`)}}
+  const g=view?.game,m=g?.merchant,h=g?.layout?.hexes?.[m?.hex];marker.hidden=!h;if(!h)return;
+  const title=`Merchant · ${view.seats[m.owner]?.name||`Player ${m.owner+1}`} · ${pretty(m.resource)} 2:1 · +1 VP`,key=JSON.stringify([m,title]);
+  if(marker.dataset.key!==key){marker.dataset.key=key;marker.title=title;marker.setAttribute("aria-label",title);marker.style.setProperty("--merchant-owner",colors[m.owner]);marker.innerHTML=`<svg viewBox="0 0 80 64" aria-hidden="true">${progressIcons.bag}</svg><span>Merchant</span>`}
+  const rect=$("boardViewport").getBoundingClientRect(),point={x:h.x,y:h.y,z:10};let p;
+  if(boardMode==="3d")p=CatanBoard3D.project(point,boardCamera(),rect);else{const matrix=$("board").getScreenCTM();if(!matrix)return;p={x:matrix.a*point.x+matrix.c*point.y+matrix.e-rect.left,y:matrix.b*point.x+matrix.d*point.y+matrix.f-rect.top}}
+  marker.style.left=`${p.x-23}px`;marker.style.top=`${p.y+25}px`;
+}
+function updateInventorSelection(){
+  let layer=$("inventorSelection");if(!layer){layer=document.createElement("div");layer.id="inventorSelection";$("boardViewport").append(layer)}
+  const ids=selectedProgressCard==="INVENTOR"?[selectedInventorHex,selectedInventorSecond].filter(Boolean):[];
+  layer.innerHTML=ids.map((id,index)=>{const h=view?.game?.layout?.hexes?.[id];if(!h)return "";const rect=$("boardViewport").getBoundingClientRect();let p;if(boardMode==="3d")p=CatanBoard3D.project({x:h.x,y:h.y,z:12},boardCamera(),rect);else{const m=$("board").getScreenCTM();if(!m)return "";p={x:m.a*h.x+m.c*h.y+m.e-rect.left,y:m.b*h.x+m.d*h.y+m.f-rect.top}}return `<span class="inventor-pin" style="left:${p.x}px;top:${p.y}px" aria-label="Selected tile ${index+1}: ${esc(actionLocation('hex',id))}"><b>${index+1}</b></span>`}).join("");
+}
 function updateBotFocus(){
   updateMapPreview();
+  updateInventorSelection();
+  updateMerchantMarker();
   const ring=$("botActionHighlight");if(!activeBotFocus||!view?.game){ring.hidden=true;return}
   const rect=$("boardViewport").getBoundingClientRect();let p;
   if(boardMode==="3d")p=CatanBoard3D.project(activeBotFocus,boardCamera(),rect);
@@ -526,6 +694,9 @@ function vpChangesHTML(changes){
 // Preview compact public deltas; the live game and saved state stay untouched.
 let visibleLogEntries=[],activeMapPreview=null,mapPreviewPinned=false;
 function mapPreviewChanges(event){
+  // Imported/restored positions can reuse IDs for different locations or pieces.
+  const checkpoint=(view.events||[]).findLast(e=>e.phase==="checkpoint");
+  if(checkpoint&&!(event.revision>checkpoint.revision))return [];
   if(event.map_changes?.length)return event.map_changes;
   return (event.cue?.targets||[]).map(t=>({...t,entity:"location",locationOnly:true}));
 }
@@ -565,7 +736,7 @@ function updateMapPreview(){
     }
     return `<g class="map-delta ${state}">${shape}<circle class="delta-index" cx="${center.x}" cy="${center.y-21}" r="10"/><text x="${center.x}" y="${center.y-17}">${index+1}</text></g>`;
   }).join("");
-  overlay.setAttribute("viewBox",`0 0 ${rect.width} ${rect.height}`);overlay.innerHTML=shapes;overlay.hidden=!shapes;
+  overlay.innerHTML=`<svg viewBox="0 0 ${rect.width} ${rect.height}">${shapes}</svg>`;overlay.hidden=!shapes;
 }
 function renderGameLog(g){
   const playerFilter=$("logPlayer"),selectedPlayer=playerFilter.value||"all";
@@ -578,18 +749,27 @@ function renderGameLog(g){
     let actor=e.player!=null?view.seats[e.player]?.name||`Player ${e.player+1}`:"Table";
     return `${heading}<article class="log-item" data-log-index="${index}"><div class="log-meta"><b>${esc(actor)}</b>${e.bot?'<span class="bot-badge">Bot</span>':""}</div><p>${esc(publicLogText(e.summary))}</p>${mapPreviewChanges(e).length?'<button class="preview-map">Show map change</button>':""}${vpChangesHTML(e.vp_changes)}${e.details?.length?`<ul>${e.details.map(detail=>`<li>${esc(publicLogText(detail))}</li>`).join("")}</ul>`:""}</article>`;
   }).join("")||'<p class="log-help">No matching actions yet.</p>';
-  const log=$("log");if(log.innerHTML!==logHTML)log.innerHTML=logHTML;
-  if(activeMapPreview&&!gameplayEntries(g).some(e=>e.revision===activeMapPreview.revision&&e.summary===activeMapPreview.summary))clearMapPreview();
+  const log=$("log");if(log.renderedLogHTML!==logHTML){log.innerHTML=logHTML;log.renderedLogHTML=logHTML}
+  if(activeMapPreview&&!gameplayEntries(g).some(e=>e.revision===activeMapPreview.revision&&e.summary===activeMapPreview.summary)||activeMapPreview&&!mapPreviewChanges(activeMapPreview).length)clearMapPreview();
   const entryFor=element=>{const article=element.closest?.("[data-log-index]");return article?visibleLogEntries[Number(article.dataset.logIndex)]:null};
   log.onpointerover=e=>{if(e.pointerType==="touch"||mapPreviewPinned)return;const entry=entryFor(e.target);if(entry)showMapPreview(entry)};
-  log.onpointerleave=()=>{if(!mapPreviewPinned)clearMapPreview()};
-  log.onfocusin=e=>{const entry=entryFor(e.target);if(entry&&!mapPreviewPinned)showMapPreview(entry)};
-  log.onfocusout=e=>{if(!mapPreviewPinned&&!log.contains(e.relatedTarget))clearMapPreview()};
+  log.onpointerleave=()=>{if(!mapPreviewPinned&&!log.contains(document.activeElement))clearMapPreview()};
+  log.previewFocusIn=e=>{const entry=entryFor(e.target);if(entry&&!mapPreviewPinned)showMapPreview(entry)};
+  log.previewFocusOut=e=>{if(!mapPreviewPinned&&!log.contains(e.relatedTarget))clearMapPreview()};
   log.onclick=e=>{const entry=entryFor(e.target);if(!entry||!mapPreviewChanges(entry).length)return;showMapPreview(entry,true);if(innerWidth<=1100)setTableSidebar(false)};
   $("logFilter").onchange=playerFilter.onchange=()=>{clearMapPreview();renderGameLog(view.game)};
+  $("logScrollHint").hidden=log.scrollHeight<=log.clientHeight+1;
   $("roomActivity").innerHTML=(view.events||[]).filter(e=>!e.summary).slice(-50).reverse().map(e=>`<div class="log-item">${esc(e.message)}</div>`).join("")||'<p class="log-help">No room activity yet.</p>';
 }
-function statusText(g){if(g.winner!=null)return `${view.seats[g.winner]?.name} reached ${g.scenario?.target_score||"the target score"}`;let actors=g.acting_players||[g.current_player];if(actors.includes(g.you.id))return phaseHint(g.phase);if(view.bots_paused&&actors.some(x=>view.seats[x]?.bot))return view.is_host?"Bots paused · Resume bots or Step bot to continue":"Bots paused · Waiting for the host to resume";return `Waiting for ${actors.map(x=>view.seats[x]?.name||`Player ${x+1}`).join(", ")}`}
+function statusText(g){
+  if(g.winner!=null)return `${view.seats[g.winner]?.name} reached ${g.scenario?.target_score||"the target score"}`;
+  if(view.bot_error)return view.bot_error;
+  const actors=g.acting_players||[g.current_player];
+  if(actors.includes(g.you.id))return g.special_build?.is_special?"Classic special building (Beta) · Build or end the building phase":g.paired_turn?.is_special&&g.phase==="action"?"Special turn · Build, trade with the bank, play cards, or end your turn":phaseHint(g.phase);
+  if(view.bots_paused&&actors.some(x=>view.seats[x]?.bot))return view.is_host?"Bots paused · Resume bots or Step bot to continue":"Bots paused · Waiting for the host to resume";
+  if(view.bot_thinking!=null)return `${view.seats[view.bot_thinking]?.name||"JEV"} is choosing a move…`;
+  return `Waiting for ${actors.map(x=>view.seats[x]?.name||`Player ${x+1}`).join(", ")}`;
+}
 function phaseHint(p){return({setup_settlement:"Choose a glowing corner for your settlement",setup_route:"Choose an adjoining road or ship",roll:"Roll, or play a card before rolling",discard:"Choose cards to discard",move_token:"Move the robber or pirate",steal:"Choose whom to steal from",choose_gold:"Choose resources from the gold field",choose_progress:"Choose a progress-card deck",discard_progress:"Choose a progress card to discard",barbarian_loss:"Choose a city to lose",trade_response:"Review the trade offer",action:"Build, trade, play a card, or end your turn",road_building:"Place your free roads or ships"})[String(p).toLowerCase()]||pretty(p||"Your move")}
 function pretty(s){return String(s).toLowerCase().replaceAll("_"," ").replace(/\b\w/g,c=>c.toUpperCase())}
 function layoutData(g){let l=g.layout||{},hexes=l.hexes||g.board?.hexes||{},verts=l.vertices||g.board?.vertices||{},edges=l.edges||g.board?.edges||{};
@@ -674,13 +854,25 @@ const terrainArtwork=new Map();
 function terrainDefinitions(hexes){return [...new Set(Object.values(hexes).map(h=>(h.terrain||"sea").toLowerCase()))].filter(kind=>kind!=="hidden").map(kind=>{if(!terrainArtwork.has(kind))terrainArtwork.set(kind,CatanArt.paths(CatanArt.model(kind,undefined,false),0,1.05));return `<g id="board-terrain-${esc(kind)}">${terrainArtwork.get(kind)}</g>`}).join("")}
 function terrainArt(kind,c){if(kind==="hidden")return `<g class="fog-art" transform="translate(${c.x} ${c.y})"><path d="M-28 6Q-21-13-5-7Q3-24 18-11Q34-7 27 10Q15 20-2 14Q-20 22-28 6Z"/><text y="5">?</text></g>`;return `<g class="island-art" transform="translate(${c.x} ${c.y}) scale(.88)"><use href="#board-terrain-${esc(kind)}"/></g>`}
 function probabilityPips(number){let n=6-Math.abs(7-number);return n>0?"•".repeat(n):""}
-function routeVisual(id,e,piece,verts,legal){if(!piece)return "";let a=point(verts[e.a]),b=point(verts[e.b]),x=(a.x+b.x)/2,y=(a.y+b.y)/2,angle=Math.atan2(b.y-a.y,b.x-a.x)*180/Math.PI;if(angle>90)angle-=180;if(angle<-90)angle+=180;return `<g class="ship-piece" transform="translate(${x} ${y}) rotate(${angle})"><g class="island-art">${CatanArt.paths(CatanArt.model(piece.kind.toLowerCase(),colors[piece.owner]),0,.65)}</g>${legal?`<rect data-kind="edge" data-id="${id}" class="ship-hit legal" x="-24" y="-38" width="48" height="52"/>`:""}</g>`}
-function buildingVisual(id,piece,p,track){let kind=String(piece.kind||"settlement").toLowerCase(),model=kind==="metropolis"?"city":kind;return `<g data-kind="vertex" data-id="${id}" class="building ${kind}" transform="translate(${p.x} ${p.y})"><ellipse class="piece-plinth" cy="4" rx="17" ry="9" fill="${colors[piece.owner]}"/><g class="island-art" transform="scale(.85)">${CatanArt.paths(CatanArt.model(model,colors[piece.owner]))}</g>${kind==="metropolis"?`<path class="metropolis-crown track-${String(track||"").toLowerCase()}" d="M-17-30L-10-40L0-31L10-40L17-30V-23H-17Z"/><text class="metropolis-label" y="-27">${esc(String(track||"").slice(0,1))}</text>`:""}<rect class="piece-hit" x="-24" y="-45" width="48" height="59"/></g>`}
-function knightVisual(id,piece,p){let strength={BASIC:1,STRONG:2,MIGHTY:3}[String(piece.level).toUpperCase()]||piece.level||1;return `<g data-kind="vertex" data-id="${id}" class="knight-piece ${piece.active?"active":"inactive"}" style="--piece:${colors[piece.owner]}" transform="translate(${p.x} ${p.y})"><circle r="12"/><path d="M-8 7L-5-2L0-8L5-2L8 7Z"/><text y="3">${esc(strength)}</text><rect class="piece-hit" x="-18" y="-18" width="36" height="36"/></g>`}
+function routeVisual(id,e,piece,verts,legal){if(!piece)return "";let a=point(verts[e.a]),b=point(verts[e.b]),x=(a.x+b.x)/2,y=(a.y+b.y)/2,angle=Math.atan2(b.y-a.y,b.x-a.x)*180/Math.PI;if(angle>90)angle-=180;if(angle<-90)angle+=180;return `<g class="ship-piece" transform="translate(${x} ${y}) rotate(${angle})"><title>${esc(view.seats[piece.owner]?.name||`Player ${piece.owner+1}`)} · ${pretty(piece.kind)}</title>${piece.kind==="ROAD"?`<rect x="-23" y="-8" width="46" height="13" rx="4" fill="#fff0d1" stroke="#23434b" stroke-width="1.5"/>`:""}<g class="island-art">${CatanArt.paths(CatanArt.model(piece.kind.toLowerCase(),colors[piece.owner]),0,.65)}</g>${legal?`<rect data-kind="edge" data-id="${id}" class="ship-hit legal" x="-24" y="-38" width="48" height="52"/>`:""}</g>`}
+function buildingVisual(id,piece,p,track){let kind=String(piece.kind||"settlement").toLowerCase(),model=kind==="metropolis"?"city":kind;return `<g data-kind="vertex" data-id="${id}" class="building ${kind}" transform="translate(${p.x} ${p.y})"><title>${esc(view.seats[piece.owner]?.name||`Player ${piece.owner+1}`)} · ${pretty(kind)}${track?` · ${pretty(track)}`:""}</title><ellipse class="piece-plinth" cy="4" rx="${kind==="settlement"?17:22}" ry="${kind==="settlement"?9:12}" fill="${colors[piece.owner]}"/><g class="island-art" transform="scale(.85)">${CatanArt.paths(CatanArt.model(model,colors[piece.owner]))}</g>${kind==="metropolis"?`<path class="metropolis-crown track-${String(track||"").toLowerCase()}" d="M-17-30L-10-40L0-31L10-40L17-30V-23H-17Z"/><text class="metropolis-label" y="-27">${esc(String(track||"").slice(0,1))}</text>`:""}<rect class="piece-hit" x="-24" y="-45" width="48" height="59"/></g>`}
+function knightVisual(id,piece,p){
+  const strength=CatanArt.knightStrength(piece.level),state=piece.active?"Active":"Inactive",owner=view.seats[piece.owner]?.name||`Player ${piece.owner+1}`;
+  return `<g data-kind="vertex" data-id="${id}" class="knight-piece ${piece.active?"active":"inactive"}" aria-label="${esc(owner)} · ${state} knight · strength ${strength}" transform="translate(${p.x} ${p.y})"><title>${esc(owner)} · ${state} knight · strength ${strength}${piece.active?" · counts toward defense":" · does not defend until activated"}</title><circle class="knight-selection" r="22"/><g transform="translate(-18 -23) scale(.82)">${CatanArt.knightBadge(colors[piece.owner],piece.active,piece.level)}</g><rect class="piece-hit" x="-22" y="-25" width="45" height="47"/></g>`;
+}
+function knightSummary(p,g){
+  const knights=Object.values(g.knights||{}).filter(k=>k.owner===p.id),active=knights.filter(k=>k.active),defense=active.reduce((n,k)=>n+CatanArt.knightStrength(k.level),0);
+  return `<span class="player-defense" title="${defense} defense from ${active.length} active knights; ${knights.length-active.length} inactive"><span class="defense-shield" aria-hidden="true">✓</span><b>${defense} defense</b><span class="knight-count">${active.length}/${knights.length} active</span></span>`;
+}
+function renderBoardLegend(g){
+  let legend=document.querySelector('.map-legend');if(!legend){legend=document.createElement('div');legend.className='map-legend';document.querySelector('.board-panel').append(legend)}
+  const seafarers=(g.expansions||view.expansions||[]).includes('seafarers'),ck=!!g.barbarian;
+  legend.innerHTML=`<span class="route-legend"><span class="legend-road"></span>Road${seafarers?' <span class="legend-ship"></span>Ship':''}</span>${ck?`<span class="knight-legend"><span><svg viewBox="0 0 48 53" aria-hidden="true">${CatanArt.knightBadge('#8298a1',true,2)}</svg>Active</span><span><svg viewBox="0 0 48 53" aria-hidden="true">${CatanArt.knightBadge('#8298a1',false,2)}</svg>Inactive</span><span class="knight-legend-strength">Number = strength</span></span>`:''}`;
+}
 function boardTargets(g){
   let {hexes,verts,edges}=layoutData(g);
-  let actions=(g.legal_actions||[]).filter(a=>!selectedType||a.type===selectedType),legalV=new Set(),legalE=new Set(),legalH=new Set();
-  actions.forEach(a=>{if(a.type==="move_ship"){if(selectedSource){if(a.from_edge===selectedSource)legalE.add(a.to_edge);legalE.add(selectedSource)}else legalE.add(a.from_edge);return}if(["move_knight","displace_knight"].includes(a.type)){if(selectedSource){if(a.from_vertex===selectedSource)legalV.add(a.to_vertex);legalV.add(selectedSource)}else legalV.add(a.from_vertex);return}if(a.type==="chase_token"){if(selectedSource){if(a.knight_vertex===selectedSource)legalH.add(a.hex);legalV.add(selectedSource)}else legalV.add(a.knight_vertex);return}if(a.vertex)legalV.add(a.vertex);if(a.to_vertex)legalV.add(a.to_vertex);for(let vertex of a.vertices||[])legalV.add(vertex);if(a.hex)legalH.add(a.hex);if(a.hex_a)legalH.add(a.hex_a);if(a.hex_b)legalH.add(a.hex_b);if(a.destination_hex)legalH.add(a.destination_hex);if(a.edge)legalE.add(a.edge);if(a.to_edge)legalE.add(a.to_edge)});
+  let actions=humanActions(g).filter(a=>(!selectedType||a.type===selectedType)&&(!selectedProgressCard||a.card===selectedProgressCard)&&(!selectedActionTrack||a.track===selectedActionTrack)),legalV=new Set(),legalE=new Set(),legalH=new Set();
+  actions.forEach(a=>{if(a.card==="INVENTOR"&&selectedInventorHex){if(a.hex_a===selectedInventorHex)legalH.add(a.hex_b);if(a.hex_b===selectedInventorHex)legalH.add(a.hex_a);legalH.add(selectedInventorHex);return}if(a.type==="move_ship"){if(selectedSource){if(a.from_edge===selectedSource)legalE.add(a.to_edge);legalE.add(selectedSource)}else legalE.add(a.from_edge);return}if(["move_knight","displace_knight"].includes(a.type)){if(selectedSource){if(a.from_vertex===selectedSource)legalV.add(a.to_vertex);legalV.add(selectedSource)}else legalV.add(a.from_vertex);return}if(a.type==="chase_token"){if(selectedSource){if(a.knight_vertex===selectedSource)legalH.add(a.hex);legalV.add(selectedSource)}else legalV.add(a.knight_vertex);return}if(a.vertex)legalV.add(a.vertex);if(a.to_vertex)legalV.add(a.to_vertex);for(let vertex of a.vertices||[])legalV.add(vertex);if(a.hex)legalH.add(a.hex);if(a.hex_a)legalH.add(a.hex_a);if(a.hex_b)legalH.add(a.hex_b);if(a.destination_hex)legalH.add(a.destination_hex);if(a.edge)legalE.add(a.edge);if(a.to_edge)legalE.add(a.to_edge)});
   if(view.test?.editing && view.is_host){
     if(["ROAD","SHIP","remove_route"].includes(editTool))Object.keys(edges).forEach(id=>legalE.add(id));
     if(["SETTLEMENT","CITY","remove_building","BASIC","STRONG","MIGHTY","remove_knight","WALL","remove_wall"].includes(editTool))Object.keys(verts).forEach(id=>legalV.add(id));
@@ -689,12 +881,13 @@ function boardTargets(g){
   return {legalV,legalE,legalH};
 }
 function renderBoard(g){
+  renderBoardLegend(g);
   let {l,hexes,verts,edges}=layoutData(g),svg=$("board"),vb=updateBoardViewport(g),surface=CatanBoard3D.boardSurface(g.layout||l);
   let {legalV,legalE,legalH}=boardTargets(g);
   if(boardMode==="3d"){try{ensureBoard3D();board3D.setGame(g,{legalV,legalE,legalH},colors,selectedSource);updateBoardViewport(g);return}catch(error){boardMode="2d";syncBoardMode();toast("3D is unavailable; showing the 2D board.");console.warn(error)}}
   let parts=[`<defs>${terrainDefinitions(hexes)}<filter id="pieceShadow"><feDropShadow dx="0" dy="2" stdDeviation="1.5" flood-opacity=".38"/></filter><filter id="hexInset"><feDropShadow dx="0" dy="2" stdDeviation="1" flood-color="#174752" flood-opacity=".28"/></filter></defs>`];
   parts.push(CatanBoard3D.boardFrame(g.layout||l)?.svg||'');
-  for(let [id,h] of Object.entries(hexes)){let c=point(h),terrain=(h.terrain||"sea").toLowerCase(),pts=(h.points||(h.vertices||[]).map(x=>point(verts[x])));if(!pts.length)pts=Array.from({length:6},(_,i)=>({x:c.x+52*Math.cos(Math.PI/3*i),y:c.y+52*Math.sin(Math.PI/3*i)}));parts.push(`<g class="hex-tile"><polygon data-kind="hex" data-id="${id}" class="hex ${terrain} ${legalH.has(id)?"legal":""}" points="${pts.map(p=>`${p.x},${p.y}`).join(" ")}"/>${terrainArt(terrain,c)}</g>`);if(h.number){let hot=h.number===6||h.number===8;parts.push(`<g class="number-token ${hot?"hot":""}" transform="translate(${g.robber_hex===id?-12:0} 0)"><circle class="number" cx="${c.x}" cy="${c.y}" r="17"/><text class="number-text" x="${c.x}" y="${c.y-2}">${h.number}</text><text class="number-pips" x="${c.x}" y="${c.y+10}">${probabilityPips(h.number)}</text></g>`)}}
+  for(let [id,h] of Object.entries(hexes)){let c=point(h),terrain=(h.terrain||"sea").toLowerCase(),pts=(h.points||(h.vertices||[]).map(x=>point(verts[x])));if(!pts.length)pts=Array.from({length:6},(_,i)=>({x:c.x+52*Math.cos(Math.PI/3*i),y:c.y+52*Math.sin(Math.PI/3*i)}));parts.push(`<g class="hex-tile"><polygon data-kind="hex" data-id="${id}" class="hex ${terrain} ${legalH.has(id)?"legal":""}" points="${pts.map(p=>`${p.x},${p.y}`).join(" ")}"/>${terrainArt(terrain,c)}</g>`);if(h.number){let hot=h.number===6||h.number===8;parts.push(`<g class="number-token ${hot?"hot":""}" transform="translate(${g.robber_hex===id?-12:0} 0)"><circle class="number" cx="${c.x}" cy="${c.y}" r="19"/><text class="number-text" x="${c.x}" y="${c.y-2}">${h.number}</text><text class="number-pips" x="${c.x}" y="${c.y+10}">${probabilityPips(h.number)}</text></g>`)}}
   parts.push(surface.svg);
   let short={BRICK:"Brick",LUMBER:"Lumber",WOOL:"Wool",GRAIN:"Grain",ORE:"Ore"},cx=vb.x+vb.width/2,cy=vb.y+vb.height/2;
   for(let port of l.ports||[]){
@@ -707,23 +900,77 @@ function renderBoard(g){
   }
   for(let [id,e] of Object.entries(edges)){let a=point(verts[e.a]||e.a),b=point(verts[e.b]||e.b),piece=g.routes?.[id];parts.push(`<line data-kind="edge" data-id="${id}" class="edge ${legalE.has(id)?"legal":""} ${piece?"occupied":""} ${id===selectedSource?"source-edge":""}" x1="${a.x}" y1="${a.y}" x2="${b.x}" y2="${b.y}"/>${routeVisual(id,e,piece,verts,legalE.has(id))}`)}
   let walls=new Set(Array.isArray(g.walls)?g.walls:Object.keys(g.walls||{})),knights=g.knights||{},metropolis=g.metropolis_tracks||{};
-  for(let [id,v] of Object.entries(verts)){let p=point(v),b=g.buildings?.[id],knight=knights[id],legal=legalV.has(id),source=id===selectedSource;if(walls.has(id))parts.push(`<g class="city-wall" transform="translate(${p.x} ${p.y})"><path d="M-23 10V-9H-15V-16H-7V-9H7V-16H15V-9H23V10Z" style="--piece:${colors[b?.owner??0]}"/></g>`);if(b)parts.push(buildingVisual(id,b,p,metropolis[id]).replace('class="building','class="building '+(legal?'legal ':' ')+(source?'source-vertex ':' ')));else if(knight)parts.push(knightVisual(id,knight,p).replace('class="knight-piece','class="knight-piece '+(legal?'legal ':' ')+(source?'source-vertex ':' ')));else parts.push(`<circle data-kind="vertex" data-id="${id}" class="vertex ${legal?"legal":""} ${source?"source-vertex":""} ${surface.landVertices.has(id)?"":"sea-vertex"}" cx="${p.x}" cy="${p.y}" r="${legal?8:1.7}"/>`)}
+  for(let [id,v] of Object.entries(verts)){let p=point(v),b=g.buildings?.[id],knight=knights[id],legal=legalV.has(id),source=id===selectedSource;if(walls.has(id))parts.push(`<g class="city-wall" transform="translate(${p.x} ${p.y})"><title>City wall · protects two additional cards</title><g transform="scale(.95)">${CatanArt.paths(CatanArt.model("wall",colors[b?.owner??0]))}</g></g>`);if(b)parts.push(buildingVisual(id,b,p,metropolis[id]).replace('class="building','class="building '+(legal?'legal ':' ')+(source?'source-vertex ':' ')));else if(knight)parts.push(knightVisual(id,knight,p).replace('class="knight-piece','class="knight-piece '+(legal?'legal ':' ')+(source?'source-vertex ':' ')));else parts.push(`<circle data-kind="vertex" data-id="${id}" class="vertex ${legal?"legal":""} ${source?"source-vertex":""} ${surface.landVertices.has(id)?"":"sea-vertex"}" cx="${p.x}" cy="${p.y}" r="${legal?8:1.7}"/>`)}
   // Draw blockers after routes/buildings so a sail cannot hide them. These
   // decorations never intercept placement clicks on the underlying board.
   for(const [id,kind] of [[g.robber_hex,"robber"],[g.pirate_hex,"pirate"]]){
     const h=hexes[id];if(!h)continue;const c=point(h),x=c.x+(kind==="robber"?20:0),y=c.y+8;
     parts.push(`<g class="blocker-marker"><title>${kind==="robber"?"Robber — production blocked":"Pirate — adjacent ships blocked"}</title><ellipse cx="${x}" cy="${y}" rx="14" ry="9" fill="#fff4d5" stroke="#a54735" stroke-width="2.5"/><g transform="translate(${x} ${y}) scale(.72)">${CatanArt.paths(CatanArt.model(kind))}</g><g transform="translate(${c.x} ${c.y+27})"><rect x="-23" y="-7" width="46" height="14" rx="5"/><text text-anchor="middle" dominant-baseline="central">${kind.toUpperCase()}</text></g></g>`);
   }
-  svg.innerHTML=parts.join("");svg.querySelectorAll(".legal").forEach(el=>el.onclick=e=>{e.stopPropagation();target(el.dataset.kind,el.dataset.id,g)});if(!document.querySelector(".map-legend")){let legend=document.createElement("div"),seafarers=(view.expansions||[]).includes("seafarers");legend.className="map-legend";legend.title=seafarers?"One open-end ship may move per turn; settlements close routes.":"Road network";legend.innerHTML=`<span class="legend-road"></span>Road${seafarers?' <span class="legend-ship"></span>Ship':""}`;document.querySelector(".board-panel").append(legend)}
+  svg.innerHTML=parts.join("");svg.querySelectorAll(".legal").forEach(el=>el.onclick=e=>{e.stopPropagation();target(el.dataset.kind,el.dataset.id,g)});
 }
-function target(kind,id,g){if(view.test?.editing && view.is_host)return testCommand("patch",{kind:editTool,target:id,player:view.test.player});let legal=g.legal_actions||[],moves=legal.filter(a=>a.type==="move_ship");if(kind==="edge"&&!selectedType&&moves.some(a=>a.from_edge===id)){selectedType="move_ship";selectedSource=id;renderGame();return toast("Ship selected — choose a glowing coastal or sea edge")}if(selectedType==="move_ship"&&kind==="edge"){if(!selectedSource){if(moves.some(a=>a.from_edge===id)){selectedSource=id;renderGame();return toast("Ship selected — choose a glowing coastal or sea edge")}return}let action=moves.find(a=>a.from_edge===selectedSource&&a.to_edge===id);if(action)return confirmAction(action);return toast("Choose a glowing destination")}if(["move_knight","displace_knight"].includes(selectedType)&&kind==="vertex"){let choices=legal.filter(a=>a.type===selectedType);if(!selectedSource&&choices.some(a=>a.from_vertex===id)){selectedSource=id;renderGame();return toast("Knight selected — choose a glowing destination")}let action=choices.find(a=>a.from_vertex===selectedSource&&a.to_vertex===id);if(action)return confirmAction(action)}if(selectedType==="chase_token"){let choices=legal.filter(a=>a.type==="chase_token");if(kind==="vertex"&&!selectedSource&&choices.some(a=>a.knight_vertex===id)){selectedSource=id;renderGame();return toast("Knight selected — choose the robber or pirate destination")}if(kind==="hex"){let action=choices.find(a=>a.knight_vertex===selectedSource&&a.hex===id);if(action)return confirmAction(action)}}let keys=kind==="hex"?["hex","hex_a","hex_b","destination_hex"]:kind==="vertex"?["vertex","vertices","from_vertex","to_vertex","knight_vertex"]:["edge","to_edge","from_edge"],actions=legal.filter(a=>(!selectedType||a.type===selectedType)&&(!selectedSource||a.from_vertex===selectedSource||a.knight_vertex===selectedSource)&&keys.some(k=>Array.isArray(a[k])?a[k].includes(id):a[k]===id));choose(actions)}
-function renderActions(g){if(g.winner!=null&&!view.test?.editing){$("actionTray").innerHTML='<button id="showGameSummary" class="primary">View game results</button>';$("showGameSummary").onclick=()=>showGameSummary(view.game);return}let actions=g.legal_actions||[],types=[...new Set(actions.map(a=>a.type))],tray=$("actionTray");tray.innerHTML=types.map(t=>`<button class="${selectedType===t?"selected":""}" data-type="${t}">${typeLabel(t)}</button>`).join("");tray.querySelectorAll("button").forEach(b=>b.onclick=()=>{let t=b.dataset.type,group=actions.filter(a=>a.type===t),targeted=group.filter(hasTarget),untargeted=group.filter(a=>!hasTarget(a));selectedSource=null;selectedType=t;renderGame();if(["discard","choose_gold","propose_trade"].includes(t))return parameterize(t,group[0],g);if(t==="progress_choice"&&group.length===1&&group[0].count!=null)return parameterizeProgressChoice(group[0],g);if(t==="accept_trade")return confirmAction(group[0]);if(group.length===1&&!targeted.length)return submit(group[0]);if(targeted.length&&untargeted.length)return choose(untargeted);if(!targeted.length)return choose(group);toast(({move_ship:"Choose a glowing ship to move",move_knight:"Choose a glowing knight to move",displace_knight:"Choose your glowing knight",chase_token:"Choose a glowing knight"})[t]||"Choose a glowing place on the map")})}
-function typeLabel(t){if(["discard","choose_gold"].includes(t)){const count=view?.game?.legal_actions?.find(a=>a.type===t)?.count;if(count!=null)return t==="discard"?`Discard ${count} cards`:`Choose ${count} gold resources`}let cost={build_settlement:" · 🧱 🪵 🐑 🌾",build_city:" · 🌾×2 ⛏×3",buy_development:" · 🐑 🌾 ⛏",build_route:" · 🧱+🪵 / 🪵+🐑",build_knight:" · 🐑 + ⛏",activate_knight:" · 🌾",promote_knight:" · 🐑 + ⛏",build_wall:" · 🧱×2"}[t]||"";return(labels[t]||pretty(t))+cost}
+function selectInventorTile(id,g){
+  const actions=(g.legal_actions||[]).filter(a=>a.type==="play_progress"&&a.card==="INVENTOR");
+  if(!selectedInventorHex){if(!actions.some(a=>a.hex_a===id||a.hex_b===id))return;selectedInventorHex=id;selectedInventorSecond=null;renderGame();return}
+  if(id===selectedInventorHex){selectedInventorHex=null;selectedInventorSecond=null;renderGame();return}
+  const action=actions.find(a=>(a.hex_a===selectedInventorHex&&a.hex_b===id)||(a.hex_b===selectedInventorHex&&a.hex_a===id));
+  if(!action)return toast("Choose a highlighted second tile");
+  selectedInventorSecond=id;updateBotFocus();confirmAction(action);
+}
+function target(kind,id,g){if(selectedProgressCard==="INVENTOR"&&kind==="hex"&&!view.test?.editing)return selectInventorTile(id,g);if(view.test?.editing && view.is_host)return testCommand("patch",{kind:editTool,target:id,player:view.test.player});let legal=humanActions(g).filter(a=>(!selectedProgressCard||a.card===selectedProgressCard)&&(!selectedActionTrack||a.track===selectedActionTrack)),moves=legal.filter(a=>a.type==="move_ship");if(kind==="edge"&&!selectedType&&moves.some(a=>a.from_edge===id)){selectedType="move_ship";selectedSource=id;renderGame();return toast("Ship selected — choose a glowing coastal or sea edge")}if(selectedType==="move_ship"&&kind==="edge"){if(!selectedSource){if(moves.some(a=>a.from_edge===id)){selectedSource=id;renderGame();return toast("Ship selected — choose a glowing coastal or sea edge")}return}let action=moves.find(a=>a.from_edge===selectedSource&&a.to_edge===id);if(action)return confirmAction(action);return toast("Choose a glowing destination")}if(["move_knight","displace_knight"].includes(selectedType)&&kind==="vertex"){let choices=legal.filter(a=>a.type===selectedType);if(!selectedSource&&choices.some(a=>a.from_vertex===id)){selectedSource=id;renderGame();return toast("Knight selected — choose a glowing destination")}let action=choices.find(a=>a.from_vertex===selectedSource&&a.to_vertex===id);if(action)return confirmAction(action)}if(selectedType==="chase_token"){let choices=legal.filter(a=>a.type==="chase_token");if(kind==="vertex"&&!selectedSource&&choices.some(a=>a.knight_vertex===id)){selectedSource=id;renderGame();return toast("Knight selected — choose the robber or pirate destination")}if(kind==="hex"){let action=choices.find(a=>a.knight_vertex===selectedSource&&a.hex===id);if(action)return confirmAction(action)}}let keys=kind==="hex"?["hex","hex_a","hex_b","destination_hex"]:kind==="vertex"?["vertex","vertices","from_vertex","to_vertex","knight_vertex"]:["edge","to_edge","from_edge"],actions=legal.filter(a=>(!selectedType||a.type===selectedType)&&(!selectedSource||a.from_vertex===selectedSource||a.knight_vertex===selectedSource)&&keys.some(k=>Array.isArray(a[k])?a[k].includes(id):a[k]===id));choose(actions)}
+function smithChoiceAvailable(a,g){
+  const own=Object.values(g.knights||{}).filter(k=>k.owner===g.you?.id),counts={BASIC:0,STRONG:0,MIGHTY:0},next={BASIC:"STRONG",STRONG:"MIGHTY"};
+  for(const k of own)counts[k.level]++;
+  if(!Array.isArray(a.vertices)||!a.vertices.length||a.vertices.length>2||new Set(a.vertices).size!==a.vertices.length)return false;
+  for(const v of a.vertices){const k=g.knights?.[v];if(!k||k.owner!==g.you?.id||!next[k.level]||(k.level==="STRONG"&&(g.you?.improvements?.POLITICS||0)<3))return false;counts[k.level]--;counts[next[k.level]]++}
+  return Object.values(counts).every(n=>n<=2);
+}
+function humanActions(g){return(g.legal_actions||[]).filter(a=>a.card!=="SMITH"||smithChoiceAvailable(a,g))}
+function smithUnavailableReason(g){
+  const knights=Object.values(g.knights||{}).filter(k=>k.owner===g.you?.id),count=level=>knights.filter(k=>k.level===level).length,notes=[];
+  if(!knights.length)return "Recruit a knight before playing Smith.";
+  if(knights.every(k=>k.level==="MIGHTY"))return "Your knights are already at maximum strength.";
+  if(count("BASIC")&&count("STRONG")>=2)notes.push("Both strength-2 knight pieces are already on the board.");
+  if(count("STRONG")&&(g.you?.improvements?.POLITICS||0)<3)notes.push("Politics level 3 (Fortress) is required to promote strength-2 knights.");
+  if(count("STRONG")&&count("MIGHTY")>=2)notes.push("Both strength-3 knight pieces are already on the board.");
+  return (notes.length?notes.join(" "):"No eligible knights right now. A knight can only be promoted once per turn.")+" Smith stays in your hand.";
+}
+function actionButtonContent(type){
+  const costs={build_settlement:{BRICK:1,LUMBER:1,WOOL:1,GRAIN:1},build_city:{GRAIN:2,ORE:3},buy_development:{WOOL:1,GRAIN:1,ORE:1},build_knight:{WOOL:1,ORE:1},activate_knight:{GRAIN:1},promote_knight:{WOOL:1,ORE:1},build_wall:{BRICK:2}},cost=costs[type];
+  return `<span class="action-name">${esc(typeLabel(type))}</span>${cost?`<span class="action-cost" aria-label="Cost: ${Object.entries(cost).map(([r,n])=>`${n} ${pretty(r)}`).join(', ')}">${Object.entries(cost).map(([r,n])=>`<span title="${n} ${pretty(r)}"><svg viewBox="0 0 52 52" aria-hidden="true">${materialSymbols[r]}</svg>${n>1?`<b>${n}</b>`:''}</span>`).join('')}</span>`:''}`;
+}
+function renderActions(g){if(g.winner!=null&&!view.test?.editing){$("actionTray").innerHTML='<button id="showGameSummary" class="primary">View game results</button>';$("showGameSummary").onclick=()=>showGameSummary(view.game);return}let actions=humanActions(g),types=[...new Set(actions.map(a=>a.type))],tray=$("actionTray");tray.innerHTML=types.map(t=>`<button class="${selectedType===t?"selected":""}" data-type="${t}">${actionButtonContent(t)}</button>`).join("");tray.querySelectorAll("button").forEach(b=>b.onclick=()=>{let t=b.dataset.type,group=actions.filter(a=>a.type===t),targeted=group.filter(hasTarget),untargeted=group.filter(a=>!hasTarget(a));selectedSource=null;selectedProgressCard=null;selectedActionTrack=null;selectedInventorHex=null;selectedInventorSecond=null;selectedType=t;renderGame();if(t==="improve_city")return chooseImprovement(group);if(t==="play_progress")return chooseProgressCards(group);if(t==="maritime_trade")return bankTradeDialog(group,g);if(["discard","choose_gold","propose_trade"].includes(t))return parameterize(t,group[0],g);if(t==="progress_choice"&&group.length===1&&group[0].count!=null)return parameterizeProgressChoice(group[0],g);if(t==="accept_trade")return confirmAction(group[0]);if(group.length===1&&!targeted.length)return submit(group[0]);if(targeted.length&&untargeted.length)return choose(untargeted);if(!targeted.length)return choose(group);toast(({move_ship:"Choose a glowing ship to move",move_knight:"Choose a glowing knight to move",displace_knight:"Choose your glowing knight",chase_token:"Choose a glowing knight"})[t]||"Choose a glowing place on the map")})}
+function typeLabel(t){if(["discard","choose_gold"].includes(t)){const count=view?.game?.legal_actions?.find(a=>a.type===t)?.count;if(count!=null)return t==="discard"?`Discard ${count} cards`:`Choose ${count} gold resources`}return(t==="end_turn"&&view?.game?.special_build?.is_special?"End building phase":labels[t]||pretty(t))}
+function bankTradeDialog(actions,g){
+  const hand={...g.you.resources,...(g.barbarian?g.you.commodities:{})},bank={...g.bank,...g.commodity_bank},names=Object.keys(hand),bulk=g.bank_trade_bulk===true;
+  let give=actions[0]?.give,get=actions[0]?.get,count=1;
+  if(!give)return toast("No bank trades are available");
+  const cards=side=>names.map(resource=>`<button type="button" class="bank-material material-${resource.toLowerCase()}" data-bank-side="${side}" data-bank-material="${resource}" aria-pressed="false"><svg viewBox="0 0 52 52" aria-hidden="true">${materialSymbols[resource]||""}</svg><strong>${pretty(resource)}</strong><small></small></button>`).join("");
+  openDialog("Trade with the bank",`<p class="bank-intro">Choose what to give and receive, then how many cards you want.</p><div class="bank-trade-columns"><section><h3>You give</h3><div class="bank-material-grid">${cards("give")}</div></section><section><h3>You receive</h3><div class="bank-material-grid">${cards("get")}</div></section></div><div id="bankTradePreview" class="bank-trade-preview" aria-live="polite"></div><div class="bank-quantity"><label for="bankTradeCount">Cards to receive</label><div class="trade-stepper"><button id="bankTradeMinus" type="button" aria-label="Receive one fewer card">−</button><input id="bankTradeCount" type="number" inputmode="numeric" min="1" step="1" value="1"><button id="bankTradePlus" type="button" aria-label="Receive one more card">+</button></div><button id="bankTradeMax" type="button">Max</button></div><p id="bankTradeLimit" class="bank-trade-help"></p>${bulk?"":'<p class="bank-trade-help">This server trades one card at a time. Restart the server to enable bulk trades.</p>'}<div class="bank-trade-footer"><button id="bankTradeCancel" type="button">Cancel</button><button id="bankTradeConfirm" type="button" class="primary"></button></div>`);
+  $("dialogBody").className="bank-trade-dialog";
+  const expected=actionDialog={kind:"bank_trade",room,token,revision:view.revision,seat:view.seat},choice=()=>actions.find(a=>a.give===give&&a.get===get);
+  const maximum=()=>{const a=choice();return a?Math.min(bulk?Infinity:1,Math.floor((hand[give]||0)/a.ratio),bank[get]||0):0};
+  const update=()=>{
+    const a=choice(),max=maximum(),valid=Number.isInteger(count)&&count>=1&&count<=max,cost=valid?count*a.ratio:0;
+    $("dialogBody").querySelectorAll("[data-bank-material]").forEach(button=>{const r=button.dataset.bankMaterial,side=button.dataset.bankSide,option=actions.find(a=>side==="give"?a.give===r:a.give===give&&a.get===r),selected=r===(side==="give"?give:get);button.disabled=!option;button.setAttribute("aria-pressed",String(selected));button.classList.toggle("picked",selected);button.querySelector("small").innerHTML=side==="give"?`<span>${esc(hand[r])} held</span>${option?`<span>${esc(option.ratio)}:1</span>`:""}`:`${esc(bank[r]||0)} in bank`;});
+    $("bankTradeCount").max=String(max);$("bankTradeCount").setAttribute("aria-invalid",String(!valid));
+    $("bankTradeMinus").disabled=!valid||count<=1;$("bankTradePlus").disabled=!valid||count>=max;$("bankTradeMax").disabled=max<1||(valid&&count===max);
+    $("bankTradeLimit").textContent=valid?`${a.ratio}:1 rate · up to ${max} ${pretty(get)} available for this trade`:`Enter a whole number from 1 to ${max}.`;
+    $("bankTradePreview").innerHTML=valid?`<div><svg viewBox="0 0 52 52" aria-hidden="true">${materialSymbols[give]}</svg><strong>${cost} ${pretty(give)}</strong><small>${hand[give]-cost} left in hand</small></div><span aria-hidden="true">→</span><div><svg viewBox="0 0 52 52" aria-hidden="true">${materialSymbols[get]}</svg><strong>${count} ${pretty(get)}</strong><small>${(hand[get]||0)+count} in hand afterward</small></div>`:"";
+    $("bankTradeConfirm").disabled=!valid;$("bankTradeConfirm").textContent=valid?`Trade ${cost} ${pretty(give)} for ${count} ${pretty(get)}`:"Choose a valid quantity";
+  };
+  const setCount=n=>{count=n;$("bankTradeCount").value=String(n);update()};
+  $("dialogBody").querySelectorAll("[data-bank-material]").forEach(button=>button.onclick=()=>{const r=button.dataset.bankMaterial;if(button.dataset.bankSide==="give"){give=r;if(!choice())get=actions.find(a=>a.give===give).get}else get=r;setCount(Math.min(Number.isInteger(count)&&count>0?count:1,maximum()))});
+  $("bankTradeCount").oninput=()=>{count=Number($("bankTradeCount").value);update()};
+  $("bankTradeMinus").onclick=()=>setCount(count-1);$("bankTradePlus").onclick=()=>setCount(count+1);$("bankTradeMax").onclick=()=>setCount(maximum());$("bankTradeCancel").onclick=closeDialog;
+  $("bankTradeConfirm").onclick=()=>{if(actionDialog!==expected||room!==expected.room||token!==expected.token||view.revision!==expected.revision||view.seat!==expected.seat){closeDialog();return toast("Game changed — choose the trade again")}if(!Number.isInteger(count)||count<1||count>maximum())return;const a={...choice(),...(bulk?{count}:{})};$("bankTradeConfirm").disabled=true;closeDialog();submit(a)};
+  update();
+}
 function parameterize(type,a,g){let resources=g.you?.resources||{},materials={...resources,...(g.expansions?.includes("cities_knights")||g.barbarian?g.you?.commodities||{}:{})},names=Object.keys(type==="choose_gold"?resources:materials),hand=type==="choose_gold"?resources:materials;
   if(type==="propose_trade"){
     let others=(g.players||[]).filter(p=>p.id!==g.you.id),all=(g.legal_actions||[]).some(a=>a.type==="propose_trade"&&a.to==="all");
     const rows=side=>names.map(r=>{
-      const id=`trade-${side}-${r}`,max=side==="give"?(hand[r]??0):19;
+      const id=`trade-${side}-${r}`,max=side==="give"?(hand[r]??0):(Object.hasOwn(g.you?.commodities||{},r)?g.supply?.commodities??12:g.supply?.resources??19);
       return `<div class="trade-resource"><label for="${id}"><svg viewBox="0 0 52 52" aria-hidden="true">${materialSymbols[r]||""}</svg><span>${pretty(r)}${side==="give"?`<small>${max} in hand</small>`:""}</span></label><div class="trade-stepper"><button type="button" data-trade-step="-1" data-input="${id}" aria-label="Remove one ${pretty(r)} from ${side==="give"?"offer":"request"}" disabled>−</button><input id="${id}" class="trade-count" data-side="${side}" data-resource="${r}" type="number" inputmode="numeric" min="0" max="${max}" step="1" value="0"><button type="button" data-trade-step="1" data-input="${id}" aria-label="Add one ${pretty(r)} to ${side==="give"?"offer":"request"}" ${max?"":"disabled"}>+</button></div></div>`;
     }).join("");
     openDialog("Offer a trade",`<label class="trade-recipient" for="tradeTo">Offer to<select id="tradeTo">${all?'<option value="all">Everyone</option>':""}${others.map(p=>`<option value="${p.id}">${esc(view.seats[p.id]?.name||p.name)}</option>`)}</select></label><p class="trade-help">Choose what you give and what you want back. An offer to everyone completes when the first player accepts.</p><div class="trade-columns"><fieldset><legend>You give</legend>${rows("give")}</fieldset><fieldset><legend>You receive</legend>${rows("receive")}</fieldset></div><div class="trade-footer"><p id="tradeSummary" aria-live="polite"></p><div class="trade-buttons"><button id="tradeClear" type="button">Clear</button><button id="tradeConfirm" class="primary" disabled>Send offer</button></div></div>`);
@@ -780,14 +1027,84 @@ function resourceChoiceKey(state,type){const g=state?.game||{},a=g.legal_actions
 function readCounts(selector,limitFor){let entries=[];for(let input of document.querySelectorAll(selector)){let n=Number(input.value),name=input.dataset.resource||input.dataset.material;if(!Number.isInteger(n)||n<0){toast(`${pretty(name)} must be a non-negative whole number`);input.focus?.();return null}let limit=limitFor(input);if(n>limit){toast(`${pretty(name)}: choose at most ${limit}`);input.focus?.();return null}entries.push([input,n])}return entries}
 function parameterizeProgressChoice(a,g){let available=g.progress_choice?.cards||{...(g.you?.resources||{}),...(g.you?.commodities||{})},names=Object.keys(available),count=a.count||0,verb={discard:"Discard",give:"Give",take:"Take"}[a.choice]||"Choose";openDialog(`${verb} ${count} card${count===1?"":"s"}`,`<p>Select exactly ${count} total. Resources and commodities are counted together.</p>${names.map(name=>`<label>${pretty(name)} <input class="progress-count" data-material="${name}" type="number" min="0" max="${available[name]??0}" step="1" value="0"></label>`).join("")}<button id="progressConfirm" class="primary">Confirm</button>`);$("progressConfirm").onclick=()=>{let entries=readCounts(".progress-count",input=>available[input.dataset.material]??0);if(!entries)return;let counts=entries.map(([input,n])=>[input.dataset.material,n]),total=counts.reduce((sum,item)=>sum+item[1],0);if(total!==count)return toast(`Choose exactly ${count}`);closeDialog();submit({...a,cards:Object.fromEntries(counts.filter(item=>item[1]))})}}
 function hasTarget(a){return["vertex","vertices","edge","hex","hex_a","hex_b","to_edge","from_edge","destination_hex","from_vertex","to_vertex","knight_vertex"].some(k=>a[k]!=null)}
-function choose(actions){if(!actions.length)return toast("That location is not available");if(actions.length===1)return confirmAction(actions[0]);openDialog(labels[actions[0].type]||pretty(actions[0].type),actions.map(a=>`<button data-i="${encodeURIComponent(JSON.stringify(a))}">${esc(actionDetail(a))}</button>`).join(""));$("dialogBody").className="choice-grid";$("dialogBody").querySelectorAll("button").forEach(b=>b.onclick=()=>{closeDialog();confirmAction(JSON.parse(decodeURIComponent(b.dataset.i)))})}
+function actionChoiceArt(a){
+  const materials=[a.resource,a.give,a.get].filter(r=>materialSymbols[r]);
+  if(materials.length)return `<span class="choice-art" aria-hidden="true">${materials.map(r=>`<svg viewBox="0 0 52 52">${materialSymbols[r]}</svg>`).join('<span>→</span>')}</span>`;
+  if(a.card){const art=progressArt(a.card)||developmentArt[a.card];if(art)return `<span class="choice-art" aria-hidden="true"><svg viewBox="0 0 80 64">${art.art}</svg></span>`}
+  if(a.type.includes("knight"))return `<span class="choice-art" aria-hidden="true"><svg viewBox="0 0 80 64">${developmentArt.KNIGHT.art}</svg></span>`;
+  return "";
+}
+function choose(actions){if(actions.length&&actions.every(a=>a.card==="INVENTOR")){selectedType="play_progress";selectedProgressCard="INVENTOR";selectedActionTrack=null;selectedInventorHex=null;selectedInventorSecond=null;renderGame();return toast("Inventor: choose the first tile")}if(!actions.length)return toast("That location is not available");if(actions.length===1)return confirmAction(actions[0]);const types=new Set(actions.map(a=>a.type));openDialog(types.size>1?"Choose an action":labels[actions[0].type]||pretty(actions[0].type),actions.map(a=>`<button data-i="${encodeURIComponent(JSON.stringify(a))}">${actionChoiceArt(a)}<span>${esc(actionDetail(a))}</span></button>`).join(""));$("dialogBody").className="choice-grid";$("dialogBody").querySelectorAll("button").forEach(b=>b.onclick=()=>{const a=JSON.parse(decodeURIComponent(b.dataset.i));closeDialog();if(a.card==="INVENTOR")return showProgressCard(a.card);confirmAction(a)})}
+
 function detailValue(key,value){if(key==="player"||key==="victim")return view.seats[value]?.name||`Player ${Number(value)+1}`;if(Array.isArray(value))return value.map(pretty).join(" + ");if(value&&typeof value==="object")return bundle(value);return pretty(value)}
-function actionDetail(a){if(a.type==="maritime_trade"){let ports=view.game.you?.ports||[],specific=ports.find(p=>p.resource===a.give),generic=ports.find(p=>p.resource==null),rate=a.ratio??specific?.ratio??generic?.ratio??4;return `Give ${rate} ${pretty(a.give)} · receive 1 ${pretty(a.get)}`}if(a.type==="commercial_harbor_offer")return `Offer 1 ${pretty(a.resource)} to ${view.seats[a.player]?.name||`Player ${a.player+1}`}`;if(a.type==="progress_choice"&&a.vertex===null)return "Place nowhere";if(a.type==="accept_trade"||a.type==="reject_trade"){let t=view.game.pending_trade||{};return `${a.type==="accept_trade"?"Accept":"Decline"} trade with ${view.seats[t.from]?.name||`Player ${t.from+1}`}? You give ${bundle(t.receive)}; you receive ${bundle(t.give)}.`}if(a.token)return `${pretty(a.token)}${a.hex?` → ${pretty(a.hex)}`:""}`;if(a.kind)return pretty(a.kind);if(a.resources&&!Array.isArray(a.resources))return bundle(a.resources);let entries=Object.entries(a).filter(([k,v])=>k!=="type"&&v!=null),details=entries.map(([k,v])=>`${pretty(k)}: ${detailValue(k,v)}`).join(" · ");return details||labels[a.type]||pretty(a.type)}
+function gainsMetropolis(a,g=view.game){
+  if(!a.track||!(a.type==="improve_city"||a.card==="CRANE"))return false;
+  const next=(g.you?.improvements?.[a.track]||0)+1;if(next<4)return false;
+  const held=Object.entries(g.metropolis_tracks||{}).find(([,t])=>t===a.track);
+  if(!held)return true;
+  const owner=g.buildings?.[held[0]]?.owner;
+  return owner!==g.you?.id&&next>(g.players?.find(p=>p.id===owner)?.improvements?.[a.track]||0);
+}
+function chooseImprovement(actions){
+  const tracks=[...new Set(actions.map(a=>a.track))];
+  openDialog(actions[0]?.card==="CRANE"?"Crane · choose an improvement":"Choose a city improvement",tracks.map(track=>{const a=actions.find(a=>a.track===track),level=(view.game.you?.improvements?.[track]||0)+1,ability=cityAbilities[track];return `<button data-upgrade-track="${track}"><span aria-hidden="true">${ability.icon}</span><strong>${pretty(track)} · level ${level}</strong><small>${esc(actionCost(a))}</small><small>${gainsMetropolis(a)?"Next: choose the city for your metropolis":level===3?`Unlocks ${ability.name}`:"Advance this improvement track"}</small></button>`}).join(""));
+  $("dialogBody").className="improvement-choices";
+  const expected=actionDialog={kind:"improvement",room,token,revision:view.revision,seat:view.seat};
+  $("dialogBody").querySelectorAll("[data-upgrade-track]").forEach(button=>button.onclick=()=>{
+    if(actionDialog!==expected||room!==expected.room||token!==expected.token||view.revision!==expected.revision||view.seat!==expected.seat){closeDialog();return toast("Game changed — choose the improvement again")}
+    const track=button.dataset.upgradeTrack,choices=actions.filter(a=>a.track===track);closeDialog();
+    selectedType=choices[0].type;selectedProgressCard=choices[0].card||null;selectedActionTrack=track;selectedSource=null;
+    if(choices.some(hasTarget)){renderGame();toast(`Choose a highlighted city${gainsMetropolis(choices[0])?" for your metropolis":" to improve"}`)}else confirmAction(choices[0]);
+  });
+}
+function actionTitle(a,g=view.game){
+  if(a.card==="INVENTOR")return "Inventor · swap number tokens";
+  if(a.type==="improve_city"||a.card==="CRANE")return `${a.card==="CRANE"?"Crane · ":""}${pretty(a.track)} level ${(g.you?.improvements?.[a.track]||0)+1}${gainsMetropolis(a,g)?" — place your metropolis":" — improve city"}`;
+  if(a.type==="setup_settlement")return (g.expansions||[]).includes("cities_knights")&&Object.values(g.buildings||{}).some(b=>b.owner===g.you?.id)?"Place your starting city":"Place your starting settlement";
+  if(["build_route","setup_route"].includes(a.type))return `${a.type==="setup_route"?"Place your starting":"Build a"} ${String(a.kind||"route").toLowerCase()}`;
+  if(a.type==="move_token")return `Move the ${a.token||"robber"}`;
+  if(a.type==="chase_token")return `Chase away the ${a.token||"robber"}`;
+  if(a.type==="play_progress"||a.type==="play_development")return `Play ${pretty(a.card)}${a.card==="MEDICINE"?" — upgrade to a city":a.card==="ENGINEER"?" — build a city wall":""}`;
+  return ({build_settlement:"Build a settlement",build_city:"Upgrade to a city",build_wall:"Build a city wall",build_knight:"Recruit a knight",promote_knight:"Promote this knight",activate_knight:"Activate this knight",move_knight:"Move this knight",displace_knight:"Displace an opponent’s knight",retreat_knight:"Retreat this knight",move_ship:"Move this ship"})[a.type]||labels[a.type]||pretty(a.type);
+}
+function actionLocation(kind,id,g=view.game){
+  const l=g?.layout||{},tileName=h=>h.terrain==="hidden"?"Unexplored tile":`${pretty(h.terrain||"terrain")}${h.number?` ${h.number}`:""}`;
+  if(kind==="hex")return l.hexes?.[id]?tileName(l.hexes[id]):"Selected tile";
+  const edge=l.edges?.[id],vertices=kind==="edge"?(edge?[edge.a,edge.b]:[]):[id];
+  const tiles=Object.values(l.hexes||{}).filter(h=>vertices.length&&vertices.every(v=>(h.vertices||[]).includes(v)));
+  return tiles.length?tiles.map(tileName).join(" · "):`Selected ${kind==="edge"?"edge":"corner"}`;
+}
+function actionLocationLines(a){
+  if(a.card==="INVENTOR"&&selectedInventorHex===a.hex_b)return [`First tile: ${actionLocation("hex",a.hex_b)}`,`Second tile: ${actionLocation("hex",a.hex_a)}`];
+  const lines=[];
+  for(const [key,kind,label] of [["from_edge","edge","From"],["from_vertex","vertex","From"],["edge","edge","Beside"],["vertex","vertex","Beside"],["to_edge","edge","To"],["to_vertex","vertex","To"],["hex","hex","Tile"],["hex_a","hex","First tile"],["hex_b","hex","Second tile"]])
+    if(typeof a[key]==="string")lines.push(`${label}: ${actionLocation(kind,a[key])}`);
+  for(const vertex of a.vertices||[])lines.push(`Knight: ${actionLocation("vertex",vertex)}`);
+  if(a.knight_vertex)lines.push(`Knight: ${actionLocation("vertex",a.knight_vertex)}`);
+  return lines;
+}
+function actionCost(a,g=view.game){
+  if(a.type.startsWith("setup_")||(a.type==="build_route"&&g.phase==="road_building"))return "Free placement";
+  let cost=({build_settlement:{BRICK:1,LUMBER:1,WOOL:1,GRAIN:1},build_city:{GRAIN:2,ORE:3},build_wall:{BRICK:2},build_knight:{WOOL:1,ORE:1},promote_knight:{WOOL:1,ORE:1},activate_knight:{GRAIN:1}})[a.type];
+  if(a.type==="build_route")cost=a.kind==="SHIP"?{LUMBER:1,WOOL:1}:{BRICK:1,LUMBER:1};
+  if((a.type==="improve_city"||a.card==="CRANE")&&a.track){const commodity={SCIENCE:"PAPER",TRADE:"CLOTH",POLITICS:"COIN"}[a.track];if(commodity)cost={[commodity]:Math.max(0,(g.you?.improvements?.[a.track]||0)+1-(a.card==="CRANE"?1:0))}}
+  if(a.card==="MEDICINE")cost={GRAIN:1,ORE:2};
+  const resources=cost?`Cost: ${Object.entries(cost).map(([resource,n])=>`${n} ${pretty(resource)}`).join(" · ")}`:"";
+  if(["play_progress","play_development"].includes(a.type))return `${resources?resources+". ":""}Uses your ${pretty(a.card)} card.`;
+  return resources;
+}
+function actionDetail(a){if(a.type==="maritime_trade"){let ports=view.game.you?.ports||[],specific=ports.find(p=>p.resource===a.give),generic=ports.find(p=>p.resource==null),rate=a.ratio??specific?.ratio??generic?.ratio??4;return `Give ${rate*(a.count??1)} ${pretty(a.give)} · receive ${a.count??1} ${pretty(a.get)}`}if(a.type==="commercial_harbor_offer")return `Offer 1 ${pretty(a.resource)} to ${view.seats[a.player]?.name||`Player ${a.player+1}`}`;if(a.type==="progress_choice"&&a.vertex===null)return "Place nowhere";if(a.type==="accept_trade"||a.type==="reject_trade"){let t=view.game.pending_trade||{};return `${a.type==="accept_trade"?"Accept":"Decline"} trade with ${view.seats[t.from]?.name||`Player ${t.from+1}`}? You give ${bundle(t.receive)}; you receive ${bundle(t.give)}.`}if(actionLocationLines(a).length)return `${actionTitle(a)} · ${actionLocationLines(a).join(" / ")}`;if(a.kind)return pretty(a.kind);if(a.resources&&!Array.isArray(a.resources))return bundle(a.resources);let entries=Object.entries(a).filter(([k,v])=>k!=="type"&&v!=null),details=entries.map(([k,v])=>`${pretty(k)}: ${detailValue(k,v)}`).join(" · ");return details||labels[a.type]||pretty(a.type)}
 function bundle(values){return Object.entries(values||{}).filter(([,n])=>n).map(([k,n])=>`${n} ${pretty(k)}`).join(", ")||"nothing"}
-function confirmAction(a){openDialog("Confirm action",`<p>${esc(actionDetail(a))}</p><button id="confirm" class="primary">Confirm</button>`);let expected=actionDialog={room,token,revision:view?.revision,seat:view?.seat};$("confirm").onclick=()=>{if(actionDialog!==expected||room!==expected.room||token!==expected.token||view?.revision!==expected.revision||view?.seat!==expected.seat){closeDialog();return toast("Game changed — choose the action again")}closeDialog();submit(a)}}
-async function submit(a){selectedType=null;selectedSource=null;await post("actions",{action:a})}
+function inventorPreview(a){
+  if(a.card!=="INVENTOR")return "";
+  const ids=selectedInventorHex===a.hex_b?[a.hex_b,a.hex_a]:[a.hex_a,a.hex_b],first=view.game.layout.hexes[ids[0]],second=view.game.layout.hexes[ids[1]];
+  const tile=(h,to)=>`<div class="swap-tile"><strong>${esc(pretty(h.terrain))}</strong><span class="swap-token">${h.number}</span><span>becomes</span><span class="swap-token next">${to}</span></div>`;
+  return `<div class="inventor-preview">${tile(first,second.number)}<b aria-hidden="true">⇄</b>${tile(second,first.number)}</div><p>Swap only the number tokens. Terrain and buildings stay in place.</p>`;
+}
+function confirmAction(a){const title=actionTitle(a),locations=actionLocationLines(a),cost=actionCost(a),effect=({build_settlement:"Adds a settlement worth 1 VP.",build_city:"Replaces your settlement with a city, gaining 1 VP.",move_ship:"Moves your existing ship; it does not build another one.",activate_knight:"This knight will contribute to Catan’s defense."})[a.type];openDialog(title,`<div class="action-confirmation">${actionChoiceArt(a)}${inventorPreview(a)}${locations.length?`<p>${locations.map(esc).join("<br>")}</p>`:`<p>${esc(actionDetail(a))}</p>`}${effect?`<p>${esc(effect)}</p>`:""}${cost?`<p class="confirmation-cost">${esc(cost)}</p>`:""}<div class="confirmation-buttons"><button id="cancelConfirm">Cancel</button><button id="confirm" class="primary">${esc(title)}</button></div></div>`);$("cancelConfirm").onclick=closeDialog;let expected=actionDialog={room,token,revision:view?.revision,seat:view?.seat};$("confirm").onclick=()=>{if(actionDialog!==expected||room!==expected.room||token!==expected.token||view?.revision!==expected.revision||view?.seat!==expected.seat){closeDialog();return toast("Game changed — choose the action again")}closeDialog();submit(a)}}
+async function submit(a){selectedType=null;selectedSource=null;selectedProgressCard=null;selectedActionTrack=null;selectedInventorHex=null;selectedInventorSecond=null;await post("actions",{action:a})}
 let dialogReturnFocus=null;
-function openDialog(title,html){if($("dialog").hidden)dialogReturnFocus=document.activeElement;actionDialog=null;$("dialog").onkeydown=null;$("dialogTitle").textContent=title;$("dialogBody").className="";$("dialogBody").innerHTML=html;$("dialog").hidden=false;$("closeDialog").focus()}function closeDialog(){const choice=actionDialog;actionDialog=null;$("dialog").hidden=true;if(choice?.kind==="resource")document.querySelector(`#actionTray [data-type="${choice.type}"]`)?.focus();else if(dialogReturnFocus?.isConnected)dialogReturnFocus.focus()}$("closeDialog").onclick=closeDialog;
+function openDialog(title,html){$("toast").classList.remove("show");if($("dialog").hidden)dialogReturnFocus=document.activeElement;actionDialog=null;$("dialog").onkeydown=null;$("dialogTitle").textContent=title;$("dialogBody").className="";$("dialogBody").innerHTML=html;$("dialog").hidden=false;$("closeDialog").focus()}function closeDialog(){selectedInventorSecond=null;updateInventorSelection();const choice=actionDialog;actionDialog=null;$("dialog").hidden=true;if(choice?.kind==="improvement"){selectedType=null;selectedProgressCard=null;selectedActionTrack=null;selectedSource=null;if(view?.game)renderGame()}if(choice?.kind==="resource")document.querySelector(`#actionTray [data-type="${choice.type}"]`)?.focus();else if(dialogReturnFocus?.isConnected)dialogReturnFocus.focus()}$("closeDialog").onclick=closeDialog;
 $("zoomIn").onclick=()=>{zoom=Math.min(2.5,zoom*1.25);updateBoardViewport(view?.game)};$("zoomOut").onclick=()=>{zoom=Math.max(.65,zoom/1.25);updateBoardViewport(view?.game)};$("resetView").onclick=fitBoard;
 $("view2d").onclick=()=>setBoardMode("2d");$("view3d").onclick=()=>setBoardMode("3d");$("orbitBoard").onclick=()=>{orbitMode=!orbitMode;syncBoardMode()};
 function syncThemeButton(){
@@ -797,6 +1114,8 @@ function syncThemeButton(){
   button.innerHTML=`<span aria-hidden="true">${dark?"☀":"☾"}</span><span class="theme-label">${dark?"Light":"Dark"}</span>`;
 }
 $("closeMapPreview").onclick=clearMapPreview;
+$("log").addEventListener("focusin",e=>$("log").previewFocusIn?.(e));
+$("log").addEventListener("focusout",e=>$("log").previewFocusOut?.(e));
 $("themeToggle").onclick=()=>{
   const theme=document.documentElement.dataset.theme==="dark"?"light":"dark";
   document.documentElement.dataset.theme=theme;
@@ -874,7 +1193,7 @@ function dismissTopLayer(e){
   else if(!$("eventNotice").hidden){e.preventDefault();dismissEventNotice()}
   else if(!$("mapPreviewCaption").hidden){e.preventDefault();clearMapPreview()}
   else if($("table").classList.contains("sidebar-open")){e.preventDefault();setTableSidebar(false)}
-  else if(selectedType||selectedSource){e.preventDefault();const type=selectedType;selectedType=null;selectedSource=null;if(view?.game)renderGame();document.querySelector(`#actionTray [data-type="${type}"]`)?.focus()}
+  else if(selectedType||selectedSource){e.preventDefault();const type=selectedType;selectedType=null;selectedSource=null;selectedProgressCard=null;selectedActionTrack=null;selectedInventorHex=null;selectedInventorSecond=null;if(view?.game)renderGame();document.querySelector(`#actionTray [data-type="${type}"]`)?.focus()}
 }
 document.addEventListener("keydown",dismissTopLayer);
 document.addEventListener("keydown",e=>{
@@ -889,7 +1208,7 @@ let editTool="SETTLEMENT";
 function hasCitiesKnights(){return [...(view?.expansions||[]),...(view?.game?.expansions||[])].includes("cities_knights")||view?.game?.barbarian!=null}
 function boardEditTools(){let tools=["SETTLEMENT","CITY","ROAD"];if((view?.expansions||[]).includes("seafarers"))tools.push("SHIP");tools.push("remove_building","remove_route","robber");if((view?.expansions||[]).includes("seafarers"))tools.push("pirate");if(hasCitiesKnights())tools.push("BASIC","STRONG","MIGHTY","remove_knight","WALL","remove_wall");return tools}
 async function testCommand(command,data={}){
-  selectedType=null;selectedSource=null;const generation=sessionGeneration;let failure=null;
+  selectedType=null;selectedSource=null;selectedProgressCard=null;selectedActionTrack=null;selectedInventorHex=null;selectedInventorSecond=null;const generation=sessionGeneration;let failure=null;
   const ok=await post("test",{command,...data},error=>{failure=error});
   if(generation!==sessionGeneration)return false;
   if(ok&&["edit","patch","apply","cancel","disable","restore"].includes(command))testFeedback=null;
@@ -938,7 +1257,7 @@ function testCaseDialog(mode){
         let failure=null;const ok=await post("test",{command:"import",snapshot},e=>{failure=e});
         if(!current())return;
         if(!ok)throw Error(failure?.message||"Could not load the test case. Check the connection and try again.");
-        testFeedback=null;selectedType=null;selectedSource=null;closeDialog();toast("Test case loaded · bots paused");
+        testFeedback=null;selectedType=null;selectedSource=null;selectedProgressCard=null;selectedActionTrack=null;selectedInventorHex=null;selectedInventorSecond=null;closeDialog();toast("Test case loaded · bots paused");
       }else{
         const snapshot=await api(`/rooms/${expectedRoom}/test-case`);
         if(!current())return;
@@ -977,7 +1296,7 @@ function renderTestPanel(){
   renderTestFeedback();
 }
 function editHand(){
-  let commodities=view.game.you.commodities||{};openDialog("Set hand",`<p>Resources transfer to/from the bank; total supply stays at 19 of each.${hasCitiesKnights()?" Commodity supply stays at 12 each.":""}</p>${Object.entries(view.game.you.resources).map(([r,n])=>`<label>${pretty(r)}<input class="test-resource" data-resource="${r}" type="number" min="0" max="19" value="${n}"></label>`).join("")}${Object.entries(commodities).map(([c,n])=>`<label>${pretty(c)}<input class="test-commodity" data-commodity="${c}" type="number" min="0" max="12" value="${n}"></label>`).join("")}<button id="setHand" class="primary">Set hand</button>`);
+  let commodities=view.game.you.commodities||{};openDialog("Set hand",`<p>Resources transfer to/from the bank; total supply stays at ${view.game.supply?.resources??19} of each.${hasCitiesKnights()?` Commodity supply stays at ${view.game.supply?.commodities??12} each.`:""}</p>${Object.entries(view.game.you.resources).map(([r,n])=>`<label>${pretty(r)}<input class="test-resource" data-resource="${r}" type="number" min="0" max="${view.game.supply?.resources??19}" value="${n}"></label>`).join("")}${Object.entries(commodities).map(([c,n])=>`<label>${pretty(c)}<input class="test-commodity" data-commodity="${c}" type="number" min="0" max="${view.game.supply?.commodities??12}" value="${n}"></label>`).join("")}<button id="setHand" class="primary">Set hand</button>`);
   $("setHand").onclick=e=>{let resources=Object.fromEntries([...document.querySelectorAll(".test-resource")].map(e=>[e.dataset.resource,+e.value])),data={kind:"hand",player:view.test.player,resources};if(hasCitiesKnights())data.commodities=Object.fromEntries([...document.querySelectorAll(".test-commodity")].map(e=>[e.dataset.commodity,+e.value]));return submitPositionDialog(e.currentTarget,"patch",data)};
 }
 function editCards(){
@@ -986,7 +1305,7 @@ function editCards(){
 }
 function editHistory(){
   let h=view.test.history,improvements=h.improvements||{};
-  openDialog("Player history",`<p>These facts cannot be inferred from the board. Available island IDs: ${(view.test.islands||[]).map(esc).join(", ")}.</p><label>Played development knights<input id="playedKnights" type="number" min="0" max="14" value="${h.played_knights??0}"></label><p>New-island bonus VP is not awarded by placing pieces in the editor. Enter the total bonus already earned below, and keep home/previously settled islands consistent with that history.</p><label>Earned island bonus points<input id="islandPoints" type="number" min="0" max="100" value="${h.island_points??0}"></label><label>Home islands (comma separated)<input id="homeIslands" value="${esc((h.home_islands||[]).join(","))}"></label><label>Previously settled islands (comma separated)<input id="settledIslands" value="${esc((h.settled_islands||[]).join(","))}"></label>${hasCitiesKnights()?`<fieldset><legend>Cities & Knights</legend>${["SCIENCE","TRADE","POLITICS"].map(track=>`<label>${pretty(track)} improvement<input class="test-improvement" data-track="${track}" type="number" min="0" max="5" value="${improvements[track]??0}"></label>`).join("")}<label>Defender victory points<input id="defenderPoints" type="number" min="0" max="100" value="${h.defender_points??0}"></label><label>Progress victory points<input id="progressVP" type="number" min="0" max="5" value="${h.progress_vp??0}"></label></fieldset>`:""}<button id="setHistory" class="primary">Set history</button>`);
+  openDialog("Player history",`<p>These facts cannot be inferred from the board. Available island IDs: ${(view.test.islands||[]).map(esc).join(", ")}.</p><label>Played development knights<input id="playedKnights" type="number" min="0" max="${view.game.supply?.knights??14}" value="${h.played_knights??0}"></label><p>New-island bonus VP is not awarded by placing pieces in the editor. Enter the total bonus already earned below, and keep home/previously settled islands consistent with that history.</p><label>Earned island bonus points<input id="islandPoints" type="number" min="0" max="100" value="${h.island_points??0}"></label><label>Home islands (comma separated)<input id="homeIslands" value="${esc((h.home_islands||[]).join(","))}"></label><label>Previously settled islands (comma separated)<input id="settledIslands" value="${esc((h.settled_islands||[]).join(","))}"></label>${hasCitiesKnights()?`<fieldset><legend>Cities & Knights</legend>${["SCIENCE","TRADE","POLITICS"].map(track=>`<label>${pretty(track)} improvement<input class="test-improvement" data-track="${track}" type="number" min="0" max="5" value="${improvements[track]??0}"></label>`).join("")}<label>Defender victory points<input id="defenderPoints" type="number" min="0" max="100" value="${h.defender_points??0}"></label><label>Progress victory points<input id="progressVP" type="number" min="0" max="5" value="${h.progress_vp??0}"></label></fieldset>`:""}<button id="setHistory" class="primary">Set history</button>`);
   $("setHistory").onclick=e=>{let data={played_knights:+$("playedKnights").value,island_points:+$("islandPoints").value,home_islands:$("homeIslands").value.split(",").map(x=>x.trim()).filter(Boolean),settled_islands:$("settledIslands").value.split(",").map(x=>x.trim()).filter(Boolean)};if(hasCitiesKnights()){data.improvements=Object.fromEntries([...document.querySelectorAll(".test-improvement")].map(e=>[e.dataset.track,+e.value]));data.defender_points=+$("defenderPoints").value;data.progress_vp=+$("progressVP").value}return submitPositionDialog(e.currentTarget,"patch",{kind:"history",player:view.test.player,...data})};
 }
 const retryDelay=ms=>new Promise(resolve=>setTimeout(resolve,ms));

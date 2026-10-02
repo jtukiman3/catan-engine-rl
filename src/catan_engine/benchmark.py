@@ -17,7 +17,8 @@ from .recording import SessionRecorder
 
 def source_fingerprints() -> dict[str, str]:
     """Identify the actual rules/policies even in an uncommitted worktree."""
-    names = ("engine.py", "model.py", "seafarers.py", "seafarers_maps.py", "rl.py", "jev.py", "benchmark.py", "recording.py", "visibility.py", "dataset.py")
+    names = ("engine.py", "model.py", "seafarers.py", "seafarers_maps.py", "seafarers_extended_maps.py",
+             "rl.py", "jev.py", "benchmark.py", "recording.py", "visibility.py", "dataset.py")
     return {name: hashlib.sha256(Path(__file__).with_name(name).read_bytes()).hexdigest() for name in names}
 
 
@@ -29,11 +30,11 @@ def check_invariants(env: SeafarersEnv) -> None:
     game = env.game
     for resource in Resource:
         counts = [game.bank[resource], *(p.resources[resource] for p in game.players)]
-        if min(counts) < 0 or sum(counts) != 19:
+        if min(counts) < 0 or sum(counts) != game.resource_supply:
             raise InvariantError(f"resource conservation failed: {resource.name}")
     for commodity in Commodity:
         counts = [game.commodity_bank[commodity], *(p.commodities[commodity] for p in game.players)]
-        if min(counts) < 0 or sum(counts) != 12:
+        if min(counts) < 0 or sum(counts) != game.commodity_supply:
             raise InvariantError(f"commodity conservation failed: {commodity.name}")
     if not env.terminated and not game.acting_players:
         raise InvariantError("unfinished game has no actor")
@@ -43,11 +44,12 @@ def check_invariants(env: SeafarersEnv) -> None:
 
 def run_episode(scenario: str, players: int, seed: int, max_steps: int,
                 factories: list[Callable[[int], Policy]], *,
-                session_dir: Path | str | None = None, cities_knights: bool = False) -> tuple[dict, dict]:
+                session_dir: Path | str | None = None, cities_knights: bool = False,
+                turn_rule: str = "paired") -> tuple[dict, dict]:
     """Run and journal an episode; default destination is work/policy-sessions/ID."""
     if len(factories) != players:
         raise ValueError("one policy factory per seat is required")
-    env = SeafarersEnv(scenario, players, max_steps, cities_knights=cities_knights)
+    env = SeafarersEnv(scenario, players, max_steps, cities_knights=cities_knights, turn_rule=turn_rule)
     observation = env.reset(seed=seed)
     policies = [factory(seed * 1009 + seat) for seat, factory in enumerate(factories)]
     provenance = source_fingerprints()
@@ -74,7 +76,7 @@ def run_episode(scenario: str, players: int, seed: int, max_steps: int,
             policy.event_sink = capture
     manifest = {"schema_version": 2, "session_id": recorder.session_id,
                 "scenario": scenario, "players": players, "seed": seed, "max_steps": max_steps,
-                "cities_knights": cities_knights,
+                "cities_knights": cities_knights, "turn_rule": turn_rule,
                 "policies": policy_configs, "source_fingerprints": provenance,
                 "observation_schema_version": observation["schema_version"],
                 "visibility_version": 1,
@@ -129,7 +131,7 @@ def run_episode(scenario: str, players: int, seed: int, max_steps: int,
         recorder.record({"event": "episode_failed", "error": error, "failed_decision": failed_decision})
     elapsed = time.perf_counter() - started
     summary = {"scenario": scenario, "players": players, "seed": seed,
-               "cities_knights": cities_knights,
+               "cities_knights": cities_knights, "turn_rule": turn_rule,
                "max_steps": max_steps, "source_fingerprints": provenance,
                "steps": env.steps, "turn": env.game.turn, "winner": env.game.winner,
                "terminated": env.terminated, "truncated": env.truncated,
@@ -164,8 +166,10 @@ def run_episode(scenario: str, players: int, seed: int, max_steps: int,
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--scenario", default="new-shores")
-    parser.add_argument("--players", type=int, choices=(3, 4), default=3)
+    parser.add_argument("--players", type=int, choices=(3, 4, 5, 6), default=3)
     parser.add_argument("--cities-knights", action="store_true", help="Enable Cities & Knights (also combines with Seafarers maps)")
+    parser.add_argument("--turn-rule", choices=("paired", "classic"), default="paired",
+                        help="5-6 players: paired turns (default) or classic special building (Beta)")
     parser.add_argument("--seeds", type=int, nargs="+", default=[0])
     parser.add_argument("--max-steps", type=int, default=5000)
     parser.add_argument("--candidate", choices=("weighted-random", "jev"), default="weighted-random")
@@ -174,6 +178,11 @@ def main() -> None:
                         help="JEV request cap per episode, including failures (only with --candidate jev)")
     parser.add_argument("--output", type=Path, required=True)
     args = parser.parse_args()
+    try:
+        SeafarersEnv(args.scenario, args.players, args.max_steps,
+                     cities_knights=args.cities_knights, turn_rule=args.turn_rule)
+    except ValueError as error:
+        parser.error(str(error))
     if args.candidate == "jev":
         from .jev import HttpTransport, JevPolicy
         # Validate credentials/config before creating an experiment directory.
@@ -194,7 +203,7 @@ def main() -> None:
             factories[candidate_seat] = candidate_factory
             summary, replay = run_episode(args.scenario, args.players, seed, args.max_steps, factories,
                                           session_dir=args.output / f"seed-{seed}-seat-{candidate_seat}",
-                                          cities_knights=args.cities_knights)
+                                          cities_knights=args.cities_knights, turn_rule=args.turn_rule)
             summary["candidate_seat"] = candidate_seat
             name = f"seed-{seed}-seat-{candidate_seat}.json"
             (args.output / name).write_text(json.dumps(replay, indent=2) + "\n")

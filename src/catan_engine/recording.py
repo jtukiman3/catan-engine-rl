@@ -136,7 +136,8 @@ def recover_replay(directory: Path | str) -> dict:
     if manifest["schema_version"] not in (1, 2):
         raise ValueError("unsupported recording schema")
     env = SeafarersEnv(manifest["scenario"], manifest["players"], manifest["max_steps"],
-                      cities_knights=manifest.get("cities_knights", False))
+                      cities_knights=manifest.get("cities_knights", False),
+                      turn_rule=manifest.get("turn_rule", "paired"))
     env.reset(seed=manifest["seed"])
     with open_journal(root) as stream:
         for line in stream:

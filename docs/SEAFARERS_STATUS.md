@@ -11,6 +11,233 @@ Cities & Knights; the research/RL/JEV boundary now supports it as a follow-up.
 The requested initial testing, RL foundation, and JEV integration milestone is
 complete. The human checks below are explicit limitations to verify during use.
 
+## Solo JEV opponents and player trade option, 2 October 2026
+
+- **Game options → Disable player trades** blocks normal offers in both legal
+  actions and API validation. Bank/harbor trades and progress-card effects stay
+  available. Room reports, checkpoints and Base/Seafarers snapshots retain the
+  option; old snapshots allow trading. RL observations expose the same option.
+- Choose **Bot opponents → JEV (Typesafe AI)** before filling open seats. One
+  shared transport caps requests across the room (default 1,000). Server-only
+  credentials come from the environment or explicit `--jev-key-file`. Each bot
+  sees its own private hand and only rule-authorized opponent revelations.
+- Network decisions run outside the room lock. Pauses/edits/restores invalidate
+  late replies; step applies one move. External actions validate on a copy.
+  Failure/exhaustion pauses without substitution; the host can resume or
+  explicitly switch to local bots. Playable rooms retain normal logs; saved
+  research journals remain part of the benchmark/RL workflow.
+- Full regression suite passed; 83 final focused tests also passed, including
+  shared-budget and malformed-action checks. Node checks, bundle consistency and
+  whitespace checks pass. Chromium completed solo setup/turns/reloads in all four
+  modes, 320/390px layouts, bank trades, error recovery and missing-key UI.
+  A live check applied two legal JEV placements using exactly two API requests
+  and paused at its cap. Full-match strategy/strength remains untested.
+  Evidence: `work/solo-jev-trade-20261002/`.
+- Updated game: `http://127.0.0.1:8766`, using the existing Typesafe key file.
+  Next action: create a solo room, disable player trades, select JEV, fill seats,
+  mark yourself ready and start.
+
+## Phone friend playtest, 2 October 2026
+
+- Enlarged phone toolbar/action targets to at least 44px and increased hand,
+  player and status text. Short/landscape screens scroll vertically while
+  retaining a usable board height; the toolbar scrolls horizontally when needed.
+  This fixes the measured 20×26px zoom buttons and 55px landscape map viewport.
+- Isolated Chromium passed 320/360/390/430px portrait and 844×390 landscape
+  layout checks, minimum map/control sizes, unclipped standings, two-human
+  join/readiness, actual touch setup placements and zoom/reset, sidebar dismissal,
+  human trade exchange and same-seat reload. A separate CDP touch gesture verified
+  panning. No browser errors. Evidence: `work/mobile-playtest-20261002/`.
+- Follow-up adds `scripts/check_seafarers_mobile.py`, with desktop Chromium host
+  and either WebKit 26/iPhone 13 profile or Chromium 152/Pixel 7 profile. Both
+  pass delayed requests, offline/reload seat and hand recovery, short modal/input
+  layouts, real dice-seven discard via touch steppers, and target measurements.
+  Chromium also passes native touch pan then build-edge selection and Fit map.
+  Traces, videos, screenshots and summaries: `work/mobile-realism-20261002/`.
+- Claude reviewed the scoped CSS and original audit. Addressed target coverage
+  and post-pan tap gaps, corrected a bank selector, enlarged discard stepper
+  widths and score labels, and bounded intrinsic board height in landscape.
+  Whole-page scrolling on compact phones remains an intentional tradeoff.
+  Review/dispositions: `work/mobile-playtest-20261002/claude-review.txt` and
+  `work/mobile-realism-20261002/review-dispositions.json`.
+- Actual iPhone legibility, native keyboard/browser bars, sustained performance,
+  background/resume and internet reachability remain human checks. Linux WebKit
+  is engine coverage, not an iPhone. The README defines a five-minute Safari
+  check in portrait/2D. A separate LAN test server was reachable at
+  `http://192.168.50.175:8768` from this PC and stopped after the user reported no
+  phone available; phone-to-PC reachability is unverified. Existing servers/rooms
+  were not restarted. The internet launcher's prerequisites pass; no public
+  tunnel was opened.
+- Next step: run that check on the friend's iPhone before a full match.
+
+## Board readability, 2 October 2026
+
+- Knights share shield artwork in 2D and 3D: ivory/check for active,
+  slate/dash for inactive, a player-colored rim and a large strength number.
+  Inactive pieces remain opaque; yellow indicates legal selection. The legend
+  explains the states, and player cards show defense and active/total knights.
+- Larger, higher-contrast number tokens and pips; player-colored building roofs
+  and roads with contrasting borders; matching wall models in both views.
+  Action costs use the hand's resource illustrations and quantities are clearer.
+- Verified in isolated Chromium rooms: real 2D activation and 3D promotion,
+  all strengths/states, all four game modes, both themes, 320/390px screens,
+  six-player colors and rotated populated positions. Existing browser acceptance
+  passed all six maps, setup/build/ship movement, pan/orbit, view switching,
+  reload/checkpoint and WebGL-loss fallback. All 42 targeted Python regressions,
+  Node session/projection checks, bundle consistency and whitespace checks passed.
+- Visual evidence and reproducible checks: `work/visual-readability-20261001/`.
+  Client changes load on refresh; no Python restart is needed for this work.
+  Next human check: assess the shields and ownership cues in a populated C&K game
+  at your usual zoom and screen size.
+
+## Five/six-player development, 2 October 2026
+
+The 5–6 player milestone now covers Base CATAN, Cities & Knights, and the
+2025 extension layouts for New Shores, Six Islands, Fog Islands and Through
+the Desert, including combined C&K games. The separately adapted Oceania map
+remains 3–4 players because the project has no verified larger reference.
+
+- Paired-player turns are the default. The normal-turn owner remains separate
+  from the special-turn actor; dice, card readiness, ship/knight timing, pending
+  choices, victory, and the next normal player use the appropriate boundary.
+- **Classic special building (Beta)** is selectable in room options.
+  Opponents build clockwise after each normal turn. Trades, card play, ship
+  movement, other knight actions and special-phase victories are blocked in
+  both action lists and server validation. C&K construction, activation and
+  promotion remain legal. Ship discoveries resolve their gold choice before
+  continuing the building phase.
+- The Base/C&K island transcribes the 2025 extension's 30 terrain/number tiles,
+  with normal snake placement, two fixed deserts and eleven seeded coastal
+  harbors (including the additional wool harbor). Supplies are 24 of each
+  resource, 18 of each commodity and 34 base development cards. Progress decks
+  and individual piece caps are unchanged.
+- Seafarers maps use the printed 56-tile layouts (63 for Through the Desert),
+  plus frame sea cells for the board edge/pirate. New Shores shuffles its main
+  island and places the 28 extension discs in an inward counterclockwise
+  spiral, skipping deserts. Six Islands permits setup on all six islands.
+  Fog has eighteen hidden tiles with fourteen discs, including a numberless
+  desert. Through the Desert separates two foreign regions across five
+  deserts, in addition to its outlying islands. Each map has eleven harbors.
+- Six seat colors, room capabilities, rule explanations, turn banners,
+  host editing, checkpoints, Base/Seafarers snapshot import/export and benchmark
+  supply checks support the extended table. Snapshot import validates the
+  New Shores terrain inventory/number spiral and its fixed satellite islands.
+  Old 3–4 player snapshots remain readable. C&K files remain unsupported.
+- 82 focused engine/API/replay tests pass: printed tile/token/harbor inventories,
+  all 32 Seafarers setup profiles (four maps × two counts × C&K × turn rules),
+  special-turn rotation/restrictions, card and ship timing, knight/progress
+  choices, victories, hidden desert discovery, persistence and six-seat auth.
+- Full regression suite: **660 passed**. Bundle consistency and whitespace
+  checks also pass. Browser evidence: `work/five-six-players/`; four Base/C&K
+  profiles and eight extended Seafarers profiles passed with an independent
+  guest, complete setup, handoffs, reloads, 2D/3D views and a 390px viewport,
+  with no browser errors. Base/Seafarers profiles also roundtrip saved games.
+- Sixteen complete bot matches reached the normal victory target with resource
+  and commodity conservation intact: eight Base/C&K matches (12,691 decisions)
+  and eight Seafarers/combined matches (20,304 decisions). The latter cover each
+  larger map with six-player paired turns and five-player C&K Classic turns.
+- Changes are integrated in the shared `main` working tree; no separate
+  worktree or merge was needed. Other agents' changes are preserved. A fresh
+  current-source preview runs at `http://127.0.0.1:8771`; the earlier server was
+  left running to preserve its rooms.
+
+Rules used: [current paired turns](https://www.catan.com/sites/default/files/2021-09/CATAN_New5-6Player_ruleEN.pdf),
+[2025 base extension](https://www.catan.com/sites/default/files/2025-03/CN3082%20CATAN%20%E2%80%93%205-6%20Rulebook%202025%20reduced.pdf),
+[2025 Seafarers extension, pp.4–7](https://www.catan.com/sites/default/files/2025-03/CN3084%20CATAN%20%E2%80%93%20Seafarers_%205-6%20Player_%20Rulebook.pdf),
+[2025 C&K extension](https://www.catan.com/sites/default/files/2025-03/CN3088%20CATAN%E2%80%93Cities%20%26%20Knights%205-6_%20Rulebook.pdf),
+[classic base rules, pp.6–7](https://www.catan.com/sites/default/files/2021-07/catan-25th-rules_eng-200313.pdf),
+and [classic C&K rules, pp.2–3](https://www.catan.com/sites/default/files/2021-08/catan_c_k_5-6_2020_rules.pdf).
+
+Recommended next action: a real 5–6 person playtest of a paired Seafarers game;
+that human usability check remains unverified.
+
+
+## Five/six-player RL follow-up, 2 October 2026
+
+Purpose: expose the playable extension through the same policy, experiment,
+replay and training-data interfaces without conflating normal owners, special
+actors or pending responders.
+
+- `SeafarersEnv(..., turn_rule="paired" | "classic")` retains the rule on reset
+  and replay. `headless run/show` accepts 3–6 players and `--turn-rule`; the
+  journaled benchmark exposes the same flag/API argument. Classic remains Beta.
+  Both CLIs reject unsupported map/count/rule combinations before running.
+- Player observations already carry `options`, `paired_turn`, `special_build`,
+  `turn_order` and `supply`; the external-policy projection now retains those
+  fields and pending actors too. Terminal inspection identifies the normal
+  owner and special flag. Available action templates remain the legality mask,
+  with parameter bounds for choices such as gold resources. README documents
+  the distinction between decision actor and action-turn owner, and between
+  global-action transitions and next-own-turn transitions.
+- Five/six-player replay records, manifests and summaries identify the rule;
+  journal recovery restores it. Older records without the field use paired
+  turns. Source fingerprints now include `seafarers_extended_maps.py`.
+- Regression coverage exercises all five supported larger boards under both
+  rules and both player counts; compares fast/transactional observations,
+  histories and fingerprints; checks restrictions, private information,
+  responder scheduling, parameterized special-turn gold discovery, reset,
+  replay, dataset handoffs, truncation and both CLI recording paths.
+- Four additional RL-driven games finished and replayed exactly (3,064 decisions,
+  reduced 5-VP target): six-player Base paired, five-player C&K Classic,
+  six-player Fog Classic, and five-player New Shores + C&K paired. Normal-target
+  engine/bot playtests are recorded in the preceding section.
+- Reproducible evidence: `work/five-six-players/rl-acceptance/`. It contains four
+  verified replays, a filtered special-turn position and two 100-step Fog
+  sessions, each exported as player and omniscient JSONL/gzip. Journal recovery
+  succeeds for both rules; filtered exports omit hidden fog and RNG state.
+  These are integration examples, not a trained model or a benchmark of strength.
+- **All 34 new RL regressions pass.** The full suite finished with **685 passes
+  and 9 environment failures**: two existing headless/multiprocess tests and
+  seven launcher tests cannot create/bind sockets in the current sandbox
+  (`PermissionError: Operation not permitted`). The same six-player Classic
+  batch runs successfully with `--workers 1`. The parallel implementation is
+  unchanged; it still needs rerunning outside this socket restriction.
+  Full output is saved as `rl-acceptance/full-suite.log`; bundle consistency
+  and whitespace checks also pass.
+
+Next action: consume a filtered sample export or run a local six-player batch
+with `--turn-rule paired` (or `classic`) when comparing candidate policies.
+
+## Bulk bank trades and Smith legality, 1 October 2026
+
+- Bank trades use illustrated give/receive selectors, − / + / Max controls and
+  one confirmation for a quantity of the same pair. Optional `maritime_trade`
+  `count` defaults to 1; limits and actual rates are checked atomically. RL
+  templates stay unchanged and expose optional count limits. Public logs show
+  full quantities. Refreshed clients cap old servers at one card until restart.
+- Smith no longer consumes a card while silently skipping promotions when the
+  two-piece-per-rank supply is full. Complete selections are checked before
+  consuming the card; paired promotions can free a strong piece by first
+  upgrading a strong knight to mighty. Client inspection explains Politics 3
+  and supply blockers, including filtering bad choices from older servers.
+- Verified: 60 focused bank/C&K tests, the broader 105-test bank/log/RL run,
+  Node session regressions and bundle consistency. Isolated browser verified
+  actual 6 grain → 3 ore, commodity discounts, bank shortages, invalid counts,
+  old-server fallback, stale handlers, blocked Smith and dark/light phone/desktop
+  layouts. Claude's scoped adversarial review: no findings. Evidence:
+  `work/bulk-bank-20261001/`. Existing rooms were not restarted.
+- Current batch complete. Keep new playtest reports in bounded batches, prioritize
+  rule/card-loss bugs, and distinguish implementation from browser verification.
+
+## Internet playtest launcher, 1 October 2026
+
+- `./scripts/playtest-online` starts the current game on loopback port 8767
+  with a temporary Tailscale Funnel. Ctrl+C stops both; `--local`, `--check`,
+  `--port`, and `--sudo` support preview, diagnostics, port changes, and local
+  Tailscale permissions. The README includes the friend join/report workflow.
+- Seven launcher checks passed: local startup and SIGINT/SIGTERM/SIGHUP cleanup,
+  occupied-port protection, existing Serve/Funnel protection, and simulated
+  tunnel failure/shutdown. Two independent Chromium contexts completed the
+  actual lobby, bot fill, readiness, setup and reload-seat recovery without JS
+  errors. Evidence: `work/internet-playtest-20261001/`.
+- On 2 October the user enabled Funnel. A fresh launcher attempt passed account
+  setup but Tailscale rejected the local configuration with `serve config denied`.
+  `sudo` requires the user's local password; next step is to run
+  `./scripts/playtest-online --sudo` in their terminal, then check the printed
+  HTTPS link from mobile data before inviting a friend. The failed attempt
+  closed port 8767 and left no Funnel configured. Public reachability remains
+  unverified; the launcher does not isolate the game or add an entrance password.
+
 ## Headless experiments and faster RL steps, 1 October 2026
 
 - `python -m catan_engine.headless run` plays seeded, optionally seat-rotated
@@ -32,7 +259,59 @@ complete. The human checks below are explicit limitations to verify during use.
 - Validation: 520 tests passed. Evidence and Codex review dispositions:
   `work/headless-20261001/`.
 
+## Game options and human action controls, 1 October 2026
+
+- Creation offers Base, Seafarers, C&K and combined modes with compatible maps,
+  random first player (browser default), optional movable desert, friendly
+  robber/pirate and host-only reproducible seed. Random start preserves cyclic
+  turns and reverse setup. Existing API defaults and old snapshots remain valid.
+- Progress cards have illustrations, inspect/play controls and draw animations.
+  Inventor selects two map tiles with numbered highlights and a swap preview;
+  metropolis upgrades choose track then city, including Crane. Resource choices
+  use material sprites; map confirmations show action names, locations and costs.
+  Mixed knight choices distinguish activation from promotion. Human controls
+  submit the same legal action dictionaries used by agents.
+- Level-three Aqueduct/Trading House/Fortress unlocks are public event details
+  with popups and persistent inspectable badges. Barbarian status shows distance,
+  active defense versus city strength and current outcome. Merchant has an
+  owner-colored, clickable map marker following both cameras. Log scrolling,
+  sidebar dividers and clipped button hover feedback are clearer.
+- Isolated Chromium checks exercise actual Medicine/Engineer plays, Aqueduct
+  purchase/log/popup, explicit normal/Crane metropolis placement, Inventor swap
+  and cancellation, merchant control/details and 2D/3D clicks. Also checked all
+  four modes, option capability gating, responsive layouts, and reduced motion.
+  Evidence: `work/game-options-20261001/`. Claude reviews caught guest seed
+  exposure and cancelled track selections; both fixed and regression checked.
+  Final verification: 544 Python tests passed, plus Node session regressions,
+  JavaScript syntax, generated-bundle consistency and whitespace checks.
+- Existing user games were not restarted. Refresh picks up client changes;
+  restart after the current game for new creation options and unlock events.
+  Existing C&K exact-snapshot limitation remains unchanged.
+
 ## Follow-up from human playtesting, 1 October 2026
+
+- Dark/light theme toggle in the header persists per browser; first visit follows
+  system preference. Landing, lobby, hand, trades, log, popups and results share
+  the palette; terrain and seat colors stay unchanged. Fixed narrow-phone landing
+  overflow. Active map name now appears above standings: the reported screenshot
+  matches Fog Islands; Oceania's existing 3/4-player water-buffer tests pass.
+- Log entries now preview compact public map deltas on hover/keyboard focus;
+  click/tap pins, Escape/× closes. A player filter narrows the existing action log.
+  Numbered overlays show additions, removals and changes with before/after text,
+  including C&K pieces, token movement and discoveries. They follow 2D/3D cameras
+  and do not mutate game state. Deltas reuse existing before/after views and room
+  events/reports; no full snapshots or private hands are copied into public logs.
+  Old events fall back to action locations. Pre-checkpoint previews are disabled
+  because imported/restored positions can reuse location IDs. Only the retained
+  event window is previewable. Restart the server to record new deltas; refreshed
+  clients can preview existing action locations immediately.
+- Verification: 476 Python tests passed, Node session/3D regressions and bundle
+  consistency passed. Isolated Chromium checks cover persistence, blocked storage,
+  320/390/1440px layouts, trades/results/popups, hover/focus/pin/filter/Escape,
+  legacy previews, 2D/3D/mobile projection and unchanged live state. Screenshots
+  and checks: `work/dark-theme-20261001/`. Claude review found no defects;
+  browser checks subsequently caught and fixed SVG visibility and focus-event
+  binding. No running user server or room was restarted.
 
 - RL/JEV recording follow-up: benchmark and `run_episode` sessions automatically
   retain full initial/post-action engine state (all hands, decks, RNG and fog),

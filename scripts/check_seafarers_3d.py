@@ -35,7 +35,8 @@ def check_scenarios(browser, url, errors):
             boardYaw=.4;boardTilt=.72;renderBoard(g);
         }''')
         assert page.evaluate('board3D.gl.getError()') == 0
-        assert page.evaluate("['city','wall','knight'].every(kind=>[...board3D.models.keys()].some(k=>k.startsWith(kind)))")
+        assert page.evaluate("['city','wall'].every(kind=>[...board3D.models.keys()].some(k=>k.startsWith(kind)))")
+        assert page.evaluate("Object.values(view.game.knights).every(k=>board3D.atlasItems.has(`knight-${k.owner}-${!!k.active}-${CatanArt.knightStrength(k.level)}`))")
         page.locator('#view2d').click()
         assert page.locator('#board .hex').count() > 0
         page.locator('#view3d').click()
@@ -78,7 +79,8 @@ def check(url):
             page.mouse.click(position['x'], position['y'])
             if page.locator('#dialogBody.choice-grid').count():
                 if action.get('kind'):
-                    page.locator('#dialogBody').get_by_text(action['kind'].title(), exact=True).click()
+                    encoded=page.evaluate('a=>encodeURIComponent(JSON.stringify(a))',action)
+                    page.locator(f'#dialogBody button[data-i="{encoded}"]').click()
                 else:
                     page.locator('#dialogBody button').first.click()
             revision = page.evaluate('view.revision')

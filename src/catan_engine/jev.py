@@ -79,6 +79,7 @@ def decision_state(observation: dict[str, Any]) -> dict[str, Any]:
     view = observation["view"]
     state = {key: deepcopy(view[key]) for key in (
         "scenario", "phase", "current_player", "turn", "robber_hex", "pirate_hex",
+        "options", "turn_order", "acting_players", "paired_turn", "special_build", "supply",
         "bank", "buildings", "routes", "you", "pending_trade", "expansions",
         "commodity_bank", "knights", "walls", "barbarian", "event_die", "last_roll",
         "metropolis_tracks", "merchant", "progress_decks", "progress_choice", "turn_flags",

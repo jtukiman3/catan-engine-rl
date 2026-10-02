@@ -19,7 +19,7 @@ from .model import (
     Board, Building, BuildingKind, Commodity, Edge, EventDie, GameState, Hex, Knight,
     KnightLevel, Resource, Route, RouteKind, Terrain,
 )
-from .seafarers_maps import Port, Scenario, build_scenario
+from .seafarers_maps import relocate_desert, supports_random_desert, Port, Scenario, build_scenario
 
 
 RESOURCES = tuple(Resource)
@@ -33,6 +33,13 @@ DEVELOPMENT_DECK = (
     ["KNIGHT"] * 14 + ["VICTORY_POINT"] * 5 + ["ROAD_BUILDING"] * 2
     + ["YEAR_OF_PLENTY"] * 2 + ["MONOPOLY"] * 2
 )
+EXTENDED_DEVELOPMENT_DECK = DEVELOPMENT_DECK + ["KNIGHT"] * 6 + [
+    "ROAD_BUILDING", "YEAR_OF_PLENTY", "MONOPOLY",
+]
+CLASSIC_BUILD_ACTIONS = frozenset({
+    "build_route", "build_settlement", "build_city", "buy_development",
+    "build_knight", "activate_knight", "promote_knight", "build_wall", "improve_city", "end_turn",
+})
 TERRAIN_RESOURCE = {
     Terrain.HILLS: Resource.BRICK,
     Terrain.FOREST: Resource.LUMBER,
@@ -104,18 +111,36 @@ class SFPlayer:
 
 
 class SeafarersGame:
-    """Playable 3/4-player base CATAN + Seafarers game.
+    """Playable CATAN with optional Seafarers and Cities & Knights.
 
     ``act`` is intentionally the only mutation entry point.  Resource names,
     route kinds and development card names in actions are uppercase enum names.
     """
 
     def __init__(self, scenario_id: str, player_count: int = 4, seed: int | None = None,
-                 *, cities_knights: bool = False):
-        if player_count not in (3, 4):
-            raise ValueError("Seafarers requires 3 or 4 players")
+                 *, cities_knights: bool = False, random_desert: bool = False, friendly_robber: bool = False, random_start: bool = False,
+                 turn_rule: str = "paired", domestic_trade: bool = True):
+        if type(player_count) is not int or player_count not in (3, 4, 5, 6):
+            raise ValueError("CATAN requires 3 to 6 players")
+        if any(type(option) is not bool for option in (random_desert, friendly_robber, random_start, domestic_trade)):
+            raise ValueError("game options must be true or false")
+        if turn_rule not in ("paired", "classic") or (turn_rule == "classic" and player_count < 5):
+            raise ValueError("turn rule must be paired, or classic for 5–6 players")
+        self.turn_rule = turn_rule
+        if random_desert and not supports_random_desert(scenario_id, player_count):
+            raise ValueError("this map has no movable desert")
+        self.random_start = random_start
+        self.random_desert = random_desert
+        self.friendly_robber = friendly_robber
+        self.domestic_trade = domestic_trade
         self.rng = random.Random(seed)
         self.scenario: Scenario = build_scenario(scenario_id, player_count, seed)
+        if random_desert:
+            candidates = sorted(h.id for h in self.scenario.board.hexes.values()
+                                if h.terrain is not Terrain.SEA and all(
+                                    self.scenario.island_by_vertex.get(v) in self.scenario.start_islands
+                                    for v in h.vertices))
+            relocate_desert(self.scenario, random.Random(seed).choice(candidates))
         self.board: Board = self.scenario.board
         # Layout discovery is match state. Never mutate/share the scenario's
         # public template, especially across rooms or checkpoints.
@@ -127,17 +152,22 @@ class SeafarersGame:
         self.expansions = ([] if scenario_id == "base" else ["seafarers"]) + (["cities_knights"] if cities_knights else [])
         self.target_score = self.scenario.target_score + (3 if self.cities_knights and scenario_id == "base"
                                                            else 2 if self.cities_knights else 0)
-        self.bank = {r: 19 for r in RESOURCES}
-        self.commodity_bank = {c: 12 for c in COMMODITIES}
-        self.development_deck = [] if cities_knights else list(DEVELOPMENT_DECK)
+        self.bank = {r: self.resource_supply for r in RESOURCES}
+        self.commodity_bank = {c: self.commodity_supply for c in COMMODITIES}
+        self.development_deck = [] if cities_knights else list(self.development_supply)
         self.rng.shuffle(self.development_deck)
         self.progress_decks = {track: list(cards) for track, cards in PROGRESS_DECKS.items()}
         self.progress_discards = {track: [] for track in PROGRESS_DECKS}
         for deck in self.progress_decks.values():
             self.rng.shuffle(deck)
         self.phase = "setup_settlement"
-        self.current_player = 0
-        self.acting_players: list[int] = [0]
+        first = self.rng.randrange(player_count) if random_start else 0
+        self.current_player = first
+        # current_player always owns the active actions, including nested choices.
+        # The paired-turn anchor must survive those choices and the extra turn.
+        self.normal_turn_player = first
+        self.special_turn = False
+        self.acting_players: list[int] = [first]
         self.turn = 0
         self.last_roll: tuple[int, int] | None = None
         self.roll_counts = {total: 0 for total in range(2, 13)}
@@ -149,7 +179,8 @@ class SeafarersGame:
         self.free_routes = 0
         self.resume_phase = "action"
         self.pending_setup_vertex: str | None = None
-        self.setup_order = list(range(player_count)) + list(reversed(range(player_count)))
+        order = [(first + i) % player_count for i in range(player_count)]
+        self.setup_order = order + list(reversed(order))
         self.setup_index = 0
         self.pending_discards: set[int] = set()
         self.pending_gold: dict[int, int] = {}
@@ -180,6 +211,26 @@ class SeafarersGame:
 
     # ---------- public JSON boundary ----------
 
+    @property
+    def paired_turns(self) -> bool:
+        return len(self.players) >= 5 and self.turn_rule == "paired"
+
+    @property
+    def classic_special_build(self) -> bool:
+        return self.turn_rule == "classic" and self.special_turn
+
+    @property
+    def resource_supply(self) -> int:
+        return 24 if len(self.players) >= 5 else 19
+
+    @property
+    def commodity_supply(self) -> int:
+        return 18 if len(self.players) >= 5 else 12
+
+    @property
+    def development_supply(self) -> list[str]:
+        return EXTENDED_DEVELOPMENT_DECK if len(self.players) >= 5 else DEVELOPMENT_DECK
+
     def view(self, player_id: int) -> dict[str, Any]:
         player = self._player(player_id)
         scores = [self._score(i, reveal_vp=(i == player_id or self.winner is not None)) for i in range(len(self.players))]
@@ -188,10 +239,20 @@ class SeafarersGame:
                          "target_score": self.target_score, "bonus_points": self.scenario.bonus_points},
             "layout": deepcopy(self.layout),
             "expansions": list(self.expansions),
+            "options": {"random_desert": self.random_desert, "friendly_robber": self.friendly_robber, "random_start": self.random_start,
+                        "turn_rule": self.turn_rule, "domestic_trade": self.domestic_trade},
             "phase": self.phase,
             "current_player": self.current_player,
+            "turn_order": self.setup_order[:len(self.players)],
             "acting_players": list(self.acting_players),
             "turn": self.turn,
+            "paired_turn": ({"normal_player": self.normal_turn_player,
+                             "special_player": (self.normal_turn_player + 3) % len(self.players),
+                             "is_special": self.special_turn} if self.paired_turns else None),
+            "special_build": ({"normal_player": self.normal_turn_player, "is_special": self.special_turn,
+                               "builder": self.current_player} if self.turn_rule == "classic" else None),
+            "supply": {"resources": self.resource_supply, "commodities": self.commodity_supply,
+                       "knights": self.development_supply.count("KNIGHT")},
             "last_roll": list(self.last_roll) if self.last_roll else None,
             "roll_stats": {"counts": {str(total): count for total, count in self.roll_counts.items()},
                            "total": sum(self.roll_counts.values())},
@@ -199,6 +260,7 @@ class SeafarersGame:
             "robber_hex": self.board.robber_hex,
             "pirate_hex": self.board.pirate_hex,
             "bank": self._resource_json(self.bank),
+            "bank_trade_bulk": True,
             "buildings": {v: {"owner": b.owner, "kind": b.kind.name} for v, b in self.board.buildings.items()},
             "routes": {e: {"owner": r.owner, "kind": r.kind.name} for e, r in self.board.routes.items()},
             "players": [{
@@ -232,7 +294,10 @@ class SeafarersGame:
                 "event_die": self.last_event,
                 "barbarian": {"distance": self.barbarian_distance,
                               "start_distance": self.barbarian_start_distance,
-                              "attacked": self.barbarians_have_attacked},
+                              "attacked": self.barbarians_have_attacked,
+                              "strength": sum(b.kind in (BuildingKind.CITY, BuildingKind.METROPOLIS) for b in self.board.buildings.values()),
+                              "defense": sum(int(k.level) for k in self.board.knights.values() if k.active),
+                              "resolving": bool(self.pending_city_losses)},
                 "knights": {v: {"owner": k.owner, "level": k.level.name,
                                 "active": k.active} for v, k in self.board.knights.items()},
                 "walls": sorted(self.walls),
@@ -264,6 +329,9 @@ class SeafarersGame:
             action["type"] == "cancel_trade" and self._can_cancel_trade(player_id)
         ):
             raise IllegalAction("it is not this player's action")
+        if (self.classic_special_build and action["type"] not in CLASSIC_BUILD_ACTIONS
+                and not (self.phase == "choose_gold" and action["type"] == "choose_gold")):
+            raise IllegalAction("classic special building only allows building, knight activation/promotion, or passing")
         handler(player_id, action)
         self._update_awards()
         self._check_winner(self.current_player)
@@ -350,11 +418,18 @@ class SeafarersGame:
             actions = [{"type": "move_token", "token": "robber", "hex": h.id}
                        for h in self.board.hexes.values()
                        if h.id not in self.fog_truth or h.id in self.discovered_fog
-                       if h.terrain is not Terrain.SEA and h.id != self.board.robber_hex]
+                       if h.terrain is not Terrain.SEA and h.id != self.board.robber_hex
+                       and self._friendly_destination(player_id, "robber", h.id)]
             actions += [{"type": "move_token", "token": "pirate", "hex": h.id}
                         for h in self.board.hexes.values()
                         if h.id not in self.fog_truth or h.id in self.discovered_fog
-                        if h.terrain is Terrain.SEA and h.id != self.board.pirate_hex]
+                        if h.terrain is Terrain.SEA and h.id != self.board.pirate_hex
+                        and self._friendly_destination(player_id, "pirate", h.id)]
+            if not actions and self.friendly_robber:
+                deserts = [h.id for h in self.board.hexes.values() if h.terrain is Terrain.DESERT]
+                destination = deserts[0] if deserts else self.board.robber_hex
+                if destination:
+                    actions = [{"type": "move_token", "token": "robber", "hex": destination}]
             return actions
         if self.phase == "steal":
             return [{"type": "steal", "victim": i} for i in self.pending_victims]
@@ -421,12 +496,13 @@ class SeafarersGame:
                 available_gets = MATERIALS if self.cities_knights else RESOURCES
                 result += [{"type": "maritime_trade", "give": give.name, "get": get.name, "ratio": rate}
                            for get in available_gets if get is not give and self._material_bank(get) > 0]
-        result.append({"type": "propose_trade", "to": "all"})
-        for other in range(len(self.players)):
-            if other != player_id:
-                result.append({"type": "propose_trade", "to": other})
+        if not self.special_turn and self.domestic_trade:
+            result.append({"type": "propose_trade", "to": "all"})
+            for other in range(len(self.players)):
+                if other != player_id:
+                    result.append({"type": "propose_trade", "to": other})
         result.append({"type": "end_turn"})
-        return result
+        return [a for a in result if a["type"] in CLASSIC_BUILD_ACTIONS] if self.classic_special_build else result
 
     def _ck_actions(self, pid: int) -> list[dict[str, Any]]:
         p = self.players[pid]
@@ -463,7 +539,9 @@ class SeafarersGame:
                         continue
                     result += [{"type": "chase_token", "knight_vertex": vertex, "token": token, "hex": h.id}
                                for h in self.board.hexes.values()
-                               if (h.terrain is Terrain.SEA) == sea and h.id != current]
+                               if (h.terrain is Terrain.SEA) == sea and h.id != current
+                               and (h.id not in self.fog_truth or h.id in self.discovered_fog)
+                               and self._friendly_destination(pid, token, h.id)]
         city_vertices = [v for v, b in self.board.buildings.items()
                          if b.owner == pid and b.kind in (BuildingKind.CITY, BuildingKind.METROPOLIS)]
         if len(self.walls & set(city_vertices)) < 3 and self._has(p, WALL_COST):
@@ -538,7 +616,8 @@ class SeafarersGame:
                 elif card == "BISHOP":
                     if self.barbarians_have_attacked:
                         result += [{**base, "hex": h.id} for h in self.board.hexes.values()
-                                   if h.terrain is not Terrain.SEA and h.id != self.board.robber_hex]
+                                   if h.terrain is not Terrain.SEA and h.id != self.board.robber_hex
+                                   and self._friendly_destination(pid, "robber", h.id)]
                 elif card == "DIPLOMAT":
                     result += [{**base, "edge": eid} for eid in self._open_route_edges()]
                 elif card == "INTRIGUE":
@@ -549,8 +628,16 @@ class SeafarersGame:
                     eligible = [v for v, k in self.board.knights.items() if k.owner == pid
                                 and k.level is not KnightLevel.MIGHTY and k.promoted_turn != self.turn
                                 and (k.level is KnightLevel.BASIC or self.players[pid].improvements["POLITICS"] >= 3)]
-                    result += [{**base, "vertices": [v]} for v in eligible]
-                    result += [{**base, "vertices": [a, b]} for i, a in enumerate(eligible) for b in eligible[i + 1:]]
+                    counts = Counter(k.level for k in self.board.knights.values() if k.owner == pid)
+                    def pieces_available(vertices: list[str]) -> bool:
+                        remaining = counts.copy()
+                        for vertex in vertices:
+                            level = self.board.knights[vertex].level
+                            remaining[level] -= 1
+                            remaining[KnightLevel(level + 1)] += 1
+                        return all(n <= 2 for n in remaining.values())
+                    choices = [[v] for v in eligible] + [[a, b] for i, a in enumerate(eligible) for b in eligible[i + 1:]]
+                    result += [{**base, "vertices": vertices} for vertices in choices if pieces_available(vertices)]
                 elif card == "IRRIGATION":
                     if self.bank[Resource.GRAIN] and any(h.terrain is Terrain.FIELDS and any(
                             (b := self.board.buildings.get(v)) and b.owner == pid for v in h.vertices)
@@ -632,8 +719,8 @@ class SeafarersGame:
         self.setup_index += 1
         self.pending_setup_vertex = None
         if self.setup_index == len(self.setup_order):
-            self.current_player = 0
-            self.acting_players = [0]
+            self.current_player = self.setup_order[0]
+            self.acting_players = [self.current_player]
             self.phase = "roll"
             self.public_log.append("Setup complete.")
         else:
@@ -1150,7 +1237,9 @@ class SeafarersGame:
                 or vertex not in self.board.hexes[current].vertices):
             raise IllegalAction("knight cannot chase that token")
         hex_ = self.board.hexes.get(destination)
-        if not hex_ or destination == current or (hex_.terrain is Terrain.SEA) != (token == "pirate"):
+        if (not hex_ or destination == current or (hex_.terrain is Terrain.SEA) != (token == "pirate")
+                or (destination in self.fog_truth and destination not in self.discovered_fog)
+                or not self._friendly_destination(pid, token, destination)):
             raise IllegalAction("illegal token destination")
         knight.active = False
         knight.acted_turn = self.turn
@@ -1276,12 +1365,12 @@ class SeafarersGame:
                                       if "seafarers" in self.expansions else 0))
             self.resume_phase = "action"; self.phase = "road_building"
         elif card == "SMITH":
-            for vertex in a["vertices"]:
+            # The complete selection passed piece-supply validation before the
+            # card was consumed. Promote higher levels first to free strong pieces.
+            for vertex in sorted(a["vertices"], key=lambda v: self.board.knights[v].level, reverse=True):
                 knight = self.board.knights[vertex]
-                next_level = KnightLevel(knight.level + 1)
-                if sum(k.owner == pid and k.level is next_level for k in self.board.knights.values()) >= 2:
-                    continue
-                knight.level = next_level; knight.promoted_turn = self.turn
+                knight.level = KnightLevel(knight.level + 1)
+                knight.promoted_turn = self.turn
         elif card == "WARLORD":
             for knight in self.board.knights.values():
                 if knight.owner == pid and not knight.active:
@@ -1370,16 +1459,24 @@ class SeafarersGame:
         give, get = self._material(a.get("give")), self._material(a.get("get"))
         if (not self.cities_knights and (not isinstance(give, Resource) or not isinstance(get, Resource))):
             raise IllegalAction("commodities require Cities & Knights")
-        if give is get or self._material_bank(get) < 1:
-            raise IllegalAction("illegal maritime trade")
-        rate = self._trade_rate(pid, give)
-        if self._material_hand(self.players[pid], give) < rate:
+        count = a.get("count", 1)
+        if type(count) is not int or count < 1:
+            raise IllegalAction("trade count must be a positive integer")
+        if give is get or self._material_bank(get) < count:
+            raise IllegalAction("illegal maritime trade: bank lacks requested cards or materials match")
+        cost = self._trade_rate(pid, give) * count
+        if self._material_hand(self.players[pid], give) < cost:
             raise IllegalAction("insufficient cards for maritime trade")
-        self._change_material(self.players[pid], give, -rate); self._change_bank(give, rate)
-        self._change_bank(get, -1); self._change_material(self.players[pid], get, 1)
+        # Validate the entire exchange before changing either hand or bank.
+        self._change_material(self.players[pid], give, -cost); self._change_bank(give, cost)
+        self._change_bank(get, -count); self._change_material(self.players[pid], get, count)
 
     def _act_propose_trade(self, pid: int, a: dict[str, Any]) -> None:
         self._require_phase("action")
+        if not self.domestic_trade:
+            raise IllegalAction("player trading is disabled for this game")
+        if self.special_turn:
+            raise IllegalAction("player trading is not allowed during a special turn")
         target = a.get("to")
         if target != "all" and (type(target) is not int or target == pid or not 0 <= target < len(self.players)):
             raise IllegalAction("invalid trade partner")
@@ -1445,15 +1542,33 @@ class SeafarersGame:
         self.players[pid].new_development.clear()
         self.players[pid].merchant_fleet = None
         self.commercial_harbor_targets.clear()
-        self.current_player = (pid + 1) % len(self.players)
+        if self.turn_rule == "classic" and (not self.special_turn or (pid + 1) % len(self.players) != self.normal_turn_player):
+            if not self.special_turn:
+                self.normal_turn_player = pid
+            self.current_player = (pid + 1) % len(self.players)
+            self.special_turn = True
+            self.phase = "action"
+            self.public_log.append(f"Player {self.current_player + 1} begins classic special building (Beta).")
+        elif self.paired_turns and not self.special_turn:
+            self.normal_turn_player = pid
+            self.current_player = (pid + 3) % len(self.players)
+            self.special_turn = True
+            self.phase = "action"
+            self.public_log.append(f"Player {self.current_player + 1} begins their paired special turn (bank trades only).")
+        else:
+            anchor = self.normal_turn_player if self.special_turn else pid
+            self.current_player = (anchor + 1) % len(self.players)
+            self.normal_turn_player = self.current_player
+            self.special_turn = False
+            self.phase = "roll"
+            self.last_roll = None
+        # Each action turn is a fresh timing boundary for cards, ships and knights.
         self.turn += 1
-        self.last_roll = None
+        self.resume_phase = "action"
         self.played_development_this_turn = False
         self.moved_ship_this_turn = False
-        self.phase, self.acting_players = "roll", [self.current_player]
-        if self._score(self.current_player, reveal_vp=True) >= self.target_score:
-            self.winner = self.current_player
-            self.phase, self.acting_players = "game_over", []
+        self.acting_players = [self.current_player]
+        self._check_winner(self.current_player)
 
     # ---------- board rules ----------
 
@@ -1775,6 +1890,17 @@ class SeafarersGame:
         self.resume_phase = resume
         self.phase, self.acting_players = "move_token", [pid]
 
+    def _friendly_destination(self, actor: int, token: str, hex_id: str) -> bool:
+        if not self.friendly_robber:
+            return True
+        tile = self.board.hexes[hex_id]
+        owners = {b.owner for v, b in self.board.buildings.items() if v in tile.vertices}
+        if token == "pirate":
+            owners.update(r.owner for eid, r in self.board.routes.items()
+                          if r.kind is RouteKind.SHIP and self.board.edges[eid].a in tile.vertices
+                          and self.board.edges[eid].b in tile.vertices)
+        return all(owner == actor or self._score(owner, reveal_vp=False) > 2 for owner in owners)
+
     def _victims(self, thief: int, token: str, hex_id: str) -> list[int]:
         h = self.board.hexes[hex_id]
         victims = set()
@@ -1782,7 +1908,8 @@ class SeafarersGame:
             victims = {b.owner for v, b in self.board.buildings.items() if v in h.vertices}
         else:
             victims = {r.owner for e, r in self.board.routes.items() if e in self.board.pirate_blocked_edges() and r.kind is RouteKind.SHIP}
-        return sorted(i for i in victims if i != thief and self.players[i].hand_count)
+        return sorted(i for i in victims if i != thief and self.players[i].hand_count
+                      and (not self.friendly_robber or self._score(i, reveal_vp=False) > 2))
 
     def _update_awards(self) -> None:
         lengths = [self._longest_route(i) for i in range(len(self.players))]
@@ -1812,6 +1939,8 @@ class SeafarersGame:
                 + (cards.count("VICTORY_POINT") if reveal_vp else 0))
 
     def _check_winner(self, actor: int) -> None:
+        if self.winner is not None or self.classic_special_build:
+            return
         if actor == self.current_player and self._score(actor, reveal_vp=True) >= self.target_score:
             self.winner = actor; self.phase = "game_over"; self.acting_players = []
             self.public_log.append(f"Player {actor + 1} won the game.")

@@ -1,0 +1,152 @@
+#!/usr/bin/env python3
+"""Run a temporary internet playtest; Ctrl+C closes the game and its Funnel."""
+
+import argparse
+import json
+from pathlib import Path
+import shutil
+import signal
+import subprocess
+import sys
+import threading
+from http.server import ThreadingHTTPServer
+
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+def tailscale_command(use_sudo):
+    executable = shutil.which("tailscale")
+    if not executable:
+        raise RuntimeError("Install and sign in to Tailscale first: https://tailscale.com/download")
+    command = [executable]
+    if use_sudo:
+        sudo = shutil.which("sudo")
+        if not sudo:
+            raise RuntimeError("sudo is unavailable; run without --sudo as a Tailscale operator.")
+        command.insert(0, sudo)
+    return command
+
+
+def tailscale_json(command, *args):
+    result = subprocess.run(
+        [*command, *args], capture_output=True, text=True, timeout=15, check=False
+    )
+    if result.returncode:
+        raise RuntimeError(result.stderr.strip() or "Could not contact Tailscale.")
+    return json.loads(result.stdout)
+
+
+def check_tailscale():
+    # Read-only checks never need sudo or ask for a password.
+    command = tailscale_command(False)
+    status = tailscale_json(command, "status", "--json")
+    if status.get("BackendState") != "Running" or not status.get("Self", {}).get("Online"):
+        raise RuntimeError("Tailscale is offline. Connect/sign in to Tailscale, then retry.")
+    config = tailscale_json(command, "serve", "status", "--json")
+    if any(config.values()):
+        raise RuntimeError(
+            "Tailscale already has a Serve/Funnel configuration. Inspect it with "
+            "'tailscale serve status'; this launcher will not replace another service."
+        )
+
+
+def stop_funnel(process):
+    if process is None or process.poll() is not None:
+        return
+    process.send_signal(signal.SIGINT)
+    try:
+        process.wait(timeout=5)
+    except subprocess.TimeoutExpired:
+        process.terminate()
+        try:
+            process.wait(timeout=5)
+        except subprocess.TimeoutExpired:
+            process.kill()
+            process.wait()
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--port", type=int, default=8767, help="local game port (default: 8767)")
+    parser.add_argument("--local", action="store_true", help="run locally without internet sharing")
+    parser.add_argument("--check", action="store_true", help="check prerequisites without starting a game or tunnel")
+    parser.add_argument("--sudo", action="store_true", help="run only the Funnel command through sudo")
+    args = parser.parse_args()
+    if not 1024 <= args.port <= 65535:
+        parser.error("--port must be between 1024 and 65535")
+    if sys.version_info < (3, 12):
+        parser.error("Python 3.12 or newer is required")
+
+    server = None
+    thread = None
+    funnel = None
+
+    def interrupted(signum, frame):
+        raise KeyboardInterrupt
+
+    signal.signal(signal.SIGTERM, interrupted)
+    signal.signal(signal.SIGHUP, interrupted)
+    try:
+        if not args.local:
+            check_tailscale()
+            command = tailscale_command(args.sudo)
+
+        sys.path.insert(0, str(ROOT / "src"))
+        from catan_engine.seafarers_server import RoomApplication, make_handler
+
+        # Own the socket before exposing anything, so a busy port cannot route
+        # Funnel to an unrelated application (or to an old game server).
+        try:
+            server = ThreadingHTTPServer(("127.0.0.1", args.port), make_handler(RoomApplication()))
+        except OSError as error:
+            raise RuntimeError(
+                f"Cannot start on 127.0.0.1:{args.port}: {error}. "
+                "Choose another --port or stop its owner; no tunnel was started."
+            ) from error
+        if args.check:
+            print(f"Python and game imports OK; local port {args.port} is available.")
+            if not args.local:
+                print("Tailscale is online; no existing Serve/Funnel service will be replaced.")
+                print("Account activation and local permissions are checked when Funnel starts.")
+            return 0
+
+        thread = threading.Thread(target=server.serve_forever, daemon=True)
+        thread.start()
+        print(f"Local game ready: http://127.0.0.1:{args.port}", flush=True)
+        print("Keep this terminal open. Ctrl+C stops this session; its rooms are held in memory.", flush=True)
+        if args.local:
+            while thread.is_alive():
+                thread.join(timeout=1)
+            raise RuntimeError("The local game server stopped unexpectedly.")
+
+        print("Starting public HTTPS sharing. Follow any Tailscale activation link below.", flush=True)
+        print("Open the HTTPS URL printed by Tailscale, create a room, then copy its join link.", flush=True)
+        # Foreground Funnel owns a temporary configuration. No --bg or reset:
+        # closing this child removes its own route, not another service's.
+        funnel = subprocess.Popen([*command, "funnel", str(args.port)])
+        result = funnel.wait()
+        if result:
+            print("Funnel did not stay running. Resolve the message above and retry.", file=sys.stderr)
+            if not args.sudo:
+                print("For a local permission error, rerun this launcher with --sudo.", file=sys.stderr)
+        return result if result >= 0 else 1
+    except KeyboardInterrupt:
+        print("\nStopping this playtest…", flush=True)
+        return 0
+    except (RuntimeError, OSError, ValueError, subprocess.TimeoutExpired) as error:
+        print(f"Playtest: {error}", file=sys.stderr)
+        return 1
+    finally:
+        try:
+            stop_funnel(funnel)
+        finally:
+            if thread is not None:
+                server.shutdown()
+                thread.join(timeout=2)
+            if server is not None:
+                server.server_close()
+
+
+if __name__ == "__main__":
+    sys.exit(main())
