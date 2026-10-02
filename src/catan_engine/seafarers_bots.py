@@ -30,6 +30,8 @@ def jev_policies(seats: list[int], max_requests: int) -> dict[int, JevPolicy]:
 
 def bot_observation(game: SeafarersGame, player: int) -> dict:
     """Use the same rule-sanctioned hand revelations as the RL observation."""
+    if hasattr(game, "bot_observation"):
+        return game.bot_observation(player)
     view = game.view(player)
     own = game.players[player]
     view["you"].update(home_islands=sorted(own.home_islands),

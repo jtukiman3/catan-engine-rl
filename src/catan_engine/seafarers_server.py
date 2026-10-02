@@ -42,7 +42,10 @@ class Room:
     def __init__(self, code: str, scenario_id: str, player_count: int, host_name: str,
                  *, seed: int | None = None, expansions: list[str] | None = None,
                  target_score: int | None = None, options: dict | None = None,
-                 jev_available: bool | None = None, jev_policy_factory=None) -> None:
+                 jev_available: bool | None = None, jev_policy_factory=None, backend: str = "python") -> None:
+        if backend not in ("python", "rust"):
+            raise ValueError("backend must be python or rust")
+        self.backend = backend
         if scenario_id not in SCENARIOS:
             raise ValueError("unknown scenario")
         if player_count not in SCENARIOS[scenario_id]["players"]:
@@ -245,7 +248,12 @@ class Room:
             game_args: dict[str, Any] = {}
             if "cities_knights" in self.expansions:
                 game_args["cities_knights"] = True
-            self.game = SeafarersGame(
+            if self.backend == "rust":
+                from .rust_backend import RustPlayableGame
+                game_factory = RustPlayableGame
+            else:
+                game_factory = SeafarersGame
+            self.game = game_factory(
                 self.scenario_id, self.player_count, self.seed, **self.options, **game_args
             )
             self.game.target_score = self.target_score
@@ -467,9 +475,32 @@ class Room:
                 raise ValueError("start the game and enable test mode first")
             if self.test_draft is not None:
                 raise ValueError("apply or cancel the draft before exporting")
-            return export_snapshot(self.game)
+            source = self.game.to_python() if self.backend == "rust" else self.game
+            return export_snapshot(source)
 
     def test_control(self, token: str, payload: dict[str, Any]) -> None:
+        if self.backend != "rust":
+            return self._test_control(token, payload)
+        # Host position tools use the established Python snapshot/editor format.
+        # Materialize only here and return to native gameplay even on rejection.
+        from .rust_backend import RustPlayableGame
+        with self.lock:
+            if token != self.host_token:
+                raise PermissionError("only the host can use test controls")
+            self._check_revision(payload.get("revision"))
+            if self.game is not None:
+                self.game = self.game.to_python()
+            if isinstance(self.test_checkpoint, RustPlayableGame):
+                self.test_checkpoint = self.test_checkpoint.to_python()
+            try:
+                self._test_control(token, payload)
+            finally:
+                if self.game is not None and not isinstance(self.game, RustPlayableGame):
+                    self.game = RustPlayableGame.from_python(self.game)
+                if self.test_checkpoint is not None and not isinstance(self.test_checkpoint, RustPlayableGame):
+                    self.test_checkpoint = RustPlayableGame.from_python(self.test_checkpoint)
+
+    def _test_control(self, token: str, payload: dict[str, Any]) -> None:
         with self.lock:
             if token != self.host_token:
                 raise PermissionError("only the host can use test controls")
@@ -578,6 +609,8 @@ class Room:
             seat = self.seat_for(token)
             host_testing = token == self.host_token and self.test_enabled
             source = self.test_draft if host_testing and self.test_draft is not None else self.game
+            if host_testing and self.backend == "rust" and source is not None and hasattr(source, "to_python"):
+                source = source.to_python()
             perspective = self.test_seat if host_testing else seat
             game_view = source.view(perspective) if source else None
             if game_view is not None and self.test_draft is not None:
@@ -648,7 +681,12 @@ class Room:
 
 
 class RoomApplication:
-    def __init__(self, *, jev_policy_factory=None, jev_available: bool | None = None) -> None:
+    def __init__(self, *, jev_policy_factory=None, jev_available: bool | None = None, backend: str = "python") -> None:
+        if backend not in ("python", "rust"):
+            raise ValueError("backend must be python or rust")
+        if backend == "rust":
+            from ._catan_native import NativeGame  # Fail at startup if not built.
+        self.backend = backend
         self.rooms: dict[str, Room] = {}
         self.lock = threading.RLock()
         self.jev_policy_factory = jev_policy_factory
@@ -678,7 +716,7 @@ class RoomApplication:
             room = Room(
                 self._code(), scenario, count, _name(payload.get("name"), "Host"),
                 seed=seed, expansions=expansions, target_score=payload.get("target_score"), options=payload.get("options"),
-                jev_policy_factory=self.jev_policy_factory, jev_available=self.jev_available,
+                jev_policy_factory=self.jev_policy_factory, jev_available=self.jev_available, backend=self.backend,
             )
             self.rooms[room.code] = room
         return room, room.host_token
@@ -794,8 +832,8 @@ def make_handler(app: RoomApplication) -> type[BaseHTTPRequestHandler]:
     return Handler
 
 
-def run(host: str = "127.0.0.1", port: int = 8766) -> None:
-    server = ThreadingHTTPServer((host, port), make_handler(RoomApplication()))
+def run(host: str = "127.0.0.1", port: int = 8766, *, backend: str = "python") -> None:
+    server = ThreadingHTTPServer((host, port), make_handler(RoomApplication(backend=backend)))
     print(f"Catan Seafarers: http://{host}:{port}")
     try:
         server.serve_forever()
@@ -807,13 +845,14 @@ def run(host: str = "127.0.0.1", port: int = 8766) -> None:
 
 def main() -> None:
     parser = argparse.ArgumentParser(description="Play Catan: Seafarers in a browser")
+    parser.add_argument("--backend", choices=("python", "rust"), default="python", help="rules engine (Rust requires scripts/build_native.py)")
     parser.add_argument("--host", default="127.0.0.1")
     parser.add_argument("--port", type=int, default=8766)
     parser.add_argument("--jev-key-file", help="env file containing TYPESAFE_API_KEY (kept on the server)")
     args = parser.parse_args()
     if args.jev_key_file:
         load_jev_key(args.jev_key_file)
-    run(args.host, args.port)
+    run(args.host, args.port, backend=args.backend)
 
 
 if __name__ == "__main__":

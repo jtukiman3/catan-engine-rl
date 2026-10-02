@@ -144,7 +144,7 @@ def play_game(seed: int, policies: list[str], *, rotation: int = 0, scenario: st
            "true_scores": [game._score(i, reveal_vp=True) for i in range(len(seats))] if game else None,
            "actions": dict(sorted(actions.items())), "seconds": round(seconds, 3)}
     if backend == "rust":
-        row["engine"] = "rust-base-v1"
+        row["engine"] = "rust-catan-v1"
     if keep_replay:
         try:
             row["replay"] = env.replay_record() if ready else None
@@ -768,7 +768,7 @@ def main(argv: list[str] | None = None) -> int:
     run = commands.add_parser("run", help="batch matchups with win-rate statistics")
     _game_options(run)
     run.add_argument("--backend", choices=("python", "rust"), default="python",
-                     help="Rust supports Base 3–6 players; build with scripts/build_native.py")
+                     help="Optional native rules; build with scripts/build_native.py")
     run.add_argument("--seeds", type=int, nargs="+")
     run.add_argument("--seed-range", type=_seed_range, action="append", metavar="START:STOP")
     run.add_argument("--policies", help="comma list, one per seat (default weighted,random,...); "
