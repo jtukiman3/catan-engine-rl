@@ -113,8 +113,8 @@ random stream, so legacy browser bot traces are not interchangeable.
 
 ## Verification and resource measurements
 
-Verification: the full regression run passed 793 tests; additional focused
-checks cover native journal recovery/dataset exports, rebuilding with a live
+Verification: the final full regression run passed 852 tests, including native
+journal recovery/dataset exports, rebuilding with a live
 agent, deferred snapshot validation and Crane metropolis upgrades. Complete
 Base and C&K/combined parity matches compare observations, legal templates,
 parameters, rewards and private event history after every action, with all-seat
@@ -123,10 +123,22 @@ playable progress cards exercise every offered choice in prepared positions.
 Native records replay to identical fingerprints. Cargo tests, formatting and
 Clippy pass; Node checks and bundled web assets pass.
 
+Five/six-player native coverage additionally crosses all five supported extended
+maps with both seat counts, paired/Classic turns and C&K on/off (40 configurations).
+Eight complete expansion matches use each scenario's default victory target,
+comparing the next actor's observation and full private event/audience facts on
+every action, with periodic all-seat observations, conservation checks and exact
+replay fingerprints. Run `python -m pytest tests/test_native_extended.py` after
+building the native extension. Oceania retains its existing 3–4-player limit.
+
 Chromium acceptance passed against the opt-in native server: real setup/turns,
 trades, discard and gold choices, host position tools, fog snapshot roundtrips,
 all six map catalogs, desktop/mobile sizes, 2D/3D switching and checkpoint/reload
-recovery. HTTP remains Python; transport/server-load performance, training-model
+recovery. Twelve additional five/six-player native browser profiles passed real
+setup, special-turn handoffs, independent guests, 2D/3D and mobile layout checks;
+they span Base/C&K and all four extended Seafarers maps, including combined play.
+Their local evidence is under `work/native-five-six/`. HTTP remains Python;
+transport/server-load performance, training-model
 performance and power consumption are not measured. Native parity follows the
 existing playable engine, including its documented rule limitations.
 
@@ -139,6 +151,10 @@ Python DS bridge and agent discovery completed with no findings, after the
 first follow-up exceeded its time limit. Local review artifacts are in
 `work/base-claude-review.txt`, `work/expanded-claude-review.txt` and
 `work/python-bridge-claude-review.txt`.
+Claude also reviewed the five/six-player tests. Private-event and inactive-seat
+checks were strengthened; suggestions to override scenario victory targets or
+forbid building during paired turns were rejected after checking the reference
+rules. The response and dispositions are in `work/native-five-six/`.
 
 Benchmarks compare identical prerecorded
 Python matches and verify every final view and winner. They distinguish the

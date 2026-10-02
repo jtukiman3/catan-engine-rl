@@ -22,12 +22,15 @@ complete. The human checks below are explicit limitations to verify during use.
   with discovery, observe/state, reset and step. Native rejected actions roll
   back the whole transition and RNG. Python journals, recovery, replays and
   dataset exports support native episodes.
-- Full regression run: 793 passed; additional focused checks pass for the DS
-  bridge, discovery, live extension rebuild, native external-bot setup and
-  Crane/metropolis parity. Chromium passed real play controls, six maps,
-  2D/3D, mobile sizes, checkpoints and fog snapshot roundtrips. Cargo/Clippy,
-  Node and bundle checks pass. Claude reviewed the engine and final Python
-  bridge; verified dispositions are in the backend documentation.
+- Final full regression run: 852 passed. Coverage includes the DS bridge,
+  discovery, live extension rebuild, external-bot setup and Crane/metropolis
+  parity. Forty native five/six-player configurations cross all supported
+  extended maps, both turn rules and C&K on/off; eight complete expansion
+  matches also verify every private event/audience and exact replays.
+  Chromium passed real play controls, six maps, 2D/3D, mobile sizes, checkpoints
+  and fog snapshot roundtrips, plus 12 native five/six-player profiles.
+  Cargo/Clippy, Node and bundle checks pass. Claude reviewed the engine,
+  Python bridge and new extended tests; dispositions are in the backend docs.
 - Three-sample CPU/RSS measurements use 11 completed matches and verify all
   outcomes. Gains vary by mode; fresh rules-game memory and whole-process peak
   RSS are reported separately. See [native backend and agent API](RUST_BACKEND.md)
