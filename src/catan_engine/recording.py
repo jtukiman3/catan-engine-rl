@@ -135,7 +135,13 @@ def recover_replay(directory: Path | str) -> dict:
     manifest = json.loads((root / "manifest.json").read_text())
     if manifest["schema_version"] not in (1, 2):
         raise ValueError("unsupported recording schema")
-    env = SeafarersEnv(manifest["scenario"], manifest["players"], manifest["max_steps"],
+    env_class = SeafarersEnv
+    if manifest.get("engine") is not None:
+        from .rust_backend import ENGINE, RustSeafarersEnv
+        if manifest["engine"] != ENGINE:
+            raise ValueError("unsupported journal engine")
+        env_class = RustSeafarersEnv
+    env = env_class(manifest["scenario"], manifest["players"], manifest["max_steps"],
                       cities_knights=manifest.get("cities_knights", False),
                       turn_rule=manifest.get("turn_rule", "paired"))
     env.reset(seed=manifest["seed"])

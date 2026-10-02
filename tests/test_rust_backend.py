@@ -267,3 +267,29 @@ def test_native_local_bots_can_complete_a_room():
         else:
             room.bot_control(host,{"revision":room.revision,"command":"step"})
     assert room.game.winner is not None
+
+
+@pytest.mark.parametrize('level,owns_metropolis',[(3,False),(4,True)])
+def test_crane_metropolis_action_templates_and_upgrades_match_existing_contract(level,owns_metropolis):
+    from test_cities_knights_progress import _progress_game
+    from catan_engine.model import BuildingKind
+    from catan_engine.rust_backend import RustGame
+    py=_progress_game('CRANE')
+    own=[v for v,b in py.board.buildings.items() if b.owner==0]
+    for v in own:py.board.buildings[v].kind=BuildingKind.CITY
+    py.players[0].improvements['SCIENCE']=level
+    if owns_metropolis:
+        py.board.buildings[own[0]].kind=BuildingKind.METROPOLIS
+        py.metropolis_tracks[own[0]]='SCIENCE'
+    canonical=lambda actions:sorted(actions,key=lambda a:json.dumps(a,sort_keys=True))
+    native=RustGame(py)
+    assert canonical(py._legal_actions(0))==canonical(native._legal_actions(0))
+    actions=[a for a in py._legal_actions(0) if a.get('card')=='CRANE' and a.get('track')=='SCIENCE']
+    assert len(actions)==2
+    for action in actions:
+        expected=deepcopy(py);actual=RustGame(expected)
+        expected.act(0,deepcopy(action));actual.act(0,action)
+        for viewer in range(3):
+            left,right=expected.view(viewer),actual.view(viewer)
+            left['legal_actions']=canonical(left['legal_actions']);right['legal_actions']=canonical(right['legal_actions'])
+            assert left==right

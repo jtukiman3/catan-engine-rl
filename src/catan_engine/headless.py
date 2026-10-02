@@ -251,13 +251,8 @@ def summarize(rows: list[dict[str, Any]], *, wall_seconds: float, args: dict[str
                "total_steps": total_steps, "wall_seconds": round(wall_seconds, 3),
                "steps_per_second": round(total_steps / max(wall_seconds, 1e-9), 1),
                "game_cpu_seconds": round(sum(row["seconds"] for row in rows), 3)}
-    fingerprints = source_fingerprints()
+    fingerprints = source_fingerprints(backend=(args or {}).get("backend", "python"))
     fingerprints["headless.py"] = hashlib.sha256(Path(__file__).read_bytes()).hexdigest()
-    if (args or {}).get("backend") == "rust":
-        root = Path(__file__).resolve().parents[2]
-        for path in [root / "src/catan_engine/rust_backend.py", root / "src/catan_engine/rl.py",
-                     *sorted((root / "native/src").glob("*.rs")), root / "native/Cargo.toml", root / "native/Cargo.lock"]:
-            fingerprints[str(path.relative_to(root))] = hashlib.sha256(path.read_bytes()).hexdigest()
     return {"schema_version": 1, "args": args or {}, "overall": overall, "policies": policies,
             "seat_wins": [sum(row["winner"] == seat for row in completed) for seat in range(players)],
             "chance_win_rate": _rate(1, players),
