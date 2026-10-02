@@ -1,7 +1,7 @@
 # Native rules backend and agent API
 
 The playable Python engine is `SeafarersGame`; the browser server uses Python's
-standard-library `ThreadingHTTPServer`. This worktree adds a Rust rules engine
+standard-library `ThreadingHTTPServer`. The project includes a Rust rules engine
 through PyO3. Python remains the HTTP host, seeded map/deck initializer, and
 DS/RL/policy layer. Every normal transition after initialization—including
 legality, dice, hidden card draws, ships, fog, progress cards, awards and
@@ -9,7 +9,7 @@ victory—runs in Rust. Host position editing and snapshot import/export use the
 established Python tools and convert back to native state before play resumes.
 The smaller deterministic `Engine` kernel remains separate.
 
-## Run from this worktree
+## Run from a source checkout
 
 Requires Python 3.12+ and a Rust toolchain; the first Cargo build downloads the
 locked dependencies. Build against the same Python interpreter you will run:
@@ -122,6 +122,13 @@ checks throughout. Expansion map tests cover all supported scenarios; all 23
 playable progress cards exercise every offered choice in prepared positions.
 Native records replay to identical fingerprints. Cargo tests, formatting and
 Clippy pass; Node checks and bundled web assets pass.
+The validated tree was fast-forwarded into `main`; a fresh release build in the
+main checkout passed 53 focused agent, journal, headless, external-bot and host
+control integration checks. The latest light Chromium pass covered all four
+game modes with real board clicks, rolling/turn handoffs, desktop/mobile 2D/3D,
+reload and independent guest visibility. No page errors or horizontal overflow
+were found. Local evidence is under `work/rust-rewrite/tree/work/ui-light-20261002/`
+relative to the original checkout.
 
 Five/six-player native coverage additionally crosses all five supported extended
 maps with both seat counts, paired/Classic turns and C&K on/off (40 configurations).

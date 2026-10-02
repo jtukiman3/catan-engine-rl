@@ -13,7 +13,7 @@ complete. The human checks below are explicit limitations to verify during use.
 
 ## Native rules and agent API, 2 October 2026
 
-- Implemented in the isolated `rust-base-engine` worktree at
+- Merged into `main` from the isolated `rust-base-engine` worktree at
   `work/rust-rewrite/tree` relative to the original checkout. Base, every
   Seafarers map, Cities & Knights and combined gameplay now have opt-in Rust
   rules. Python retains HTTP hosting, initialization and DS/RL tooling.
@@ -31,6 +31,10 @@ complete. The human checks below are explicit limitations to verify during use.
   and fog snapshot roundtrips, plus 12 native five/six-player profiles.
   Cargo/Clippy, Node and bundle checks pass. Claude reviewed the engine,
   Python bridge and new extended tests; dispositions are in the backend docs.
+  A fresh native release build in the merged main checkout passed 53 focused
+  integration tests. A light Playwright pass also verified all four modes with
+  real map clicks, roll/turn handoffs, desktop/mobile 2D/3D, reload and guest
+  visibility; no page errors or horizontal overflow were found.
 - Three-sample CPU/RSS measurements use 11 completed matches and verify all
   outcomes. Gains vary by mode; fresh rules-game memory and whole-process peak
   RSS are reported separately. See [native backend and agent API](RUST_BACKEND.md)
