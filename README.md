@@ -19,6 +19,20 @@ server. For the smaller deterministic rules sandbox instead, run
 `PYTHONPATH=src python -m catan_engine.sandbox` and open
 <http://127.0.0.1:8765>.
 
+For the optional Rust rules engine (all four game modes), build and launch it
+in this checkout:
+
+```bash
+python scripts/build_native.py
+PYTHONPATH=src python -m catan_engine.seafarers_server --backend rust --port 8877
+```
+
+Open <http://127.0.0.1:8877>. Python continues to host HTTP and DS/RL. Both
+backends preserve the same agent observations, legal action templates and
+parameter constraints. The JSON-lines interface is
+`PYTHONPATH=src python -m catan_engine.agent --backend rust`. See [native backend and agent API](docs/RUST_BACKEND.md)
+for the contract, headless commands, verification and resource measurements.
+
 The public API is deliberately small:
 
 ```python

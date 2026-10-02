@@ -1,0 +1,1081 @@
+{
+  "scope": "Last 300 actions per selected match, rules plus one acting-seat view per action; cProfile overhead applies, no RL events/history/journal. Descriptive hotspot study, not the controlled speed benchmark.",
+  "cases": [
+    {
+      "scenario": "base",
+      "cities_knights": false,
+      "players": 4,
+      "seed": 7,
+      "actions": 300,
+      "python": {
+        "cpu_seconds_with_profiler": 1.0232623580000002,
+        "top_functions": [
+          {
+            "function": "seafarers.py:319:act",
+            "primitive_calls": 300,
+            "calls": 300,
+            "self_seconds": 0.001857045,
+            "cumulative_seconds": 0.535823499
+          },
+          {
+            "function": "seafarers.py:1914:_update_awards",
+            "primitive_calls": 300,
+            "calls": 300,
+            "self_seconds": 0.0020491840000000003,
+            "cumulative_seconds": 0.518310782
+          },
+          {
+            "function": "seafarers.py:1734:_longest_route",
+            "primitive_calls": 1200,
+            "calls": 1200,
+            "self_seconds": 0.017184012000000002,
+            "cumulative_seconds": 0.516025876
+          },
+          {
+            "function": "seafarers.py:234:view",
+            "primitive_calls": 300,
+            "calls": 300,
+            "self_seconds": 0.031029740000000004,
+            "cumulative_seconds": 0.48525762000000006
+          },
+          {
+            "function": "~:0:<built-in method builtins.max>",
+            "primitive_calls": 1800,
+            "calls": 185984,
+            "self_seconds": 0.02544344,
+            "cumulative_seconds": 0.48461302500000003
+          },
+          {
+            "function": "seafarers.py:1758:<genexpr>",
+            "primitive_calls": 15996,
+            "calls": 15996,
+            "self_seconds": 0.010367541000000001,
+            "cumulative_seconds": 0.48108231900000004
+          },
+          {
+            "function": "seafarers.py:1739:walk",
+            "primitive_calls": 14796,
+            "calls": 194480,
+            "self_seconds": 0.318756865,
+            "cumulative_seconds": 0.47071477800000006
+          },
+          {
+            "function": "copy.py:110:deepcopy",
+            "primitive_calls": 300,
+            "calls": 367800,
+            "self_seconds": 0.12055257200000001,
+            "cumulative_seconds": 0.31622291
+          },
+          {
+            "function": "copy.py:198:_deepcopy_dict",
+            "primitive_calls": 300,
+            "calls": 47700,
+            "self_seconds": 0.10115238500000001,
+            "cumulative_seconds": 0.31512326300000004
+          },
+          {
+            "function": "seafarers.py:394:_legal_actions",
+            "primitive_calls": 317,
+            "calls": 317,
+            "self_seconds": 0.019655633000000002,
+            "cumulative_seconds": 0.09472594200000001
+          },
+          {
+            "function": "enum.py:1300:__hash__",
+            "primitive_calls": 239918,
+            "calls": 239918,
+            "self_seconds": 0.049413141,
+            "cumulative_seconds": 0.074473856
+          },
+          {
+            "function": "~:0:<method 'get' of 'dict' objects>",
+            "primitive_calls": 527720,
+            "calls": 527720,
+            "self_seconds": 0.070375117,
+            "cumulative_seconds": 0.070509246
+          },
+          {
+            "function": "copy.py:172:_deepcopy_list",
+            "primitive_calls": 6300,
+            "calls": 9000,
+            "self_seconds": 0.016876274,
+            "cumulative_seconds": 0.052110283
+          },
+          {
+            "function": "copy.py:212:_keep_alive",
+            "primitive_calls": 56700,
+            "calls": 56700,
+            "self_seconds": 0.023940151,
+            "cumulative_seconds": 0.038682245000000004
+          },
+          {
+            "function": "seafarers.py:1969:_has",
+            "primitive_calls": 15228,
+            "calls": 15228,
+            "self_seconds": 0.014748651000000002,
+            "cumulative_seconds": 0.033387043000000005
+          },
+          {
+            "function": "~:0:<built-in method builtins.hash>",
+            "primitive_calls": 239918,
+            "calls": 239918,
+            "self_seconds": 0.025060715,
+            "cumulative_seconds": 0.025060715
+          },
+          {
+            "function": "model.py:71:other",
+            "primitive_calls": 186021,
+            "calls": 186021,
+            "self_seconds": 0.022523976,
+            "cumulative_seconds": 0.022523976
+          },
+          {
+            "function": "~:0:<built-in method builtins.id>",
+            "primitive_calls": 170400,
+            "calls": 170400,
+            "self_seconds": 0.019308117,
+            "cumulative_seconds": 0.019308117
+          },
+          {
+            "function": "~:0:<built-in method builtins.sum>",
+            "primitive_calls": 12020,
+            "calls": 12020,
+            "self_seconds": 0.008764053,
+            "cumulative_seconds": 0.016960659
+          },
+          {
+            "function": "seafarers.py:1971:<genexpr>",
+            "primitive_calls": 39183,
+            "calls": 39183,
+            "self_seconds": 0.009378353,
+            "cumulative_seconds": 0.016696561000000002
+          }
+        ]
+      },
+      "rust": {
+        "cpu_seconds_with_profiler": 0.15439516399999986,
+        "top_functions": [
+          {
+            "function": "rust_backend.py:124:view",
+            "primitive_calls": 300,
+            "calls": 300,
+            "self_seconds": 0.001395278,
+            "cumulative_seconds": 0.11445930500000001
+          },
+          {
+            "function": "~:0:<method 'view' of 'catan_engine._catan_native.NativeGame' objects>",
+            "primitive_calls": 300,
+            "calls": 300,
+            "self_seconds": 0.067418277,
+            "cumulative_seconds": 0.067418277
+          },
+          {
+            "function": "__init__.py:304:loads",
+            "primitive_calls": 300,
+            "calls": 300,
+            "self_seconds": 0.000472873,
+            "cumulative_seconds": 0.045645750000000006
+          },
+          {
+            "function": "decoder.py:340:decode",
+            "primitive_calls": 300,
+            "calls": 300,
+            "self_seconds": 0.000687746,
+            "cumulative_seconds": 0.045040168000000005
+          },
+          {
+            "function": "decoder.py:351:raw_decode",
+            "primitive_calls": 300,
+            "calls": 300,
+            "self_seconds": 0.043786588,
+            "cumulative_seconds": 0.043786588
+          },
+          {
+            "function": "~:0:<method 'apply' of 'catan_engine._catan_native.NativeGame' objects>",
+            "primitive_calls": 300,
+            "calls": 300,
+            "self_seconds": 0.031268281,
+            "cumulative_seconds": 0.031268281
+          },
+          {
+            "function": "__init__.py:185:dumps",
+            "primitive_calls": 300,
+            "calls": 300,
+            "self_seconds": 0.000210058,
+            "cumulative_seconds": 0.002273105
+          },
+          {
+            "function": "encoder.py:185:encode",
+            "primitive_calls": 300,
+            "calls": 300,
+            "self_seconds": 0.0005486530000000001,
+            "cumulative_seconds": 0.002063047
+          },
+          {
+            "function": "encoder.py:207:iterencode",
+            "primitive_calls": 300,
+            "calls": 300,
+            "self_seconds": 0.0012573130000000001,
+            "cumulative_seconds": 0.0012573130000000001
+          },
+          {
+            "function": "~:0:<method 'match' of 're.Pattern' objects>",
+            "primitive_calls": 600,
+            "calls": 600,
+            "self_seconds": 0.00038902900000000005,
+            "cumulative_seconds": 0.00038902900000000005
+          },
+          {
+            "function": "~:0:<built-in method builtins.isinstance>",
+            "primitive_calls": 900,
+            "calls": 900,
+            "self_seconds": 0.00022921900000000002,
+            "cumulative_seconds": 0.00022921900000000002
+          },
+          {
+            "function": "~:0:<method 'end' of 're.Match' objects>",
+            "primitive_calls": 600,
+            "calls": 600,
+            "self_seconds": 0.000106019,
+            "cumulative_seconds": 0.000106019
+          },
+          {
+            "function": "~:0:<method 'join' of 'str' objects>",
+            "primitive_calls": 300,
+            "calls": 300,
+            "self_seconds": 8.134800000000001e-05,
+            "cumulative_seconds": 8.134800000000001e-05
+          },
+          {
+            "function": "~:0:<method 'startswith' of 'str' objects>",
+            "primitive_calls": 300,
+            "calls": 300,
+            "self_seconds": 7.922300000000001e-05,
+            "cumulative_seconds": 7.922300000000001e-05
+          },
+          {
+            "function": "~:0:<built-in method builtins.len>",
+            "primitive_calls": 300,
+            "calls": 300,
+            "self_seconds": 7.078600000000001e-05,
+            "cumulative_seconds": 7.078600000000001e-05
+          },
+          {
+            "function": "~:0:<method 'disable' of '_lsprof.Profiler' objects>",
+            "primitive_calls": 1,
+            "calls": 1,
+            "self_seconds": 1.5301e-05,
+            "cumulative_seconds": 1.5301e-05
+          }
+        ]
+      }
+    },
+    {
+      "scenario": "fog-islands",
+      "cities_knights": false,
+      "players": 4,
+      "seed": 11,
+      "actions": 300,
+      "python": {
+        "cpu_seconds_with_profiler": 3.3425136770000003,
+        "top_functions": [
+          {
+            "function": "seafarers.py:234:view",
+            "primitive_calls": 300,
+            "calls": 300,
+            "self_seconds": 0.032830825,
+            "cumulative_seconds": 2.5258509670000002
+          },
+          {
+            "function": "seafarers.py:394:_legal_actions",
+            "primitive_calls": 315,
+            "calls": 315,
+            "self_seconds": 0.055268120000000004,
+            "cumulative_seconds": 1.7886125750000001
+          },
+          {
+            "function": "seafarers.py:1616:_can_move_ship",
+            "primitive_calls": 49150,
+            "calls": 49150,
+            "self_seconds": 0.08027181,
+            "cumulative_seconds": 1.321899466
+          },
+          {
+            "function": "seafarers.py:1591:_can_place_route",
+            "primitive_calls": 43803,
+            "calls": 43803,
+            "self_seconds": 0.09935305600000001,
+            "cumulative_seconds": 0.8869178230000001
+          },
+          {
+            "function": "seafarers.py:319:act",
+            "primitive_calls": 300,
+            "calls": 300,
+            "self_seconds": 0.0023257390000000003,
+            "cumulative_seconds": 0.814913553
+          },
+          {
+            "function": "seafarers.py:1914:_update_awards",
+            "primitive_calls": 300,
+            "calls": 300,
+            "self_seconds": 0.0032303310000000003,
+            "cumulative_seconds": 0.790464591
+          },
+          {
+            "function": "seafarers.py:1734:_longest_route",
+            "primitive_calls": 1200,
+            "calls": 1200,
+            "self_seconds": 0.032031756,
+            "cumulative_seconds": 0.786898062
+          },
+          {
+            "function": "~:0:<built-in method builtins.max>",
+            "primitive_calls": 1800,
+            "calls": 277249,
+            "self_seconds": 0.037131737000000005,
+            "cumulative_seconds": 0.7370944890000001
+          },
+          {
+            "function": "seafarers.py:1758:<genexpr>",
+            "primitive_calls": 23943,
+            "calls": 23943,
+            "self_seconds": 0.014916200000000001,
+            "cumulative_seconds": 0.7321125580000001
+          },
+          {
+            "function": "seafarers.py:1739:walk",
+            "primitive_calls": 22743,
+            "calls": 294567,
+            "self_seconds": 0.48761044800000003,
+            "cumulative_seconds": 0.717196358
+          },
+          {
+            "function": "copy.py:110:deepcopy",
+            "primitive_calls": 300,
+            "calls": 764400,
+            "self_seconds": 0.24548323500000002,
+            "cumulative_seconds": 0.657144484
+          },
+          {
+            "function": "copy.py:198:_deepcopy_dict",
+            "primitive_calls": 300,
+            "calls": 97500,
+            "self_seconds": 0.21954263200000002,
+            "cumulative_seconds": 0.655913928
+          },
+          {
+            "function": "model.py:127:pirate_blocked_edges",
+            "primitive_calls": 107166,
+            "calls": 107166,
+            "self_seconds": 0.5312861170000001,
+            "cumulative_seconds": 0.545016524
+          },
+          {
+            "function": "model.py:121:incident_edges",
+            "primitive_calls": 49682,
+            "calls": 49682,
+            "self_seconds": 0.481263989,
+            "cumulative_seconds": 0.488034719
+          },
+          {
+            "function": "~:0:<built-in method builtins.sum>",
+            "primitive_calls": 30818,
+            "calls": 30818,
+            "self_seconds": 0.15501779000000002,
+            "cumulative_seconds": 0.296700042
+          },
+          {
+            "function": "seafarers.py:1637:_ship_open",
+            "primitive_calls": 881,
+            "calls": 881,
+            "self_seconds": 0.003973226,
+            "cumulative_seconds": 0.187087465
+          },
+          {
+            "function": "engine.py:366:_is_open_ship",
+            "primitive_calls": 881,
+            "calls": 881,
+            "self_seconds": 0.004034883,
+            "cumulative_seconds": 0.182369643
+          },
+          {
+            "function": "~:0:<method 'get' of 'dict' objects>",
+            "primitive_calls": 1183163,
+            "calls": 1183163,
+            "self_seconds": 0.154502927,
+            "cumulative_seconds": 0.15462572800000002
+          },
+          {
+            "function": "engine.py:400:_owned_ship_neighbors",
+            "primitive_calls": 12505,
+            "calls": 12505,
+            "self_seconds": 0.020637046000000003,
+            "cumulative_seconds": 0.15337989200000002
+          },
+          {
+            "function": "engine.py:417:_ship_lies_on_own_anchor_path",
+            "primitive_calls": 881,
+            "calls": 881,
+            "self_seconds": 0.014596268,
+            "cumulative_seconds": 0.136967829
+          }
+        ]
+      },
+      "rust": {
+        "cpu_seconds_with_profiler": 0.253758017,
+        "top_functions": [
+          {
+            "function": "rust_backend.py:124:view",
+            "primitive_calls": 300,
+            "calls": 300,
+            "self_seconds": 0.0014701760000000001,
+            "cumulative_seconds": 0.184092097
+          },
+          {
+            "function": "~:0:<method 'view' of 'catan_engine._catan_native.NativeGame' objects>",
+            "primitive_calls": 300,
+            "calls": 300,
+            "self_seconds": 0.10902305400000001,
+            "cumulative_seconds": 0.10902305400000001
+          },
+          {
+            "function": "__init__.py:304:loads",
+            "primitive_calls": 300,
+            "calls": 300,
+            "self_seconds": 0.000514835,
+            "cumulative_seconds": 0.073598867
+          },
+          {
+            "function": "decoder.py:340:decode",
+            "primitive_calls": 300,
+            "calls": 300,
+            "self_seconds": 0.0007370850000000001,
+            "cumulative_seconds": 0.072937546
+          },
+          {
+            "function": "decoder.py:351:raw_decode",
+            "primitive_calls": 300,
+            "calls": 300,
+            "self_seconds": 0.071570063,
+            "cumulative_seconds": 0.071570063
+          },
+          {
+            "function": "~:0:<method 'apply' of 'catan_engine._catan_native.NativeGame' objects>",
+            "primitive_calls": 300,
+            "calls": 300,
+            "self_seconds": 0.056399791000000005,
+            "cumulative_seconds": 0.056399791000000005
+          },
+          {
+            "function": "__init__.py:185:dumps",
+            "primitive_calls": 300,
+            "calls": 300,
+            "self_seconds": 0.000233403,
+            "cumulative_seconds": 0.002498368
+          },
+          {
+            "function": "encoder.py:185:encode",
+            "primitive_calls": 300,
+            "calls": 300,
+            "self_seconds": 0.000611462,
+            "cumulative_seconds": 0.0022649650000000003
+          },
+          {
+            "function": "encoder.py:207:iterencode",
+            "primitive_calls": 300,
+            "calls": 300,
+            "self_seconds": 0.0013676460000000001,
+            "cumulative_seconds": 0.0013676460000000001
+          },
+          {
+            "function": "~:0:<method 'match' of 're.Pattern' objects>",
+            "primitive_calls": 600,
+            "calls": 600,
+            "self_seconds": 0.000434043,
+            "cumulative_seconds": 0.000434043
+          },
+          {
+            "function": "~:0:<built-in method builtins.isinstance>",
+            "primitive_calls": 900,
+            "calls": 900,
+            "self_seconds": 0.00025965900000000003,
+            "cumulative_seconds": 0.00025965900000000003
+          },
+          {
+            "function": "~:0:<method 'end' of 're.Match' objects>",
+            "primitive_calls": 600,
+            "calls": 600,
+            "self_seconds": 0.000114666,
+            "cumulative_seconds": 0.000114666
+          },
+          {
+            "function": "~:0:<method 'startswith' of 'str' objects>",
+            "primitive_calls": 300,
+            "calls": 300,
+            "self_seconds": 8.6458e-05,
+            "cumulative_seconds": 8.6458e-05
+          },
+          {
+            "function": "~:0:<method 'join' of 'str' objects>",
+            "primitive_calls": 300,
+            "calls": 300,
+            "self_seconds": 8.622600000000001e-05,
+            "cumulative_seconds": 8.622600000000001e-05
+          },
+          {
+            "function": "~:0:<built-in method builtins.len>",
+            "primitive_calls": 300,
+            "calls": 300,
+            "self_seconds": 8.168900000000001e-05,
+            "cumulative_seconds": 8.168900000000001e-05
+          },
+          {
+            "function": "~:0:<method 'disable' of '_lsprof.Profiler' objects>",
+            "primitive_calls": 1,
+            "calls": 1,
+            "self_seconds": 2.2739e-05,
+            "cumulative_seconds": 2.2739e-05
+          }
+        ]
+      }
+    },
+    {
+      "scenario": "base",
+      "cities_knights": true,
+      "players": 3,
+      "seed": 12,
+      "actions": 300,
+      "python": {
+        "cpu_seconds_with_profiler": 0.8070084000000008,
+        "top_functions": [
+          {
+            "function": "seafarers.py:234:view",
+            "primitive_calls": 300,
+            "calls": 300,
+            "self_seconds": 0.024051497,
+            "cumulative_seconds": 0.493793631
+          },
+          {
+            "function": "copy.py:110:deepcopy",
+            "primitive_calls": 300,
+            "calls": 367800,
+            "self_seconds": 0.12074085100000001,
+            "cumulative_seconds": 0.315744962
+          },
+          {
+            "function": "copy.py:198:_deepcopy_dict",
+            "primitive_calls": 300,
+            "calls": 47700,
+            "self_seconds": 0.09858665000000001,
+            "cumulative_seconds": 0.31470910700000004
+          },
+          {
+            "function": "seafarers.py:319:act",
+            "primitive_calls": 300,
+            "calls": 300,
+            "self_seconds": 0.0018157420000000002,
+            "cumulative_seconds": 0.310235814
+          },
+          {
+            "function": "seafarers.py:1914:_update_awards",
+            "primitive_calls": 308,
+            "calls": 308,
+            "self_seconds": 0.00328786,
+            "cumulative_seconds": 0.288159431
+          },
+          {
+            "function": "seafarers.py:1734:_longest_route",
+            "primitive_calls": 924,
+            "calls": 924,
+            "self_seconds": 0.01648272,
+            "cumulative_seconds": 0.284553268
+          },
+          {
+            "function": "~:0:<built-in method builtins.max>",
+            "primitive_calls": 1545,
+            "calls": 90765,
+            "self_seconds": 0.014252625000000001,
+            "cumulative_seconds": 0.25565860100000004
+          },
+          {
+            "function": "seafarers.py:1758:<genexpr>",
+            "primitive_calls": 12658,
+            "calls": 12658,
+            "self_seconds": 0.00830344,
+            "cumulative_seconds": 0.252127046
+          },
+          {
+            "function": "seafarers.py:1739:walk",
+            "primitive_calls": 11734,
+            "calls": 100954,
+            "self_seconds": 0.164598459,
+            "cumulative_seconds": 0.24382360600000003
+          },
+          {
+            "function": "seafarers.py:394:_legal_actions",
+            "primitive_calls": 309,
+            "calls": 309,
+            "self_seconds": 0.020997269000000002,
+            "cumulative_seconds": 0.109491872
+          },
+          {
+            "function": "copy.py:172:_deepcopy_list",
+            "primitive_calls": 6300,
+            "calls": 9000,
+            "self_seconds": 0.017286792000000002,
+            "cumulative_seconds": 0.051912297
+          },
+          {
+            "function": "~:0:<method 'get' of 'dict' objects>",
+            "primitive_calls": 357604,
+            "calls": 357604,
+            "self_seconds": 0.050955759,
+            "cumulative_seconds": 0.051093748
+          },
+          {
+            "function": "enum.py:1300:__hash__",
+            "primitive_calls": 148096,
+            "calls": 148096,
+            "self_seconds": 0.031171760000000003,
+            "cumulative_seconds": 0.046590615
+          },
+          {
+            "function": "copy.py:212:_keep_alive",
+            "primitive_calls": 56700,
+            "calls": 56700,
+            "self_seconds": 0.024346453,
+            "cumulative_seconds": 0.039530556
+          },
+          {
+            "function": "seafarers.py:1969:_has",
+            "primitive_calls": 15584,
+            "calls": 15584,
+            "self_seconds": 0.01509974,
+            "cumulative_seconds": 0.033612737000000004
+          },
+          {
+            "function": "seafarers.py:1948:_ports_for",
+            "primitive_calls": 1406,
+            "calls": 1406,
+            "self_seconds": 0.009003747000000001,
+            "cumulative_seconds": 0.020692489
+          },
+          {
+            "function": "~:0:<built-in method builtins.id>",
+            "primitive_calls": 170400,
+            "calls": 170400,
+            "self_seconds": 0.019977956,
+            "cumulative_seconds": 0.019977956
+          },
+          {
+            "function": "seafarers.py:1951:_trade_rate",
+            "primitive_calls": 1106,
+            "calls": 1106,
+            "self_seconds": 0.0030117430000000003,
+            "cumulative_seconds": 0.019788036000000002
+          },
+          {
+            "function": "~:0:<built-in method builtins.sum>",
+            "primitive_calls": 12080,
+            "calls": 12080,
+            "self_seconds": 0.009402713,
+            "cumulative_seconds": 0.017517028
+          },
+          {
+            "function": "seafarers.py:1935:_score",
+            "primitive_calls": 2518,
+            "calls": 2518,
+            "self_seconds": 0.0032292360000000003,
+            "cumulative_seconds": 0.016895532
+          }
+        ]
+      },
+      "rust": {
+        "cpu_seconds_with_profiler": 0.148910066,
+        "top_functions": [
+          {
+            "function": "rust_backend.py:124:view",
+            "primitive_calls": 300,
+            "calls": 300,
+            "self_seconds": 0.0015409900000000001,
+            "cumulative_seconds": 0.11828206200000001
+          },
+          {
+            "function": "~:0:<method 'view' of 'catan_engine._catan_native.NativeGame' objects>",
+            "primitive_calls": 300,
+            "calls": 300,
+            "self_seconds": 0.069864543,
+            "cumulative_seconds": 0.069864543
+          },
+          {
+            "function": "__init__.py:304:loads",
+            "primitive_calls": 300,
+            "calls": 300,
+            "self_seconds": 0.00046830000000000005,
+            "cumulative_seconds": 0.046876529
+          },
+          {
+            "function": "decoder.py:340:decode",
+            "primitive_calls": 300,
+            "calls": 300,
+            "self_seconds": 0.0006782730000000001,
+            "cumulative_seconds": 0.04627363
+          },
+          {
+            "function": "decoder.py:351:raw_decode",
+            "primitive_calls": 300,
+            "calls": 300,
+            "self_seconds": 0.045001272,
+            "cumulative_seconds": 0.045001272
+          },
+          {
+            "function": "~:0:<method 'apply' of 'catan_engine._catan_native.NativeGame' objects>",
+            "primitive_calls": 300,
+            "calls": 300,
+            "self_seconds": 0.021222829000000002,
+            "cumulative_seconds": 0.021222829000000002
+          },
+          {
+            "function": "__init__.py:185:dumps",
+            "primitive_calls": 300,
+            "calls": 300,
+            "self_seconds": 0.00021997300000000002,
+            "cumulative_seconds": 0.002303045
+          },
+          {
+            "function": "encoder.py:185:encode",
+            "primitive_calls": 300,
+            "calls": 300,
+            "self_seconds": 0.0005788810000000001,
+            "cumulative_seconds": 0.002083072
+          },
+          {
+            "function": "encoder.py:207:iterencode",
+            "primitive_calls": 300,
+            "calls": 300,
+            "self_seconds": 0.001248489,
+            "cumulative_seconds": 0.001248489
+          },
+          {
+            "function": "~:0:<method 'match' of 're.Pattern' objects>",
+            "primitive_calls": 600,
+            "calls": 600,
+            "self_seconds": 0.000419101,
+            "cumulative_seconds": 0.000419101
+          },
+          {
+            "function": "~:0:<built-in method builtins.isinstance>",
+            "primitive_calls": 900,
+            "calls": 900,
+            "self_seconds": 0.000225748,
+            "cumulative_seconds": 0.000225748
+          },
+          {
+            "function": "~:0:<method 'end' of 're.Match' objects>",
+            "primitive_calls": 600,
+            "calls": 600,
+            "self_seconds": 0.00011156800000000001,
+            "cumulative_seconds": 0.00011156800000000001
+          },
+          {
+            "function": "~:0:<method 'join' of 'str' objects>",
+            "primitive_calls": 300,
+            "calls": 300,
+            "self_seconds": 8.436600000000001e-05,
+            "cumulative_seconds": 8.436600000000001e-05
+          },
+          {
+            "function": "~:0:<method 'startswith' of 'str' objects>",
+            "primitive_calls": 300,
+            "calls": 300,
+            "self_seconds": 8.018700000000001e-05,
+            "cumulative_seconds": 8.018700000000001e-05
+          },
+          {
+            "function": "~:0:<built-in method builtins.len>",
+            "primitive_calls": 300,
+            "calls": 300,
+            "self_seconds": 6.3416e-05,
+            "cumulative_seconds": 6.3416e-05
+          },
+          {
+            "function": "~:0:<method 'disable' of '_lsprof.Profiler' objects>",
+            "primitive_calls": 1,
+            "calls": 1,
+            "self_seconds": 1.9372e-05,
+            "cumulative_seconds": 1.9372e-05
+          }
+        ]
+      }
+    },
+    {
+      "scenario": "four-islands",
+      "cities_knights": true,
+      "players": 4,
+      "seed": 12,
+      "actions": 300,
+      "python": {
+        "cpu_seconds_with_profiler": 7.207713477999999,
+        "top_functions": [
+          {
+            "function": "seafarers.py:319:act",
+            "primitive_calls": 300,
+            "calls": 300,
+            "self_seconds": 0.002667174,
+            "cumulative_seconds": 5.142431303
+          },
+          {
+            "function": "seafarers.py:1914:_update_awards",
+            "primitive_calls": 305,
+            "calls": 305,
+            "self_seconds": 0.0041156990000000004,
+            "cumulative_seconds": 5.102812522000001
+          },
+          {
+            "function": "seafarers.py:1734:_longest_route",
+            "primitive_calls": 1220,
+            "calls": 1220,
+            "self_seconds": 0.049844449000000006,
+            "cumulative_seconds": 5.098185920000001
+          },
+          {
+            "function": "~:0:<built-in method builtins.max>",
+            "primitive_calls": 1834,
+            "calls": 1890904,
+            "self_seconds": 0.22600935900000002,
+            "cumulative_seconds": 5.023108908
+          },
+          {
+            "function": "seafarers.py:1758:<genexpr>",
+            "primitive_calls": 33998,
+            "calls": 33998,
+            "self_seconds": 0.023859292,
+            "cumulative_seconds": 5.014274188
+          },
+          {
+            "function": "seafarers.py:1739:walk",
+            "primitive_calls": 32778,
+            "calls": 1824281,
+            "self_seconds": 3.415460071,
+            "cumulative_seconds": 4.990414896
+          },
+          {
+            "function": "seafarers.py:234:view",
+            "primitive_calls": 300,
+            "calls": 300,
+            "self_seconds": 0.050586962000000006,
+            "cumulative_seconds": 2.0733407010000002
+          },
+          {
+            "function": "seafarers.py:394:_legal_actions",
+            "primitive_calls": 311,
+            "calls": 311,
+            "self_seconds": 0.035785253,
+            "cumulative_seconds": 1.360795396
+          },
+          {
+            "function": "seafarers.py:1616:_can_move_ship",
+            "primitive_calls": 46347,
+            "calls": 46347,
+            "self_seconds": 0.07332580100000001,
+            "cumulative_seconds": 0.772636838
+          },
+          {
+            "function": "~:0:<method 'get' of 'dict' objects>",
+            "primitive_calls": 4435933,
+            "calls": 4435933,
+            "self_seconds": 0.60478087,
+            "cumulative_seconds": 0.604932444
+          },
+          {
+            "function": "enum.py:1300:__hash__",
+            "primitive_calls": 1956948,
+            "calls": 1956948,
+            "self_seconds": 0.39191287900000005,
+            "cumulative_seconds": 0.598241302
+          },
+          {
+            "function": "copy.py:110:deepcopy",
+            "primitive_calls": 300,
+            "calls": 649200,
+            "self_seconds": 0.21395212000000002,
+            "cumulative_seconds": 0.5959617030000001
+          },
+          {
+            "function": "copy.py:198:_deepcopy_dict",
+            "primitive_calls": 300,
+            "calls": 83700,
+            "self_seconds": 0.214096114,
+            "cumulative_seconds": 0.59453826
+          },
+          {
+            "function": "seafarers.py:1637:_ship_open",
+            "primitive_calls": 1384,
+            "calls": 1384,
+            "self_seconds": 0.004047997,
+            "cumulative_seconds": 0.489912734
+          },
+          {
+            "function": "engine.py:366:_is_open_ship",
+            "primitive_calls": 1384,
+            "calls": 1384,
+            "self_seconds": 0.004942966,
+            "cumulative_seconds": 0.48486613900000003
+          },
+          {
+            "function": "engine.py:417:_ship_lies_on_own_anchor_path",
+            "primitive_calls": 1324,
+            "calls": 1324,
+            "self_seconds": 0.046148078,
+            "cumulative_seconds": 0.44647879100000004
+          },
+          {
+            "function": "model.py:121:incident_edges",
+            "primitive_calls": 50513,
+            "calls": 50513,
+            "self_seconds": 0.421787446,
+            "cumulative_seconds": 0.42908780700000004
+          },
+          {
+            "function": "engine.py:400:_owned_ship_neighbors",
+            "primitive_calls": 38272,
+            "calls": 38272,
+            "self_seconds": 0.061905199,
+            "cumulative_seconds": 0.41686806600000004
+          },
+          {
+            "function": "model.py:127:pirate_blocked_edges",
+            "primitive_calls": 92283,
+            "calls": 92283,
+            "self_seconds": 0.401517679,
+            "cumulative_seconds": 0.413006498
+          },
+          {
+            "function": "model.py:71:other",
+            "primitive_calls": 1966169,
+            "calls": 1966169,
+            "self_seconds": 0.25682651,
+            "cumulative_seconds": 0.25682651
+          }
+        ]
+      },
+      "rust": {
+        "cpu_seconds_with_profiler": 0.4680236099999995,
+        "top_functions": [
+          {
+            "function": "~:0:<method 'apply' of 'catan_engine._catan_native.NativeGame' objects>",
+            "primitive_calls": 300,
+            "calls": 300,
+            "self_seconds": 0.24029039100000002,
+            "cumulative_seconds": 0.24029039100000002
+          },
+          {
+            "function": "rust_backend.py:124:view",
+            "primitive_calls": 300,
+            "calls": 300,
+            "self_seconds": 0.0018675990000000002,
+            "cumulative_seconds": 0.21384671600000002
+          },
+          {
+            "function": "~:0:<method 'view' of 'catan_engine._catan_native.NativeGame' objects>",
+            "primitive_calls": 300,
+            "calls": 300,
+            "self_seconds": 0.13051763600000002,
+            "cumulative_seconds": 0.13051763600000002
+          },
+          {
+            "function": "__init__.py:304:loads",
+            "primitive_calls": 300,
+            "calls": 300,
+            "self_seconds": 0.0006394300000000001,
+            "cumulative_seconds": 0.081461481
+          },
+          {
+            "function": "decoder.py:340:decode",
+            "primitive_calls": 300,
+            "calls": 300,
+            "self_seconds": 0.000865353,
+            "cumulative_seconds": 0.08065243700000001
+          },
+          {
+            "function": "decoder.py:351:raw_decode",
+            "primitive_calls": 300,
+            "calls": 300,
+            "self_seconds": 0.079025658,
+            "cumulative_seconds": 0.079025658
+          },
+          {
+            "function": "__init__.py:185:dumps",
+            "primitive_calls": 300,
+            "calls": 300,
+            "self_seconds": 0.000290782,
+            "cumulative_seconds": 0.0030362400000000004
+          },
+          {
+            "function": "encoder.py:185:encode",
+            "primitive_calls": 300,
+            "calls": 300,
+            "self_seconds": 0.0006962940000000001,
+            "cumulative_seconds": 0.002745458
+          },
+          {
+            "function": "encoder.py:207:iterencode",
+            "primitive_calls": 300,
+            "calls": 300,
+            "self_seconds": 0.0017137580000000001,
+            "cumulative_seconds": 0.0017137580000000001
+          },
+          {
+            "function": "~:0:<method 'match' of 're.Pattern' objects>",
+            "primitive_calls": 600,
+            "calls": 600,
+            "self_seconds": 0.0005446030000000001,
+            "cumulative_seconds": 0.0005446030000000001
+          },
+          {
+            "function": "~:0:<built-in method builtins.isinstance>",
+            "primitive_calls": 900,
+            "calls": 900,
+            "self_seconds": 0.000305992,
+            "cumulative_seconds": 0.000305992
+          },
+          {
+            "function": "~:0:<method 'end' of 're.Match' objects>",
+            "primitive_calls": 600,
+            "calls": 600,
+            "self_seconds": 0.000123007,
+            "cumulative_seconds": 0.000123007
+          },
+          {
+            "function": "~:0:<method 'startswith' of 'str' objects>",
+            "primitive_calls": 300,
+            "calls": 300,
+            "self_seconds": 0.000100067,
+            "cumulative_seconds": 0.000100067
+          },
+          {
+            "function": "~:0:<method 'join' of 'str' objects>",
+            "primitive_calls": 300,
+            "calls": 300,
+            "self_seconds": 9.8961e-05,
+            "cumulative_seconds": 9.8961e-05
+          },
+          {
+            "function": "~:0:<built-in method builtins.len>",
+            "primitive_calls": 300,
+            "calls": 300,
+            "self_seconds": 9.381600000000001e-05,
+            "cumulative_seconds": 9.381600000000001e-05
+          },
+          {
+            "function": "~:0:<method 'disable' of '_lsprof.Profiler' objects>",
+            "primitive_calls": 1,
+            "calls": 1,
+            "self_seconds": 1.7093e-05,
+            "cumulative_seconds": 1.7093e-05
+          }
+        ]
+      }
+    }
+  ]
+}

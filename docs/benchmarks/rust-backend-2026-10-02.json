@@ -1,0 +1,3140 @@
+{
+  "schema_version": 1,
+  "platform": "Linux-7.2.5-3-omarchy-x86_64-with-glibc2.44",
+  "python": "3.14.7 (main, Aug 10 2026, 07:46:56) [GCC 16.1.1 20260728]",
+  "cpu": "Intel(R) Core(TM) i7-9700K CPU @ 3.60GHz",
+  "logical_cpus": 8,
+  "rustc": "rustc 1.98.1 (48a229cea 2026-09-01) (Arch Linux rust 1:1.98.1-1)",
+  "build": "release, thin LTO, locked dependencies",
+  "native_binary_sha256": "851ab4e3073dc40c67e3c087c7a9eebdc8054a7b169bd51a98ff9572233d4fc1",
+  "source_commit": "bfe28cc027d37acf9dacc8ad97a50e077344a33f",
+  "corpus_sha256": "611cdc6e5efdfe7a180029c99ad7670f6ff2016064cb66bb7e5f9d1e588193e9",
+  "corpus_cases": [
+    {
+      "scenario": "base",
+      "cities_knights": false,
+      "max_steps": 5000,
+      "terminated": true,
+      "players": 3,
+      "turn_rule": "paired",
+      "seed": 1,
+      "winner": 0,
+      "view_digest": "a6c3a0a92769158fcf5f6a7b15539ef109a23202956e5d36e834624fa27c6934"
+    },
+    {
+      "scenario": "base",
+      "cities_knights": false,
+      "max_steps": 5000,
+      "terminated": true,
+      "players": 4,
+      "turn_rule": "paired",
+      "seed": 7,
+      "winner": 2,
+      "view_digest": "fd189156a61b64ba4a1c4257f5b2373da0b830134d5196fb834995df0fbce362"
+    },
+    {
+      "scenario": "base",
+      "cities_knights": false,
+      "max_steps": 5000,
+      "terminated": true,
+      "players": 5,
+      "turn_rule": "paired",
+      "seed": 3,
+      "winner": 3,
+      "view_digest": "7f4e657c106735bf39c2c74e27e5505429a259e8fc8b9d9bfc2118232a565c7a"
+    },
+    {
+      "scenario": "base",
+      "cities_knights": false,
+      "max_steps": 5000,
+      "terminated": true,
+      "players": 6,
+      "turn_rule": "paired",
+      "seed": 4,
+      "winner": 2,
+      "view_digest": "6d13e0aebefc083b85c013d66a447ab0f41d075e04e17a8544cd2d5ccf4723fd"
+    },
+    {
+      "scenario": "base",
+      "cities_knights": false,
+      "max_steps": 5000,
+      "terminated": true,
+      "players": 5,
+      "turn_rule": "classic",
+      "seed": 5,
+      "winner": 3,
+      "view_digest": "186d9667005d36d5036d657d5d36752ae7929acd0251e74d991e7c6fce6a57f4"
+    },
+    {
+      "scenario": "base",
+      "cities_knights": false,
+      "max_steps": 5000,
+      "terminated": true,
+      "players": 6,
+      "turn_rule": "classic",
+      "seed": 6,
+      "winner": 5,
+      "view_digest": "e52ea4509e11094c25cde4950ee117b73a907674ec6a609da117a157e4002dac"
+    },
+    {
+      "scenario": "new-shores",
+      "cities_knights": false,
+      "max_steps": 5000,
+      "terminated": true,
+      "players": 3,
+      "turn_rule": "paired",
+      "seed": 11,
+      "winner": 2,
+      "view_digest": "4f3e4fa45194f62e21615a0eccb4a67b14956e303273585f091e9b2ba7d40c2c"
+    },
+    {
+      "scenario": "fog-islands",
+      "cities_knights": false,
+      "max_steps": 5000,
+      "terminated": true,
+      "players": 4,
+      "turn_rule": "paired",
+      "seed": 11,
+      "winner": 2,
+      "view_digest": "4c817e654cd43688eb93329b23ce2d5d4e92486cb02ebc1fb4908aac5c2e99a7"
+    },
+    {
+      "scenario": "base",
+      "cities_knights": true,
+      "max_steps": 5000,
+      "terminated": true,
+      "players": 3,
+      "turn_rule": "paired",
+      "seed": 12,
+      "winner": 0,
+      "view_digest": "9f1e18eed86f03311467f230594986c1253d98bdb542367a03751dce3c44c022"
+    },
+    {
+      "scenario": "four-islands",
+      "cities_knights": true,
+      "max_steps": 5000,
+      "terminated": true,
+      "players": 4,
+      "turn_rule": "paired",
+      "seed": 12,
+      "winner": 0,
+      "view_digest": "6ac110a58b46284ea5ac9c6eeef39ffd45091d353ad5c53c6ee360d28225d572"
+    },
+    {
+      "scenario": "fog-islands",
+      "cities_knights": true,
+      "max_steps": 5000,
+      "terminated": true,
+      "players": 6,
+      "turn_rule": "paired",
+      "seed": 12,
+      "winner": 0,
+      "view_digest": "222afe8d201c65c9a179a7d476baa45d9295bae9026bf11794d2cb19e13b62ad"
+    }
+  ],
+  "samples_per_mode": 3,
+  "repeat": 1,
+  "metrics": {
+    "core-python": {
+      "actions_per_second": 1155.2109217804862,
+      "cpu_us_per_action": 863.2461890118445,
+      "peak_rss_kib": 44124,
+      "baseline_rss_kib": 35312,
+      "final_rss_kib": 44116
+    },
+    "core-python-safe": {
+      "actions_per_second": 253.90768186776765,
+      "cpu_us_per_action": 3927.366929822611,
+      "peak_rss_kib": 47112,
+      "baseline_rss_kib": 35276,
+      "final_rss_kib": 47204
+    },
+    "core-rust": {
+      "actions_per_second": 6514.839409679532,
+      "cpu_us_per_action": 153.10057259634098,
+      "peak_rss_kib": 37932,
+      "baseline_rss_kib": 35280,
+      "final_rss_kib": 38096
+    },
+    "rl-python-safe": {
+      "actions_per_second": 112.09039913631653,
+      "cpu_us_per_action": 8896.629410999276,
+      "peak_rss_kib": 50272,
+      "baseline_rss_kib": 35300,
+      "final_rss_kib": 50360
+    },
+    "rl-python-fast": {
+      "actions_per_second": 173.43735255930596,
+      "cpu_us_per_action": 5749.260586832008,
+      "peak_rss_kib": 51164,
+      "baseline_rss_kib": 35312,
+      "final_rss_kib": 49516
+    },
+    "rl-rust": {
+      "actions_per_second": 966.9835814048753,
+      "cpu_us_per_action": 1030.505617583273,
+      "peak_rss_kib": 47148,
+      "baseline_rss_kib": 35312,
+      "final_rss_kib": 47108
+    }
+  },
+  "comparisons": {
+    "rules_vs_in_place_python": {
+      "throughput_multiplier": 5.63952373272098,
+      "cpu_time_reduction_percent": 82.26455273766169,
+      "peak_rss_reduction_percent": 14.033179222192004
+    },
+    "rules_vs_transactional_python": {
+      "throughput_multiplier": 25.658299747986312,
+      "cpu_time_reduction_percent": 96.10169929797581,
+      "peak_rss_reduction_percent": 19.485481406011207
+    },
+    "rl_vs_fast_python": {
+      "throughput_multiplier": 5.575405569421504,
+      "cpu_time_reduction_percent": 82.0758582426491,
+      "peak_rss_reduction_percent": 7.849269017277772
+    },
+    "rl_vs_safe_python": {
+      "throughput_multiplier": 8.626818968044686,
+      "cpu_time_reduction_percent": 88.41689846820847,
+      "peak_rss_reduction_percent": 6.214194780394655
+    },
+    "retained_game_memory": {
+      "games_per_sample": 500,
+      "python": 132.384,
+      "rust": 66.656,
+      "reduction_percent": 49.64950447183949
+    }
+  },
+  "samples": [
+    {
+      "mode": "core-python",
+      "actions": 17983,
+      "games": 11,
+      "wall_seconds": 15.545279395999387,
+      "cpu_seconds": 15.497534633,
+      "actions_per_second": 1156.814203328373,
+      "cpu_us_per_action": 861.7880572207085,
+      "cpu_percent_of_one_core": 99.69286648516801,
+      "baseline_rss_kib": 35312,
+      "peak_rss_kib": 44012,
+      "final_rss_kib": 44004,
+      "outcomes_verified": true,
+      "cases": [
+        {
+          "family": "base",
+          "scenario": "base",
+          "cities_knights": false,
+          "players": 3,
+          "turn_rule": "paired",
+          "seed": 1,
+          "actions": 866,
+          "wall_seconds": 0.1444878689944744,
+          "cpu_seconds": 0.14406027500000002
+        },
+        {
+          "family": "base",
+          "scenario": "base",
+          "cities_knights": false,
+          "players": 4,
+          "turn_rule": "paired",
+          "seed": 7,
+          "actions": 1408,
+          "wall_seconds": 0.5068095059832558,
+          "cpu_seconds": 0.5053551730000001
+        },
+        {
+          "family": "base",
+          "scenario": "base",
+          "cities_knights": false,
+          "players": 5,
+          "turn_rule": "paired",
+          "seed": 3,
+          "actions": 717,
+          "wall_seconds": 0.1729936099727638,
+          "cpu_seconds": 0.172493495
+        },
+        {
+          "family": "base",
+          "scenario": "base",
+          "cities_knights": false,
+          "players": 6,
+          "turn_rule": "paired",
+          "seed": 4,
+          "actions": 1032,
+          "wall_seconds": 0.4080540739814751,
+          "cpu_seconds": 0.404696548
+        },
+        {
+          "family": "base",
+          "scenario": "base",
+          "cities_knights": false,
+          "players": 5,
+          "turn_rule": "classic",
+          "seed": 5,
+          "actions": 1530,
+          "wall_seconds": 0.4069619349902496,
+          "cpu_seconds": 0.4046553099999999
+        },
+        {
+          "family": "base",
+          "scenario": "base",
+          "cities_knights": false,
+          "players": 6,
+          "turn_rule": "classic",
+          "seed": 6,
+          "actions": 1736,
+          "wall_seconds": 0.6155190659919754,
+          "cpu_seconds": 0.613280568
+        },
+        {
+          "family": "seafarers",
+          "scenario": "new-shores",
+          "cities_knights": false,
+          "players": 3,
+          "turn_rule": "paired",
+          "seed": 11,
+          "actions": 1084,
+          "wall_seconds": 0.44354238896630704,
+          "cpu_seconds": 0.44207850900000034
+        },
+        {
+          "family": "seafarers",
+          "scenario": "fog-islands",
+          "cities_knights": false,
+          "players": 4,
+          "turn_rule": "paired",
+          "seed": 11,
+          "actions": 1622,
+          "wall_seconds": 0.7103632449870929,
+          "cpu_seconds": 0.7082789549999999
+        },
+        {
+          "family": "cities_knights",
+          "scenario": "base",
+          "cities_knights": true,
+          "players": 3,
+          "turn_rule": "paired",
+          "seed": 12,
+          "actions": 2027,
+          "wall_seconds": 0.3963191950460896,
+          "cpu_seconds": 0.39512795
+        },
+        {
+          "family": "combined",
+          "scenario": "four-islands",
+          "cities_knights": true,
+          "players": 4,
+          "turn_rule": "paired",
+          "seed": 12,
+          "actions": 3705,
+          "wall_seconds": 9.427140487008728,
+          "cpu_seconds": 9.400925895
+        },
+        {
+          "family": "combined",
+          "scenario": "fog-islands",
+          "cities_knights": true,
+          "players": 6,
+          "turn_rule": "paired",
+          "seed": 12,
+          "actions": 2256,
+          "wall_seconds": 2.313018443004694,
+          "cpu_seconds": 2.306542930999999
+        }
+      ]
+    },
+    {
+      "mode": "core-python-safe",
+      "actions": 17983,
+      "games": 11,
+      "wall_seconds": 70.90106155601097,
+      "cpu_seconds": 70.681521581,
+      "actions_per_second": 253.63513049510055,
+      "cpu_us_per_action": 3930.463303175221,
+      "cpu_percent_of_one_core": 99.69035728070511,
+      "baseline_rss_kib": 35276,
+      "peak_rss_kib": 47112,
+      "final_rss_kib": 47204,
+      "outcomes_verified": true,
+      "cases": [
+        {
+          "family": "base",
+          "scenario": "base",
+          "cities_knights": false,
+          "players": 3,
+          "turn_rule": "paired",
+          "seed": 1,
+          "actions": 866,
+          "wall_seconds": 1.769677677017171,
+          "cpu_seconds": 1.762983238
+        },
+        {
+          "family": "base",
+          "scenario": "base",
+          "cities_knights": false,
+          "players": 4,
+          "turn_rule": "paired",
+          "seed": 7,
+          "actions": 1408,
+          "wall_seconds": 3.284864202956669,
+          "cpu_seconds": 3.27484152
+        },
+        {
+          "family": "base",
+          "scenario": "base",
+          "cities_knights": false,
+          "players": 5,
+          "turn_rule": "paired",
+          "seed": 3,
+          "actions": 717,
+          "wall_seconds": 2.0823717690072954,
+          "cpu_seconds": 2.073766396
+        },
+        {
+          "family": "base",
+          "scenario": "base",
+          "cities_knights": false,
+          "players": 6,
+          "turn_rule": "paired",
+          "seed": 4,
+          "actions": 1032,
+          "wall_seconds": 3.2861377390217967,
+          "cpu_seconds": 3.2761689350000003
+        },
+        {
+          "family": "base",
+          "scenario": "base",
+          "cities_knights": false,
+          "players": 5,
+          "turn_rule": "classic",
+          "seed": 5,
+          "actions": 1530,
+          "wall_seconds": 4.507719431014266,
+          "cpu_seconds": 4.494267558999999
+        },
+        {
+          "family": "base",
+          "scenario": "base",
+          "cities_knights": false,
+          "players": 6,
+          "turn_rule": "classic",
+          "seed": 6,
+          "actions": 1736,
+          "wall_seconds": 5.460943495971151,
+          "cpu_seconds": 5.444812174999999
+        },
+        {
+          "family": "seafarers",
+          "scenario": "new-shores",
+          "cities_knights": false,
+          "players": 3,
+          "turn_rule": "paired",
+          "seed": 11,
+          "actions": 1084,
+          "wall_seconds": 3.686793980014045,
+          "cpu_seconds": 3.6757307899999994
+        },
+        {
+          "family": "seafarers",
+          "scenario": "fog-islands",
+          "cities_knights": false,
+          "players": 4,
+          "turn_rule": "paired",
+          "seed": 11,
+          "actions": 1622,
+          "wall_seconds": 6.523768529994413,
+          "cpu_seconds": 6.503859542000001
+        },
+        {
+          "family": "cities_knights",
+          "scenario": "base",
+          "cities_knights": true,
+          "players": 3,
+          "turn_rule": "paired",
+          "seed": 12,
+          "actions": 2027,
+          "wall_seconds": 4.351460781006608,
+          "cpu_seconds": 4.3370895710000035
+        },
+        {
+          "family": "combined",
+          "scenario": "four-islands",
+          "cities_knights": true,
+          "players": 4,
+          "turn_rule": "paired",
+          "seed": 12,
+          "actions": 3705,
+          "wall_seconds": 22.748239510983694,
+          "cpu_seconds": 22.679792448
+        },
+        {
+          "family": "combined",
+          "scenario": "fog-islands",
+          "cities_knights": true,
+          "players": 6,
+          "turn_rule": "paired",
+          "seed": 12,
+          "actions": 2256,
+          "wall_seconds": 13.199020537023898,
+          "cpu_seconds": 13.158173830000003
+        }
+      ]
+    },
+    {
+      "mode": "core-rust",
+      "actions": 17983,
+      "games": 11,
+      "wall_seconds": 2.7557145340251736,
+      "cpu_seconds": 2.748452998,
+      "actions_per_second": 6525.712216545477,
+      "cpu_us_per_action": 152.83617850191845,
+      "cpu_percent_of_one_core": 99.73649171800943,
+      "baseline_rss_kib": 35280,
+      "peak_rss_kib": 37932,
+      "final_rss_kib": 38100,
+      "outcomes_verified": true,
+      "cases": [
+        {
+          "family": "base",
+          "scenario": "base",
+          "cities_knights": false,
+          "players": 3,
+          "turn_rule": "paired",
+          "seed": 1,
+          "actions": 866,
+          "wall_seconds": 0.03226222499506548,
+          "cpu_seconds": 0.032163064000000005
+        },
+        {
+          "family": "base",
+          "scenario": "base",
+          "cities_knights": false,
+          "players": 4,
+          "turn_rule": "paired",
+          "seed": 7,
+          "actions": 1408,
+          "wall_seconds": 0.08904705999884754,
+          "cpu_seconds": 0.08881924999999999
+        },
+        {
+          "family": "base",
+          "scenario": "base",
+          "cities_knights": false,
+          "players": 5,
+          "turn_rule": "paired",
+          "seed": 3,
+          "actions": 717,
+          "wall_seconds": 0.0388094229856506,
+          "cpu_seconds": 0.03871359200000002
+        },
+        {
+          "family": "base",
+          "scenario": "base",
+          "cities_knights": false,
+          "players": 6,
+          "turn_rule": "paired",
+          "seed": 4,
+          "actions": 1032,
+          "wall_seconds": 0.07976355997379869,
+          "cpu_seconds": 0.07955838300000001
+        },
+        {
+          "family": "base",
+          "scenario": "base",
+          "cities_knights": false,
+          "players": 5,
+          "turn_rule": "classic",
+          "seed": 5,
+          "actions": 1530,
+          "wall_seconds": 0.0810806110384874,
+          "cpu_seconds": 0.08087629499999999
+        },
+        {
+          "family": "base",
+          "scenario": "base",
+          "cities_knights": false,
+          "players": 6,
+          "turn_rule": "classic",
+          "seed": 6,
+          "actions": 1736,
+          "wall_seconds": 0.1167873140075244,
+          "cpu_seconds": 0.11650038999999995
+        },
+        {
+          "family": "seafarers",
+          "scenario": "new-shores",
+          "cities_knights": false,
+          "players": 3,
+          "turn_rule": "paired",
+          "seed": 11,
+          "actions": 1084,
+          "wall_seconds": 0.09313716902397573,
+          "cpu_seconds": 0.09286446799999992
+        },
+        {
+          "family": "seafarers",
+          "scenario": "fog-islands",
+          "cities_knights": false,
+          "players": 4,
+          "turn_rule": "paired",
+          "seed": 11,
+          "actions": 1622,
+          "wall_seconds": 0.16186588897835463,
+          "cpu_seconds": 0.16145099099999993
+        },
+        {
+          "family": "cities_knights",
+          "scenario": "base",
+          "cities_knights": true,
+          "players": 3,
+          "turn_rule": "paired",
+          "seed": 12,
+          "actions": 2027,
+          "wall_seconds": 0.0759594920091331,
+          "cpu_seconds": 0.07575711699999998
+        },
+        {
+          "family": "combined",
+          "scenario": "four-islands",
+          "cities_knights": true,
+          "players": 4,
+          "turn_rule": "paired",
+          "seed": 12,
+          "actions": 3705,
+          "wall_seconds": 1.540047410002444,
+          "cpu_seconds": 1.5359940829999998
+        },
+        {
+          "family": "combined",
+          "scenario": "fog-islands",
+          "cities_knights": true,
+          "players": 6,
+          "turn_rule": "paired",
+          "seed": 12,
+          "actions": 2256,
+          "wall_seconds": 0.4465054299798794,
+          "cpu_seconds": 0.445332069
+        }
+      ]
+    },
+    {
+      "mode": "rl-python-safe",
+      "actions": 17983,
+      "games": 11,
+      "wall_seconds": 160.74810650205472,
+      "cpu_seconds": 160.248640142,
+      "actions_per_second": 111.87068010515033,
+      "cpu_us_per_action": 8911.118286270366,
+      "cpu_percent_of_one_core": 99.68928631825077,
+      "baseline_rss_kib": 35312,
+      "peak_rss_kib": 50284,
+      "final_rss_kib": 50376,
+      "outcomes_verified": true,
+      "cases": [
+        {
+          "family": "base",
+          "scenario": "base",
+          "cities_knights": false,
+          "players": 3,
+          "turn_rule": "paired",
+          "seed": 1,
+          "actions": 866,
+          "wall_seconds": 2.581363241013605,
+          "cpu_seconds": 2.572931296
+        },
+        {
+          "family": "base",
+          "scenario": "base",
+          "cities_knights": false,
+          "players": 4,
+          "turn_rule": "paired",
+          "seed": 7,
+          "actions": 1408,
+          "wall_seconds": 4.700595439004246,
+          "cpu_seconds": 4.685336363
+        },
+        {
+          "family": "base",
+          "scenario": "base",
+          "cities_knights": false,
+          "players": 5,
+          "turn_rule": "paired",
+          "seed": 3,
+          "actions": 717,
+          "wall_seconds": 3.0976243629702367,
+          "cpu_seconds": 3.087577766
+        },
+        {
+          "family": "base",
+          "scenario": "base",
+          "cities_knights": false,
+          "players": 6,
+          "turn_rule": "paired",
+          "seed": 4,
+          "actions": 1032,
+          "wall_seconds": 4.7628264329978265,
+          "cpu_seconds": 4.7478871179999995
+        },
+        {
+          "family": "base",
+          "scenario": "base",
+          "cities_knights": false,
+          "players": 5,
+          "turn_rule": "classic",
+          "seed": 5,
+          "actions": 1530,
+          "wall_seconds": 6.492558691010345,
+          "cpu_seconds": 6.468635015999999
+        },
+        {
+          "family": "base",
+          "scenario": "base",
+          "cities_knights": false,
+          "players": 6,
+          "turn_rule": "classic",
+          "seed": 6,
+          "actions": 1736,
+          "wall_seconds": 7.8493793469970115,
+          "cpu_seconds": 7.820807336999998
+        },
+        {
+          "family": "seafarers",
+          "scenario": "new-shores",
+          "cities_knights": false,
+          "players": 3,
+          "turn_rule": "paired",
+          "seed": 11,
+          "actions": 1084,
+          "wall_seconds": 9.593008024967276,
+          "cpu_seconds": 9.565962992999996
+        },
+        {
+          "family": "seafarers",
+          "scenario": "fog-islands",
+          "cities_knights": false,
+          "players": 4,
+          "turn_rule": "paired",
+          "seed": 11,
+          "actions": 1622,
+          "wall_seconds": 18.333227387978695,
+          "cpu_seconds": 18.273970175000002
+        },
+        {
+          "family": "cities_knights",
+          "scenario": "base",
+          "cities_knights": true,
+          "players": 3,
+          "turn_rule": "paired",
+          "seed": 12,
+          "actions": 2027,
+          "wall_seconds": 6.373962284997106,
+          "cpu_seconds": 6.352993913000006
+        },
+        {
+          "family": "combined",
+          "scenario": "four-islands",
+          "cities_knights": true,
+          "players": 4,
+          "turn_rule": "paired",
+          "seed": 12,
+          "actions": 3705,
+          "wall_seconds": 51.87697061500512,
+          "cpu_seconds": 51.712742391
+        },
+        {
+          "family": "combined",
+          "scenario": "fog-islands",
+          "cities_knights": true,
+          "players": 6,
+          "turn_rule": "paired",
+          "seed": 12,
+          "actions": 2256,
+          "wall_seconds": 45.074142429977655,
+          "cpu_seconds": 44.947410953000016
+        }
+      ]
+    },
+    {
+      "mode": "rl-python-fast",
+      "actions": 17983,
+      "games": 11,
+      "wall_seconds": 103.94064211501973,
+      "cpu_seconds": 103.59293518,
+      "actions_per_second": 173.01220806487018,
+      "cpu_us_per_action": 5760.603635655897,
+      "cpu_percent_of_one_core": 99.66547547913457,
+      "baseline_rss_kib": 35360,
+      "peak_rss_kib": 51032,
+      "final_rss_kib": 49384,
+      "outcomes_verified": true,
+      "cases": [
+        {
+          "family": "base",
+          "scenario": "base",
+          "cities_knights": false,
+          "players": 3,
+          "turn_rule": "paired",
+          "seed": 1,
+          "actions": 866,
+          "wall_seconds": 0.9429032490006648,
+          "cpu_seconds": 0.9398137919999999
+        },
+        {
+          "family": "base",
+          "scenario": "base",
+          "cities_knights": false,
+          "players": 4,
+          "turn_rule": "paired",
+          "seed": 7,
+          "actions": 1408,
+          "wall_seconds": 1.8836392689845525,
+          "cpu_seconds": 1.877619067
+        },
+        {
+          "family": "base",
+          "scenario": "base",
+          "cities_knights": false,
+          "players": 5,
+          "turn_rule": "paired",
+          "seed": 3,
+          "actions": 717,
+          "wall_seconds": 1.1688879170105793,
+          "cpu_seconds": 1.1652101209999999
+        },
+        {
+          "family": "base",
+          "scenario": "base",
+          "cities_knights": false,
+          "players": 6,
+          "turn_rule": "paired",
+          "seed": 4,
+          "actions": 1032,
+          "wall_seconds": 1.8457443139632232,
+          "cpu_seconds": 1.839921801
+        },
+        {
+          "family": "base",
+          "scenario": "base",
+          "cities_knights": false,
+          "players": 5,
+          "turn_rule": "classic",
+          "seed": 5,
+          "actions": 1530,
+          "wall_seconds": 2.3510560949798673,
+          "cpu_seconds": 2.34351453
+        },
+        {
+          "family": "base",
+          "scenario": "base",
+          "cities_knights": false,
+          "players": 6,
+          "turn_rule": "classic",
+          "seed": 6,
+          "actions": 1736,
+          "wall_seconds": 2.933161952008959,
+          "cpu_seconds": 2.923772303
+        },
+        {
+          "family": "seafarers",
+          "scenario": "new-shores",
+          "cities_knights": false,
+          "players": 3,
+          "turn_rule": "paired",
+          "seed": 11,
+          "actions": 1084,
+          "wall_seconds": 6.417878388019744,
+          "cpu_seconds": 6.400885837000001
+        },
+        {
+          "family": "seafarers",
+          "scenario": "fog-islands",
+          "cities_knights": false,
+          "players": 4,
+          "turn_rule": "paired",
+          "seed": 11,
+          "actions": 1622,
+          "wall_seconds": 12.756052202021237,
+          "cpu_seconds": 12.656367584000002
+        },
+        {
+          "family": "cities_knights",
+          "scenario": "base",
+          "cities_knights": true,
+          "players": 3,
+          "turn_rule": "paired",
+          "seed": 12,
+          "actions": 2027,
+          "wall_seconds": 2.4040601630113088,
+          "cpu_seconds": 2.3960049829999974
+        },
+        {
+          "family": "combined",
+          "scenario": "four-islands",
+          "cities_knights": true,
+          "players": 4,
+          "turn_rule": "paired",
+          "seed": 12,
+          "actions": 3705,
+          "wall_seconds": 37.55881922895787,
+          "cpu_seconds": 37.457445476000004
+        },
+        {
+          "family": "combined",
+          "scenario": "fog-islands",
+          "cities_knights": true,
+          "players": 6,
+          "turn_rule": "paired",
+          "seed": 12,
+          "actions": 2256,
+          "wall_seconds": 33.66531410900643,
+          "cpu_seconds": 33.579318427000004
+        }
+      ]
+    },
+    {
+      "mode": "rl-rust",
+      "actions": 17983,
+      "games": 11,
+      "wall_seconds": 18.597006552969106,
+      "cpu_seconds": 18.531582521,
+      "actions_per_second": 966.9835814048753,
+      "cpu_us_per_action": 1030.505617583273,
+      "cpu_percent_of_one_core": 99.64820127485163,
+      "baseline_rss_kib": 35312,
+      "peak_rss_kib": 47112,
+      "final_rss_kib": 46840,
+      "outcomes_verified": true,
+      "cases": [
+        {
+          "family": "base",
+          "scenario": "base",
+          "cities_knights": false,
+          "players": 3,
+          "turn_rule": "paired",
+          "seed": 1,
+          "actions": 866,
+          "wall_seconds": 0.6009187569725327,
+          "cpu_seconds": 0.598779773
+        },
+        {
+          "family": "base",
+          "scenario": "base",
+          "cities_knights": false,
+          "players": 4,
+          "turn_rule": "paired",
+          "seed": 7,
+          "actions": 1408,
+          "wall_seconds": 1.1043322560144588,
+          "cpu_seconds": 1.100374301
+        },
+        {
+          "family": "base",
+          "scenario": "base",
+          "cities_knights": false,
+          "players": 5,
+          "turn_rule": "paired",
+          "seed": 3,
+          "actions": 717,
+          "wall_seconds": 0.6087152840336785,
+          "cpu_seconds": 0.606547865
+        },
+        {
+          "family": "base",
+          "scenario": "base",
+          "cities_knights": false,
+          "players": 6,
+          "turn_rule": "paired",
+          "seed": 4,
+          "actions": 1032,
+          "wall_seconds": 0.9641201409976929,
+          "cpu_seconds": 0.9606678719999997
+        },
+        {
+          "family": "base",
+          "scenario": "base",
+          "cities_knights": false,
+          "players": 5,
+          "turn_rule": "classic",
+          "seed": 5,
+          "actions": 1530,
+          "wall_seconds": 1.2571121840155683,
+          "cpu_seconds": 1.2526394819999997
+        },
+        {
+          "family": "base",
+          "scenario": "base",
+          "cities_knights": false,
+          "players": 6,
+          "turn_rule": "classic",
+          "seed": 6,
+          "actions": 1736,
+          "wall_seconds": 1.5009390069753863,
+          "cpu_seconds": 1.4955619029999996
+        },
+        {
+          "family": "seafarers",
+          "scenario": "new-shores",
+          "cities_knights": false,
+          "players": 3,
+          "turn_rule": "paired",
+          "seed": 11,
+          "actions": 1084,
+          "wall_seconds": 1.0092906759819016,
+          "cpu_seconds": 1.0055572880000003
+        },
+        {
+          "family": "seafarers",
+          "scenario": "fog-islands",
+          "cities_knights": false,
+          "players": 4,
+          "turn_rule": "paired",
+          "seed": 11,
+          "actions": 1622,
+          "wall_seconds": 1.6442269110120833,
+          "cpu_seconds": 1.638589036
+        },
+        {
+          "family": "cities_knights",
+          "scenario": "base",
+          "cities_knights": true,
+          "players": 3,
+          "turn_rule": "paired",
+          "seed": 12,
+          "actions": 2027,
+          "wall_seconds": 1.5099146050051786,
+          "cpu_seconds": 1.5045105549999995
+        },
+        {
+          "family": "combined",
+          "scenario": "four-islands",
+          "cities_knights": true,
+          "players": 4,
+          "turn_rule": "paired",
+          "seed": 12,
+          "actions": 3705,
+          "wall_seconds": 5.216577199054882,
+          "cpu_seconds": 5.198565466
+        },
+        {
+          "family": "combined",
+          "scenario": "fog-islands",
+          "cities_knights": true,
+          "players": 6,
+          "turn_rule": "paired",
+          "seed": 12,
+          "actions": 2256,
+          "wall_seconds": 3.160923850024119,
+          "cpu_seconds": 3.1499438459999993
+        }
+      ]
+    },
+    {
+      "mode": "rl-rust",
+      "actions": 17983,
+      "games": 11,
+      "wall_seconds": 18.50208211003337,
+      "cpu_seconds": 18.437047859,
+      "actions_per_second": 971.9446650951851,
+      "cpu_us_per_action": 1025.2487270755714,
+      "cpu_percent_of_one_core": 99.6485030676731,
+      "baseline_rss_kib": 35320,
+      "peak_rss_kib": 47148,
+      "final_rss_kib": 47108,
+      "outcomes_verified": true,
+      "cases": [
+        {
+          "family": "base",
+          "scenario": "base",
+          "cities_knights": false,
+          "players": 3,
+          "turn_rule": "paired",
+          "seed": 1,
+          "actions": 866,
+          "wall_seconds": 0.5975552030140534,
+          "cpu_seconds": 0.595382669
+        },
+        {
+          "family": "base",
+          "scenario": "base",
+          "cities_knights": false,
+          "players": 4,
+          "turn_rule": "paired",
+          "seed": 7,
+          "actions": 1408,
+          "wall_seconds": 1.0959694320335984,
+          "cpu_seconds": 1.092105593
+        },
+        {
+          "family": "base",
+          "scenario": "base",
+          "cities_knights": false,
+          "players": 5,
+          "turn_rule": "paired",
+          "seed": 3,
+          "actions": 717,
+          "wall_seconds": 0.6023010209901258,
+          "cpu_seconds": 0.6001919379999998
+        },
+        {
+          "family": "base",
+          "scenario": "base",
+          "cities_knights": false,
+          "players": 6,
+          "turn_rule": "paired",
+          "seed": 4,
+          "actions": 1032,
+          "wall_seconds": 0.9555024220026098,
+          "cpu_seconds": 0.9520576510000001
+        },
+        {
+          "family": "base",
+          "scenario": "base",
+          "cities_knights": false,
+          "players": 5,
+          "turn_rule": "classic",
+          "seed": 5,
+          "actions": 1530,
+          "wall_seconds": 1.2503672679886222,
+          "cpu_seconds": 1.2459412030000006
+        },
+        {
+          "family": "base",
+          "scenario": "base",
+          "cities_knights": false,
+          "players": 6,
+          "turn_rule": "classic",
+          "seed": 6,
+          "actions": 1736,
+          "wall_seconds": 1.4932140610180795,
+          "cpu_seconds": 1.4879870259999999
+        },
+        {
+          "family": "seafarers",
+          "scenario": "new-shores",
+          "cities_knights": false,
+          "players": 3,
+          "turn_rule": "paired",
+          "seed": 11,
+          "actions": 1084,
+          "wall_seconds": 0.9987044910085388,
+          "cpu_seconds": 0.9951168670000001
+        },
+        {
+          "family": "seafarers",
+          "scenario": "fog-islands",
+          "cities_knights": false,
+          "players": 4,
+          "turn_rule": "paired",
+          "seed": 11,
+          "actions": 1622,
+          "wall_seconds": 1.6347062810091302,
+          "cpu_seconds": 1.6288734639999998
+        },
+        {
+          "family": "cities_knights",
+          "scenario": "base",
+          "cities_knights": true,
+          "players": 3,
+          "turn_rule": "paired",
+          "seed": 12,
+          "actions": 2027,
+          "wall_seconds": 1.499112076999154,
+          "cpu_seconds": 1.4938058900000009
+        },
+        {
+          "family": "combined",
+          "scenario": "four-islands",
+          "cities_knights": true,
+          "players": 4,
+          "turn_rule": "paired",
+          "seed": 12,
+          "actions": 3705,
+          "wall_seconds": 5.204184788046405,
+          "cpu_seconds": 5.186266112
+        },
+        {
+          "family": "combined",
+          "scenario": "fog-islands",
+          "cities_knights": true,
+          "players": 6,
+          "turn_rule": "paired",
+          "seed": 12,
+          "actions": 2256,
+          "wall_seconds": 3.1521067550056614,
+          "cpu_seconds": 3.141044462
+        }
+      ]
+    },
+    {
+      "mode": "rl-python-fast",
+      "actions": 17983,
+      "games": 11,
+      "wall_seconds": 103.66579231299693,
+      "cpu_seconds": 103.388953133,
+      "actions_per_second": 173.47091647844775,
+      "cpu_us_per_action": 5749.260586832008,
+      "cpu_percent_of_one_core": 99.73295030711667,
+      "baseline_rss_kib": 35300,
+      "peak_rss_kib": 51164,
+      "final_rss_kib": 49516,
+      "outcomes_verified": true,
+      "cases": [
+        {
+          "family": "base",
+          "scenario": "base",
+          "cities_knights": false,
+          "players": 3,
+          "turn_rule": "paired",
+          "seed": 1,
+          "actions": 866,
+          "wall_seconds": 0.943697395035997,
+          "cpu_seconds": 0.9405759289999999
+        },
+        {
+          "family": "base",
+          "scenario": "base",
+          "cities_knights": false,
+          "players": 4,
+          "turn_rule": "paired",
+          "seed": 7,
+          "actions": 1408,
+          "wall_seconds": 1.887178289995063,
+          "cpu_seconds": 1.8809655049999998
+        },
+        {
+          "family": "base",
+          "scenario": "base",
+          "cities_knights": false,
+          "players": 5,
+          "turn_rule": "paired",
+          "seed": 3,
+          "actions": 717,
+          "wall_seconds": 1.1671403019572608,
+          "cpu_seconds": 1.163389498
+        },
+        {
+          "family": "base",
+          "scenario": "base",
+          "cities_knights": false,
+          "players": 6,
+          "turn_rule": "paired",
+          "seed": 4,
+          "actions": 1032,
+          "wall_seconds": 1.8443261040374637,
+          "cpu_seconds": 1.8383876680000002
+        },
+        {
+          "family": "base",
+          "scenario": "base",
+          "cities_knights": false,
+          "players": 5,
+          "turn_rule": "classic",
+          "seed": 5,
+          "actions": 1530,
+          "wall_seconds": 2.3467320159543306,
+          "cpu_seconds": 2.339298086000001
+        },
+        {
+          "family": "base",
+          "scenario": "base",
+          "cities_knights": false,
+          "players": 6,
+          "turn_rule": "classic",
+          "seed": 6,
+          "actions": 1736,
+          "wall_seconds": 2.9319441450061277,
+          "cpu_seconds": 2.92273361
+        },
+        {
+          "family": "seafarers",
+          "scenario": "new-shores",
+          "cities_knights": false,
+          "players": 3,
+          "turn_rule": "paired",
+          "seed": 11,
+          "actions": 1084,
+          "wall_seconds": 6.336911621037871,
+          "cpu_seconds": 6.318951051000001
+        },
+        {
+          "family": "seafarers",
+          "scenario": "fog-islands",
+          "cities_knights": false,
+          "players": 4,
+          "turn_rule": "paired",
+          "seed": 11,
+          "actions": 1622,
+          "wall_seconds": 12.42164844396757,
+          "cpu_seconds": 12.38994766
+        },
+        {
+          "family": "cities_knights",
+          "scenario": "base",
+          "cities_knights": true,
+          "players": 3,
+          "turn_rule": "paired",
+          "seed": 12,
+          "actions": 2027,
+          "wall_seconds": 2.39039514597971,
+          "cpu_seconds": 2.3824672870000008
+        },
+        {
+          "family": "combined",
+          "scenario": "four-islands",
+          "cities_knights": true,
+          "players": 4,
+          "turn_rule": "paired",
+          "seed": 12,
+          "actions": 3705,
+          "wall_seconds": 37.715244801016524,
+          "cpu_seconds": 37.614554443
+        },
+        {
+          "family": "combined",
+          "scenario": "fog-islands",
+          "cities_knights": true,
+          "players": 6,
+          "turn_rule": "paired",
+          "seed": 12,
+          "actions": 2256,
+          "wall_seconds": 33.667877213971224,
+          "cpu_seconds": 33.58504619700001
+        }
+      ]
+    },
+    {
+      "mode": "rl-python-safe",
+      "actions": 17983,
+      "games": 11,
+      "wall_seconds": 160.43300888000522,
+      "cpu_seconds": 159.988086698,
+      "actions_per_second": 112.09039913631653,
+      "cpu_us_per_action": 8896.629410999276,
+      "cpu_percent_of_one_core": 99.72267416468016,
+      "baseline_rss_kib": 35300,
+      "peak_rss_kib": 50272,
+      "final_rss_kib": 50360,
+      "outcomes_verified": true,
+      "cases": [
+        {
+          "family": "base",
+          "scenario": "base",
+          "cities_knights": false,
+          "players": 3,
+          "turn_rule": "paired",
+          "seed": 1,
+          "actions": 866,
+          "wall_seconds": 2.5668293579947203,
+          "cpu_seconds": 2.558555838
+        },
+        {
+          "family": "base",
+          "scenario": "base",
+          "cities_knights": false,
+          "players": 4,
+          "turn_rule": "paired",
+          "seed": 7,
+          "actions": 1408,
+          "wall_seconds": 4.671824591001496,
+          "cpu_seconds": 4.657192509
+        },
+        {
+          "family": "base",
+          "scenario": "base",
+          "cities_knights": false,
+          "players": 5,
+          "turn_rule": "paired",
+          "seed": 3,
+          "actions": 717,
+          "wall_seconds": 3.0691435679909773,
+          "cpu_seconds": 3.059936714
+        },
+        {
+          "family": "base",
+          "scenario": "base",
+          "cities_knights": false,
+          "players": 6,
+          "turn_rule": "paired",
+          "seed": 4,
+          "actions": 1032,
+          "wall_seconds": 4.739051165001001,
+          "cpu_seconds": 4.724708563
+        },
+        {
+          "family": "base",
+          "scenario": "base",
+          "cities_knights": false,
+          "players": 5,
+          "turn_rule": "classic",
+          "seed": 5,
+          "actions": 1530,
+          "wall_seconds": 6.466169451014139,
+          "cpu_seconds": 6.446479358000001
+        },
+        {
+          "family": "base",
+          "scenario": "base",
+          "cities_knights": false,
+          "players": 6,
+          "turn_rule": "classic",
+          "seed": 6,
+          "actions": 1736,
+          "wall_seconds": 7.82391161803389,
+          "cpu_seconds": 7.800056641000001
+        },
+        {
+          "family": "seafarers",
+          "scenario": "new-shores",
+          "cities_knights": false,
+          "players": 3,
+          "turn_rule": "paired",
+          "seed": 11,
+          "actions": 1084,
+          "wall_seconds": 9.586427629983518,
+          "cpu_seconds": 9.560399558
+        },
+        {
+          "family": "seafarers",
+          "scenario": "fog-islands",
+          "cities_knights": false,
+          "players": 4,
+          "turn_rule": "paired",
+          "seed": 11,
+          "actions": 1622,
+          "wall_seconds": 18.353721804975066,
+          "cpu_seconds": 18.305128353
+        },
+        {
+          "family": "cities_knights",
+          "scenario": "base",
+          "cities_knights": true,
+          "players": 3,
+          "turn_rule": "paired",
+          "seed": 12,
+          "actions": 2027,
+          "wall_seconds": 6.353819690993987,
+          "cpu_seconds": 6.333769626999995
+        },
+        {
+          "family": "combined",
+          "scenario": "four-islands",
+          "cities_knights": true,
+          "players": 4,
+          "turn_rule": "paired",
+          "seed": 12,
+          "actions": 3705,
+          "wall_seconds": 51.73115663201315,
+          "cpu_seconds": 51.586917842000005
+        },
+        {
+          "family": "combined",
+          "scenario": "fog-islands",
+          "cities_knights": true,
+          "players": 6,
+          "turn_rule": "paired",
+          "seed": 12,
+          "actions": 2256,
+          "wall_seconds": 45.057581247005146,
+          "cpu_seconds": 44.941643119999995
+        }
+      ]
+    },
+    {
+      "mode": "core-rust",
+      "actions": 17983,
+      "games": 11,
+      "wall_seconds": 2.7604755900101736,
+      "cpu_seconds": 2.753207597,
+      "actions_per_second": 6514.4571700174765,
+      "cpu_us_per_action": 153.10057259634098,
+      "cpu_percent_of_one_core": 99.73671228840148,
+      "baseline_rss_kib": 35224,
+      "peak_rss_kib": 37888,
+      "final_rss_kib": 37960,
+      "outcomes_verified": true,
+      "cases": [
+        {
+          "family": "base",
+          "scenario": "base",
+          "cities_knights": false,
+          "players": 3,
+          "turn_rule": "paired",
+          "seed": 1,
+          "actions": 866,
+          "wall_seconds": 0.03213903197320178,
+          "cpu_seconds": 0.032055948000000015
+        },
+        {
+          "family": "base",
+          "scenario": "base",
+          "cities_knights": false,
+          "players": 4,
+          "turn_rule": "paired",
+          "seed": 7,
+          "actions": 1408,
+          "wall_seconds": 0.0886611400055699,
+          "cpu_seconds": 0.08842028399999999
+        },
+        {
+          "family": "base",
+          "scenario": "base",
+          "cities_knights": false,
+          "players": 5,
+          "turn_rule": "paired",
+          "seed": 3,
+          "actions": 717,
+          "wall_seconds": 0.03862577199470252,
+          "cpu_seconds": 0.03853008500000002
+        },
+        {
+          "family": "base",
+          "scenario": "base",
+          "cities_knights": false,
+          "players": 6,
+          "turn_rule": "paired",
+          "seed": 4,
+          "actions": 1032,
+          "wall_seconds": 0.08009930397383869,
+          "cpu_seconds": 0.079887298
+        },
+        {
+          "family": "base",
+          "scenario": "base",
+          "cities_knights": false,
+          "players": 5,
+          "turn_rule": "classic",
+          "seed": 5,
+          "actions": 1530,
+          "wall_seconds": 0.08071265701437369,
+          "cpu_seconds": 0.08050952700000003
+        },
+        {
+          "family": "base",
+          "scenario": "base",
+          "cities_knights": false,
+          "players": 6,
+          "turn_rule": "classic",
+          "seed": 6,
+          "actions": 1736,
+          "wall_seconds": 0.11715608497615904,
+          "cpu_seconds": 0.11686498599999995
+        },
+        {
+          "family": "seafarers",
+          "scenario": "new-shores",
+          "cities_knights": false,
+          "players": 3,
+          "turn_rule": "paired",
+          "seed": 11,
+          "actions": 1084,
+          "wall_seconds": 0.09364057501079515,
+          "cpu_seconds": 0.09339530899999993
+        },
+        {
+          "family": "seafarers",
+          "scenario": "fog-islands",
+          "cities_knights": false,
+          "players": 4,
+          "turn_rule": "paired",
+          "seed": 11,
+          "actions": 1622,
+          "wall_seconds": 0.16165466100210324,
+          "cpu_seconds": 0.16123691499999993
+        },
+        {
+          "family": "cities_knights",
+          "scenario": "base",
+          "cities_knights": true,
+          "players": 3,
+          "turn_rule": "paired",
+          "seed": 12,
+          "actions": 2027,
+          "wall_seconds": 0.07538213400403038,
+          "cpu_seconds": 0.075174662
+        },
+        {
+          "family": "combined",
+          "scenario": "four-islands",
+          "cities_knights": true,
+          "players": 4,
+          "turn_rule": "paired",
+          "seed": 12,
+          "actions": 3705,
+          "wall_seconds": 1.5444240179494955,
+          "cpu_seconds": 1.54040016
+        },
+        {
+          "family": "combined",
+          "scenario": "fog-islands",
+          "cities_knights": true,
+          "players": 6,
+          "turn_rule": "paired",
+          "seed": 12,
+          "actions": 2256,
+          "wall_seconds": 0.4475814629695378,
+          "cpu_seconds": 0.44636057900000026
+        }
+      ]
+    },
+    {
+      "mode": "core-python-safe",
+      "actions": 17983,
+      "games": 11,
+      "wall_seconds": 70.68963387102121,
+      "cpu_seconds": 70.477101824,
+      "actions_per_second": 254.3937351947726,
+      "cpu_us_per_action": 3919.0959141411336,
+      "cpu_percent_of_one_core": 99.69934481849349,
+      "baseline_rss_kib": 35208,
+      "peak_rss_kib": 46916,
+      "final_rss_kib": 46944,
+      "outcomes_verified": true,
+      "cases": [
+        {
+          "family": "base",
+          "scenario": "base",
+          "cities_knights": false,
+          "players": 3,
+          "turn_rule": "paired",
+          "seed": 1,
+          "actions": 866,
+          "wall_seconds": 1.751292893954087,
+          "cpu_seconds": 1.745834808
+        },
+        {
+          "family": "base",
+          "scenario": "base",
+          "cities_knights": false,
+          "players": 4,
+          "turn_rule": "paired",
+          "seed": 7,
+          "actions": 1408,
+          "wall_seconds": 3.2720670360140502,
+          "cpu_seconds": 3.26177386
+        },
+        {
+          "family": "base",
+          "scenario": "base",
+          "cities_knights": false,
+          "players": 5,
+          "turn_rule": "paired",
+          "seed": 3,
+          "actions": 717,
+          "wall_seconds": 2.074519516027067,
+          "cpu_seconds": 2.068216167
+        },
+        {
+          "family": "base",
+          "scenario": "base",
+          "cities_knights": false,
+          "players": 6,
+          "turn_rule": "paired",
+          "seed": 4,
+          "actions": 1032,
+          "wall_seconds": 3.2633274600375444,
+          "cpu_seconds": 3.2536121120000008
+        },
+        {
+          "family": "base",
+          "scenario": "base",
+          "cities_knights": false,
+          "players": 5,
+          "turn_rule": "classic",
+          "seed": 5,
+          "actions": 1530,
+          "wall_seconds": 4.498033122974448,
+          "cpu_seconds": 4.484875988000001
+        },
+        {
+          "family": "base",
+          "scenario": "base",
+          "cities_knights": false,
+          "players": 6,
+          "turn_rule": "classic",
+          "seed": 6,
+          "actions": 1736,
+          "wall_seconds": 5.449276609986555,
+          "cpu_seconds": 5.433108407000001
+        },
+        {
+          "family": "seafarers",
+          "scenario": "new-shores",
+          "cities_knights": false,
+          "players": 3,
+          "turn_rule": "paired",
+          "seed": 11,
+          "actions": 1084,
+          "wall_seconds": 3.6715144509798847,
+          "cpu_seconds": 3.6606731890000006
+        },
+        {
+          "family": "seafarers",
+          "scenario": "fog-islands",
+          "cities_knights": false,
+          "players": 4,
+          "turn_rule": "paired",
+          "seed": 11,
+          "actions": 1622,
+          "wall_seconds": 6.487551149039064,
+          "cpu_seconds": 6.468596406
+        },
+        {
+          "family": "cities_knights",
+          "scenario": "base",
+          "cities_knights": true,
+          "players": 3,
+          "turn_rule": "paired",
+          "seed": 12,
+          "actions": 2027,
+          "wall_seconds": 4.31764689902775,
+          "cpu_seconds": 4.304148732999998
+        },
+        {
+          "family": "combined",
+          "scenario": "four-islands",
+          "cities_knights": true,
+          "players": 4,
+          "turn_rule": "paired",
+          "seed": 12,
+          "actions": 3705,
+          "wall_seconds": 22.773494319990277,
+          "cpu_seconds": 22.704098441
+        },
+        {
+          "family": "combined",
+          "scenario": "fog-islands",
+          "cities_knights": true,
+          "players": 6,
+          "turn_rule": "paired",
+          "seed": 12,
+          "actions": 2256,
+          "wall_seconds": 13.130845880950801,
+          "cpu_seconds": 13.092127718999997
+        }
+      ]
+    },
+    {
+      "mode": "core-python",
+      "actions": 17983,
+      "games": 11,
+      "wall_seconds": 15.6466157429968,
+      "cpu_seconds": 15.60090838,
+      "actions_per_second": 1149.32201923914,
+      "cpu_us_per_action": 867.536472223767,
+      "cpu_percent_of_one_core": 99.707877001982,
+      "baseline_rss_kib": 35408,
+      "peak_rss_kib": 44124,
+      "final_rss_kib": 44116,
+      "outcomes_verified": true,
+      "cases": [
+        {
+          "family": "base",
+          "scenario": "base",
+          "cities_knights": false,
+          "players": 3,
+          "turn_rule": "paired",
+          "seed": 1,
+          "actions": 866,
+          "wall_seconds": 0.14450630696956068,
+          "cpu_seconds": 0.144066994
+        },
+        {
+          "family": "base",
+          "scenario": "base",
+          "cities_knights": false,
+          "players": 4,
+          "turn_rule": "paired",
+          "seed": 7,
+          "actions": 1408,
+          "wall_seconds": 0.505866279010661,
+          "cpu_seconds": 0.504424449
+        },
+        {
+          "family": "base",
+          "scenario": "base",
+          "cities_knights": false,
+          "players": 5,
+          "turn_rule": "paired",
+          "seed": 3,
+          "actions": 717,
+          "wall_seconds": 0.17273594200378284,
+          "cpu_seconds": 0.1722144929999999
+        },
+        {
+          "family": "base",
+          "scenario": "base",
+          "cities_knights": false,
+          "players": 6,
+          "turn_rule": "paired",
+          "seed": 4,
+          "actions": 1032,
+          "wall_seconds": 0.4018251160159707,
+          "cpu_seconds": 0.4006751660000001
+        },
+        {
+          "family": "base",
+          "scenario": "base",
+          "cities_knights": false,
+          "players": 5,
+          "turn_rule": "classic",
+          "seed": 5,
+          "actions": 1530,
+          "wall_seconds": 0.4003945189760998,
+          "cpu_seconds": 0.399227703
+        },
+        {
+          "family": "base",
+          "scenario": "base",
+          "cities_knights": false,
+          "players": 6,
+          "turn_rule": "classic",
+          "seed": 6,
+          "actions": 1736,
+          "wall_seconds": 0.6053150939987972,
+          "cpu_seconds": 0.6034942230000002
+        },
+        {
+          "family": "seafarers",
+          "scenario": "new-shores",
+          "cities_knights": false,
+          "players": 3,
+          "turn_rule": "paired",
+          "seed": 11,
+          "actions": 1084,
+          "wall_seconds": 0.4352439999929629,
+          "cpu_seconds": 0.4339075210000001
+        },
+        {
+          "family": "seafarers",
+          "scenario": "fog-islands",
+          "cities_knights": false,
+          "players": 4,
+          "turn_rule": "paired",
+          "seed": 11,
+          "actions": 1622,
+          "wall_seconds": 0.7099406020133756,
+          "cpu_seconds": 0.7078695589999997
+        },
+        {
+          "family": "cities_knights",
+          "scenario": "base",
+          "cities_knights": true,
+          "players": 3,
+          "turn_rule": "paired",
+          "seed": 12,
+          "actions": 2027,
+          "wall_seconds": 0.39510417700512335,
+          "cpu_seconds": 0.39386596900000015
+        },
+        {
+          "family": "combined",
+          "scenario": "four-islands",
+          "cities_knights": true,
+          "players": 4,
+          "turn_rule": "paired",
+          "seed": 12,
+          "actions": 3705,
+          "wall_seconds": 9.527982050960418,
+          "cpu_seconds": 9.501881599
+        },
+        {
+          "family": "combined",
+          "scenario": "fog-islands",
+          "cities_knights": true,
+          "players": 6,
+          "turn_rule": "paired",
+          "seed": 12,
+          "actions": 2256,
+          "wall_seconds": 2.3476304929936305,
+          "cpu_seconds": 2.3392440380000004
+        }
+      ]
+    },
+    {
+      "mode": "core-python",
+      "actions": 17983,
+      "games": 11,
+      "wall_seconds": 15.566854208998848,
+      "cpu_seconds": 15.523756217,
+      "actions_per_second": 1155.2109217804862,
+      "cpu_us_per_action": 863.2461890118445,
+      "cpu_percent_of_one_core": 99.72314257318646,
+      "baseline_rss_kib": 35276,
+      "peak_rss_kib": 44152,
+      "final_rss_kib": 44144,
+      "outcomes_verified": true,
+      "cases": [
+        {
+          "family": "base",
+          "scenario": "base",
+          "cities_knights": false,
+          "players": 3,
+          "turn_rule": "paired",
+          "seed": 1,
+          "actions": 866,
+          "wall_seconds": 0.1452184660010971,
+          "cpu_seconds": 0.14475900600000002
+        },
+        {
+          "family": "base",
+          "scenario": "base",
+          "cities_knights": false,
+          "players": 4,
+          "turn_rule": "paired",
+          "seed": 7,
+          "actions": 1408,
+          "wall_seconds": 0.5039449330070056,
+          "cpu_seconds": 0.5024672090000001
+        },
+        {
+          "family": "base",
+          "scenario": "base",
+          "cities_knights": false,
+          "players": 5,
+          "turn_rule": "paired",
+          "seed": 3,
+          "actions": 717,
+          "wall_seconds": 0.173415802011732,
+          "cpu_seconds": 0.17291107699999997
+        },
+        {
+          "family": "base",
+          "scenario": "base",
+          "cities_knights": false,
+          "players": 6,
+          "turn_rule": "paired",
+          "seed": 4,
+          "actions": 1032,
+          "wall_seconds": 0.40121297899167985,
+          "cpu_seconds": 0.4000874790000001
+        },
+        {
+          "family": "base",
+          "scenario": "base",
+          "cities_knights": false,
+          "players": 5,
+          "turn_rule": "classic",
+          "seed": 5,
+          "actions": 1530,
+          "wall_seconds": 0.401737043983303,
+          "cpu_seconds": 0.40057156299999996
+        },
+        {
+          "family": "base",
+          "scenario": "base",
+          "cities_knights": false,
+          "players": 6,
+          "turn_rule": "classic",
+          "seed": 6,
+          "actions": 1736,
+          "wall_seconds": 0.6046621500281617,
+          "cpu_seconds": 0.6029212140000002
+        },
+        {
+          "family": "seafarers",
+          "scenario": "new-shores",
+          "cities_knights": false,
+          "players": 3,
+          "turn_rule": "paired",
+          "seed": 11,
+          "actions": 1084,
+          "wall_seconds": 0.4349721629987471,
+          "cpu_seconds": 0.4336497340000003
+        },
+        {
+          "family": "seafarers",
+          "scenario": "fog-islands",
+          "cities_knights": false,
+          "players": 4,
+          "turn_rule": "paired",
+          "seed": 11,
+          "actions": 1622,
+          "wall_seconds": 0.7064019669778645,
+          "cpu_seconds": 0.704407684
+        },
+        {
+          "family": "cities_knights",
+          "scenario": "base",
+          "cities_knights": true,
+          "players": 3,
+          "turn_rule": "paired",
+          "seed": 12,
+          "actions": 2027,
+          "wall_seconds": 0.3954011519672349,
+          "cpu_seconds": 0.39426476
+        },
+        {
+          "family": "combined",
+          "scenario": "four-islands",
+          "cities_knights": true,
+          "players": 4,
+          "turn_rule": "paired",
+          "seed": 12,
+          "actions": 3705,
+          "wall_seconds": 9.485135280992836,
+          "cpu_seconds": 9.459230929
+        },
+        {
+          "family": "combined",
+          "scenario": "fog-islands",
+          "cities_knights": true,
+          "players": 6,
+          "turn_rule": "paired",
+          "seed": 12,
+          "actions": 2256,
+          "wall_seconds": 2.314682685013395,
+          "cpu_seconds": 2.308446428
+        }
+      ]
+    },
+    {
+      "mode": "core-python-safe",
+      "actions": 17983,
+      "games": 11,
+      "wall_seconds": 70.8249544390128,
+      "cpu_seconds": 70.62583949900001,
+      "actions_per_second": 253.90768186776765,
+      "cpu_us_per_action": 3927.366929822611,
+      "cpu_percent_of_one_core": 99.71886329953908,
+      "baseline_rss_kib": 35296,
+      "peak_rss_kib": 47836,
+      "final_rss_kib": 47904,
+      "outcomes_verified": true,
+      "cases": [
+        {
+          "family": "base",
+          "scenario": "base",
+          "cities_knights": false,
+          "players": 3,
+          "turn_rule": "paired",
+          "seed": 1,
+          "actions": 866,
+          "wall_seconds": 1.7692461250117049,
+          "cpu_seconds": 1.76397204
+        },
+        {
+          "family": "base",
+          "scenario": "base",
+          "cities_knights": false,
+          "players": 4,
+          "turn_rule": "paired",
+          "seed": 7,
+          "actions": 1408,
+          "wall_seconds": 3.2798051119898446,
+          "cpu_seconds": 3.269896289
+        },
+        {
+          "family": "base",
+          "scenario": "base",
+          "cities_knights": false,
+          "players": 5,
+          "turn_rule": "paired",
+          "seed": 3,
+          "actions": 717,
+          "wall_seconds": 2.0900542410090566,
+          "cpu_seconds": 2.0840923799999995
+        },
+        {
+          "family": "base",
+          "scenario": "base",
+          "cities_knights": false,
+          "players": 6,
+          "turn_rule": "paired",
+          "seed": 4,
+          "actions": 1032,
+          "wall_seconds": 3.2821573709952645,
+          "cpu_seconds": 3.2727058639999997
+        },
+        {
+          "family": "base",
+          "scenario": "base",
+          "cities_knights": false,
+          "players": 5,
+          "turn_rule": "classic",
+          "seed": 5,
+          "actions": 1530,
+          "wall_seconds": 4.5399310440407135,
+          "cpu_seconds": 4.527107857999999
+        },
+        {
+          "family": "base",
+          "scenario": "base",
+          "cities_knights": false,
+          "players": 6,
+          "turn_rule": "classic",
+          "seed": 6,
+          "actions": 1736,
+          "wall_seconds": 5.479154566011857,
+          "cpu_seconds": 5.463557415000002
+        },
+        {
+          "family": "seafarers",
+          "scenario": "new-shores",
+          "cities_knights": false,
+          "players": 3,
+          "turn_rule": "paired",
+          "seed": 11,
+          "actions": 1084,
+          "wall_seconds": 3.6991586560034193,
+          "cpu_seconds": 3.688700238999999
+        },
+        {
+          "family": "seafarers",
+          "scenario": "fog-islands",
+          "cities_knights": false,
+          "players": 4,
+          "turn_rule": "paired",
+          "seed": 11,
+          "actions": 1622,
+          "wall_seconds": 6.513668215018697,
+          "cpu_seconds": 6.495343482999999
+        },
+        {
+          "family": "cities_knights",
+          "scenario": "base",
+          "cities_knights": true,
+          "players": 3,
+          "turn_rule": "paired",
+          "seed": 12,
+          "actions": 2027,
+          "wall_seconds": 4.3455351169686764,
+          "cpu_seconds": 4.332877867999997
+        },
+        {
+          "family": "combined",
+          "scenario": "four-islands",
+          "cities_knights": true,
+          "players": 4,
+          "turn_rule": "paired",
+          "seed": 12,
+          "actions": 3705,
+          "wall_seconds": 22.61581644596299,
+          "cpu_seconds": 22.553524877
+        },
+        {
+          "family": "combined",
+          "scenario": "fog-islands",
+          "cities_knights": true,
+          "players": 6,
+          "turn_rule": "paired",
+          "seed": 12,
+          "actions": 2256,
+          "wall_seconds": 13.21036515396554,
+          "cpu_seconds": 13.174027464999995
+        }
+      ]
+    },
+    {
+      "mode": "core-rust",
+      "actions": 17983,
+      "games": 11,
+      "wall_seconds": 2.7603136269608513,
+      "cpu_seconds": 2.753392173,
+      "actions_per_second": 6514.839409679532,
+      "cpu_us_per_action": 153.11083651226159,
+      "cpu_percent_of_one_core": 99.74925117590814,
+      "baseline_rss_kib": 35312,
+      "peak_rss_kib": 37976,
+      "final_rss_kib": 38096,
+      "outcomes_verified": true,
+      "cases": [
+        {
+          "family": "base",
+          "scenario": "base",
+          "cities_knights": false,
+          "players": 3,
+          "turn_rule": "paired",
+          "seed": 1,
+          "actions": 866,
+          "wall_seconds": 0.032179528032429516,
+          "cpu_seconds": 0.03210160199999999
+        },
+        {
+          "family": "base",
+          "scenario": "base",
+          "cities_knights": false,
+          "players": 4,
+          "turn_rule": "paired",
+          "seed": 7,
+          "actions": 1408,
+          "wall_seconds": 0.08837545802816749,
+          "cpu_seconds": 0.088168577
+        },
+        {
+          "family": "base",
+          "scenario": "base",
+          "cities_knights": false,
+          "players": 5,
+          "turn_rule": "paired",
+          "seed": 3,
+          "actions": 717,
+          "wall_seconds": 0.038742068980354816,
+          "cpu_seconds": 0.03863668199999998
+        },
+        {
+          "family": "base",
+          "scenario": "base",
+          "cities_knights": false,
+          "players": 6,
+          "turn_rule": "paired",
+          "seed": 4,
+          "actions": 1032,
+          "wall_seconds": 0.07998565200250596,
+          "cpu_seconds": 0.07978279999999999
+        },
+        {
+          "family": "base",
+          "scenario": "base",
+          "cities_knights": false,
+          "players": 5,
+          "turn_rule": "classic",
+          "seed": 5,
+          "actions": 1530,
+          "wall_seconds": 0.08036400197306648,
+          "cpu_seconds": 0.08015660799999996
+        },
+        {
+          "family": "base",
+          "scenario": "base",
+          "cities_knights": false,
+          "players": 6,
+          "turn_rule": "classic",
+          "seed": 6,
+          "actions": 1736,
+          "wall_seconds": 0.117209464951884,
+          "cpu_seconds": 0.11693757199999999
+        },
+        {
+          "family": "seafarers",
+          "scenario": "new-shores",
+          "cities_knights": false,
+          "players": 3,
+          "turn_rule": "paired",
+          "seed": 11,
+          "actions": 1084,
+          "wall_seconds": 0.0929431039839983,
+          "cpu_seconds": 0.09270577299999994
+        },
+        {
+          "family": "seafarers",
+          "scenario": "fog-islands",
+          "cities_knights": false,
+          "players": 4,
+          "turn_rule": "paired",
+          "seed": 11,
+          "actions": 1622,
+          "wall_seconds": 0.16214650799520314,
+          "cpu_seconds": 0.16174046600000003
+        },
+        {
+          "family": "cities_knights",
+          "scenario": "base",
+          "cities_knights": true,
+          "players": 3,
+          "turn_rule": "paired",
+          "seed": 12,
+          "actions": 2027,
+          "wall_seconds": 0.07598895201226696,
+          "cpu_seconds": 0.07577682399999996
+        },
+        {
+          "family": "combined",
+          "scenario": "four-islands",
+          "cities_knights": true,
+          "players": 4,
+          "turn_rule": "paired",
+          "seed": 12,
+          "actions": 3705,
+          "wall_seconds": 1.544911641976796,
+          "cpu_seconds": 1.5410397109999998
+        },
+        {
+          "family": "combined",
+          "scenario": "fog-islands",
+          "cities_knights": true,
+          "players": 6,
+          "turn_rule": "paired",
+          "seed": 12,
+          "actions": 2256,
+          "wall_seconds": 0.44706181198125705,
+          "cpu_seconds": 0.44597315700000006
+        }
+      ]
+    },
+    {
+      "mode": "rl-python-safe",
+      "actions": 17983,
+      "games": 11,
+      "wall_seconds": 160.0124024070101,
+      "cpu_seconds": 159.58489007199998,
+      "actions_per_second": 112.38503846881916,
+      "cpu_us_per_action": 8874.208423066228,
+      "cpu_percent_of_one_core": 99.7328255006617,
+      "baseline_rss_kib": 35296,
+      "peak_rss_kib": 50012,
+      "final_rss_kib": 50156,
+      "outcomes_verified": true,
+      "cases": [
+        {
+          "family": "base",
+          "scenario": "base",
+          "cities_knights": false,
+          "players": 3,
+          "turn_rule": "paired",
+          "seed": 1,
+          "actions": 866,
+          "wall_seconds": 2.5726380170090124,
+          "cpu_seconds": 2.564753409
+        },
+        {
+          "family": "base",
+          "scenario": "base",
+          "cities_knights": false,
+          "players": 4,
+          "turn_rule": "paired",
+          "seed": 7,
+          "actions": 1408,
+          "wall_seconds": 4.67820619296981,
+          "cpu_seconds": 4.664029374
+        },
+        {
+          "family": "base",
+          "scenario": "base",
+          "cities_knights": false,
+          "players": 5,
+          "turn_rule": "paired",
+          "seed": 3,
+          "actions": 717,
+          "wall_seconds": 3.060964242031332,
+          "cpu_seconds": 3.0521304139999996
+        },
+        {
+          "family": "base",
+          "scenario": "base",
+          "cities_knights": false,
+          "players": 6,
+          "turn_rule": "paired",
+          "seed": 4,
+          "actions": 1032,
+          "wall_seconds": 4.7366146050044335,
+          "cpu_seconds": 4.722614145
+        },
+        {
+          "family": "base",
+          "scenario": "base",
+          "cities_knights": false,
+          "players": 5,
+          "turn_rule": "classic",
+          "seed": 5,
+          "actions": 1530,
+          "wall_seconds": 6.445593404001556,
+          "cpu_seconds": 6.426519617
+        },
+        {
+          "family": "base",
+          "scenario": "base",
+          "cities_knights": false,
+          "players": 6,
+          "turn_rule": "classic",
+          "seed": 6,
+          "actions": 1736,
+          "wall_seconds": 7.810541123966686,
+          "cpu_seconds": 7.787544293
+        },
+        {
+          "family": "seafarers",
+          "scenario": "new-shores",
+          "cities_knights": false,
+          "players": 3,
+          "turn_rule": "paired",
+          "seed": 11,
+          "actions": 1084,
+          "wall_seconds": 9.574006950948387,
+          "cpu_seconds": 9.548692146999997
+        },
+        {
+          "family": "seafarers",
+          "scenario": "fog-islands",
+          "cities_knights": false,
+          "players": 4,
+          "turn_rule": "paired",
+          "seed": 11,
+          "actions": 1622,
+          "wall_seconds": 18.33286333497381,
+          "cpu_seconds": 18.285790196999997
+        },
+        {
+          "family": "cities_knights",
+          "scenario": "base",
+          "cities_knights": true,
+          "players": 3,
+          "turn_rule": "paired",
+          "seed": 12,
+          "actions": 2027,
+          "wall_seconds": 6.340877022012137,
+          "cpu_seconds": 6.321557458999997
+        },
+        {
+          "family": "combined",
+          "scenario": "four-islands",
+          "cities_knights": true,
+          "players": 4,
+          "turn_rule": "paired",
+          "seed": 12,
+          "actions": 3705,
+          "wall_seconds": 51.65921129198978,
+          "cpu_seconds": 51.52443157700001
+        },
+        {
+          "family": "combined",
+          "scenario": "fog-islands",
+          "cities_knights": true,
+          "players": 6,
+          "turn_rule": "paired",
+          "seed": 12,
+          "actions": 2256,
+          "wall_seconds": 44.78871073096525,
+          "cpu_seconds": 44.674707383
+        }
+      ]
+    },
+    {
+      "mode": "rl-python-fast",
+      "actions": 17983,
+      "games": 11,
+      "wall_seconds": 103.68585390999215,
+      "cpu_seconds": 103.337035457,
+      "actions_per_second": 173.43735255930596,
+      "cpu_us_per_action": 5746.373544847912,
+      "cpu_percent_of_one_core": 99.6635814435256,
+      "baseline_rss_kib": 35312,
+      "peak_rss_kib": 51180,
+      "final_rss_kib": 49532,
+      "outcomes_verified": true,
+      "cases": [
+        {
+          "family": "base",
+          "scenario": "base",
+          "cities_knights": false,
+          "players": 3,
+          "turn_rule": "paired",
+          "seed": 1,
+          "actions": 866,
+          "wall_seconds": 0.9460882829735056,
+          "cpu_seconds": 0.942803773
+        },
+        {
+          "family": "base",
+          "scenario": "base",
+          "cities_knights": false,
+          "players": 4,
+          "turn_rule": "paired",
+          "seed": 7,
+          "actions": 1408,
+          "wall_seconds": 1.8897994669969194,
+          "cpu_seconds": 1.883683995
+        },
+        {
+          "family": "base",
+          "scenario": "base",
+          "cities_knights": false,
+          "players": 5,
+          "turn_rule": "paired",
+          "seed": 3,
+          "actions": 717,
+          "wall_seconds": 1.1711168990004808,
+          "cpu_seconds": 1.1674471980000005
+        },
+        {
+          "family": "base",
+          "scenario": "base",
+          "cities_knights": false,
+          "players": 6,
+          "turn_rule": "paired",
+          "seed": 4,
+          "actions": 1032,
+          "wall_seconds": 1.8519200169830583,
+          "cpu_seconds": 1.8460402950000008
+        },
+        {
+          "family": "base",
+          "scenario": "base",
+          "cities_knights": false,
+          "players": 5,
+          "turn_rule": "classic",
+          "seed": 5,
+          "actions": 1530,
+          "wall_seconds": 2.3458738650078885,
+          "cpu_seconds": 2.3383884130000006
+        },
+        {
+          "family": "base",
+          "scenario": "base",
+          "cities_knights": false,
+          "players": 6,
+          "turn_rule": "classic",
+          "seed": 6,
+          "actions": 1736,
+          "wall_seconds": 2.9403604899998754,
+          "cpu_seconds": 2.924052770000001
+        },
+        {
+          "family": "seafarers",
+          "scenario": "new-shores",
+          "cities_knights": false,
+          "players": 3,
+          "turn_rule": "paired",
+          "seed": 11,
+          "actions": 1084,
+          "wall_seconds": 6.331588189001195,
+          "cpu_seconds": 6.313994722999999
+        },
+        {
+          "family": "seafarers",
+          "scenario": "fog-islands",
+          "cities_knights": false,
+          "players": 4,
+          "turn_rule": "paired",
+          "seed": 11,
+          "actions": 1622,
+          "wall_seconds": 12.438380576961208,
+          "cpu_seconds": 12.406394339000002
+        },
+        {
+          "family": "cities_knights",
+          "scenario": "base",
+          "cities_knights": true,
+          "players": 3,
+          "turn_rule": "paired",
+          "seed": 12,
+          "actions": 2027,
+          "wall_seconds": 2.39180080301594,
+          "cpu_seconds": 2.3838241940000024
+        },
+        {
+          "family": "combined",
+          "scenario": "four-islands",
+          "cities_knights": true,
+          "players": 4,
+          "turn_rule": "paired",
+          "seed": 12,
+          "actions": 3705,
+          "wall_seconds": 37.62781580601586,
+          "cpu_seconds": 37.52261329
+        },
+        {
+          "family": "combined",
+          "scenario": "fog-islands",
+          "cities_knights": true,
+          "players": 6,
+          "turn_rule": "paired",
+          "seed": 12,
+          "actions": 2256,
+          "wall_seconds": 33.73871800501365,
+          "cpu_seconds": 33.595460742
+        }
+      ]
+    },
+    {
+      "mode": "rl-rust",
+      "actions": 17983,
+      "games": 11,
+      "wall_seconds": 18.631087071960792,
+      "cpu_seconds": 18.564256681,
+      "actions_per_second": 965.214747295334,
+      "cpu_us_per_action": 1032.3225646999942,
+      "cpu_percent_of_one_core": 99.64129634141761,
+      "baseline_rss_kib": 35280,
+      "peak_rss_kib": 47288,
+      "final_rss_kib": 47136,
+      "outcomes_verified": true,
+      "cases": [
+        {
+          "family": "base",
+          "scenario": "base",
+          "cities_knights": false,
+          "players": 3,
+          "turn_rule": "paired",
+          "seed": 1,
+          "actions": 866,
+          "wall_seconds": 0.6048628960270435,
+          "cpu_seconds": 0.602307244
+        },
+        {
+          "family": "base",
+          "scenario": "base",
+          "cities_knights": false,
+          "players": 4,
+          "turn_rule": "paired",
+          "seed": 7,
+          "actions": 1408,
+          "wall_seconds": 1.1054555269656703,
+          "cpu_seconds": 1.101313605
+        },
+        {
+          "family": "base",
+          "scenario": "base",
+          "cities_knights": false,
+          "players": 5,
+          "turn_rule": "paired",
+          "seed": 3,
+          "actions": 717,
+          "wall_seconds": 0.6073996710474603,
+          "cpu_seconds": 0.6053365790000003
+        },
+        {
+          "family": "base",
+          "scenario": "base",
+          "cities_knights": false,
+          "players": 6,
+          "turn_rule": "paired",
+          "seed": 4,
+          "actions": 1032,
+          "wall_seconds": 0.9618773199617863,
+          "cpu_seconds": 0.9582372379999997
+        },
+        {
+          "family": "base",
+          "scenario": "base",
+          "cities_knights": false,
+          "players": 5,
+          "turn_rule": "classic",
+          "seed": 5,
+          "actions": 1530,
+          "wall_seconds": 1.263663926976733,
+          "cpu_seconds": 1.2588430359999996
+        },
+        {
+          "family": "base",
+          "scenario": "base",
+          "cities_knights": false,
+          "players": 6,
+          "turn_rule": "classic",
+          "seed": 6,
+          "actions": 1736,
+          "wall_seconds": 1.501732409989927,
+          "cpu_seconds": 1.496395712
+        },
+        {
+          "family": "seafarers",
+          "scenario": "new-shores",
+          "cities_knights": false,
+          "players": 3,
+          "turn_rule": "paired",
+          "seed": 11,
+          "actions": 1084,
+          "wall_seconds": 1.0047956260386854,
+          "cpu_seconds": 1.0011173309999997
+        },
+        {
+          "family": "seafarers",
+          "scenario": "fog-islands",
+          "cities_knights": false,
+          "players": 4,
+          "turn_rule": "paired",
+          "seed": 11,
+          "actions": 1622,
+          "wall_seconds": 1.6471217789803632,
+          "cpu_seconds": 1.6414054499999997
+        },
+        {
+          "family": "cities_knights",
+          "scenario": "base",
+          "cities_knights": true,
+          "players": 3,
+          "turn_rule": "paired",
+          "seed": 12,
+          "actions": 2027,
+          "wall_seconds": 1.5094928910257295,
+          "cpu_seconds": 1.504230518
+        },
+        {
+          "family": "combined",
+          "scenario": "four-islands",
+          "cities_knights": true,
+          "players": 4,
+          "turn_rule": "paired",
+          "seed": 12,
+          "actions": 3705,
+          "wall_seconds": 5.233551385987084,
+          "cpu_seconds": 5.215176509000001
+        },
+        {
+          "family": "combined",
+          "scenario": "fog-islands",
+          "cities_knights": true,
+          "players": 6,
+          "turn_rule": "paired",
+          "seed": 12,
+          "actions": 2256,
+          "wall_seconds": 3.171825009980239,
+          "cpu_seconds": 3.1606639289999983
+        }
+      ]
+    }
+  ],
+  "memory_samples": [
+    {
+      "mode": "python",
+      "scenario": "base",
+      "cities_knights": false,
+      "games": 500,
+      "baseline_rss_kib": 26088,
+      "retained_rss_kib": 92280,
+      "rss_growth_kib": 66192,
+      "growth_kib_per_game": 132.384,
+      "peak_rss_kib": 92188
+    },
+    {
+      "mode": "rust",
+      "scenario": "base",
+      "cities_knights": false,
+      "games": 500,
+      "baseline_rss_kib": 26056,
+      "retained_rss_kib": 59384,
+      "rss_growth_kib": 33328,
+      "growth_kib_per_game": 66.656,
+      "peak_rss_kib": 59272
+    },
+    {
+      "mode": "python",
+      "scenario": "fog-islands",
+      "cities_knights": false,
+      "games": 500,
+      "baseline_rss_kib": 26472,
+      "retained_rss_kib": 157892,
+      "rss_growth_kib": 131420,
+      "growth_kib_per_game": 262.84,
+      "peak_rss_kib": 157712
+    },
+    {
+      "mode": "rust",
+      "scenario": "fog-islands",
+      "cities_knights": false,
+      "games": 500,
+      "baseline_rss_kib": 26584,
+      "retained_rss_kib": 85400,
+      "rss_growth_kib": 58816,
+      "growth_kib_per_game": 117.632,
+      "peak_rss_kib": 85248
+    },
+    {
+      "mode": "python",
+      "scenario": "base",
+      "cities_knights": true,
+      "games": 500,
+      "baseline_rss_kib": 26072,
+      "retained_rss_kib": 92168,
+      "rss_growth_kib": 66096,
+      "growth_kib_per_game": 132.192,
+      "peak_rss_kib": 92044
+    },
+    {
+      "mode": "rust",
+      "scenario": "base",
+      "cities_knights": true,
+      "games": 500,
+      "baseline_rss_kib": 26084,
+      "retained_rss_kib": 58816,
+      "rss_growth_kib": 32732,
+      "growth_kib_per_game": 65.464,
+      "peak_rss_kib": 58788
+    },
+    {
+      "mode": "python",
+      "scenario": "fog-islands",
+      "cities_knights": true,
+      "games": 500,
+      "baseline_rss_kib": 26624,
+      "retained_rss_kib": 157936,
+      "rss_growth_kib": 131312,
+      "growth_kib_per_game": 262.624,
+      "peak_rss_kib": 157928
+    },
+    {
+      "mode": "rust",
+      "scenario": "fog-islands",
+      "cities_knights": true,
+      "games": 500,
+      "baseline_rss_kib": 26572,
+      "retained_rss_kib": 84708,
+      "rss_growth_kib": 58136,
+      "growth_kib_per_game": 116.272,
+      "peak_rss_kib": 84672
+    },
+    {
+      "mode": "rust",
+      "scenario": "base",
+      "cities_knights": false,
+      "games": 500,
+      "baseline_rss_kib": 26060,
+      "retained_rss_kib": 59388,
+      "rss_growth_kib": 33328,
+      "growth_kib_per_game": 66.656,
+      "peak_rss_kib": 59276
+    },
+    {
+      "mode": "python",
+      "scenario": "base",
+      "cities_knights": false,
+      "games": 500,
+      "baseline_rss_kib": 25924,
+      "retained_rss_kib": 92116,
+      "rss_growth_kib": 66192,
+      "growth_kib_per_game": 132.384,
+      "peak_rss_kib": 92028
+    },
+    {
+      "mode": "rust",
+      "scenario": "fog-islands",
+      "cities_knights": false,
+      "games": 500,
+      "baseline_rss_kib": 26572,
+      "retained_rss_kib": 85388,
+      "rss_growth_kib": 58816,
+      "growth_kib_per_game": 117.632,
+      "peak_rss_kib": 85236
+    },
+    {
+      "mode": "python",
+      "scenario": "fog-islands",
+      "cities_knights": false,
+      "games": 500,
+      "baseline_rss_kib": 26592,
+      "retained_rss_kib": 158008,
+      "rss_growth_kib": 131416,
+      "growth_kib_per_game": 262.832,
+      "peak_rss_kib": 157832
+    },
+    {
+      "mode": "rust",
+      "scenario": "base",
+      "cities_knights": true,
+      "games": 500,
+      "baseline_rss_kib": 25984,
+      "retained_rss_kib": 58716,
+      "rss_growth_kib": 32732,
+      "growth_kib_per_game": 65.464,
+      "peak_rss_kib": 58624
+    },
+    {
+      "mode": "python",
+      "scenario": "base",
+      "cities_knights": true,
+      "games": 500,
+      "baseline_rss_kib": 26076,
+      "retained_rss_kib": 92176,
+      "rss_growth_kib": 66100,
+      "growth_kib_per_game": 132.2,
+      "peak_rss_kib": 92052
+    },
+    {
+      "mode": "rust",
+      "scenario": "fog-islands",
+      "cities_knights": true,
+      "games": 500,
+      "baseline_rss_kib": 26584,
+      "retained_rss_kib": 84720,
+      "rss_growth_kib": 58136,
+      "growth_kib_per_game": 116.272,
+      "peak_rss_kib": 84620
+    },
+    {
+      "mode": "python",
+      "scenario": "fog-islands",
+      "cities_knights": true,
+      "games": 500,
+      "baseline_rss_kib": 26608,
+      "retained_rss_kib": 157924,
+      "rss_growth_kib": 131316,
+      "growth_kib_per_game": 262.632,
+      "peak_rss_kib": 157852
+    },
+    {
+      "mode": "python",
+      "scenario": "base",
+      "cities_knights": false,
+      "games": 500,
+      "baseline_rss_kib": 26088,
+      "retained_rss_kib": 92280,
+      "rss_growth_kib": 66192,
+      "growth_kib_per_game": 132.384,
+      "peak_rss_kib": 92128
+    },
+    {
+      "mode": "rust",
+      "scenario": "base",
+      "cities_knights": false,
+      "games": 500,
+      "baseline_rss_kib": 26036,
+      "retained_rss_kib": 59364,
+      "rss_growth_kib": 33328,
+      "growth_kib_per_game": 66.656,
+      "peak_rss_kib": 59252
+    },
+    {
+      "mode": "python",
+      "scenario": "fog-islands",
+      "cities_knights": false,
+      "games": 500,
+      "baseline_rss_kib": 26492,
+      "retained_rss_kib": 157908,
+      "rss_growth_kib": 131416,
+      "growth_kib_per_game": 262.832,
+      "peak_rss_kib": 157796
+    },
+    {
+      "mode": "rust",
+      "scenario": "fog-islands",
+      "cities_knights": false,
+      "games": 500,
+      "baseline_rss_kib": 26552,
+      "retained_rss_kib": 85368,
+      "rss_growth_kib": 58816,
+      "growth_kib_per_game": 117.632,
+      "peak_rss_kib": 85280
+    },
+    {
+      "mode": "python",
+      "scenario": "base",
+      "cities_knights": true,
+      "games": 500,
+      "baseline_rss_kib": 25924,
+      "retained_rss_kib": 92016,
+      "rss_growth_kib": 66092,
+      "growth_kib_per_game": 132.184,
+      "peak_rss_kib": 91896
+    },
+    {
+      "mode": "rust",
+      "scenario": "base",
+      "cities_knights": true,
+      "games": 500,
+      "baseline_rss_kib": 26084,
+      "retained_rss_kib": 58816,
+      "rss_growth_kib": 32732,
+      "growth_kib_per_game": 65.464,
+      "peak_rss_kib": 58784
+    },
+    {
+      "mode": "python",
+      "scenario": "fog-islands",
+      "cities_knights": true,
+      "games": 500,
+      "baseline_rss_kib": 26616,
+      "retained_rss_kib": 157932,
+      "rss_growth_kib": 131316,
+      "growth_kib_per_game": 262.632,
+      "peak_rss_kib": 157932
+    },
+    {
+      "mode": "rust",
+      "scenario": "fog-islands",
+      "cities_knights": true,
+      "games": 500,
+      "baseline_rss_kib": 26596,
+      "retained_rss_kib": 84732,
+      "rss_growth_kib": 58136,
+      "growth_kib_per_game": 116.272,
+      "peak_rss_kib": 84632
+    }
+  ],
+  "by_family": {
+    "base": {
+      "metrics": {
+        "core-python": {
+          "actions_per_second": 3267.667287096867,
+          "cpu_us_per_action": 305.13143476471396
+        },
+        "core-python-safe": {
+          "actions_per_second": 357.4491034646571,
+          "cpu_us_per_action": 2788.7007577171075
+        },
+        "core-rust": {
+          "actions_per_second": 16664.609408638145,
+          "cpu_us_per_action": 59.852946631911095
+        },
+        "rl-python-safe": {
+          "actions_per_second": 248.4581741121885,
+          "cpu_us_per_action": 4012.4749105501446
+        },
+        "rl-python-fast": {
+          "actions_per_second": 655.1678788954616,
+          "cpu_us_per_action": 1521.4503517629305
+        },
+        "rl-rust": {
+          "actions_per_second": 1207.5602724778012,
+          "cpu_us_per_action": 825.1572501028946
+        }
+      },
+      "comparisons": {
+        "rules_vs_in_place_python": {
+          "throughput_multiplier": 5.099848896624872,
+          "cpu_time_reduction_percent": 80.38453603508155
+        },
+        "rl_vs_fast_python": {
+          "throughput_multiplier": 1.8431310681982915,
+          "cpu_time_reduction_percent": 45.765088611220804
+        }
+      }
+    },
+    "cities_knights": {
+      "metrics": {
+        "core-python": {
+          "actions_per_second": 5126.43928808778,
+          "cpu_us_per_action": 194.5065416872225
+        },
+        "core-python-safe": {
+          "actions_per_second": 466.4557863276407,
+          "cpu_us_per_action": 2137.5815826344337
+        },
+        "core-rust": {
+          "actions_per_second": 26685.275880416375,
+          "cpu_us_per_action": 37.37400937345831
+        },
+        "rl-python-safe": {
+          "actions_per_second": 319.0206991352154,
+          "cpu_us_per_action": 3124.701345337936
+        },
+        "rl-python-fast": {
+          "actions_per_second": 847.4786016645096,
+          "cpu_us_per_action": 1176.0356161815503
+        },
+        "rl-rust": {
+          "actions_per_second": 1342.8350753097052,
+          "cpu_us_per_action": 742.0969501726689
+        }
+      },
+      "comparisons": {
+        "rules_vs_in_place_python": {
+          "throughput_multiplier": 5.2054212252985215,
+          "cpu_time_reduction_percent": 80.78521727379338
+        },
+        "rl_vs_fast_python": {
+          "throughput_multiplier": 1.5845061723945353,
+          "cpu_time_reduction_percent": 36.898428928354164
+        }
+      }
+    },
+    "combined": {
+      "metrics": {
+        "core-python": {
+          "actions_per_second": 505.1772846981945,
+          "cpu_us_per_action": 1974.11128283845
+        },
+        "core-python-safe": {
+          "actions_per_second": 166.02449638787007,
+          "cpu_us_per_action": 6005.070652575071
+        },
+        "core-rust": {
+          "actions_per_second": 2992.509758679508,
+          "cpu_us_per_action": 333.2931956047643
+        },
+        "rl-python-safe": {
+          "actions_per_second": 61.587743890730245,
+          "cpu_us_per_action": 16193.350270424426
+        },
+        "rl-python-fast": {
+          "actions_per_second": 83.52654502997234,
+          "cpu_us_per_action": 11930.56098506962
+        },
+        "rl-rust": {
+          "actions_per_second": 711.5487023013069,
+          "cpu_us_per_action": 1400.5216091259854
+        }
+      },
+      "comparisons": {
+        "rules_vs_in_place_python": {
+          "throughput_multiplier": 5.923682337513073,
+          "cpu_time_reduction_percent": 83.11679799907009
+        },
+        "rl_vs_fast_python": {
+          "throughput_multiplier": 8.518833169095855,
+          "cpu_time_reduction_percent": 88.26105821110463
+        }
+      }
+    },
+    "seafarers": {
+      "metrics": {
+        "core-python": {
+          "actions_per_second": 2362.9378139202595,
+          "cpu_us_per_action": 421.9427494456762
+        },
+        "core-python-safe": {
+          "actions_per_second": 265.0196791163623,
+          "cpu_us_per_action": 3761.858954915004
+        },
+        "core-rust": {
+          "actions_per_second": 10608.036834603174,
+          "cpu_us_per_action": 94.03039135254988
+        },
+        "rl-python-safe": {
+          "actions_per_second": 96.89813037762904,
+          "cpu_us_per_action": 10288.22363932003
+        },
+        "rl-python-fast": {
+          "actions_per_second": 144.1664625946038,
+          "cpu_us_per_action": 6918.103866223209
+        },
+        "rl-rust": {
+          "actions_per_second": 1020.3937705143434,
+          "cpu_us_per_action": 976.5420476718401
+        }
+      },
+      "comparisons": {
+        "rules_vs_in_place_python": {
+          "throughput_multiplier": 4.48934236530067,
+          "cpu_time_reduction_percent": 77.71489343611626
+        },
+        "rl_vs_fast_python": {
+          "throughput_multiplier": 7.077885883790404,
+          "cpu_time_reduction_percent": 85.88425287397482
+        }
+      }
+    }
+  },
+  "memory_by_family": {
+    "base": {
+      "scenario": "base",
+      "players": 4,
+      "games_per_sample": 500,
+      "python": 132.384,
+      "rust": 66.656,
+      "reduction_percent": 49.64950447183949
+    },
+    "seafarers": {
+      "scenario": "fog-islands",
+      "players": 4,
+      "games_per_sample": 500,
+      "python": 262.832,
+      "rust": 117.632,
+      "reduction_percent": 55.2444146831436
+    },
+    "cities_knights": {
+      "scenario": "base",
+      "players": 4,
+      "games_per_sample": 500,
+      "python": 132.192,
+      "rust": 65.464,
+      "reduction_percent": 50.47809247155652
+    },
+    "combined": {
+      "scenario": "fog-islands",
+      "players": 4,
+      "games_per_sample": 500,
+      "python": 262.632,
+      "rust": 116.272,
+      "reduction_percent": 55.72816716927107
+    }
+  },
+  "scope": "Fixed Base/expansion games (selected corpus), 3\u20136 seats, paired/classic; one process/core; no web server, paid policies, disk journal or training model",
+  "notes": [
+    "CPU time is process CPU consumption, not a promise of lower instantaneous utilization. A saturated simulation still uses one full core.",
+    "Peak RSS includes Python interpreter, both imported backends, corpus, observations and retained history/traces. Current RSS growth measures fresh game objects separately.",
+    "Rules-only Rust is transactional; core-python is in-place and core-python-safe deep-copies each action. Rust uses apply (no visibility event); RL Rust includes Python policy projection, native transactional clone, visibility/history and trace tracking.",
+    "Python safe copies whole games. Python fast is the optimized existing in-place baseline. Rust is transactional in both comparisons.",
+    "Timers include per-episode initialization, observation generation (RL modes) and final outcome verification, but exclude corpus preparation/imports.",
+    "Memory growth is allocator/RSS based, not exact object size; repeat in fresh processes and use hundreds of retained games."
+  ]
+}

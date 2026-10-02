@@ -11,6 +11,32 @@ Cities & Knights; the research/RL/JEV boundary now supports it as a follow-up.
 The requested initial testing, RL foundation, and JEV integration milestone is
 complete. The human checks below are explicit limitations to verify during use.
 
+## Native rules and agent API, 2 October 2026
+
+- Implemented in the isolated `rust-base-engine` worktree at
+  `work/rust-rewrite/tree` relative to the original checkout. Base, every
+  Seafarers map, Cities & Knights and combined gameplay now have opt-in Rust
+  rules. Python retains HTTP hosting, initialization and DS/RL tooling.
+- The existing observation schema, legal templates, parameter constraints and
+  private visibility are shared. Both engines have a JSON-lines agent process
+  with discovery, observe/state, reset and step. Native rejected actions roll
+  back the whole transition and RNG. Python journals, recovery, replays and
+  dataset exports support native episodes.
+- Full regression run: 793 passed; additional focused checks pass for the DS
+  bridge, discovery, live extension rebuild, native external-bot setup and
+  Crane/metropolis parity. Chromium passed real play controls, six maps,
+  2D/3D, mobile sizes, checkpoints and fog snapshot roundtrips. Cargo/Clippy,
+  Node and bundle checks pass. Claude reviewed the engine and final Python
+  bridge; verified dispositions are in the backend documentation.
+- Three-sample CPU/RSS measurements use 11 completed matches and verify all
+  outcomes. Gains vary by mode; fresh rules-game memory and whole-process peak
+  RSS are reported separately. See [native backend and agent API](RUST_BACKEND.md)
+  and [raw measurements](benchmarks/rust-backend-2026-10-02.json).
+- This milestone covers native rules behind the existing browser/Python agent
+  surfaces. HTTP concurrency/load, model training performance, power draw and
+  human full-match acceptance remain unmeasured. Next action: play a combined
+  match on the isolated native table before choosing another migration milestone.
+
 ## Solo JEV opponents and player trade option, 2 October 2026
 
 - **Game options → Disable player trades** blocks normal offers in both legal
