@@ -48,7 +48,7 @@ def main(argv=None):
     try:
         env=make_env(args.scenario,args.players,cities_knights=args.cities_knights,
                      max_steps=args.max_steps,turn_rule=args.turn_rule,backend=args.backend,
-                     target_score=args.target_vp,domestic_trade=not args.no_domestic_trade)
+                     target_score=args.target_vp,domestic_trade=not args.no_domestic_trade,fast=False)
         env.reset(seed=args.seed)
     except (ValueError,ImportError) as error:
         parser.error(str(error))

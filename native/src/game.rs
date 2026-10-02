@@ -234,6 +234,21 @@ impl Game {
         {
             return Err("invalid Seafarers state".into());
         }
+        if (game.phase == "trade_response" && game.trade.is_none())
+            || (game.phase == "choose_gold"
+                && (game.sea.gold.is_empty()
+                    || game.actors.iter().any(|p| !game.sea.gold.contains_key(p))))
+            || (game.phase == "choose_progress" && game.ck.pending_progress.is_empty())
+            || (game.phase == "choose_city_loss" && game.ck.city_losses.is_empty())
+            || (game.phase == "retreat_knight" && game.ck.retreat.is_none())
+            || (game.phase == "progress_choice" && game.ck.choice.is_none())
+            || game.ck.choice.as_ref().is_some_and(|c| {
+                (c.kind == "deserter_place" && c.removed.is_none())
+                    || (c.kind == "commercial_return" && c.offered.is_none())
+            })
+        {
+            return Err("missing pending phase state".into());
+        }
         let board = Arc::make_mut(&mut game.board);
         if board.vertices.len() > 1024
             || board.edges.len() > 1536

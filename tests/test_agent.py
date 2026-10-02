@@ -38,3 +38,29 @@ def test_agent_cli_stdout_is_json_and_recovers_from_bad_input(backend):
     assert responses[2]["result"]["action_templates"]==[]
     assert responses[2]["result"]["view"]["you"]["id"]==1
     assert result.stderr==""
+
+
+def test_rebuilding_native_does_not_break_an_already_running_agent():
+    pytest.importorskip("catan_engine._catan_native")
+    import shutil
+    if not shutil.which("cargo"):pytest.skip("Rust toolchain unavailable")
+    import catan_engine._catan_native as extension
+    environment={**os.environ,"PYTHONPATH":str(Path(__file__).resolve().parents[1]/"src")}
+    process=subprocess.Popen([sys.executable,"-m","catan_engine.agent","--backend","rust"],
+        stdin=subprocess.PIPE,stdout=subprocess.PIPE,stderr=subprocess.PIPE,text=True,env=environment)
+    def send(request):
+        process.stdin.write(json.dumps(request)+"\n");process.stdin.flush()
+        return json.loads(process.stdout.readline())
+    try:
+        observation=send({"op":"observe"})["result"]
+        prior_inode=Path(extension.__file__).stat().st_ino
+        subprocess.run([sys.executable,"scripts/build_native.py"],check=True,capture_output=True,text=True)
+        if os.name=="posix":assert Path(extension.__file__).stat().st_ino!=prior_inode
+        response=send({"op":"step","player":observation["actor"],"action":observation["action_templates"][0]})
+        assert response["ok"] and response["result"]["observation"]["step"]==1
+        assert send({"op":"observe"})["ok"]
+    finally:
+        process.stdin.close()
+        process.wait(timeout=20)
+        process.stdout.close();process.stderr.close()
+    assert process.returncode==0

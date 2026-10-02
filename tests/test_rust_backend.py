@@ -132,6 +132,12 @@ def test_import_rejects_malformed_rng_and_unsafe_board_indices():
     lambda s:s["ck"].update(pending_progress=[[0,3]]),
     lambda s:s["ck"].update(merchant={"owner":0,"resource":5,"hex":0}),
     lambda s:s["ck"].update(choice={"kind":"spy","actor":0,"queue":[],"offered":None,"removed":None}),
+    lambda s:s.update(phase="trade_response"),
+    lambda s:s.update(phase="choose_gold"),
+    lambda s:s.update(phase="choose_progress"),
+    lambda s:s.update(phase="choose_city_loss"),
+    lambda s:s.update(phase="retreat_knight"),
+    lambda s:s.update(phase="progress_choice"),
 ])
 def test_native_snapshot_rejects_unsafe_deferred_state(mutation):
     from catan_engine._catan_native import NativeGame
