@@ -231,19 +231,49 @@ def provenance() -> dict:
             "sha256": {str(f.relative_to(ROOT)): hashlib.sha256(f.read_bytes()).hexdigest() for f in files}}
 
 
+def generator_hash(stage: str) -> str:
+    """Source of the functions and constants that generate a stage's data.
+
+    Analysis-only edits to this script then do not block a resume, while any
+    change to data generation does.
+    """
+    import inspect
+    shared = [seed_hash, board_fingerprint, randomize_board, new_game]
+    functions = shared + ([PublicPlays, seat_features, play_rows, collect_chunk] if stage == "collect"
+                          else [option_positions, decision_game, decision_chunk])
+    source = "\n".join(inspect.getsource(f) for f in functions)
+    constants = json.dumps([PLAYERS, TARGET, MAX_STEPS, CHUNK, DECISION_PHASES])
+    return hashlib.sha256((source + constants).encode()).hexdigest()
+
+
+def ensure_config(path: Path, config: dict, stage: str) -> None:
+    """Refuse to resume a stage whose request or data-generating code changed."""
+    current = provenance() | {"generator_sha256": generator_hash(stage)}
+    if not path.exists():
+        _write_json(path, config | {"provenance": current})
+        return
+    saved = json.loads(path.read_text())
+    old = saved.get("provenance", {})
+    script = str(Path(__file__).resolve().relative_to(ROOT))
+    problems = [k for k in config if saved.get(k) != config[k]]
+    problems += [f for f, h in current["sha256"].items() if f != script and old.get("sha256", {}).get(f) != h]
+    problems += [k for k in ("python", "feature_version") if old.get(k) != current[k]]
+    if "generator_sha256" in old:
+        problems += ["generator"] if old["generator_sha256"] != current["generator_sha256"] else []
+    elif old.get("sha256", {}).get(script) != current["sha256"][script]:
+        problems.append(f"{script} (config predates generator hashes)")
+    if problems:
+        raise SystemExit(f"{path}: {', '.join(problems)} changed since this stage began; "
+                         "existing chunks would mix implementations. Use a new output directory.")
+
+
 def collect(args) -> None:
     output = args.output
     config = {"stage": "collect", "start_seed": args.start_seed, "games": args.games, "chunk": CHUNK,
               "players": PLAYERS, "target_vp": TARGET, "max_steps": MAX_STEPS, "domestic_trade": False,
               "policies": "builder_factory(seed*1009+seat) in every seat",
               "layout": "randomize_board(game, seed): terrain+numbers shuffled, non-touching 6/8; ports seeded by engine"}
-    path = output / "collect-config.json"
-    if path.exists():
-        previous = json.loads(path.read_text())
-        if {k: previous.get(k) for k in config} != config:
-            raise SystemExit(f"{path} differs from this request; use a new output directory")
-    else:
-        _write_json(path, config | {"provenance": provenance()})
+    ensure_config(output / "collect-config.json", config, "collect")
     starts = range(args.start_seed, args.start_seed + args.games, CHUNK)
     tasks = [(str(output), s, min(CHUNK, args.start_seed + args.games - s)) for s in starts
              if not ((output / f"rows/chunk-{s}.npz").exists() and (output / f"rows/chunk-{s}.json").exists())]
@@ -303,9 +333,10 @@ def decision_game(task) -> dict:
                 names = names or list(options[0])
                 chosen = agent.choose_action(observation)
                 index = next((i for i, t in enumerate(templates) if t == chosen), -1)
+                now = position.feature_values()
                 points.append({"seed": seed, "step": env.steps, "turn": env.game.turn, "seat": actor,
                                "phase": phase, "kinds": [t["type"] for t in templates], "chosen": index,
-                               "x": [[f[n] for n in names] for f in options]})
+                               "now": [now[n] for n in names], "x": [[f[n] for n in names] for f in options]})
                 action = chosen
             else:
                 action = agent.choose_action(observation)
@@ -329,13 +360,7 @@ def decisions(args) -> None:
     output = args.output
     config = {"stage": "decisions", "start_seed": args.start_seed, "games": args.games, "rate": args.rate,
               "chunk": 10, "phases": list(DECISION_PHASES)}
-    path = output / "decisions-config.json"
-    if path.exists():
-        previous = json.loads(path.read_text())
-        if {k: previous.get(k) for k in config} != config:
-            raise SystemExit(f"{path} differs from this request; use a new output directory")
-    else:
-        _write_json(path, config | {"provenance": provenance()})
+    ensure_config(output / "decisions-config.json", config, "decisions")
     tasks = [(str(output), s, min(10, args.start_seed + args.games - s), args.rate)
              for s in range(args.start_seed, args.start_seed + args.games, 10)
              if not (output / f"decisions/chunk-{s}.json").exists()]
@@ -611,8 +636,10 @@ def decision_analysis(output: Path, names, data: Data, beta):
     weight = raw_gradient(beta, data, names)
     phase_counts = Counter(p["phase"] for p in points)
     varies = {"all": np.zeros(len(names)), "non_trade": np.zeros(len(names))}
-    eligible_non_trade, spread, share = 0, np.zeros(len(names)), np.zeros(len(names))
-    chosen_differs, chosen_points = np.zeros(len(names)), 0
+    eligible_non_trade, spread = 0, np.zeros(len(names))
+    energy_share, covariance_share, scored = np.zeros(len(names)), np.zeros(len(names)), 0
+    # Per option: does the afterstate differ from the position before the decision?
+    changes, options, chosen_changes, chosen_points = np.zeros(len(names)), 0, np.zeros(len(names)), 0
     for point in points:
         x = np.array(point["x"])
         rng = x.max(axis=0) - x.min(axis=0)
@@ -623,21 +650,32 @@ def decision_analysis(output: Path, names, data: Data, beta):
             eligible_non_trade += 1
             sub = x[~trades]
             varies["non_trade"] += (sub.max(axis=0) - sub.min(axis=0)) > 1e-9
+        # Full-model logit contributions, centred over this decision's options.
+        # Energy share omits covariance terms (aliases can cancel); covariance
+        # share Cov(c_j, logit) / Var(logit) is an exact decomposition summing to 1.
         contribution = (x - x.mean(axis=0)) * weight
         energy = (contribution ** 2).sum(axis=0)
-        if energy.sum() > 0:
-            share += energy / energy.sum()
+        logit = contribution.sum(axis=1)
+        if energy.sum() > 0 and (logit ** 2).sum() > 1e-18:
+            scored += 1
+            energy_share += energy / energy.sum()
+            covariance_share += (contribution * logit[:, None]).sum(axis=0) / (logit ** 2).sum()
+        moved = np.abs(x - np.array(point["now"])) > 1e-9
+        changes += moved.sum(axis=0)
+        options += len(x)
         if point["chosen"] >= 0:
             chosen_points += 1
-            others = np.delete(x, point["chosen"], axis=0)
-            chosen_differs += (np.abs(others - x[point["chosen"]]) > 1e-9).any(axis=0)
+            chosen_changes += moved[point["chosen"]]
     n = len(points)
     rows = {name: {"varies_all": float(varies["all"][i] / n),
                    "varies_non_trade": float(varies["non_trade"][i] / max(1, eligible_non_trade)),
-                   "mean_range_sd": float(spread[i] / n), "model_share": float(share[i] / n),
-                   "chosen_differs": float(chosen_differs[i] / max(1, chosen_points))}
+                   "option_changes": float(changes[i] / options),
+                   "chosen_changes": float(chosen_changes[i] / max(1, chosen_points)),
+                   "mean_range_sd": float(spread[i] / n),
+                   "energy_share": float(energy_share[i] / max(1, scored)),
+                   "covariance_share": float(covariance_share[i] / max(1, scored))}
             for i, name in enumerate(names)}
-    return {"points": n, "games": len(games), "phases": dict(phase_counts),
+    return {"points": n, "games": len(games), "phases": dict(phase_counts), "model_scored_points": scored,
             "non_trade_points": eligible_non_trade, "chosen_matched": chosen_points,
             "options_mean": float(np.mean([len(p["x"]) for p in points])),
             "game_outcomes": dict(Counter(g["outcome"] for g in games)), "features": rows}
@@ -673,7 +711,11 @@ def fit(args) -> None:
                         "overlap": len(data.train_seeds & data.test_seeds)},
               "weighting": "each completed game has equal total weight (rows weighted 1/rows-in-game)",
               "constant_features": [n for n, c in zip(names, data.constant) if c],
-              "provenance": provenance()}
+              "provenance": provenance(),
+              # The code that generated the data, as saved when each stage began.
+              "data_provenance": {stage: json.loads((output / f"{stage}-config.json").read_text()).get("provenance")
+                                  for stage in ("collect", "decisions")
+                                  if (output / f"{stage}-config.json").exists()}}
     assert report["split"]["overlap"] == 0
     grid = [1e-6, 1e-5, 1e-4, 1e-3, 1e-2, 1e-1]
     lam, table = choose_lambda(data, names, grid)
@@ -769,7 +811,8 @@ def fit(args) -> None:
 
     # VP-equivalents. A single linear-logit model has the same ratio everywhere,
     # so stage-specific refits supply the early/mid/late variation.
-    stages = {"early": (data.turn <= 20), "mid": (data.turn > 20) & (data.turn <= 40), "late": data.turn > 40}
+    # Turn quartiles of the rows are about 20, 40 and 60; late is the last quartile.
+    stages = {"early": (data.turn <= 20), "mid": (data.turn > 20) & (data.turn <= 60), "late": data.turn > 60}
     ratios, vp_slope = vp_equivalents(full, data, names)
     stage_report = {"full_model_ratio": ratios, "full_model_vp_logit_slope": vp_slope,
                     "definition": "dP/dfeature / dP/dVP; VP direction = +1 vp, -1 vp_needed, +1 vp_margin",
@@ -856,13 +899,19 @@ def render(report, names) -> str:
                   f"{d['points']} Builder decision points from {d['games']} games (phases {d['phases']}), "
                   f"mean {d['options_mean']:.1f} legal options. Varies = feature differs between options at the "
                   f"same decision. Non-trade excludes maritime trades ({d['non_trade_points']} points). "
-                  "Model share = mean share of the full model's option-logit variance.", "",
-                  "| Feature | Varies (all) | Varies (non-trade) | Chosen differs | Mean range (SD) | Model share |",
-                  "|---|---:|---:|---:|---:|---:|"]
+                  "Option/chosen changes = share of options (or of Builder's chosen options) whose afterstate "
+                  "differs from the position before the decision. Mean range is in training-SD units. "
+                  "Energy = mean share of squared full-model logit contributions across options (covariance "
+                  "omitted, so cancelling aliases both score). Cov = mean Cov(contribution, option logit) / "
+                  "Var(option logit): an exact decomposition that sums to 1 and can be negative. Both apply a "
+                  "roll-phase fit to mid-turn afterstates.", "",
+                  "| Feature | Varies (all) | Varies (non-trade) | Option changes | Chosen changes "
+                  "| Mean range (SD) | Energy | Cov |", "|---|---:|---:|---:|---:|---:|---:|---:|"]
         for n in sorted(names, key=lambda n: -d["features"][n]["varies_all"]):
             r = d["features"][n]
-            lines.append(f"| {n} | {r['varies_all']:.2f} | {r['varies_non_trade']:.2f} | {r['chosen_differs']:.2f} "
-                         f"| {r['mean_range_sd']:.3f} | {r['model_share']:.3f} |")
+            lines.append(f"| {n} | {r['varies_all']:.2f} | {r['varies_non_trade']:.2f} | {r['option_changes']:.2f} "
+                         f"| {r['chosen_changes']:.2f} | {r['mean_range_sd']:.3f} | {r['energy_share']:.3f} "
+                         f"| {r['covariance_share']:+.3f} |")
     lines += ["", "## Limits", "", report["limits"], ""]
     return "\n".join(lines)
 
