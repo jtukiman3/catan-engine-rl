@@ -718,6 +718,31 @@ async function boxScoreShowsFullOwnStatsRedactedOthersAndReasons() {
   assert.match(ck,/Progress drawn/);assert.ok(!ck.includes(">Ships</th>")&&!ck.includes("Dev cards bought"));assert.ok(!ck.includes("(you)"));
 }
 
+async function boxScoreFollowsTheRoomRevisionAndIgnoresStaleReplies() {
+  const h=actionHarness(),c=h.context;
+  c.view.test={};c.view.seat=0;c.view.revision=5;c.room="REV";c.token="host-token";c.shownResultKey=null;
+  const start=app.indexOf("function finalStandings"),end=app.indexOf("function renderTradeOffer",start);
+  vm.runInContext(app.slice(start,end),c);
+  const dialog=c.$("dialog");dialog.hidden=true;
+  c.openDialog=()=>{dialog.hidden=false};c.closeDialog=()=>{dialog.hidden=true};
+  const pending=[];c.api=()=>{const d=deferred();pending.push(d);return d.promise};
+  const tick=async()=>{for(let i=0;i<4;i++)await new Promise(resolve=>setTimeout(resolve,0))};
+  const g={winner:0,turn:50,scenario:{title:"CATAN",target_score:10},players:[{id:0,score:10},{id:1,score:7}]};
+  const box=label=>({status:"ok",box_score:{viewer:0,game:{scenario:"base"},seats:[0,1].map(seat=>({seat,label,private:{},outcome:{vp:seat?7:10}}))}});
+  c.renderGameSummary(g);await tick();
+  c.$("dialogBody").className="game-summary";
+  assert.equal(pending.length,1);assert.match(c.$("boxScore").innerHTML,/Loading the box score/);
+  // A restored checkpoint that ends alike only changes the revision; an open summary reloads.
+  c.view.revision=6;c.renderGameSummary(g);await tick();
+  assert.equal(pending.length,2,"an open summary refetches for a new revision");
+  pending[1].resolve(box("new history"));await tick();
+  assert.match(c.$("boxScore").innerHTML,/<table/);
+  pending[0].resolve({status:"unavailable",reason:"old history"});await tick();
+  assert.ok(!c.$("boxScore").innerHTML.includes("old history"),"a reply for an older revision is ignored");
+  c.renderGameSummary(g);await tick();
+  assert.equal(pending.length,2,"polling the same revision does not refetch");
+}
+
 function mapDefaultsAndExpansionTargetsStayAccurate() {
   const elements=new Map(),element=id=>{if(!elements.has(id))elements.set(id,{value:"",hidden:false,disabled:false});return elements.get(id)};
   const c=vm.createContext({$:element,updateGameOptions(){},scenarioCapabilitiesReady:true,scenarioCatalog:[{id:"new-shores",players:[3,4],target_score:14},{id:"base",players:[3,4],target_score:10}]});
@@ -827,6 +852,7 @@ async function privateSeatLinkRestoresAndRemovesCredential() {
   escapeClosesSeatDetailsThenPinnedRoute();
   finalResultsRankTiesAndReopenWithoutPollingPopups();
   await boxScoreShowsFullOwnStatsRedactedOthersAndReasons();
+  await boxScoreFollowsTheRoomRevisionAndIgnoresStaleReplies();
   mapDefaultsAndExpansionTargetsStayAccurate();
   awardCardPopupsAndBotCuesRespectPrivacyAndCheckpoints();
   topPlayerCardsShowOwnPrivateTotalAndPublicOpponentTotals();

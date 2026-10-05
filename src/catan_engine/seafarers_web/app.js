@@ -1338,17 +1338,20 @@ function showGameSummary(g){
 }
 let boxScoreCache=null;
 function resultKey(g){return JSON.stringify([room,g.winner,g.turn,(g.players||[]).map(p=>[p.id,p.score])])}
+// The revision separates histories that end alike, e.g. after a checkpoint restore.
+function boxScoreKey(g){return JSON.stringify([resultKey(g),view?.revision])}
 async function loadBoxScore(g,standings){
-  // The revision separates histories that end alike, e.g. after a checkpoint restore.
-  const key=resultKey(g),cacheKey=JSON.stringify([key,view?.revision]),section=$("boxScore");if(!section)return;section.dataset.key=key;
-  let data=boxScoreCache?.key===cacheKey?boxScoreCache.data:null;
+  const key=boxScoreKey(g),section=$("boxScore");if(!section)return;section.dataset.key=key;
+  let data=boxScoreCache?.key===key?boxScoreCache.data:null;
   if(!data){
+    section.innerHTML='<h3 id="boxScoreTitle">Box score</h3><p class="box-score-status">Loading the box score…</p>';section.setAttribute?.("aria-busy","true");
     try{data=await api(`/rooms/${room}/stats`,{},token,60000)}catch(error){data={status:"error",reason:error?.message||"The server did not answer."}}
-    if(data?.status==="ok"||data?.status==="unavailable")boxScoreCache={key:cacheKey,data};
+    if(data?.status==="ok"||data?.status==="unavailable")boxScoreCache={key,data};
   }
+  // A response for an older revision never replaces a newer one.
   const target=$("boxScore");if(!target||target.dataset.key!==key)return;
   target.innerHTML=`<h3 id="boxScoreTitle">Box score</h3>${boxScoreHtml(data,standings)}`;target.setAttribute?.("aria-busy","false");
-  $("boxScoreRetry")&&($("boxScoreRetry").onclick=()=>{target.innerHTML='<h3 id="boxScoreTitle">Box score</h3><p class="box-score-status">Loading the box score…</p>';target.setAttribute?.("aria-busy","true");void loadBoxScore(g,standings)});
+  $("boxScoreRetry")&&($("boxScoreRetry").onclick=()=>void loadBoxScore(g,standings));
 }
 function boxScoreHtml(data,standings){
   if(data?.status!=="ok"){
@@ -1433,6 +1436,7 @@ function renderGameSummary(g){
   if(g.winner==null||view.test?.editing){shownResultKey=null;if(!$("dialog").hidden&&$("dialogBody").className==="game-summary")closeDialog();return}
   const key=resultKey(g);
   if(key!==shownResultKey){shownResultKey=key;showGameSummary(g)}
+  else if(!$("dialog").hidden&&$("dialogBody").className==="game-summary"&&$("boxScore")&&$("boxScore").dataset.key!==boxScoreKey(g))void loadBoxScore(g,finalStandings(g));
 }
 function renderTradeOffer(g){
   let panel=$("tradeOffer"),trade=g.pending_trade;
