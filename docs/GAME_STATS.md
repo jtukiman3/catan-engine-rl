@@ -1,9 +1,9 @@
 # Post-game stats: a box score for every game
 
-Status: Milestone 1 (headless runs and archives) is built. The design was
-approved on 2026-10-05 (user goal: "develop post game evaluator for headless and
-game UI") and amended after a Codex design review the same day. Milestone 2 is
-the web "Game results" dialog.
+Status: Milestone 1 (headless runs and archives) and Milestone 2 (the web
+"Game results" dialog) are built. The design was approved on 2026-10-05 (user
+goal: "develop post game evaluator for headless and game UI") and amended after
+a Codex design review the same day.
 
 ## Why
 
@@ -341,31 +341,106 @@ the record (headless seats, trace lineup or benchmark manifest).
     rows, summaries, analysis failures and native rows.
 - A real run on archived A36 games, with the output checked by eye.
 
-## Milestone 2: web "Game results" dialog
+## Milestone 2: web "Game results" dialog (built)
 
-- The room keeps a move log for stats. `Room.events` is a capped descriptive
-  log and raw moves persist only with a save store, so a dedicated log is
-  needed. It is appended in the single applied-action funnel
-  (`Room._action_event`), which covers humans, bots, JEV, auto-declined trades
-  and test-mode chosen dice (as injected rolls). Alternatively the room can run
-  the reducer as a live before/after observer.
-- Position edits, restores and imports mark stats unavailable, with a reason. So
-  does recovering a room without its log. (`analyze_position` can analyze from
-  a restored position, but its result is unverified.)
-- After game over only, the server analyzes once (cached), verifies the result
-  against the live game, and serves the box score. Stats are never exposed
-  mid-game.
-- The box score is omniscient. At game over the normal view reveals true scores
-  but only the viewer's own hand and cards. A player-facing dialog must redact
-  theft identities, discard contents, progress cards and opponents' final hands,
-  or be limited to a host/research view.
-- The existing "Game results" dialog (`seafarers_web/app.js`
-  `showGameSummary`) gains a box-score section: one column per player, with
-  these groups:
-  - production waterfall;
-  - blocked and stolen;
-  - resources and trades;
-  - VP sources;
-  - efficiency.
+Code: `src/catan_engine/seafarers_room_stats.py`, a few hooks in
+`seafarers_server.py`, and `showGameSummary` in `seafarers_web/app.js`.
 
-  It must work at phone width and in dark theme.
+- **Move log.** Each room has a `RoomStats` log (`room.stats`). `Room.events`
+  is capped at 160 descriptive entries, so it cannot serve. `start()` begins the
+  log as soon as the game is built. The single applied-action funnel
+  (`Room._action_event`) appends every decision in order. That covers human
+  actions, Builder, MCTS, local and JEV bots, auto-declined trades and test-mode
+  chosen dice. Chosen dice are logged as injected rolls with the dice and the
+  C&K event the room resolved. The one bot move that changes no view
+  ("could not move") is logged too. Recording never raises; a failure only
+  withholds the box score.
+- **Local bots and the RNG.** `SeafarersGame.bot_step` draws the bot's choice
+  from the game's own RNG and then calls `act`. Replaying only the move would
+  shift every later die and theft. The room therefore calls bots through
+  `RoomStats.bot_step`, which observes `act` for that one call and records how
+  many 32-bit RNG words the choice drew (`rng_words`). The replay draws the same
+  number before applying the move; `random.Random` draws whole words, so the
+  count is enough. Bot behaviour is unchanged. Native (`RustPlayableGame`) bots
+  use their own policy RNG and need nothing.
+- **When there is no box score.** Anything that changes the game outside logged
+  decisions marks the log unavailable, and the reason is shown instead of
+  numbers:
+  - test-mode `apply`: "The position was edited in test mode.";
+  - `restore`: "A saved test checkpoint was restored.";
+  - `import`: "A test case was imported.";
+  - a room recovered from a save without its log (`getattr(room, "recovered")`):
+    "This match was recovered after a server restart without its move history.";
+  - a move that could not be recorded, or a bot that failed after drawing from
+    the RNG.
+
+  Editing a draft and cancelling, saving a checkpoint, switching test seats and
+  enabling or disabling test mode leave the log valid.
+- **Analysis after game over only.** Before a winner exists the endpoint
+  answers `not_over`. Afterwards the log is analyzed once per room revision
+  (cached), outside the room lock. The record carries the room's scenario,
+  player count, seed, C&K, target score, domestic trade, turn rule and options
+  (random desert, friendly robber, random start). Seat labels are the seat names
+  plus the bot policies used, e.g. `Builder 3 (Builder/local bot)`. The replay
+  is checked against the live game: decision count, winner, turn, true scores,
+  every hand and every building (`live_end_state`, `live.*` in `verified`).
+  Rust rooms replay in the Python engine and are cross-checked against the
+  native end state the same way. A mismatch gives "The recorded moves did not
+  reproduce the final position, so no numbers are shown." The analyzer's
+  technical reason stays on the server (`room.stats.detail`), because it can
+  quote private hands. Analysis takes about 0.1–0.7 s.
+- **Redaction.** The box score is omniscient, so `public_box_score(box, viewer)`
+  keeps a whitelist of fields (`PUBLIC_FIELDS`, `PRIVATE_FIELDS`, `GAME_FIELDS`).
+  The ledger, raw flows, VP-level timing, start placement, roll histograms and
+  the seed are never sent.
+  - The viewer's own seat keeps its private card identities: cards stolen and
+    lost, discards, final hand, development cards bought and unplayed, and C&K
+    progress cards drawn, discarded and unplayed.
+  - Other seats keep everything public or revealed at game over: production and
+    the waterfall, dice and luck, robber blocking, bank and player trades,
+    builds, played cards, VP sources and efficiency. Each private breakdown
+    collapses to a count (`redacted: true`).
+  - A viewer without a seat (`viewer=None`) gets every seat redacted. The
+    viewer may know a stolen card's identity when they were the other party;
+    the count-only rule hides that too, which is conservative.
+- **API.** `GET /api/rooms/CODE/stats` with the seat token (Bearer header or
+  `?token=`) returns `{"status": "ok", "box_score": {...}}`,
+  `{"status": "unavailable", "reason": ...}` or
+  `{"status": "not_over", ...}`. An invalid token gets 403. The view that the
+  client polls is unchanged; the client fetches the box score when the results
+  dialog opens (about 10–12 KB for four players).
+- **Dialog.** `showGameSummary` adds a "Box score" section below the standings.
+  It shows one column per player in standings order (winner first), with the
+  viewer's column tinted, and these row groups:
+  - Production: expected, dice paid, robber blocked, bank short, received, luck;
+  - Blocked & stolen: blocked rolls, robber (and pirate) on you, cards stolen and
+    lost, discarded on 7, Saboteur (C&K), card effects such as Monopoly;
+  - Resources & trades: all cards in, bank given → received per rate, discount
+    saved, player trades, spent, unspent at end;
+  - Building & cards: settlements, cities, roads, ships and new islands with the
+    first island's turn (Seafarers), development cards (base) or progress cards,
+    knights, improvements and cities lost (C&K), longest route;
+  - VP sources (only sources someone scored, non-overlapping) and total VP;
+  - Efficiency: VP per turn, own turns, idle turns, bank dependence.
+
+  Row names carry their definitions as tooltips. Per-material detail appears as
+  a cell tooltip. Redacted cells are muted and dotted, with a note that other
+  players' card types stay private. The note also counts chosen rolls. The
+  table scrolls inside its own container with a sticky first column; four
+  players fit at 390 px. Light and dark themes use the existing variables.
+  Results are cached per result, and a failed request offers "Try again".
+- **Tests.**
+  - `tests/test_seafarers_room_stats.py`: a 4-seat room with a host, a guest
+    with auto-decline, Builder, JEV (a fake client) and local bots and a
+    chosen-dice roll, checked decision for decision against the funnel and
+    verified. It also covers not exposed before game over; apply, restore and
+    import; recovered and tampered logs and a tampered live game; failed
+    records; the RNG word count; whitelist redaction for viewer, others and
+    spectators (base and C&K); the HTTP endpoint; a Rust room with MCTS and
+    native↔Python test controls; and Seafarers and C&K rooms on both backends.
+  - `tests/js/seafarers_web_session.test.js`: full, redacted, unavailable and
+    failed renders, column order, escaping, caching and retry.
+- A Playwright check played New Shores (4 players) and C&K (3 players) rooms to
+  game over through the API. It screenshotted the dialog at 1440 px and 390 px
+  in light and dark themes: no console errors and no page-level horizontal
+  scroll.
