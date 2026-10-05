@@ -13,6 +13,11 @@ seatings are identical), 1T (4 seatings), 2T (6), 3T (4) and 4T (all traders,
 one game per seed). ``--one-trader-seeds K`` runs the 1T sanity check on the
 first K seeds only (still paired with control on those seeds).
 
+The shipped base scenario has ONE fixed terrain/number layout, so by default
+every seed plays the same board (only dice and decks vary). ``--random-boards``
+gives each seed its own shuffled terrain/number layout (6/8 never adjacent),
+shared by every configuration of that seed so the design stays paired.
+
 Final VP is the engine's ``_score(seat, reveal_vp=True)``: buildings, awards
 and VP development cards. Once a game has a winner the engine's own ``view()``
 reports exactly this value as every player's ``score`` (hidden VP cards are
@@ -60,6 +65,48 @@ CONFIGS = {
 TRADE_TYPES = {"propose_trade", "accept_trade", "reject_trade", "cancel_trade"}
 
 
+def randomize_board(game, board_seed):
+    """Seeded terrain/number shuffle of the base board, red tokens non-adjacent.
+
+    Adapted from ``randomize_board`` in the research worktree
+    ``work/matched-plans-20261003`` (``placement_experiment.py``); ports keep the
+    scenario's own seeded placement.
+    """
+    import random
+    from copy import deepcopy
+    from dataclasses import replace
+    from catan_engine.model import Terrain
+
+    tiles = sorted(game.board.hexes.values(), key=lambda h: h.id)
+    terrains = [h.terrain for h in tiles]
+    numbers = [h.number for h in tiles if h.number is not None]
+    rng = random.Random(int(sha256(f"{board_seed}|terrain-and-numbers-v1".encode()).hexdigest()[:16], 16))
+    rng.shuffle(terrains)
+    productive = [h for h, terrain in zip(tiles, terrains) if terrain != Terrain.DESERT]
+    for _ in range(10000):
+        rng.shuffle(numbers)
+        red = [h for h, number in zip(productive, numbers) if number in (6, 8)]
+        if all(len(set(a.vertices) & set(b.vertices)) < 2 for i, a in enumerate(red) for b in red[i + 1:]):
+            break
+    else:
+        raise ValueError("could not generate a non-touching red-token layout")
+    remaining = iter(numbers)
+    layout = deepcopy(game.layout)
+    for tile, terrain in zip(tiles, terrains):
+        number = None if terrain == Terrain.DESERT else next(remaining)
+        game.board.hexes[tile.id] = replace(tile, terrain=terrain, number=number)
+        layout["hexes"][tile.id].update(terrain=terrain.name.lower(), number=number)
+        if terrain == Terrain.DESERT:
+            game.board.robber_hex = tile.id
+    game.layout = layout
+    game.scenario = replace(game.scenario, layout=deepcopy(layout))
+
+
+def board_fingerprint(game):
+    tiles = [(h.id, h.terrain.name, h.number) for h in sorted(game.board.hexes.values(), key=lambda h: h.id)]
+    return sha256(json.dumps(tiles).encode()).hexdigest()
+
+
 def _ensure_hash_seed():
     # Builder geometry iterates string sets; fix hashing so games replay exactly.
     if os.environ.get("PYTHONHASHSEED") != "0":
@@ -67,7 +114,7 @@ def _ensure_hash_seed():
         os.execv(sys.executable, [sys.executable, *sys.argv])
 
 
-def play(seed: int, config: str, traders: tuple[int, ...]) -> dict:
+def play(seed: int, config: str, traders: tuple[int, ...], random_boards: bool = False) -> dict:
     """One game; failures become rows with ``error`` (never silently replaced)."""
     from catan_engine.builder import builder_factory
     from catan_engine.rl import SeafarersEnv
@@ -76,6 +123,10 @@ def play(seed: int, config: str, traders: tuple[int, ...]) -> dict:
     started = time.perf_counter()
     env = SeafarersEnv("base", SEATS, MAX_STEPS, domestic_trade=True, fast=True)
     observation = env.reset(seed=seed)
+    if random_boards:
+        randomize_board(env.game, seed)
+        observation = env.observe()
+    board = board_fingerprint(env.game)
     agents = [TradeWrapper(builder_factory(seed * 1009 + seat), TurnsToBuildNegotiator())
               if seat in traders else builder_factory(seed * 1009 + seat) for seat in range(SEATS)]
     trace = sha256()
@@ -110,7 +161,7 @@ def play(seed: int, config: str, traders: tuple[int, ...]) -> dict:
     role = lambda seat: "trader" if seat in traders else "nontrader"
     kinds = Counter(f"{role(t['from'])}-{role(t['to'])}" for t in executed)
     return {
-        "seed": seed, "config": config, "traders": list(traders),
+        "seed": seed, "config": config, "traders": list(traders), "board_sha256": board,
         "outcome": "error" if error else "completed" if winner is not None else "truncated",
         "winner": winner, "winner_role": None if winner is None else role(winner),
         "turns": game.turn if game else None, "steps": env.steps,
@@ -128,9 +179,9 @@ def play(seed: int, config: str, traders: tuple[int, ...]) -> dict:
     }
 
 
-def tasks(seeds, one_trader_seeds=None):
+def tasks(seeds, one_trader_seeds=None, random_boards=False):
     limited = set(seeds[:one_trader_seeds]) if one_trader_seeds is not None else set(seeds)
-    return [(seed, config, traders) for seed in seeds for config, sets in CONFIGS.items() for traders in sets
+    return [(seed, config, traders, random_boards) for seed in seeds for config, sets in CONFIGS.items() for traders in sets
             if config != "1T" or seed in limited]
 
 
@@ -138,8 +189,8 @@ def _run_task(task):
     return play(*task)
 
 
-def execute(seeds, workers, raw_path=None, progress_every=200, one_trader_seeds=None):
-    todo = tasks(seeds, one_trader_seeds)
+def execute(seeds, workers, raw_path=None, progress_every=200, one_trader_seeds=None, random_boards=False):
+    todo = tasks(seeds, one_trader_seeds, random_boards)
     rows, started = [], time.time()
     handle = gzip.open(raw_path, "wt") if raw_path else None
     try:
@@ -377,11 +428,13 @@ def provenance():
             "command": " ".join([Path(sys.argv[0]).as_posix(), *sys.argv[1:]])}
 
 
-def protocol(seeds, workers, one_trader_seeds=None):
+def protocol(seeds, workers, one_trader_seeds=None, random_boards=False):
     return {"question": "Effect of trading among 2-3 TradeWrapper(Builder) seats on non-trader win rate; "
                         "final-VP level and spread per configuration (incl. 4 traders)",
             "rules": "4-player base CATAN, scenario target score (10 VP), domestic_trade=True, Python engine, fast env",
             "seeds": {"start": seeds[0], "count": len(seeds)},
+            "boards": ("per-seed randomize_board(game, seed) terrain/number shuffle, shared across configs"
+                       if random_boards else "fixed shipped base layout for every seed"),
             "configs": {k: [list(t) for t in v] for k, v in CONFIGS.items()},
             "one_trader_seeds": one_trader_seeds if one_trader_seeds is not None else len(seeds),
             "base_policy": "catan_engine.builder.builder_factory(seed*1009+seat) for every seat",
@@ -409,6 +462,7 @@ def main():
         p.add_argument("--one-trader-seeds", type=int, help="run 1T on the first K seeds only")
         p.add_argument("--start", type=int, default=SEED_START)
         p.add_argument("--workers", type=int, default=4)
+        p.add_argument("--random-boards", action="store_true", help="shuffle terrain/numbers per seed")
         p.add_argument("--raw", type=Path)
         p.add_argument("--output", type=Path)
     p = sub.add_parser("report")
@@ -428,9 +482,11 @@ def main():
     if args.seeds < 1 or args.one_trader_seeds is not None and not 1 <= args.one_trader_seeds <= args.seeds:
         parser.error("need --seeds >= 1 and 1 <= --one-trader-seeds <= --seeds")
     seeds = list(range(args.start, args.start + args.seeds))
-    meta = {"protocol": protocol(seeds, args.workers, args.one_trader_seeds), "provenance": provenance(),
+    meta = {"protocol": protocol(seeds, args.workers, args.one_trader_seeds, args.random_boards),
+            "provenance": provenance(),
             "started": time.strftime("%Y-%m-%dT%H:%M:%S%z")}
-    rows, elapsed = execute(seeds, args.workers, args.raw, one_trader_seeds=args.one_trader_seeds)
+    rows, elapsed = execute(seeds, args.workers, args.raw, one_trader_seeds=args.one_trader_seeds,
+                            random_boards=args.random_boards)
     meta.update(finished=time.strftime("%Y-%m-%dT%H:%M:%S%z"), wall_seconds=round(elapsed, 1),
                 games=len(rows), games_per_second=round(len(rows) / elapsed, 3),
                 cpu_seconds_per_game=round(sum(r["seconds"] for r in rows) / len(rows), 3))
