@@ -136,6 +136,8 @@ def test_every_decision_path_is_logged_once_in_order_and_verified():
     assert sum("automatically declined" in message for message in calls) >= 1
     assert any("rng_words" in d for d in decisions), "local bot choices record their RNG draws"
     assert "Host chose dice" in calls
+    largest = max(len(json.dumps(d["action"])) for d in decisions if "action" in d)
+    assert largest * 4 < room_stats.MAX_ACTION_BYTES, "real actions stay far below the size bound"
 
     payload = room.box_score(host)
     assert payload["status"] == "ok", (payload, room.stats.detail)
@@ -245,6 +247,45 @@ def test_a_failed_record_withholds_the_box_score_and_never_breaks_play():
     room.start(host, room.revision)
     room.stats.record(room, 0, "not an action")
     assert room.stats.unavailable == room_stats.UNRECORDED
+    Driver(room, tokens).finish()
+    assert room.box_score(host) == {"status": "unavailable", "reason": room_stats.UNRECORDED}
+
+
+def test_a_result_computed_while_the_room_moves_on_is_never_served(monkeypatch):
+    _, room, host, _ = finished_room(seed=17)
+    original = room_stats.analyze_room
+
+    def restored_meanwhile(record, end_state, words):
+        box = original(record, end_state, words)
+        room.stats.invalidate(room_stats.INVALIDATED["restore"])  # a host restore lands mid-analysis
+        return box
+
+    monkeypatch.setattr(room_stats, "analyze_room", restored_meanwhile)
+    assert room.box_score(host) == {"status": "unavailable", "reason": room_stats.INVALIDATED["restore"]}
+    assert room.stats._cache is None
+
+
+def test_a_revision_change_during_analysis_is_analyzed_again(monkeypatch):
+    _, room, host, _ = finished_room(seed=17)
+    original, runs = room_stats.analyze_room, []
+
+    def busy_room(record, end_state, words):
+        runs.append(1)
+        if len(runs) == 1:
+            room.revision += 1  # e.g. the host toggled a setting while the replay ran
+        return original(record, end_state, words)
+
+    monkeypatch.setattr(room_stats, "analyze_room", busy_room)
+    assert room.box_score(host)["status"] == "ok"
+    assert len(runs) == 2 and room.stats._cache[0][0] == room.revision
+
+
+def test_oversized_actions_keep_play_going_but_withhold_the_box_score():
+    _, room, host, tokens = started_room(seed=3)
+    room.start(host, room.revision)
+    action = room.view(host)["game"]["legal_actions"][0]
+    room.act(host, {**action, "padding": "x" * 5000}, room.revision)  # the engine ignores the extra key
+    assert room.stats.unavailable == room_stats.UNRECORDED and room.stats.decisions == []
     Driver(room, tokens).finish()
     assert room.box_score(host) == {"status": "unavailable", "reason": room_stats.UNRECORDED}
 

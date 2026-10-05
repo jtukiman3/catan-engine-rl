@@ -19,6 +19,7 @@ from __future__ import annotations
 
 from collections import deque
 from copy import deepcopy
+import json
 import random
 import threading
 import time
@@ -28,6 +29,7 @@ from . import game_stats
 from .seafarers import SeafarersGame
 
 POLICY_NAMES = {"local": "local", "builder": "Builder", "mcts": "MCTS", "jev": "JEV"}
+MAX_ACTION_BYTES = 2048
 NOT_OVER = "The box score appears when the game ends."
 RECOVERED = "This match was recovered after a server restart without its move history."
 INCOMPLETE = "The move history of this game is incomplete."
@@ -120,6 +122,9 @@ class RoomStats:
             else:
                 if not isinstance(action, dict):
                     raise TypeError("applied action is not an object")
+                # Real actions are tiny; ignored padding must not grow the log.
+                if len(json.dumps(action, default=str)) > MAX_ACTION_BYTES:
+                    raise ValueError("applied action is too large to keep")
                 decision = {"player": player, "action": deepcopy(action)}
                 if pending is not None:
                     if pending[0] != player:
@@ -154,39 +159,50 @@ class RoomStats:
 
     def result(self, room: Any) -> dict[str, Any]:
         """The full omniscient result after game over (cached per revision). Never served as is."""
+        for _ in range(3):
+            with room.lock:
+                gate = self._gate(room)
+                if gate is not None:
+                    return gate
+                key = (room.revision, len(self.decisions), id(room.game))
+                if self._cache is not None and self._cache[0] == key:
+                    return self._cache[1]
+                try:
+                    record = room_record(room, self.decisions, self.labels(room))
+                    end_state = live_end_state(room.game, room.player_count)
+                except Exception as error:
+                    self.detail = f"{type(error).__name__}: {error}"
+                    return {"status": "unavailable", "reason": FAILED}
+                words = [d.get("rng_words", 0) for d in self.decisions if "action" in d]
+            # The replay runs outside the room lock so play and polling continue, and
+            # once for concurrent viewers. Never take the room lock inside _compute.
+            with self._compute:
+                cached = self._cache
+                if cached is not None and cached[0] == key:
+                    result = cached[1]
+                else:
+                    box = analyze_room(record, end_state, words)
+                    if box.get("status") == "ok":
+                        result = {"status": "ok", "box_score": box}
+                    else:
+                        self.detail = box.get("reason")
+                        result = {"status": "unavailable",
+                                  "reason": MISMATCH if box.get("status") == "unreproducible" else FAILED}
+            # Serve it only if the room did not move on (a restore, an edit) meanwhile.
+            with room.lock:
+                if self._gate(room) is None and (room.revision, len(self.decisions), id(room.game)) == key:
+                    self._cache = (key, result)
+                    return result
         with room.lock:
-            game = room.game
-            if not room.started or game is None or getattr(game, "winner", None) is None:
-                return {"status": "not_over", "reason": NOT_OVER}
-            reason = self.reason(room)
-            if reason:
-                return {"status": "unavailable", "reason": reason}
-            key = (room.revision, len(self.decisions), id(game))
-            if self._cache is not None and self._cache[0] == key:
-                return self._cache[1]
-            try:
-                record = room_record(room, self.decisions, self.labels(room))
-                end_state = live_end_state(game, room.player_count)
-            except Exception as error:
-                self.detail = f"{type(error).__name__}: {error}"
-                return {"status": "unavailable", "reason": FAILED}
-            words = [d.get("rng_words", 0) for d in self.decisions if "action" in d]
-        # The replay runs outside the room lock so play and polling continue, and
-        # once for concurrent viewers. Never take the room lock inside _compute.
-        with self._compute:
-            cached = self._cache
-            if cached is not None and cached[0] == key:
-                return cached[1]
-            box = analyze_room(record, end_state, words)
-            if box.get("status") == "ok":
-                result = {"status": "ok", "box_score": box}
-            else:
-                self.detail = box.get("reason")
-                result = {"status": "unavailable",
-                          "reason": MISMATCH if box.get("status") == "unreproducible" else FAILED}
-            if (room.revision, len(self.decisions), id(room.game)) == key and self.unavailable is None:
-                self._cache = (key, result)
-        return result
+            return self._gate(room) or {"status": "unavailable", "reason": FAILED}
+
+    def _gate(self, room: Any) -> dict[str, Any] | None:
+        """The answer when there is nothing to analyze (call with the room lock held)."""
+        game = room.game
+        if not room.started or game is None or getattr(game, "winner", None) is None:
+            return {"status": "not_over", "reason": NOT_OVER}
+        reason = self.reason(room)
+        return {"status": "unavailable", "reason": reason} if reason else None
 
     def payload(self, room: Any, viewer: int | None) -> dict[str, Any]:
         """What ``viewer`` (a seat, or None for a spectator) may see."""
