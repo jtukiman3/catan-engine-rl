@@ -280,6 +280,32 @@ def test_a_revision_change_during_analysis_is_analyzed_again(monkeypatch):
     assert len(runs) == 2 and room.stats._cache[0][0] == room.revision
 
 
+def test_concurrent_viewers_share_one_replay(monkeypatch):
+    _, room, host, _ = finished_room(seed=17)
+    original, runs = room_stats.analyze_room, []
+
+    def slow(record, end_state, words):
+        runs.append(1)
+        time.sleep(0.2)
+        return original(record, end_state, words)
+
+    monkeypatch.setattr(room_stats, "analyze_room", slow)
+    results = []
+    first = threading.Thread(target=lambda: results.append(room.stats.result(room)))
+    second = threading.Thread(target=lambda: results.append(room.stats.result(room)))
+    first.start()
+    while not runs:
+        time.sleep(0.005)
+    second.start()  # takes its snapshot, then waits for the replay in progress
+    time.sleep(0.05)
+    with room.lock:  # the first viewer finishes its replay but cannot publish it yet
+        time.sleep(0.5)
+    first.join(10)
+    second.join(10)
+    assert len(runs) == 1, "the waiting viewer reused the replay instead of repeating it"
+    assert [r["status"] for r in results] == ["ok", "ok"] and results[0] is results[1]
+
+
 def test_oversized_actions_keep_play_going_but_withhold_the_box_score():
     _, room, host, tokens = started_room(seed=3)
     room.start(host, room.revision)

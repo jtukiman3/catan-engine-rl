@@ -53,20 +53,21 @@ class RoomStats:
         self.policies: dict[int, list[str]] = {}
         self.detail: str | None = None  # analyzer reason of the last failure; server-side only
         self._pending_words: tuple[int, int] | None = None
-        self._cache: tuple[tuple[Any, ...], dict[str, Any]] | None = None
+        self._cache: tuple[tuple[Any, ...], dict[str, Any]] | None = None  # validated, served
+        self._computed: tuple[tuple[Any, ...], dict[str, Any]] | None = None  # last replay, not yet validated
         self._compute = threading.Lock()
 
     def begin(self) -> None:
         """The game was just created from the room's configuration: the log starts here."""
         self.decisions, self.policies = [], {}
         self.started, self.unavailable, self.detail, self._cache = True, None, None, None
-        self._pending_words = None
+        self._pending_words, self._computed = None, None
 
     def invalidate(self, reason: str) -> None:
         """State changed outside logged decisions; the first reason sticks."""
         if self.unavailable is None:
             self.unavailable = reason
-        self.decisions, self._cache, self._pending_words = [], None, None
+        self.decisions, self._cache, self._computed, self._pending_words = [], None, None, None
 
     def bot_step(self, game: Any, player: int) -> Any:
         """``game.bot_step(player)``, noting the RNG words the bot's own choice drew.
@@ -177,9 +178,10 @@ class RoomStats:
             # The replay runs outside the room lock so play and polling continue, and
             # once for concurrent viewers. Never take the room lock inside _compute.
             with self._compute:
-                cached = self._cache
-                if cached is not None and cached[0] == key:
-                    result = cached[1]
+                # A viewer that waited here reuses the replay another viewer just made.
+                done = next((slot[1] for slot in (self._cache, self._computed) if slot and slot[0] == key), None)
+                if done is not None:
+                    result = done
                 else:
                     box = analyze_room(record, end_state, words)
                     if box.get("status") == "ok":
@@ -188,6 +190,7 @@ class RoomStats:
                         self.detail = box.get("reason")
                         result = {"status": "unavailable",
                                   "reason": MISMATCH if box.get("status") == "unreproducible" else FAILED}
+                    self._computed = (key, result)
             # Serve it only if the room did not move on (a restore, an edit) meanwhile.
             with room.lock:
                 if self._gate(room) is None and (room.revision, len(self.decisions), id(room.game)) == key:
