@@ -24,10 +24,12 @@ import time
 import traceback
 from typing import Any, Callable
 
+from . import game_stats
 from .benchmark import source_fingerprints
+from .game_stats import building_yield, pips
 from .model import BuildingKind, KnightLevel, RouteKind, Terrain
 from .rl import Policy, RandomPolicy, SeafarersEnv
-from .seafarers import COMMODITIES, RESOURCES, TERRAIN_COMMODITY, TERRAIN_RESOURCE
+from .seafarers import COMMODITIES, RESOURCES, TERRAIN_RESOURCE
 from .seafarers_maps import SCENARIO_METADATA
 from .visibility import filter_event
 
@@ -43,10 +45,6 @@ EXTERNAL_POLICIES = {"jev"}  # paid API; only when named explicitly
 TERRAIN_CODE = {Terrain.HILLS: "bri", Terrain.FOREST: "lum", Terrain.PASTURE: "woo", Terrain.FIELDS: "gra",
                 Terrain.MOUNTAINS: "ore", Terrain.GOLD: "gold", Terrain.DESERT: "des"}
 VERTEX_KEYS = ("vertex", "from_vertex", "to_vertex", "knight_vertex")
-
-
-def pips(number: int | None) -> int:
-    return 0 if number is None or number == 7 else 6 - abs(7 - number)
 
 
 def make_env(scenario: str = "base", players: int = 3, *, cities_knights: bool = False,
@@ -102,11 +100,15 @@ def play_game(seed: int, policies: list[str], *, rotation: int = 0, scenario: st
               players: int | None = None, cities_knights: bool = False, target_score: int | None = None,
               domestic_trade: bool = True, max_steps: int = 5000, fast: bool = True,
               jev_max_requests: int = 100, jev_state_format: str = "structured",
-              keep_replay: bool = False, turn_rule: str = "paired", backend: str = "python") -> dict[str, Any]:
+              keep_replay: bool = False, turn_rule: str = "paired", backend: str = "python",
+              stats: bool = True) -> dict[str, Any]:
     """Play one game; any failure, including setup, becomes an ``error`` row.
 
     Randomness depends only on the seed and seat, never on worker or order
-    (external policies such as ``jev`` excepted).
+    (external policies such as ``jev`` excepted). Unless ``stats=False``, a
+    completed or truncated game also gets ``stats``, its verified box score
+    (``game_stats``); errored games get ``stats: None``. A failed analysis is
+    recorded as ``stats: {"status": "error", ...}`` and never fails the game.
     """
     seats = seat_assignment(policies, rotation)
     if players is not None and players != len(seats):
@@ -156,7 +158,28 @@ def play_game(seed: int, policies: list[str], *, rotation: int = 0, scenario: st
                     "stage": "replay", "step": row["steps"], "player": None})
             else:
                 row["replay_error"] = f"{type(exc).__name__}: {str(exc)[:300]}"
+    if stats:
+        row["stats"] = None
+        if row["outcome"] != "error":
+            started = time.perf_counter()
+            row["stats"] = _box_score(env, row, seats)
+            row["stats_seconds"] = round(time.perf_counter() - started, 3)
     return row
+
+
+def _box_score(env: SeafarersEnv, row: dict[str, Any], seats: list[str]) -> dict[str, Any]:
+    """Replay the finished game in the Python engine and verify it against this row."""
+    try:
+        record = row.get("replay") or env.replay_record()
+        expected = {"winner": row["winner"], "turns": row["turns"], "true_scores": row["true_scores"],
+                    "steps": row["steps"]}
+        if row.get("engine"):  # native game: also cross-check the Python replay's end state
+            expected["native_end_state"] = game_stats.native_end_state(env.game, len(seats))
+        box = game_stats.analyze(game_stats.record_from_replay(record, labels=seats, expected=expected))
+    except Exception as exc:  # analysis must never turn a finished game into an error row
+        box = {"status": "error", "reason": f"{type(exc).__name__}: {str(exc)[:300]}"}
+    box.pop("analysis_seconds", None)  # timing lives in row["stats_seconds"]
+    return box
 
 
 def _tasks(seeds: list[int], policies: list[str], rotate: bool) -> list[tuple[int, int]]:
@@ -251,8 +274,20 @@ def summarize(rows: list[dict[str, Any]], *, wall_seconds: float, args: dict[str
                "total_steps": total_steps, "wall_seconds": round(wall_seconds, 3),
                "steps_per_second": round(total_steps / max(wall_seconds, 1e-9), 1),
                "game_cpu_seconds": round(sum(row["seconds"] for row in rows), 3)}
+    if any("stats" in row for row in rows):
+        boxes = [row["stats"] for row in valid if isinstance(row.get("stats"), dict)]
+        report = game_stats.aggregate(boxes)
+        for name, policy in policies.items():
+            policy["box_score"] = report["policies"].get(name)
+            policy["box_score_truncated"] = report["truncated_policies"].get(name)
+        checks = report["checks"]
+        overall["stats"] = {**report["status"], "missing": len(valid) - len(boxes),
+                            "unattributed_cards": checks["unattributed_cards"],
+                            "waterfall_mismatches": checks["waterfall_mismatches"],
+                            "analysis_cpu_seconds": round(sum(row.get("stats_seconds", 0) for row in rows), 3)}
     fingerprints = source_fingerprints(backend=(args or {}).get("backend", "python"))
     fingerprints["headless.py"] = hashlib.sha256(Path(__file__).read_bytes()).hexdigest()
+    fingerprints["game_stats.py"] = hashlib.sha256(Path(game_stats.__file__).read_bytes()).hexdigest()
     return {"schema_version": 1, "args": args or {}, "overall": overall, "policies": policies,
             "seat_wins": [sum(row["winner"] == seat for row in completed) for seat in range(players)],
             "chance_win_rate": _rate(1, players),
@@ -289,6 +324,16 @@ def format_summary(summary: dict[str, Any]) -> str:
                  f"{overall['mean_turns']} median {overall['median_turns']} | {overall['total_steps']} steps in "
                  f"{overall['wall_seconds']}s wall = {overall['steps_per_second']} steps/s"
                  f" ({args.get('workers', 1)} workers)")
+    if "stats" in overall:
+        stats = overall["stats"]
+        lines.append(f"box scores: ok {stats['ok']} unreproducible {stats['unreproducible']} unsupported "
+                     f"{stats['unsupported']} error {stats['error']} | unattributed cards "
+                     f"{stats['unattributed_cards']} | waterfall mismatches {stats['waterfall_mismatches']}"
+                     f" | analysis {stats['analysis_cpu_seconds']}s cpu")
+        for key, title in (("box_score", "completed games"), ("box_score_truncated", "truncated games (censored)")):
+            boxes = {name: row[key] for name, row in summary["policies"].items() if row.get(key)}
+            if boxes:
+                lines += [f"[{title}] means per seat-game", game_stats.format_policy_table(boxes)]
     return "\n".join(lines)
 
 
@@ -312,17 +357,8 @@ def production(game) -> list[dict[str, float]]:
             building = game.board.buildings.get(vertex)
             if not building:
                 continue
-            city = building.kind is not BuildingKind.SETTLEMENT
-            rate = rates[building.owner]
-            if hex_.terrain is Terrain.GOLD:
-                rate["GOLD"] += chance * (2 if city else 1)
-            elif hex_.terrain in TERRAIN_RESOURCE:
-                resource = TERRAIN_RESOURCE[hex_.terrain].name
-                if game.cities_knights and city and hex_.terrain in TERRAIN_COMMODITY:
-                    rate[resource] += chance
-                    rate[TERRAIN_COMMODITY[hex_.terrain].name] += chance
-                else:
-                    rate[resource] += chance * (2 if city else 1)
+            for material, amount in building_yield(game, hex_, building):  # the engine's _produce rule
+                rates[building.owner][material] += chance * amount
     return [{**{key: round(value, 4) for key, value in rate.items()}, "total": round(sum(rate.values()), 4)}
             for rate in rates]
 
@@ -707,14 +743,15 @@ def _run(parser: argparse.ArgumentParser, args: argparse.Namespace) -> int:
 
     started = time.perf_counter()
     rows = run_batch(seeds, policies, rotate=args.rotate, workers=workers, progress=progress,
-                     keep_replays=args.save_replays, players=args.players, **_options(args),
+                     keep_replays=args.save_replays, players=args.players, **_options(args), stats=not args.no_stats,
                      jev_max_requests=args.jev_max_requests, jev_state_format=args.jev_state_format)
     wall = time.perf_counter() - started
     echo = {"scenario": args.scenario, "players": args.players, "cities_knights": args.cities_knights,
             "turn_rule": args.turn_rule, "backend": args.backend,
             "target_vp": args.target_vp, "domestic_trade": not args.no_domestic_trade, "max_steps": args.max_steps,
             "policies": policies, "rotate": args.rotate, "seeds": sorted(seeds), "workers": workers,
-            "fast": not args.safe, "jev_max_requests": args.jev_max_requests if "jev" in policies else None}
+            "fast": not args.safe, "jev_max_requests": args.jev_max_requests if "jev" in policies else None,
+            "stats": not args.no_stats}
     summary = summarize(rows, wall_seconds=wall, args=echo)
     if args.output:
         if args.save_replays:
@@ -773,6 +810,8 @@ def main(argv: list[str] | None = None) -> int:
     run.add_argument("--output", type=Path, help="new directory for summary.json and games.jsonl")
     run.add_argument("--save-replays", action="store_true", help="also write each game's replay record")
     run.add_argument("--json", action="store_true", help="print summary JSON instead of the table")
+    run.add_argument("--no-stats", action="store_true",
+                     help="skip the per-game box score (replay analysis, see catan_engine.game_stats)")
     show = commands.add_parser("show", help="inspect one position as text or JSON")
     _game_options(show)
     source = show.add_mutually_exclusive_group(required=True)

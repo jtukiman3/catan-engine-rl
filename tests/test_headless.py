@@ -24,7 +24,7 @@ def cli(*args, check=True):
 
 
 def without_timing(rows):
-    return [{k: v for k, v in row.items() if k != "seconds"} for row in rows]
+    return [{k: v for k, v in row.items() if k not in ("seconds", "stats_seconds")} for row in rows]
 
 
 def test_run_is_identical_across_worker_counts_and_rotates_every_seat():
@@ -393,3 +393,48 @@ def test_missing_requested_replay_is_an_error(monkeypatch):
     assert row["outcome"] == "error" and row["error"]["stage"] == "replay" and row["replay"] is None
     assert row["error"]["type"] == "OSError" and summarize([row], wall_seconds=1.0)["overall"]["errors"] == 1
     assert play_game(1, ["weighted"] * 3, scenario="base", max_steps=30)["outcome"] == "truncated"
+
+
+def test_rows_carry_verified_box_scores_and_summary_tables():
+    rows = run_batch([1, 2], ["weighted", "random", "random"], scenario="new-shores", max_steps=500, workers=1)
+    for row in rows:
+        stats = row["stats"]
+        assert stats["status"] == "ok" and {"fingerprint", "winner", "turns", "true_scores"} <= set(stats["verified"])
+        assert [seat["label"] for seat in stats["seats"]] == row["seats"] and "analysis_seconds" not in stats
+        assert stats["game"]["unattributed_cards"] == 0 and stats["game"]["waterfall_mismatches"] == 0
+        assert row["stats_seconds"] >= 0
+    summary = summarize(rows, wall_seconds=1.0, args={"scenario": "new-shores", "players": 3})
+    assert summary["overall"]["stats"]["ok"] == 2 and summary["overall"]["stats"]["error"] == 0
+    assert "game_stats.py" in summary["source_fingerprints"]
+    boxes = [summary["policies"][name].get("box_score") or summary["policies"][name].get("box_score_truncated")
+             for name in ("weighted", "random")]
+    assert boxes[0]["seat_games"] >= 1 and "luck" in boxes[0]["metrics"]
+    text = headless.format_summary(summary)
+    assert "box scores: ok 2" in text and "box score" in text and "VP%" in text
+    plain = run_batch([1], ["weighted", "random", "random"], scenario="base", max_steps=100, workers=1, stats=False)
+    assert "stats" not in plain[0] and "stats" not in summarize(plain, wall_seconds=1.0)["overall"]
+
+
+def test_failed_analysis_never_turns_a_finished_game_into_an_error(monkeypatch):
+    from catan_engine import game_stats
+
+    def broken(record, **kwargs):
+        raise RuntimeError("analyzer bug")
+    monkeypatch.setattr(game_stats, "analyze", broken)
+    row = play_game(5, ["weighted"] * 3, scenario="base", max_steps=200)
+    assert row["outcome"] == "truncated" and row["error"] is None
+    assert row["stats"] == {"status": "error", "reason": "RuntimeError: analyzer bug"}
+    summary = summarize([row], wall_seconds=1.0)
+    assert summary["overall"]["errors"] == 0 and summary["overall"]["stats"]["error"] == 1
+    analyzed = play_game(1, ["weighted"] * 3, scenario="base", max_steps=30, keep_replay=True)
+    monkeypatch.setattr(SeafarersEnv, "replay_record", lambda env: (_ for _ in ()).throw(OSError("disk")))
+    failed = play_game(1, ["weighted"] * 3, scenario="base", max_steps=30, keep_replay=True)
+    assert failed["outcome"] == "error" and failed["stats"] is None and analyzed["stats"]["status"] == "error"
+
+
+def test_native_rows_are_analyzed_by_python_replay_and_cross_checked():
+    pytest.importorskip("catan_engine._catan_native")
+    row = play_game(3, ["weighted", "random", "random"], scenario="base", max_steps=400, backend="rust")
+    stats = row["stats"]
+    assert stats["status"] == "ok" and stats["game"]["engine"] == "rust-catan-v1"
+    assert {"native_end_state", "native.hands", "native.buildings", "true_scores"} <= set(stats["verified"])
