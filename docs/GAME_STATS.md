@@ -52,22 +52,28 @@ untouched, so frozen experiment fingerprints stay valid.
     `stats`. A row with an `error` is excluded even if its replay prefix is valid.
   - Benchmark session dirs (`manifest.json` + `replay.json` + `summary.json`).
     Labels come from the manifest's per-seat policy entries.
-  - Native experiment trace archives (gzip JSON with `scenario`, `seed`, `ck`,
-    `trace=[[player, action], ...]`, `winner`, `turns`, `final_state_hash` and
-    `players` or `lineup`), as written by `scripts/benchmark_*` and
-    `scripts/experiment_expansion_*`. These runners built
-    `RustGame(SeafarersGame(scenario, players, seed, cities_knights=ck,
-    domestic_trade=False))` with paired turns, the scenario target and a
-    3000-decision cap. The adapter applies that convention explicitly; explicit
-    keys in a file override it. A file missing `ck`, the player count or the
-    hash is `unsupported`. Without a lineup the focal `arm` is labelled and the
-    other seats are `rival`.
+  - Native experiment trace archives (gzip JSON rows with
+    `trace=[[player, action], ...]`, `seed`, `winner` and `turns`). A file may
+    hold one row, a list of rows (evaluation files) or a training batch with
+    rows under `games`. Two runner layouts are known:
+    - Scenario layout (`scripts/benchmark_*`): `scenario`, `ck`,
+      `final_state_hash`, and `players` or `lineup` are all required. If one is
+      missing, the row is `unsupported`.
+    - Mode layout (`scripts/experiment_expansion_*`): `mode` (`seafarers`,
+      `cities_knights` or `combined`) names the ruleset. As in that runner's own
+      replay, a missing player count means 3 and the state hash is optional.
+
+    Both runners built `RustGame(SeafarersGame(scenario, players, seed,
+    cities_knights=ck, domestic_trade=False))` with paired turns, the scenario
+    target and a 3000-decision cap. The adapter applies that convention
+    explicitly; explicit keys in a row override it. Without a lineup the focal
+    `arm`/`kind` is labelled and the other seats are `rival`.
   - A decision may also be an injected roll `{"player", "roll": [d1, d2], "event": ...}`.
     These come from test-mode chosen dice in the web room.
 
-  Directories are searched recursively. A record loaded twice (the same source,
-  or a benchmark's flat replay next to its labelled session copy) is analyzed
-  once. Distinct archive entries that contain an identical game, such as one
+  Directories are searched recursively. A record loaded twice (the same
+  canonical source path, or a benchmark's flat replay next to its labelled
+  session copy) is analyzed once. Distinct archive entries that contain an identical game, such as one
   experiment task per focal seat, are all kept, because the experiment counted
   them separately. The report counts them as `repeated_games`.
 - **Verification.** After re-execution the analyzer compares the replay with

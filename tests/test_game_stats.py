@@ -702,3 +702,32 @@ def test_each_metropolis_track_is_its_own_award():
                               "metropolis_trade": {"gained": 1, "lost": 0}}
     assert seat["vp_sources"]["metropolises"] == 8 and seat["vp_sources"]["cities"] == 0
     assert {(e["material"], e["count"]) for e in entries(box, cause="improve_city")} == {("PAPER", 4), ("CLOTH", 4)}
+
+
+def test_mode_layout_archives_and_their_containers(tmp_path):
+    env = play("base", 3, ck=True, seed=18, max_steps=400, domestic_trade=False)
+    trace = [[d["player"], d["action"]] for d in env.replay_record()["decisions"]]
+    row = {"mode": "cities_knights", "seed": 18, "seat": 2, "kind": "mcts", "winner": env.game.winner,
+           "truncated": env.game.winner is None, "turns": env.game.turn, "steps": len(trace), "trace": trace}
+    (tmp_path / "eval-cities_knights-mcts.json.gz").write_bytes(gzip.compress(json.dumps([row, row]).encode()))
+    (tmp_path / "train-cities_knights-1-0.json.gz").write_bytes(gzip.compress(json.dumps(
+        {"before": {}, "after": {}, "games": [row]}).encode()))
+    records = gs.dedupe(gs.load_records(tmp_path) + gs.load_records(str(tmp_path) + "/../" + tmp_path.name))
+    assert len(records) == 3  # two eval rows and one training row; the aliased directory adds nothing
+    assert all(r.scenario == "base" and r.cities_knights and r.players == 3 for r in records)
+    assert records[0].labels == ["rival", "rival", "mcts"] and records[0].domestic_trade is False
+    box = assert_exact(gs.analyze(records[0]))
+    assert {"winner", "turns", "steps"} <= set(box["verified"])
+    report = gs.aggregate([gs.analyze(r) for r in records])
+    assert report["checks"]["repeated_games"] == 2
+    assert gs.load_records(tmp_path / "eval-cities_knights-mcts.json.gz")[0].source.endswith("#0")
+    unknown = {**row, "mode": "mystery"}
+    (tmp_path / "eval-cities_knights-mcts.json.gz").write_bytes(gzip.compress(json.dumps([unknown]).encode()))
+    assert gs.load_records(tmp_path / "eval-cities_knights-mcts.json.gz")[0]["status"] == "unsupported"
+
+
+def test_game_identity_includes_the_configuration():
+    record = gs.record_from_replay(play("base", 3, seed=19, max_steps=120).replay_record())
+    assert gs.dedupe([record, record]) == [record]
+    other = gs.GameRecord(**{**asdict(record), "target_score": 6, "source": "x"})
+    assert other.key() != record.key() and len(gs.dedupe([record, other])) == 2

@@ -96,6 +96,9 @@ BREAKDOWN_KEYS = {"Buildings": "buildings", "New island bonus": "new_islands", "
                   "Progress cards": "progress", "Merchant": "merchant"}
 AWARDS = ("longest_road", "largest_army", "merchant") + tuple(f"metropolis_{t.lower()}" for t in ("SCIENCE", "TRADE", "POLITICS"))
 ROUND_CHECKPOINTS = (5, 10, 15, 20, 25, 30, 40)
+# Ruleset modes of the experiment_expansion_* runners (scripts/experiment_expansion_methods.py MODES).
+EXPERIMENT_MODES = {"seafarers": ("new-shores", False), "cities_knights": ("base", True),
+                    "combined": ("new-shores", True)}
 TRACKS = ("SCIENCE", "TRADE", "POLITICS")
 
 
@@ -160,7 +163,9 @@ class GameRecord:
     max_steps: int | None = None
 
     def key(self) -> str:
-        payload = [self.scenario, self.players, self.seed, self.cities_knights, self.decisions]
+        """Identity of the game itself: configuration and decisions, not labels or source."""
+        payload = [self.scenario, self.players, self.seed, self.cities_knights, self.target_score,
+                   self.domestic_trade, self.turn_rule, sorted(self.options.items()), self.decisions]
         return hashlib.sha256(json.dumps(payload, sort_keys=True).encode()).hexdigest()
 
 
@@ -191,38 +196,47 @@ def record_from_replay(obj: dict[str, Any], *, labels: list[str] | None = None,
 
 
 def record_from_trace(obj: dict[str, Any], *, source: str = "") -> GameRecord:
-    """Native experiment archive (``scripts/benchmark_*``/``experiment_expansion_*`` runners).
+    """Native experiment archive row, in one of two known runner layouts.
 
-    Known layout: scenario, seed, ck, trace=[[player, action], ...], winner,
-    turns, final_state_hash and players or lineup. By those runners'
-    convention the game was ``RustGame(SeafarersGame(scenario, players, seed,
+    Scenario layout (``scripts/benchmark_*``): scenario, seed, ck,
+    trace=[[player, action], ...], winner, turns, final_state_hash and players
+    or lineup; all are required. Mode layout (``scripts/experiment_expansion_*``):
+    ``mode`` names the ruleset (``EXPERIMENT_MODES``); as in that runner's own
+    replay, a missing player count means 3 and the state hash is optional.
+    Both runners built ``RustGame(SeafarersGame(scenario, players, seed,
     cities_knights=ck, domestic_trade=False))`` with paired turns, the
     scenario's target and a 3000-decision cap; explicit keys override this.
-    Without a lineup the focal ``arm`` is labelled and the rivals ``rival``.
+    Without a lineup the focal ``arm``/``kind`` is labelled and the rivals ``rival``.
     """
-    missing = [key for key in ("scenario", "seed", "trace", "final_state_hash") if key not in obj]
-    if "ck" not in obj and "cities_knights" not in obj:
-        missing.append("ck")
     lineup = obj.get("lineup")
-    players = obj.get("players") or (len(lineup) if lineup else None)
-    if not players:
-        missing.append("players/lineup")
+    missing = [key for key in ("seed", "trace") if key not in obj]
+    if "scenario" in obj:
+        scenario, ck = obj["scenario"], obj.get("ck", obj.get("cities_knights"))
+        players = obj.get("players") or (len(lineup) if lineup else None)
+        missing += [key for key, value in (("ck", ck), ("players/lineup", players),
+                                           ("final_state_hash", obj.get("final_state_hash"))) if value is None]
+    elif obj.get("mode") in EXPERIMENT_MODES:
+        scenario, ck = EXPERIMENT_MODES[obj["mode"]]
+        players = obj.get("players") or (len(lineup) if lineup else 3)
+    else:
+        raise Unsupported(f"unknown trace layout: no scenario and unknown mode {obj.get('mode')!r}")
     if missing:
         raise Unsupported(f"unknown trace layout: missing {', '.join(missing)}")
     labels = list(lineup) if lineup else None
-    if labels is None and "arm" in obj and "seat" in obj:
+    focal = obj.get("arm") or obj.get("kind")
+    if labels is None and focal is not None and obj.get("seat") is not None:
         labels = ["rival"] * players
-        labels[obj["seat"]] = obj["arm"]
+        labels[obj["seat"]] = focal
     truncated = bool(obj.get("cap") or obj.get("truncated"))
-    expected: dict[str, Any] = {"winner": None if truncated else obj.get("winner"), "steps": len(obj["trace"]),
-                                "native_state_hash": obj["final_state_hash"]}
+    expected: dict[str, Any] = {"winner": None if truncated else obj.get("winner"), "steps": len(obj["trace"])}
+    if obj.get("final_state_hash"):
+        expected["native_state_hash"] = obj["final_state_hash"]
     if obj.get("turns") is not None:
         expected["turns"] = obj["turns"]
     if obj.get("island_bonus") is not None and obj.get("seat") is not None:
         expected["focal_island_bonus"] = [obj["seat"], obj["island_bonus"]]
-    return GameRecord(scenario=obj["scenario"], players=players, seed=obj["seed"],
-                      decisions=[_decision(item) for item in obj["trace"]],
-                      cities_knights=bool(obj.get("ck", obj.get("cities_knights"))),
+    return GameRecord(scenario=scenario, players=players, seed=obj["seed"],
+                      decisions=[_decision(item) for item in obj["trace"]], cities_knights=bool(ck),
                       target_score=obj.get("target_score"), domestic_trade=obj.get("domestic_trade", False),
                       turn_rule=obj.get("turn_rule", "paired"), labels=labels, expected=expected,
                       engine=obj.get("engine", NATIVE_ENGINE), source=source, adapter="trace", max_steps=3000)
@@ -274,7 +288,7 @@ def record_from_session(directory: Path) -> GameRecord:
                     "true_scores": summary.get("final_scores"), "steps": summary.get("steps")}
         expected = {k: v for k, v in expected.items() if v is not None or k == "winner"}
     labels = [_policy_label(config) for config in sorted(manifest.get("policies", []), key=lambda c: c["seat"])]
-    record = record_from_replay(replay, labels=labels or None, expected=expected, source=str(directory))
+    record = record_from_replay(replay, labels=labels or None, expected=expected, source=str(directory.resolve()))
     record.adapter = "session"
     return record
 
@@ -286,7 +300,12 @@ def _read_json_documents(path: Path) -> list[Any]:
     text = data.decode()
     if path.name.endswith((".jsonl", ".jsonl.gz")):
         return [json.loads(line) for line in text.splitlines() if line.strip()]
-    return [json.loads(text)]
+    document = json.loads(text)
+    if isinstance(document, list):  # experiment evaluation files: a list of game rows
+        return document
+    if isinstance(document, dict) and isinstance(document.get("games"), list) and "trace" not in document:
+        return document["games"]  # experiment training batches
+    return [document]
 
 
 def _classify(document: Any) -> str | None:
@@ -294,7 +313,8 @@ def _classify(document: Any) -> str | None:
         return None
     if "decisions" in document and "scenario" in document:
         return "replay"
-    if "trace" in document and "scenario" in document and "seed" in document:
+    if "trace" in document and "seed" in document and (
+            "scenario" in document or document.get("mode") in EXPERIMENT_MODES):
         return "trace"
     if "seats" in document and ("replay" in document or "replay_file" in document or "stats" in document
                                 or "outcome" in document):
@@ -313,8 +333,9 @@ def _records_from_file(path: Path, *, explicit: bool) -> list[GameRecord | dict[
     except (OSError, ValueError, EOFError) as error:
         return [_failure(str(path), "unsupported", f"unreadable: {type(error).__name__}: {error}")] if explicit else []
     result: list[GameRecord | dict[str, Any]] = []
+    canonical = str(path.resolve())
     for index, document in enumerate(documents):
-        source = f"{path}#{index}" if len(documents) > 1 else str(path)
+        source = f"{canonical}#{index}" if len(documents) > 1 else canonical
         kind = _classify(document)
         try:
             if kind == "replay":
@@ -389,14 +410,13 @@ def dedupe(items: Iterable[GameRecord | dict[str, Any]]) -> list[GameRecord | di
     items = list(items)
     labelled = {item.key() for item in items if isinstance(item, GameRecord) and item.labels}
     result: list[GameRecord | dict[str, Any]] = []
-    sources: set[str] = set()
+    seen: set[Any] = set()
     for item in items:
         if isinstance(item, GameRecord):
-            if item.source and item.source in sources:
+            identity = item.source or id(item)  # loaded sources are canonical absolute paths
+            if identity in seen or (not item.labels and item.key() in labelled):
                 continue
-            if not item.labels and item.key() in labelled:
-                continue
-            sources.add(item.source)
+            seen.add(identity)
         result.append(item)
     return result
 
@@ -1633,7 +1653,7 @@ def _run(record: GameRecord, game: SeafarersGame | None, *, verify: bool, ledger
         game_box["mismatch_examples"] = analysis.mismatch_examples
     if native_note:
         game_box["native_check"] = native_note
-    game_box["game_key"] = record.key()[:16]
+    game_box["game_key"] = None if record.adapter == "position" else record.key()[:16]
     box = {**base, "status": "ok", "verified": checked, "game": game_box, "seats": seats,
            "analysis_seconds": seconds()}
     if ledger:
