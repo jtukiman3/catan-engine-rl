@@ -1062,9 +1062,40 @@ function playerDetailsHTML(p,g){
   const total=revealed?(p.score??visible):(p.visible_score??visible);
   return `<ul class="detail-list">${rows.join("")}</ul><h4>Victory points</h4><table class="vp-table"><tbody>${vpRows.join("")||'<tr><th scope="row">No points yet</th><td>0</td></tr>'}</tbody><tfoot><tr><th scope="row">${revealed?(own&&g.winner==null?"Your total":"Total"):"Visible total"}</th><td>${total}</td></tr></tfoot></table>${!revealed&&!ck?'<p class="detail-note">Victory point cards stay hidden until the game ends.</p>':""}`;
 }
+// Longest Road race for the viewer's seat, following SeafarersGame._update_awards:
+// at least 5 segments, a strict lead to take it, and the holder keeps it on a tie.
+function longestRoadStatus(players,me){
+  const mine=players.find(p=>p.id===me),length=p=>Number.isInteger(p?.longest_route)?p.longest_route:null;
+  if(length(mine)==null)return null;
+  const others=players.filter(p=>p.id!==me&&length(p)!=null),bestOther=Math.max(0,...others.map(length));
+  const holder=players.find(p=>p.has_longest_route)||null,base={mine:length(mine),bestOther,holder:holder?.id??null,holderLength:length(holder)};
+  if(holder?.id===me)return {...base,state:"hold",lead:base.mine-bestOther,tied:base.mine===bestOther};
+  const target=Math.max(5,(holder?Math.max(base.holderLength??0,bestOther):bestOther)+1);
+  return {...base,state:holder?"chase":"open",target,need:Math.max(0,target-base.mine),contested:!holder&&bestOther>=5};
+}
+function roadStatusText(status,g){
+  const name=id=>view.seats?.[id]?.name||`Player ${id+1}`,more=n=>`${n} more segment${n===1?"":"s"}`;
+  if(status.state==="hold")return status.lead>0?`You hold Longest Road (+2 VP) with ${status.mine}. Next best is ${status.bestOther}: you lead by ${status.lead}.`:`You hold Longest Road (+2 VP) with ${status.mine}. ${status.bestOther} is tied with you; you keep it on a tie.`;
+  if(status.state==="chase")return `Your longest road is ${status.mine}. ${name(status.holder)} holds Longest Road with ${status.holderLength}; reach ${status.target} (${more(status.need)}) to take it.`;
+  return `Your longest road is ${status.mine}. Nobody holds Longest Road${status.contested?` (${status.bestOther} is tied, so nobody leads)`:""}; reach ${status.target} (${more(status.need)}) to claim it.`;
+}
+function renderRoadStatus(g){
+  const chip=$("roadStatus"),me=g.you?.id,status=me==null?null:longestRoadStatus(g.players||[],me);
+  chip.hidden=!status;if(!status){chip.innerHTML="";chip.renderedHTML="";return}
+  const text=roadStatusText(status,g),icon=chipIcons.road(colors[me]);
+  const body=status.state==="hold"?`<b>${status.mine}</b><span class="road-held">Yours</span><span class="road-gap">${status.lead>0?`+${status.lead} lead`:"tied"}</span>`:`<b>${status.mine}</b><span class="road-arrow" aria-hidden="true">→</span><b>${status.target}</b><span class="road-gap">+${status.need}</span>`;
+  const html=`<span class="road-caption">Longest road</span>${icon}${body}`;
+  chip.dataset.state=status.state;chip.title=text;chip.setAttribute("aria-label",`${text} Select for every player's length.`);
+  if(chip.renderedHTML!==html){chip.innerHTML=html;chip.renderedHTML=html}
+}
+function roadStandingsHTML(g){
+  const me=g.you?.id,status=longestRoadStatus(g.players||[],me),name=id=>view.seats?.[id]?.name||`Player ${id+1}`;
+  const rows=(g.players||[]).filter(p=>Number.isInteger(p.longest_route)).slice().sort((a,b)=>b.longest_route-a.longest_route||a.id-b.id);
+  return `${status?`<p class="road-summary">${esc(roadStatusText(status,g))}</p>`:""}<ul class="detail-list road-standings">${rows.map(p=>`<li class="${p.id===me?"focused":""}"><span class="detail-icon">${chipIcons.road(colors[p.id])}</span><span>${esc(name(p.id))}${p.id===me?" (you)":""}</span><strong>${p.longest_route}</strong>${p.has_longest_route?"<small>Holds Longest Road · +2 VP</small>":""}</li>`).join("")}</ul><p class="detail-note">Longest Road needs at least 5 connected segments and a strict lead to take it. The holder keeps it on a tie; if others pass the holder but tie each other, nobody holds it.</p>${status&&status.mine>0?`<button type="button" class="detail-action" data-road-player="${me}" aria-pressed="${routeHighlight.pinned===me}">${routeHighlight.pinned===me?"Hide on board":"Show on board"}</button>`:""}`;
+}
 // One small non-modal popover for bank and seat details; it follows live updates.
 let infoPopover=null,lastPointerDown=null;
-function infoPopoverAnchor(){return infoPopover?.kind==="player"?document.querySelector(`#players [data-player="${infoPopover.id}"]`):$("bankStrip")}
+function infoPopoverAnchor(){return infoPopover?.kind==="player"?document.querySelector(`#players [data-player="${infoPopover.id}"]`):$(infoPopover?.kind==="road"?"roadStatus":"bankStrip")}
 function positionInfoPopover(){
   const pop=$("infoPopover"),anchor=infoPopoverAnchor();if(pop.hidden)return;
   const sheet=innerWidth<=600||!anchor;pop.classList.toggle("sheet",sheet);
@@ -1079,6 +1110,7 @@ function renderInfoPopover(){
   if(!g||!view.started||infoPopover.room!==view.room||infoPopover.generation!==sessionGeneration)return closeInfoPopover(false);
   let title,html;
   if(infoPopover.kind==="player"){const p=(g.players||[]).find(x=>x.id===infoPopover.id);if(!p)return closeInfoPopover(false);const name=view.seats[p.id]?.name||p.name||`Player ${p.id+1}`;title=`${name}${p.id===g.you?.id?" (you)":""}`;html=playerDetailsHTML(p,g);pop.style.setProperty("--seat-color",colors[p.id])}
+  else if(infoPopover.kind==="road"){title="Longest Road";html=roadStandingsHTML(g);pop.style.setProperty("--seat-color",colors[g.you?.id]??colors[0])}
   else{title="Bank & decks";html=bankDetailsHTML(g,infoPopover.id);pop.style.removeProperty("--seat-color")}
   $("infoPopoverTitle").textContent=title;
   const body=$("infoPopoverBody");if(body.renderedHTML!==html){body.innerHTML=html;body.renderedHTML=html}
@@ -1133,7 +1165,7 @@ function renderGame(){renderBarbarianApproach(view.game);$("gameOptionsSummary")
   const pinnedRoute=routeHighlight.room===view.room?routeHighlight.pinned:null,playerHTML=players.slice().sort((a,b)=>(a.id-youId+players.length)%players.length-(b.id-youId+players.length)%players.length).map(p=>playerCard(p,g,p.id===youId,pinnedRoute)).join("");
   // Polls repeat unchanged seats; keep the DOM (hover, focus) unless something changed.
   if($("players").renderedHTML!==playerHTML){$("players").innerHTML=playerHTML;$("players").renderedHTML=playerHTML}
-  renderBankStrip(g);
+  renderBankStrip(g);renderRoadStatus(g);
   $("turnText").textContent=g.winner!=null?`${view.seats[g.winner]?.name} wins!`:(g.special_build?.is_special?"Special build · ":g.paired_turn?.is_special?"Special · ":"")+(g.phase?.replaceAll("_"," ")||"In progress");$("dice").textContent=g.last_roll?`🎲 ${Array.isArray(g.last_roll)?g.last_roll.join(" + "):g.last_roll}`:"";
   let resources=g.you?.resources||{},commodities=g.you?.commodities||{},ready=g.you?.development_cards||[],fresh=g.you?.new_development_cards||[],progress=g.you?.progress_cards||[];
   let freshVP=fresh.filter(c=>c==="VICTORY_POINT"),freshLater=fresh.filter(c=>c!=="VICTORY_POINT");
@@ -1902,6 +1934,7 @@ $("players").addEventListener("pointerover",e=>{const road=roadChip(e);if(road&&
 $("players").addEventListener("pointerout",e=>{const road=roadChip(e);if(road&&!road.contains(e.relatedTarget)&&routeHighlight.hover!=null)setRouteHover(null)});
 $("players").addEventListener("focusin",e=>{const road=roadChip(e);if(road&&road.matches(":focus-visible"))setRouteHover(Number(road.dataset.roadPlayer))});
 $("players").addEventListener("focusout",e=>{if(roadChip(e)&&routeHighlight.hover!=null)setRouteHover(null)});
+$("roadStatus").addEventListener("click",()=>toggleInfoPopover("road",null));
 $("bankStrip").addEventListener("click",e=>{const chip=e.target.closest?.("[data-bank]");toggleInfoPopover("bank",chip?.dataset.bank||null)});
 // On phones the details sheet covers the board, so showing a road also closes the sheet.
 $("infoPopover").addEventListener("click",e=>{const road=roadChip(e);if(!road)return;toggleRoutePin(Number(road.dataset.roadPlayer));if($("infoPopover").classList.contains("sheet")&&routeHighlight.pinned!=null)closeInfoPopover(false)});
@@ -1910,7 +1943,7 @@ document.addEventListener("pointerdown",e=>{lastPointerDown={x:e.clientX,y:e.cli
 document.addEventListener("pointerover",e=>{if(routeHighlight.hover!=null&&e.pointerType!=="touch"&&!roadChip(e)&&!document.activeElement?.matches?.("[data-road-player]:focus-visible"))setRouteHover(null)});
 document.addEventListener("click",e=>{
   const target=e.target,dragged=lastPointerDown&&Math.hypot(e.clientX-lastPointerDown.x,e.clientY-lastPointerDown.y)>6;
-  if(infoPopover&&!target.closest?.("#infoPopover,#players [data-player],#bankStrip,#dialog"))closeInfoPopover(false);
+  if(infoPopover&&!target.closest?.("#infoPopover,#players [data-player],#bankStrip,#roadStatus,#dialog"))closeInfoPopover(false);
   if(routeHighlight.pinned!=null&&!dragged&&!target.closest?.("[data-road-player],#infoPopover,#dialog"))clearRouteHighlight();
 });
 window.addEventListener("resize",()=>positionInfoPopover());

@@ -760,3 +760,23 @@ button.pchip:focus-visible {outline:2px solid #e3a93a;outline-offset:1px}
   .pchip svg {width:15px;height:15px}
   .hero-mode {font-size:.8rem;margin-top:12px}
 }
+
+/* Longest Road race for your seat, beside the bank strip. */
+.road-status {display:inline-flex;align-items:center;gap:4px;flex:none;height:34px;margin:0;padding:0 8px 0 7px;border:1px solid #ffffff26;border-radius:10px;background:#123b45;color:#f6f0dc;font:800 .8rem/1 system-ui,sans-serif;box-shadow:none;white-space:nowrap}
+.road-status[hidden] {display:none}
+.road-status:hover {background:#18485a;box-shadow:none;transform:none}
+.road-status:focus-visible {outline:2px solid #ffe68d;outline-offset:1px}
+.road-status svg {width:18px;height:18px;flex:none}
+.road-caption {margin-right:3px;color:#bcd2cc;font-size:.6rem;letter-spacing:.08em;text-transform:uppercase}
+.road-arrow {color:#bcd2cc;font-weight:700}
+.road-gap,.road-held {margin-left:3px;padding:3px 6px;border-radius:6px;font-size:.7rem}
+.road-gap {background:#f3a58a;color:#3a1d14}
+.road-held {background:#e9c46a;color:#3b2a08}
+.road-status[data-state="hold"] .road-gap {background:#8fd3b4;color:#10322a}
+[data-theme="dark"] .road-status {background:#0f262d;border-color:var(--line)}
+.road-summary {margin:0 0 10px;font-size:.8rem;line-height:1.45}
+@media(max-width:600px) {
+  .table-topline .table-map {flex:1 1 0}
+  .road-caption {display:none}
+  .road-status {height:32px;padding:0 6px}
+}

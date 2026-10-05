@@ -122,6 +122,50 @@ for (let round = 0; round < 400; round++) {
   }
 }
 
+// Longest Road race indicator: how far the viewer is from taking or keeping the award.
+const statusStart = app.indexOf("function longestRoadStatus("), statusEnd = app.indexOf("function roadStatusText(", statusStart);
+assert.ok(statusStart >= 0 && statusEnd > statusStart, "longestRoadStatus must stay a self-contained function");
+vm.runInContext(app.slice(statusStart, statusEnd) + "globalThis.longestRoadStatus=longestRoadStatus;", context);
+const roadStatus = (lengths, holder, me = 0) => context.longestRoadStatus(lengths.map((n, id) => ({id, longest_route: n, has_longest_route: id === holder})), me);
+const plain = value => JSON.parse(JSON.stringify(value));
+assert.deepEqual(plain(roadStatus([3, 2, 4], null)), {mine: 3, bestOther: 4, holder: null, holderLength: null, state: "open", target: 5, need: 2, contested: false}, "nobody at 5 yet: the target is 5");
+assert.deepEqual(plain(roadStatus([0, 0, 0], null)), {mine: 0, bestOther: 0, holder: null, holderLength: null, state: "open", target: 5, need: 5, contested: false});
+assert.deepEqual(plain(roadStatus([4, 6, 6], null)), {mine: 4, bestOther: 6, holder: null, holderLength: null, state: "open", target: 7, need: 3, contested: true}, "a tie at 6 means nobody holds it; 7 takes it");
+assert.deepEqual(plain(roadStatus([6, 6, 2], null)), {mine: 6, bestOther: 6, holder: null, holderLength: null, state: "open", target: 7, need: 1, contested: true}, "tied with another player: one more segment");
+assert.deepEqual(plain(roadStatus([4, 7, 5], 1)), {mine: 4, bestOther: 7, holder: 1, holderLength: 7, state: "chase", target: 8, need: 4, contested: false}, "beat the holder by one");
+assert.deepEqual(plain(roadStatus([6, 6, 3], 1)), {mine: 6, bestOther: 6, holder: 1, holderLength: 6, state: "chase", target: 7, need: 1, contested: false}, "a tie with the holder is not enough");
+assert.deepEqual(plain(roadStatus([8, 6, 3], 0)), {mine: 8, bestOther: 6, holder: 0, holderLength: 8, state: "hold", lead: 2, tied: false}, "you hold it with a lead");
+assert.deepEqual(plain(roadStatus([6, 6, 1], 0)), {mine: 6, bestOther: 6, holder: 0, holderLength: 6, state: "hold", lead: 0, tied: true}, "you keep it on a tie");
+assert.equal(context.longestRoadStatus([{id: 0}, {id: 1, longest_route: 3}], 0), null, "no indicator without the engine's length");
+assert.equal(context.longestRoadStatus([{id: 1, longest_route: 3}], 0), null, "no indicator for a spectator");
+
+// Against the engine rule itself: _update_awards keeps the holder among the leaders
+// (max length, at least 5) and otherwise awards it only to a single leader.
+function updateAward(lengths, owner) {
+  const maximum = Math.max(0, ...lengths), leaders = lengths.map((n, i) => n === maximum && n >= 5 ? i : -1).filter(i => i >= 0);
+  return leaders.includes(owner) ? owner : leaders.length === 1 ? leaders[0] : null;
+}
+for (let round = 0; round < 3000; round++) {
+  const players = 3 + Math.floor(random() * 4), lengths = Array(players).fill(0);
+  let owner = null;
+  for (let step = 0; step < 6 + Math.floor(random() * 30); step++) {
+    const who = Math.floor(random() * players);
+    lengths[who] = Math.max(0, lengths[who] + (random() < .82 ? 1 : -Math.floor(random() * 3)));
+    owner = updateAward(lengths, owner);
+  }
+  const me = Math.floor(random() * players), status = roadStatus(lengths, owner, me);
+  if (owner === me) {
+    assert.equal(status.state, "hold"); assert.equal(status.lead, lengths[me] - Math.max(0, ...lengths.filter((_, i) => i !== me)));
+    continue;
+  }
+  let gain = 0; // smallest number of extra segments that makes the viewer the holder
+  while (updateAward(lengths.map((n, i) => i === me ? n + gain : n), owner) !== me) gain++;
+  assert.equal(status.need, gain, JSON.stringify({lengths, owner, me, status}));
+  assert.equal(status.target, lengths[me] + gain);
+  assert.equal(status.state, owner === null ? "open" : "chase");
+}
+console.log("Longest Road indicator: open, contested, chase, hold and tie cases match the award rule");
+
 // Optional engine cross-check: cases dumped from SeafarersGame._longest_route.
 if (process.argv[2]) {
   const cases = JSON.parse(fs.readFileSync(process.argv[2], "utf8"));
