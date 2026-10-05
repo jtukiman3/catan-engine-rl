@@ -25,8 +25,10 @@ FEATURES: dict[str, str] = {
     "phase": "rules phase",
     "turn": "global turn counter, one per seat turn",
     "seat": "your seat",
+    "turn_order_position": "your place in the turn order; 0 is the first player",
     "vp_incl_hidden": "your victory points including your unrevealed VP cards",
     "vp_target": "victory points that win",
+    "vp_margin": "vp_incl_hidden minus the highest opponent visible_vp",
     "hand": "your resource cards by type",
     "hand_cards": "your resource-card total",
     "discard_if_over_cards": "a rolled seven makes each hand above this size discard half",
@@ -36,8 +38,11 @@ FEATURES: dict[str, str] = {
     "dev_card_played_this_turn": "you already played a development card this turn",
     "income_cards_per_roll": "expected cards per dice roll by resource; robber-blocked hex excluded",
     "income_total_cards_per_roll": "sum of income_cards_per_roll",
+    "income_margin_cards_per_roll": "your income total minus the highest opponent income total",
     "trade_rate": "cards given to the bank per card received",
-    "rounds_to_afford": "rounds (one roll by every seat) until affordable with income and bank trades; 50 is the cap",
+    "rounds_to_afford": "approximate rounds (one roll by every seat) until affordable with income and "
+                        "fractional bank trades; 50 is the cap; null when cannot_build lists it",
+    "can_pay_now": "builds you can pay for now, directly or with whole bank/port trades of surplus cards",
     "cannot_build": "builds with no legal target or no pieces left",
     "pieces_left": "your unbuilt roads, settlements and cities",
     "best_open_site": "highest-pip open settlement site within two more roads",
@@ -50,6 +55,7 @@ FEATURES: dict[str, str] = {
     "dev_deck_left": "development cards left to buy",
     "your_actions_this_turn": "your actions so far this turn",
     "opponents.seat": "opponent seat",
+    "opponents.acts_after_you": "seat turns from yours to theirs; 1 is next",
     "opponents.visible_vp": "victory points visible to you",
     "opponents.hand_cards": "resource cards held",
     "opponents.dev_cards_held": "unplayed development cards",
@@ -64,8 +70,7 @@ EFFECTS: dict[str, str] = {
     "income_change_per_roll": "your expected cards per roll, by resource",
     "opponent_income_change_per_roll": "by opponent seat",
     "hand_after": "your resource cards afterwards",
-    "hand_cards_change": "change in your card count when types are unknown",
-    "rounds_to_afford_after": "settlement and city",
+    "rounds_to_afford_after": "settlement and city; null when no legal target remains",
     "cards_lost_if_seven_change": "change in cards discarded if a seven were rolled",
     "trade_rate_after": "changed bank rates",
     "road_length_after": "your longest road",
@@ -115,7 +120,9 @@ def instruction(players: int, *, state_mode: str = "brief") -> str:
     return ("Choose the CATAN action that best improves your chance to reach the target score first. "
             + about + " Every option is legal. Each option has a label and its exact rule consequences; "
             "effects that are not listed do not change. Income is expected cards per dice roll; a pip is "
-            "1/36 of a roll. A round is one roll by every seat. A seven makes every hand above 7 cards "
+            "1/36 of a roll. A round is one roll by every seat; rounds_to_afford pools fractional trades, so 0 "
+            "can still be a card short (can_pay_now is exact), and is null for a build with no legal target. "
+            "A seven makes every hand above 7 cards "
             f"discard half; with {players} seats at least one seven comes in {seven:.0%} of rounds. "
             "Effects marked expected average over unseen development cards; unmodelled marks effects "
             "decided later or by chance. A multi-step option lists each bank or port trade and the "
@@ -208,7 +215,7 @@ class _Context:
         return {"vp": p.scores()[seat], "income": production[seat],
                 "opponent_income": {i: sum(row.values()) for i, row in enumerate(production) if i != seat},
                 "hand": dict(p.hand), "lost": _lost(sum(p.hand.values())),
-                "rounds": {"settlement": _num(f["afford_settlement"], 1), "city": _num(f["afford_city"], 1)},
+                "rounds": {k: None if f[f"dead_{k}"] else _num(f[f"afford_{k}"], 1) for k in ("settlement", "city")},
                 "rates": p.trade_rates(seat), "length": p.lengths()[seat], "route_owner": p.route_owner,
                 "knights": p.knights[seat], "army_owner": p.army_owner, "sites": sites,
                 "dev_cards": len(p.cards) + len(p.new_cards),
@@ -347,10 +354,9 @@ def _describe(ctx: _Context, action: dict, p: Position | None = None) -> dict:
         victim = action["victim"]
         return {"label": f"Steal a random card from seat {victim} ({p.hand_counts[victim]} cards, "
                          f"{_num(p.scores()[victim])} visible VP)",
-                "effects": {"hand_cards_change": 1, "unmodelled": "stolen card type is random"}}
+                "effects": {"unmodelled": "stolen card type is random"}}
     if kind == "discard":
-        return {"label": f"Discard {action['count']} cards (which cards is asked next)",
-                "effects": {"hand_cards_change": -action["count"]}}
+        return {"label": f"Discard {action['count']} cards (which cards is asked next)", "effects": {}}
     if kind == "roll":
         return {"label": "Roll dice", "effects": {"unmodelled": "dice outcome"}}
     if kind == "end_turn":
@@ -427,18 +433,26 @@ def brief_state(observation: dict, known_development_plays=None) -> dict:
     others = [i for i in range(p.players) if i != seat]
     scores, production, lengths = p.scores(), p.production(), p.lengths()
     hand_cards = int(sum(p.hand.values()))
+    incomes = [sum(row.values()) for row in production]
+    order = list(view.get("turn_order") or range(p.players))
+    after_you = {i: (order.index(i) - order.index(seat)) % p.players for i in order}
     full = {
-        "phase": view["phase"], "turn": view["turn"], "seat": seat,
+        "phase": view["phase"], "turn": view["turn"], "seat": seat, "turn_order_position": order.index(seat),
         "vp_incl_hidden": _num(scores[seat]), "vp_target": p.target,
+        "vp_margin": _num(scores[seat] - max(scores[i] for i in others)),
         "hand": _hand(p.hand), "hand_cards": hand_cards, "discard_if_over_cards": 7,
         "cards_lost_if_seven_now": _lost(hand_cards),
         "dev_cards_held": _cards(p.cards + p.new_cards), "dev_cards_bought_this_turn": _cards(p.new_cards),
         "dev_card_played_this_turn": bool(view.get("turn_flags", {}).get("played_development_this_turn", False)),
         "income_cards_per_roll": {r.lower(): _num(production[seat][r]) for r in RESOURCE_NAMES},
-        "income_total_cards_per_roll": _num(sum(production[seat].values())),
+        "income_total_cards_per_roll": _num(incomes[seat]),
+        "income_margin_cards_per_roll": _num(incomes[seat] - max(incomes[i] for i in others)),
         "trade_rate": {r.lower(): n for r, n in p.trade_rates(seat).items()},
-        "rounds_to_afford": {name: _num(f[f"afford_{key}"], 1) for name, key in (
+        "rounds_to_afford": {name: None if f[f"dead_{key}"] else _num(f[f"afford_{key}"], 1) for name, key in (
             ("road", "road"), ("settlement", "settlement"), ("city", "city"), ("dev_card", "development"))},
+        "can_pay_now": [name for name, key in (("road", "road"), ("settlement", "settlement"), ("city", "city"),
+                                               ("dev_card", "development"))
+                        if all(p.hand[r] >= n for r, n in COSTS[key].items()) or trade_plan(p, COSTS[key])],
         "cannot_build": ctx.now["dead"],
         "pieces_left": {"road": 15 - sum(r.owner == seat for r in p.board.routes.values()),
                         "settlement": int(f["settlements_left"]), "city": int(f["cities_left"])},
@@ -455,10 +469,11 @@ def brief_state(observation: dict, known_development_plays=None) -> dict:
         "your_actions_this_turn": [_action_text(e["action"]) for e in view.get("visible_events", [])
                                    if e.get("actor") == seat and e.get("turn") == view["turn"]
                                    and e["action"]["type"] != "roll"][-8:],
-        "opponents": [{"seat": i, "visible_vp": _num(scores[i]), "hand_cards": p.hand_counts[i],
+        "opponents": [{"seat": i, "acts_after_you": after_you[i], "visible_vp": _num(scores[i]),
+                       "hand_cards": p.hand_counts[i],
                        "dev_cards_held": p.development_counts[i], "knights_played": p.knights[i],
                        "road_length": lengths[i],
-                       "income_total_cards_per_roll": _num(sum(production[i].values()))} for i in others],
+                       "income_total_cards_per_roll": _num(incomes[i])} for i in others],
     }
     fields = [k.split(".", 1)[1] for k in FEATURES if k.startswith("opponents.")]
     full["opponents"] = [{k: row[k] for k in fields} for row in full["opponents"]]
@@ -521,6 +536,9 @@ class BriefJevPolicy(JevPolicy):
         if observation.get("terminated") or observation.get("truncated"):
             raise IllegalAction("episode has ended")
         known = self.memory.update(observation)
+        if observation.get("step", 0) == 0 and self.commitment is not None:
+            self.commitment["record"].update(status="aborted", reason="new game")
+            self.commitment = None
         action = self._continue(observation)
         if action is None:
             templates = observation["action_templates"]
