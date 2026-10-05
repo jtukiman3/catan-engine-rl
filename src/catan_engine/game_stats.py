@@ -222,9 +222,12 @@ def record_from_trace(obj: dict[str, Any], *, source: str = "") -> GameRecord:
         raise Unsupported(f"unknown trace layout: no scenario and unknown mode {obj.get('mode')!r}")
     if missing:
         raise Unsupported(f"unknown trace layout: missing {', '.join(missing)}")
+    seat = obj.get("seat")
+    if type(players) is not int or (seat is not None and (type(seat) is not int or not 0 <= seat < players)):
+        raise Unsupported(f"invalid players {players!r} or focal seat {seat!r}")
     labels = list(lineup) if lineup else None
     focal = obj.get("arm") or obj.get("kind")
-    if labels is None and focal is not None and obj.get("seat") is not None:
+    if labels is None and focal is not None and seat is not None:
         labels = ["rival"] * players
         labels[obj["seat"]] = focal
     truncated = bool(obj.get("cap") or obj.get("truncated"))
@@ -313,9 +316,8 @@ def _classify(document: Any) -> str | None:
         return None
     if "decisions" in document and "scenario" in document:
         return "replay"
-    if "trace" in document and "seed" in document and (
-            "scenario" in document or document.get("mode") in EXPERIMENT_MODES):
-        return "trace"
+    if "trace" in document and "seed" in document and ("scenario" in document or "mode" in document):
+        return "trace"  # record_from_trace rejects unknown modes explicitly
     if "seats" in document and ("replay" in document or "replay_file" in document or "stats" in document
                                 or "outcome" in document):
         return "row"
@@ -354,7 +356,7 @@ def _records_from_file(path: Path, *, explicit: bool) -> list[GameRecord | dict[
         except Unsupported as error:
             result.append(_failure(source, "unsupported", str(error),
                                    document.get("seats") if isinstance(document, dict) else None))
-        except (KeyError, TypeError, ValueError, OSError) as error:
+        except (KeyError, IndexError, TypeError, ValueError, OSError) as error:
             result.append(_failure(source, "unsupported", f"malformed record: {type(error).__name__}: {error}"))
     return result
 

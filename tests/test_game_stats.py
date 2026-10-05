@@ -721,9 +721,11 @@ def test_mode_layout_archives_and_their_containers(tmp_path):
     report = gs.aggregate([gs.analyze(r) for r in records])
     assert report["checks"]["repeated_games"] == 2
     assert gs.load_records(tmp_path / "eval-cities_knights-mcts.json.gz")[0].source.endswith("#0")
-    unknown = {**row, "mode": "mystery"}
-    (tmp_path / "eval-cities_knights-mcts.json.gz").write_bytes(gzip.compress(json.dumps([unknown]).encode()))
-    assert gs.load_records(tmp_path / "eval-cities_knights-mcts.json.gz")[0]["status"] == "unsupported"
+    unknown, bad_seat = {**row, "mode": "mystery"}, {**row, "seat": 3}
+    (tmp_path / "eval-cities_knights-mcts.json.gz").write_bytes(gzip.compress(json.dumps([unknown, bad_seat]).encode()))
+    failures = [r for r in gs.load_records(tmp_path) if isinstance(r, dict)]  # directory scans report them too
+    assert [f["status"] for f in failures] == ["unsupported", "unsupported"]
+    assert "mystery" in failures[0]["reason"] and "focal seat 3" in failures[1]["reason"]
 
 
 def test_game_identity_includes_the_configuration():
