@@ -65,8 +65,11 @@ untouched, so frozen experiment fingerprints stay valid.
   - A decision may also be an injected roll `{"player", "roll": [d1, d2], "event": ...}`.
     These come from test-mode chosen dice in the web room.
 
-  Directories are searched recursively. Duplicate games (a benchmark's flat
-  replay and its session copy) are analyzed once, keeping the labelled copy.
+  Directories are searched recursively. A record loaded twice (the same source,
+  or a benchmark's flat replay next to its labelled session copy) is analyzed
+  once. Distinct archive entries that contain an identical game, such as one
+  experiment task per focal seat, are all kept, because the experiment counted
+  them separately. The report counts them as `repeated_games`.
 - **Verification.** After re-execution the analyzer compares the replay with
   everything the record knows: decision count, winner, turn, true final scores,
   and the focal seat's island bonus (trace archives).

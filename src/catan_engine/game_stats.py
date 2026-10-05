@@ -379,19 +379,25 @@ def load_records(path: str | Path) -> list[GameRecord | dict[str, Any]]:
 
 
 def dedupe(items: Iterable[GameRecord | dict[str, Any]]) -> list[GameRecord | dict[str, Any]]:
-    """Drop repeated games (e.g. a benchmark's flat replay and its session copy), keeping the labelled one."""
+    """Drop records loaded twice: the same source again, or an unlabelled copy of a labelled game.
+
+    A benchmark directory holds each game as a flat replay and as a labelled
+    session; only the session is kept. Distinct archive entries that happen to
+    contain an identical game (e.g. one experiment task per focal seat) are all
+    kept; ``aggregate`` reports them as ``repeated_games``.
+    """
+    items = list(items)
+    labelled = {item.key() for item in items if isinstance(item, GameRecord) and item.labels}
     result: list[GameRecord | dict[str, Any]] = []
-    seen: dict[str, int] = {}
+    sources: set[str] = set()
     for item in items:
-        if not isinstance(item, GameRecord):
-            result.append(item)
-            continue
-        key = item.key()
-        if key not in seen:
-            seen[key] = len(result)
-            result.append(item)
-        elif result[seen[key]].labels is None and item.labels:
-            result[seen[key]] = item
+        if isinstance(item, GameRecord):
+            if item.source and item.source in sources:
+                continue
+            if not item.labels and item.key() in labelled:
+                continue
+            sources.add(item.source)
+        result.append(item)
     return result
 
 
@@ -1625,6 +1631,7 @@ def _run(record: GameRecord, game: SeafarersGame | None, *, verify: bool, ledger
         game_box["mismatch_examples"] = analysis.mismatch_examples
     if native_note:
         game_box["native_check"] = native_note
+    game_box["game_key"] = record.key()[:16]
     box = {**base, "status": "ok", "verified": checked, "game": game_box, "seats": seats,
            "analysis_seconds": seconds()}
     if ledger:
@@ -1827,6 +1834,7 @@ def aggregate(box_scores: Iterable[dict[str, Any]]) -> dict[str, Any]:
                        "completed_games": sum(not box["game"]["truncated"] for box in ok),
                        "truncated_games": sum(bool(box["game"]["truncated"]) for box in ok),
                        "stored_box_scores": sum(bool(box.get("stored")) for box in ok),
+                       "repeated_games": len(ok) - len({box["game"].get("game_key") or id(box) for box in ok}),
                        "verified_by": dict(Counter("+".join(box.get("verified") or ["nothing"]) for box in ok)),
                        "native_check_notes": dict(Counter(box["game"]["native_check"] for box in ok
                                                           if box["game"].get("native_check")))},
@@ -1904,7 +1912,8 @@ def format_report(report: dict[str, Any]) -> str:
              f"checks: unattributed cards {checks['unattributed_cards']} (bank {checks['bank_unattributed_cards']})"
              f" | waterfall mismatches {checks['waterfall_mismatches']} | unreconciled {checks['unreconciled_games']}"
              f" | completed {checks['completed_games']} truncated {checks['truncated_games']}"
-             + (f" | stored {checks['stored_box_scores']}" if checks.get("stored_box_scores") else ""),
+             + (f" | stored {checks['stored_box_scores']}" if checks.get("stored_box_scores") else "")
+             + (f" | repeated identical games {checks['repeated_games']}" if checks.get("repeated_games") else ""),
              "verified by: " + "; ".join(f"{k} x{v}" for k, v in checks["verified_by"].items())]
     lines += [f"  native check: {count} x {note}" for note, count in checks.get("native_check_notes", {}).items()]
     lines += [f"  {count} x {reason}" for reason, count in report.get("reasons", {}).items()]

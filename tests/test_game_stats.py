@@ -614,8 +614,12 @@ def test_benchmark_sessions_use_manifest_seat_labels(tmp_path):
     assert box["status"] == "ok" and {"fingerprint", "true_scores", "turns"} <= set(box["verified"])
     flat = tmp_path / "flat.json"
     flat.write_text((tmp_path / "session" / "replay.json").read_text())
-    records = gs.dedupe(gs.load_records(tmp_path))
+    records = gs.dedupe(gs.load_records(tmp_path) + gs.load_records(tmp_path / "session"))
     assert len(records) == 1 and records[0].labels == ["random", "weighted", "random"]
+    other_task = gs.record_from_replay(json.loads(flat.read_text()), labels=["a", "b", "c"], source="task-2")
+    assert len(gs.dedupe([records[0], other_task])) == 2  # identical game, distinct archive entry
+    report = gs.aggregate([gs.analyze(records[0]), gs.analyze(other_task)])
+    assert report["checks"]["repeated_games"] == 1
 
 
 def test_truncated_games_form_a_separate_censored_stratum():
