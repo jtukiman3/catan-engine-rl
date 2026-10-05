@@ -1266,6 +1266,7 @@ impl Game {
         v["robber_hex"] = json!(self.robber.map(|i| &self.board.hexes[i].id));
         v["pirate_hex"] = json!(self.sea.pirate.map(|i| &self.board.hexes[i].id));
         v["bank"] = resources(&self.bank);
+        v["development_deck_count"] = json!(self.deck.len());
         v["roll_stats"] = json!({"counts":self.roll_counts.iter().enumerate().map(|(i,n)|((i+2).to_string(),*n)).collect::<BTreeMap<_,_>>(),"total":self.roll_counts.iter().sum::<usize>()});
         v["buildings"] = json!(
             self.buildings
@@ -1288,6 +1289,7 @@ impl Game {
                 .collect::<BTreeMap<_, _>>()
         );
         for (i, p) in self.players.iter().enumerate() {
+            let longest_route = self.longest(i);
             let info = &mut v["players"][i];
             info["name"] = json!(p.name);
             info["is_bot"] = json!(p.is_bot);
@@ -1298,6 +1300,7 @@ impl Game {
             info["visible_score"] = json!(self.score(i, false));
             info["public_score_breakdown"] = self.breakdown(i);
             info["has_longest_route"] = json!(self.longest_owner == Some(i));
+            info["longest_route"] = json!(longest_route);
             info["has_largest_army"] = json!(self.army_owner == Some(i));
         }
         let p = &self.players[pid];

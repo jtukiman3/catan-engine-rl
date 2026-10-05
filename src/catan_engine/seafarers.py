@@ -13,6 +13,7 @@ from dataclasses import dataclass, field
 from functools import lru_cache
 import random
 from typing import Any, Iterable
+from weakref import WeakKeyDictionary
 
 from .engine import Engine, IllegalAction
 from .model import (
@@ -84,6 +85,11 @@ PROGRESS_DECKS = {
         + ["SPY"] * 3 + ["WARLORD"] * 2 + ["WEDDING"] * 2
     ),
 }
+
+# Route lengths per game, keyed by the pieces they depend on. Awards and every
+# view need the same values; this keeps them out of game state (fingerprints,
+# snapshots and deep copies stay unchanged) while avoiding repeated searches.
+_ROUTE_LENGTHS: WeakKeyDictionary[Any, tuple[Any, list[int]]] = WeakKeyDictionary()
 
 
 @dataclass(slots=True)
@@ -234,6 +240,7 @@ class SeafarersGame:
     def view(self, player_id: int) -> dict[str, Any]:
         player = self._player(player_id)
         scores = [self._score(i, reveal_vp=(i == player_id or self.winner is not None)) for i in range(len(self.players))]
+        route_lengths = self._route_lengths()
         result = {
             "scenario": {"id": self.scenario.scenario_id, "title": self.scenario.title,
                          "target_score": self.target_score, "bonus_points": self.scenario.bonus_points},
@@ -252,7 +259,11 @@ class SeafarersGame:
             "special_build": ({"normal_player": self.normal_turn_player, "is_special": self.special_turn,
                                "builder": self.current_player} if self.turn_rule == "classic" else None),
             "supply": {"resources": self.resource_supply, "commodities": self.commodity_supply,
-                       "knights": self.development_supply.count("KNIGHT")},
+                       "knights": self.development_supply.count("KNIGHT"),
+                       "development": 0 if self.cities_knights else len(self.development_supply),
+                       "progress": ({track: len(cards) for track, cards in PROGRESS_DECKS.items()}
+                                    if self.cities_knights else {})},
+            "development_deck_count": len(self.development_deck),
             "last_roll": list(self.last_roll) if self.last_roll else None,
             "roll_stats": {"counts": {str(total): count for total, count in self.roll_counts.items()},
                            "total": sum(self.roll_counts.values())},
@@ -270,6 +281,7 @@ class SeafarersGame:
                 "visible_score": self._score(p.id, reveal_vp=False),
                 "public_score_breakdown": self._public_score_breakdown(p.id),
                 "has_longest_route": self.longest_route_owner == p.id,
+                "longest_route": route_lengths[p.id],
                 "has_largest_army": self.largest_army_owner == p.id,
                 "progress_count": len(p.progress_cards),
                 "progress_vp": p.progress_vp,
@@ -1911,8 +1923,21 @@ class SeafarersGame:
         return sorted(i for i in victims if i != thief and self.players[i].hand_count
                       and (not self.friendly_robber or self._score(i, reveal_vp=False) > 2))
 
+    def _route_lengths(self) -> list[int]:
+        """Every player's longest route, reused while routes and blockers are unchanged."""
+        board, edges = self.board, self.board.edges
+        key = (len(self.players),
+               tuple((e, r.owner, r.kind, edges[e].a, edges[e].b) for e, r in board.routes.items()),
+               tuple((v, b.owner) for v, b in board.buildings.items()),
+               tuple((v, k.owner) for v, k in board.knights.items()))
+        cached = _ROUTE_LENGTHS.get(self)
+        if cached is None or cached[0] != key:
+            cached = (key, [self._longest_route(i) for i in range(len(self.players))])
+            _ROUTE_LENGTHS[self] = cached
+        return list(cached[1])
+
     def _update_awards(self) -> None:
-        lengths = [self._longest_route(i) for i in range(len(self.players))]
+        lengths = self._route_lengths()
         maximum = max(lengths, default=0)
         leaders = [i for i, n in enumerate(lengths) if n == maximum and n >= 5]
         if self.longest_route_owner not in leaders:
