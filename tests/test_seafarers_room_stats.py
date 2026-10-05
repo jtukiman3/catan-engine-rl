@@ -280,28 +280,60 @@ def test_a_revision_change_during_analysis_is_analyzed_again(monkeypatch):
     assert len(runs) == 2 and room.stats._cache[0][0] == room.revision
 
 
+class WatchedLock:
+    """Wraps RoomStats._compute to signal when a second viewer waits on it and when it leaves."""
+
+    def __init__(self, lock):
+        self.lock, self.guard, self.enters, self.exits = lock, threading.Lock(), 0, 0
+        self.second_waiting, self.second_left = threading.Event(), threading.Event()
+
+    def __enter__(self):
+        with self.guard:
+            self.enters += 1
+            if self.enters == 2:
+                self.second_waiting.set()
+        self.lock.acquire()
+
+    def __exit__(self, *exc):
+        self.lock.release()
+        with self.guard:
+            self.exits += 1
+            if self.exits == 2:
+                self.second_left.set()
+
+
 def test_concurrent_viewers_share_one_replay(monkeypatch):
     _, room, host, _ = finished_room(seed=17)
     original, runs = room_stats.analyze_room, []
+    entered, release = threading.Event(), threading.Event()
 
-    def slow(record, end_state, words):
+    def held(record, end_state, words):
         runs.append(1)
-        time.sleep(0.2)
+        entered.set()
+        assert release.wait(10)
         return original(record, end_state, words)
 
-    monkeypatch.setattr(room_stats, "analyze_room", slow)
-    results = []
-    first = threading.Thread(target=lambda: results.append(room.stats.result(room)))
-    second = threading.Thread(target=lambda: results.append(room.stats.result(room)))
+    monkeypatch.setattr(room_stats, "analyze_room", held)
+    watched = room.stats._compute = WatchedLock(room.stats._compute)
+    results, errors = [], []
+
+    def viewer():
+        try:
+            results.append(room.stats.result(room))
+        except BaseException as error:  # surfaced below
+            errors.append(error)
+
+    first, second = threading.Thread(target=viewer), threading.Thread(target=viewer)
     first.start()
-    while not runs:
-        time.sleep(0.005)
-    second.start()  # takes its snapshot, then waits for the replay in progress
-    time.sleep(0.05)
+    assert entered.wait(10), "the first viewer never started its replay"
+    second.start()
+    assert watched.second_waiting.wait(10), "the second viewer never took its snapshot"
     with room.lock:  # the first viewer finishes its replay but cannot publish it yet
-        time.sleep(0.5)
+        release.set()
+        assert watched.second_left.wait(10), "the second viewer never got past the replay"
     first.join(10)
     second.join(10)
+    assert not first.is_alive() and not second.is_alive() and not errors, errors
     assert len(runs) == 1, "the waiting viewer reused the replay instead of repeating it"
     assert [r["status"] for r in results] == ["ok", "ok"] and results[0] is results[1]
 
