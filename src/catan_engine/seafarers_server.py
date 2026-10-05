@@ -22,6 +22,7 @@ from .builder import BuildPolicy
 from .builder_models import playable_builder
 from .seafarers_bots import bot_observation, jev_policies, load_jev_key
 from .model import EventDie
+from .seafarers_room_stats import INVALIDATED, RoomStats
 
 
 WEB_DIR = Path(__file__).with_name("seafarers_web")
@@ -105,6 +106,7 @@ class Room:
         self._jev_job = None
         self.jev_max_requests = 1000
         self.bot_error = None
+        self.stats = RoomStats()
         self.test_enabled = False
         self.test_seat = 0
         self.test_draft = None
@@ -119,6 +121,7 @@ class Room:
 
     def _action_event(self, message: str, player: int, before: dict[str, Any],
                       action: dict[str, Any] | None, after: dict[str, Any], *, chosen_dice: bool = False) -> None:
+        self.stats.record(self, player, action, chosen_dice=chosen_dice)
         if action and action.get("type") == "play_development":
             self._builder_events.append({"step": self.revision, "action": dict(action)})
         description = action_description(before, action, after)
@@ -282,6 +285,7 @@ class Room:
                 self.scenario_id, self.player_count, self.seed, **self.options, **game_args
             )
             self.game.target_score = self.target_score
+            self.stats.begin()
             # Room ownership, rather than seat number, decides who is automated.
             for player, seat in zip(self.game.players, self.seats):
                 player.name = seat["name"]
@@ -369,9 +373,11 @@ class Room:
                     break
                 self.game = candidate
             else:
-                action = self.game.bot_step(player)
+                action = self.stats.bot_step(self.game, player)
             after = self.game.view(player)
             if after == before:
+                # The move was applied even though this seat's view did not change.
+                self.stats.record(self, player, action)
                 self._event(f"{self.seats[player]['name']} could not move")
                 break
             self.revision += 1
@@ -531,6 +537,12 @@ class Room:
             source = self.game.to_python() if self.backend == "rust" else self.game
             return export_snapshot(source)
 
+    def box_score(self, token: str) -> dict[str, Any]:
+        """The post-game box score as this seat may see it (see seafarers_room_stats)."""
+        with self.lock:
+            seat = self.seat_for(token)
+        return self.stats.payload(self, seat)
+
     def test_control(self, token: str, payload: dict[str, Any]) -> None:
         if self.backend != "rust":
             return self._test_control(token, payload)
@@ -649,6 +661,7 @@ class Room:
                 self._action_event("Host chose dice", self.test_seat, before_roll,
                                    {"type": "roll"}, self.game.view(self.test_seat), chosen_dice=True)
             if command in {"restore", "apply", "import"}:
+                self.stats.invalidate(INVALIDATED[command])
                 self._builder_policies.clear()
                 self._mcts_policies.clear()
                 self._builder_events.clear()
@@ -861,6 +874,8 @@ def make_handler(app: RoomApplication) -> type[BaseHTTPRequestHandler]:
                     return self._json(200, app.get(parts[2]).view(self._token()))
                 if len(parts) == 4 and parts[:2] == ["api", "rooms"] and parts[3] == "report":
                     return self._json(200, app.get(parts[2]).report(self._token()))
+                if len(parts) == 4 and parts[:2] == ["api", "rooms"] and parts[3] == "stats":
+                    return self._json(200, app.get(parts[2]).box_score(self._token()))
                 if len(parts) == 4 and parts[:2] == ["api", "rooms"] and parts[3] == "test-case":
                     return self._json(200, app.get(parts[2]).export_test_case(self._token()))
                 return self._json(404, {"error": "not found"})
