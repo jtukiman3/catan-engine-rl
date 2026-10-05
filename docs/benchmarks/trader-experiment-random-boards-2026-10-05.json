@@ -1,0 +1,1758 @@
+{
+  "protocol": {
+    "question": "Effect of trading among 2-3 TradeWrapper(Builder) seats on non-trader win rate; final-VP level and spread per configuration (incl. 4 traders)",
+    "rules": "4-player base CATAN, scenario target score (10 VP), domestic_trade=True, Python engine, fast env",
+    "seeds": {
+      "start": 2026100500,
+      "count": 800
+    },
+    "boards": "per-seed randomize_board(game, seed) terrain/number shuffle, shared across configs",
+    "configs": {
+      "control": [
+        []
+      ],
+      "1T": [
+        [
+          0
+        ],
+        [
+          1
+        ],
+        [
+          2
+        ],
+        [
+          3
+        ]
+      ],
+      "2T": [
+        [
+          0,
+          1
+        ],
+        [
+          0,
+          2
+        ],
+        [
+          0,
+          3
+        ],
+        [
+          1,
+          2
+        ],
+        [
+          1,
+          3
+        ],
+        [
+          2,
+          3
+        ]
+      ],
+      "3T": [
+        [
+          0,
+          1,
+          2
+        ],
+        [
+          0,
+          1,
+          3
+        ],
+        [
+          0,
+          2,
+          3
+        ],
+        [
+          1,
+          2,
+          3
+        ]
+      ],
+      "4T": [
+        [
+          0,
+          1,
+          2,
+          3
+        ]
+      ]
+    },
+    "one_trader_seeds": 100,
+    "base_policy": "catan_engine.builder.builder_factory(seed*1009+seat) for every seat",
+    "trader": "TradeWrapper(base, TurnsToBuildNegotiator()) with defaults: 2 offers/turn, cap 40 rolls, threat margin 2",
+    "caps": {
+      "turns": 500,
+      "steps": 20000
+    },
+    "workers": 4,
+    "analysis": "Wilson 95% CI per role (seat-games pooled) vs 25%; paired difference vs control on the same seeds and seats with 10000-draw seed-cluster bootstrap (the inferential interval; Wilson treats correlated seat-games as independent and is nominal only). Win and VP statistics use completed games; truncations/errors are reported separately. 1T may use a seed subset; its vs_control block is paired on that subset. Responders answer in ascending seat order and the first accept executes (engine protocol); rotation balances trader membership, not acceptance priority. VP metrics on completed games: per-game population SD of the 4 final VPs, winner minus runner-up and minus last place, loser VP histograms; paired per seed against control."
+  },
+  "provenance": {
+    "git_commit": "96018b26f4fe18d2a6d7e0b3274e802e11920508",
+    "git_branch": "trade-negotiator",
+    "git_status_short": [],
+    "sha256": {
+      "src/catan_engine/trader.py": "51bf4980389f474414af55cb6d4a443fc6137ae56cb19cd244fc497866c981c9",
+      "src/catan_engine/builder.py": "d144d549a2c8910e3ecfeb887948b9956d1f2c9fb86a2034cd178b830cb1f4d7",
+      "src/catan_engine/builder_features.py": "3f62e5a7c26f1e9ecb77f5dc0526426d1896c320437f385d7c02b1d665ddff63",
+      "src/catan_engine/seafarers.py": "d06cfcc12ced31c58ac84132772e39a8f12f1cb9709028fc384c9107de48abeb",
+      "src/catan_engine/rl.py": "6022ea065d0c9fb466bbc1ca015eaf8f35781aebf02504181a1971078aaba39e",
+      "src/catan_engine/model.py": "67295af56d06ad90ad39355e54db12b861482d76066f24697621c90004b60a89",
+      "scripts/experiment_trader.py": "c70ba955beddb1cfede28e4b7098c27239bb8704e16c05490990c2012d135a26"
+    },
+    "python": "3.14.7",
+    "pythonhashseed": "0",
+    "command": "scripts/experiment_trader.py run --seeds 800 --one-trader-seeds 100 --random-boards --workers 4 --raw docs/benchmarks/trader-experiment-random-boards-2026-10-05-games.jsonl.gz --output docs/benchmarks/trader-experiment-random-boards-2026-10-05.json"
+  },
+  "started": "2026-10-05T19:49:25+0700",
+  "finished": "2026-10-05T20:58:15+0700",
+  "wall_seconds": 4129.5,
+  "games": 10000,
+  "games_per_second": 2.422,
+  "cpu_seconds_per_game": 1.65,
+  "raw_rows": {
+    "path": "docs/benchmarks/trader-experiment-random-boards-2026-10-05-games.jsonl.gz",
+    "sha256": "c70a578b9e80a2764fb85ab1b63d55fc6ae14200afce17ec87bb8afb63811b69"
+  },
+  "summary": {
+    "control": {
+      "games": 800,
+      "seeds": 800,
+      "completed": 800,
+      "truncated": 0,
+      "errors": 0,
+      "truncation_rate": 0.0,
+      "mean_turns": 87.97,
+      "mean_rounds": 21.99,
+      "mean_steps": 338.8,
+      "mean_seconds": 1.339,
+      "offers_per_game": 0.0,
+      "trades_trader_trader_per_game": 0.0,
+      "trades_trader_nontrader_per_game": 0.0,
+      "trades_trader_nontrader_total": 0,
+      "trades_nontrader_nontrader_total": 0,
+      "seat_win_rate": {
+        "0": {
+          "wins": 243,
+          "n": 800,
+          "rate": 0.3038,
+          "wilson95": [
+            0.2729,
+            0.3365
+          ]
+        },
+        "1": {
+          "wins": 177,
+          "n": 800,
+          "rate": 0.2213,
+          "wilson95": [
+            0.1939,
+            0.2513
+          ]
+        },
+        "2": {
+          "wins": 202,
+          "n": 800,
+          "rate": 0.2525,
+          "wilson95": [
+            0.2236,
+            0.2837
+          ]
+        },
+        "3": {
+          "wins": 178,
+          "n": 800,
+          "rate": 0.2225,
+          "wilson95": [
+            0.195,
+            0.2526
+          ]
+        }
+      },
+      "offer_acceptance_rate": null,
+      "outcome_games": 800,
+      "offers_by_seat": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "trades_by_proposer_seat": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "trades_by_acceptor_seat": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "nontrader": {
+        "pooled": {
+          "wins": 800,
+          "n": 3200,
+          "rate": 0.25,
+          "wilson95": [
+            0.2353,
+            0.2653
+          ],
+          "seed_bootstrap95": [
+            0.25,
+            0.25
+          ]
+        },
+        "per_seat": {
+          "0": {
+            "wins": 243,
+            "n": 800,
+            "rate": 0.3038,
+            "wilson95": [
+              0.2729,
+              0.3365
+            ]
+          },
+          "1": {
+            "wins": 177,
+            "n": 800,
+            "rate": 0.2213,
+            "wilson95": [
+              0.1939,
+              0.2513
+            ]
+          },
+          "2": {
+            "wins": 202,
+            "n": 800,
+            "rate": 0.2525,
+            "wilson95": [
+              0.2236,
+              0.2837
+            ]
+          },
+          "3": {
+            "wins": 178,
+            "n": 800,
+            "rate": 0.2225,
+            "wilson95": [
+              0.195,
+              0.2526
+            ]
+          }
+        },
+        "vs_25pct_baseline": 0.0
+      },
+      "final_vp": {
+        "completed_games": 800,
+        "vp_source": "engine _score(seat, reveal_vp=True) at game end == view()['players'][seat]['score'] after victory; includes VP development cards for every seat",
+        "final_vp_matches_view": 800,
+        "spread_sd": {
+          "mean": 2.0935,
+          "seed_bootstrap95": [
+            2.0552,
+            2.131
+          ],
+          "n": 800,
+          "seeds": 800
+        },
+        "gap_runner_up": {
+          "mean": 2.6,
+          "seed_bootstrap95": [
+            2.505,
+            2.695
+          ],
+          "n": 800,
+          "seeds": 800
+        },
+        "gap_last": {
+          "mean": 5.41,
+          "seed_bootstrap95": [
+            5.31,
+            5.5075
+          ],
+          "n": 800,
+          "seeds": 800
+        },
+        "mean_vp": {
+          "mean": 7.0366,
+          "seed_bootstrap95": [
+            6.9756,
+            7.0972
+          ],
+          "n": 800,
+          "seeds": 800
+        },
+        "mean_vp_by_role": {
+          "nontrader": {
+            "mean": 7.0366,
+            "seed_bootstrap95": [
+              6.9756,
+              7.0972
+            ],
+            "n": 3200,
+            "seeds": 800
+          }
+        },
+        "loser_vp_histogram": {
+          "all": {
+            "2": 43,
+            "3": 160,
+            "4": 334,
+            "5": 405,
+            "6": 486,
+            "7": 390,
+            "8": 326,
+            "9": 256
+          },
+          "nontrader": {
+            "2": 43,
+            "3": 160,
+            "4": 334,
+            "5": 405,
+            "6": 486,
+            "7": 390,
+            "8": 326,
+            "9": 256
+          }
+        }
+      }
+    },
+    "1T": {
+      "games": 400,
+      "seeds": 100,
+      "completed": 400,
+      "truncated": 0,
+      "errors": 0,
+      "truncation_rate": 0.0,
+      "mean_turns": 89.15,
+      "mean_rounds": 22.29,
+      "mean_steps": 439.46,
+      "mean_seconds": 1.505,
+      "offers_per_game": 23.73,
+      "trades_trader_trader_per_game": 0.0,
+      "trades_trader_nontrader_per_game": 0.0,
+      "trades_trader_nontrader_total": 0,
+      "trades_nontrader_nontrader_total": 0,
+      "seat_win_rate": {
+        "0": {
+          "wins": 144,
+          "n": 400,
+          "rate": 0.36,
+          "wilson95": [
+            0.3145,
+            0.4082
+          ]
+        },
+        "1": {
+          "wins": 96,
+          "n": 400,
+          "rate": 0.24,
+          "wilson95": [
+            0.2007,
+            0.2842
+          ]
+        },
+        "2": {
+          "wins": 84,
+          "n": 400,
+          "rate": 0.21,
+          "wilson95": [
+            0.1729,
+            0.2526
+          ]
+        },
+        "3": {
+          "wins": 76,
+          "n": 400,
+          "rate": 0.19,
+          "wilson95": [
+            0.1546,
+            0.2313
+          ]
+        }
+      },
+      "offer_acceptance_rate": 0.0,
+      "outcome_games": 400,
+      "offers_by_seat": [
+        2373,
+        2304,
+        2361,
+        2454
+      ],
+      "trades_by_proposer_seat": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "trades_by_acceptor_seat": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "trader": {
+        "pooled": {
+          "wins": 100,
+          "n": 400,
+          "rate": 0.25,
+          "wilson95": [
+            0.2101,
+            0.2947
+          ],
+          "seed_bootstrap95": [
+            0.25,
+            0.25
+          ]
+        },
+        "per_seat": {
+          "0": {
+            "wins": 36,
+            "n": 100,
+            "rate": 0.36,
+            "wilson95": [
+              0.2727,
+              0.4576
+            ]
+          },
+          "1": {
+            "wins": 24,
+            "n": 100,
+            "rate": 0.24,
+            "wilson95": [
+              0.1669,
+              0.3323
+            ]
+          },
+          "2": {
+            "wins": 21,
+            "n": 100,
+            "rate": 0.21,
+            "wilson95": [
+              0.1417,
+              0.2998
+            ]
+          },
+          "3": {
+            "wins": 19,
+            "n": 100,
+            "rate": 0.19,
+            "wilson95": [
+              0.1251,
+              0.2778
+            ]
+          }
+        },
+        "vs_25pct_baseline": 0.0,
+        "vs_control": {
+          "control_rate_same_seats": 0.25,
+          "config_rate": 0.25,
+          "difference": 0.0,
+          "difference_seed_bootstrap95": [
+            0.0,
+            0.0
+          ]
+        }
+      },
+      "nontrader": {
+        "pooled": {
+          "wins": 300,
+          "n": 1200,
+          "rate": 0.25,
+          "wilson95": [
+            0.2263,
+            0.2753
+          ],
+          "seed_bootstrap95": [
+            0.25,
+            0.25
+          ]
+        },
+        "per_seat": {
+          "0": {
+            "wins": 108,
+            "n": 300,
+            "rate": 0.36,
+            "wilson95": [
+              0.3078,
+              0.4158
+            ]
+          },
+          "1": {
+            "wins": 72,
+            "n": 300,
+            "rate": 0.24,
+            "wilson95": [
+              0.1952,
+              0.2914
+            ]
+          },
+          "2": {
+            "wins": 63,
+            "n": 300,
+            "rate": 0.21,
+            "wilson95": [
+              0.1677,
+              0.2596
+            ]
+          },
+          "3": {
+            "wins": 57,
+            "n": 300,
+            "rate": 0.19,
+            "wilson95": [
+              0.1496,
+              0.2382
+            ]
+          }
+        },
+        "vs_25pct_baseline": 0.0,
+        "vs_control": {
+          "control_rate_same_seats": 0.25,
+          "config_rate": 0.25,
+          "difference": 0.0,
+          "difference_seed_bootstrap95": [
+            0.0,
+            0.0
+          ]
+        }
+      },
+      "identical_to_control": {
+        "nontrade_trace": {
+          "wins": 400,
+          "n": 400,
+          "rate": 1.0,
+          "wilson95": [
+            0.9905,
+            1.0
+          ]
+        },
+        "winner": {
+          "wins": 400,
+          "n": 400,
+          "rate": 1.0,
+          "wilson95": [
+            0.9905,
+            1.0
+          ]
+        },
+        "games_without_executed_trades": 400,
+        "identical_trace_given_no_trades": {
+          "wins": 400,
+          "n": 400,
+          "rate": 1.0,
+          "wilson95": [
+            0.9905,
+            1.0
+          ]
+        }
+      },
+      "final_vp": {
+        "completed_games": 400,
+        "vp_source": "engine _score(seat, reveal_vp=True) at game end == view()['players'][seat]['score'] after victory; includes VP development cards for every seat",
+        "final_vp_matches_view": 400,
+        "spread_sd": {
+          "mean": 2.0226,
+          "seed_bootstrap95": [
+            1.9163,
+            2.1268
+          ],
+          "n": 400,
+          "seeds": 100
+        },
+        "gap_runner_up": {
+          "mean": 2.37,
+          "seed_bootstrap95": [
+            2.12,
+            2.63
+          ],
+          "n": 400,
+          "seeds": 100
+        },
+        "gap_last": {
+          "mean": 5.22,
+          "seed_bootstrap95": [
+            4.95,
+            5.48
+          ],
+          "n": 400,
+          "seeds": 100
+        },
+        "mean_vp": {
+          "mean": 7.18,
+          "seed_bootstrap95": [
+            7.0125,
+            7.345
+          ],
+          "n": 400,
+          "seeds": 100
+        },
+        "mean_vp_by_role": {
+          "trader": {
+            "mean": 7.18,
+            "seed_bootstrap95": [
+              7.0125,
+              7.345
+            ],
+            "n": 400,
+            "seeds": 100
+          },
+          "nontrader": {
+            "mean": 7.18,
+            "seed_bootstrap95": [
+              7.0125,
+              7.345
+            ],
+            "n": 1200,
+            "seeds": 100
+          }
+        },
+        "loser_vp_histogram": {
+          "all": {
+            "2": 8,
+            "3": 68,
+            "4": 176,
+            "5": 168,
+            "6": 224,
+            "7": 232,
+            "8": 172,
+            "9": 152
+          },
+          "trader": {
+            "2": 2,
+            "3": 17,
+            "4": 44,
+            "5": 42,
+            "6": 56,
+            "7": 58,
+            "8": 43,
+            "9": 38
+          },
+          "nontrader": {
+            "2": 6,
+            "3": 51,
+            "4": 132,
+            "5": 126,
+            "6": 168,
+            "7": 174,
+            "8": 129,
+            "9": 114
+          }
+        },
+        "paired_difference_vs_control": {
+          "spread_sd": {
+            "mean": 0.0,
+            "seed_bootstrap95": [
+              0.0,
+              0.0
+            ],
+            "n": 400,
+            "seeds": 100
+          },
+          "gap_runner_up": {
+            "mean": 0.0,
+            "seed_bootstrap95": [
+              0.0,
+              0.0
+            ],
+            "n": 400,
+            "seeds": 100
+          },
+          "gap_last": {
+            "mean": 0.0,
+            "seed_bootstrap95": [
+              0.0,
+              0.0
+            ],
+            "n": 400,
+            "seeds": 100
+          },
+          "mean_vp": {
+            "mean": 0.0,
+            "seed_bootstrap95": [
+              0.0,
+              0.0
+            ],
+            "n": 400,
+            "seeds": 100
+          },
+          "mean_vp_by_role": {
+            "trader": {
+              "mean": 0.0,
+              "seed_bootstrap95": [
+                0.0,
+                0.0
+              ],
+              "n": 400,
+              "seeds": 100
+            },
+            "nontrader": {
+              "mean": 0.0,
+              "seed_bootstrap95": [
+                0.0,
+                0.0
+              ],
+              "n": 1200,
+              "seeds": 100
+            }
+          }
+        }
+      }
+    },
+    "2T": {
+      "games": 4800,
+      "seeds": 800,
+      "completed": 4800,
+      "truncated": 0,
+      "errors": 0,
+      "truncation_rate": 0.0,
+      "mean_turns": 86.92,
+      "mean_rounds": 21.73,
+      "mean_steps": 514.0,
+      "mean_seconds": 1.631,
+      "offers_per_game": 45.271,
+      "trades_trader_trader_per_game": 4.031,
+      "trades_trader_nontrader_per_game": 0.0,
+      "trades_trader_nontrader_total": 0,
+      "trades_nontrader_nontrader_total": 0,
+      "seat_win_rate": {
+        "0": {
+          "wins": 1399,
+          "n": 4800,
+          "rate": 0.2915,
+          "wilson95": [
+            0.2788,
+            0.3045
+          ]
+        },
+        "1": {
+          "wins": 1190,
+          "n": 4800,
+          "rate": 0.2479,
+          "wilson95": [
+            0.2359,
+            0.2603
+          ]
+        },
+        "2": {
+          "wins": 1151,
+          "n": 4800,
+          "rate": 0.2398,
+          "wilson95": [
+            0.2279,
+            0.2521
+          ]
+        },
+        "3": {
+          "wins": 1060,
+          "n": 4800,
+          "rate": 0.2208,
+          "wilson95": [
+            0.2093,
+            0.2328
+          ]
+        }
+      },
+      "offer_acceptance_rate": 0.089,
+      "outcome_games": 4800,
+      "offers_by_seat": [
+        53691,
+        54612,
+        54510,
+        54489
+      ],
+      "trades_by_proposer_seat": [
+        4704,
+        4930,
+        4863,
+        4853
+      ],
+      "trades_by_acceptor_seat": [
+        4909,
+        4746,
+        4759,
+        4936
+      ],
+      "trader": {
+        "pooled": {
+          "wins": 2774,
+          "n": 9600,
+          "rate": 0.289,
+          "wilson95": [
+            0.28,
+            0.2981
+          ],
+          "seed_bootstrap95": [
+            0.2826,
+            0.2951
+          ]
+        },
+        "per_seat": {
+          "0": {
+            "wins": 794,
+            "n": 2400,
+            "rate": 0.3308,
+            "wilson95": [
+              0.3123,
+              0.3499
+            ]
+          },
+          "1": {
+            "wins": 689,
+            "n": 2400,
+            "rate": 0.2871,
+            "wilson95": [
+              0.2693,
+              0.3055
+            ]
+          },
+          "2": {
+            "wins": 660,
+            "n": 2400,
+            "rate": 0.275,
+            "wilson95": [
+              0.2575,
+              0.2932
+            ]
+          },
+          "3": {
+            "wins": 631,
+            "n": 2400,
+            "rate": 0.2629,
+            "wilson95": [
+              0.2457,
+              0.2809
+            ]
+          }
+        },
+        "vs_25pct_baseline": 0.039,
+        "vs_control": {
+          "control_rate_same_seats": 0.25,
+          "config_rate": 0.289,
+          "difference": 0.039,
+          "difference_seed_bootstrap95": [
+            0.0326,
+            0.0451
+          ]
+        }
+      },
+      "nontrader": {
+        "pooled": {
+          "wins": 2026,
+          "n": 9600,
+          "rate": 0.211,
+          "wilson95": [
+            0.203,
+            0.2193
+          ],
+          "seed_bootstrap95": [
+            0.2049,
+            0.2174
+          ]
+        },
+        "per_seat": {
+          "0": {
+            "wins": 605,
+            "n": 2400,
+            "rate": 0.2521,
+            "wilson95": [
+              0.2351,
+              0.2698
+            ]
+          },
+          "1": {
+            "wins": 501,
+            "n": 2400,
+            "rate": 0.2087,
+            "wilson95": [
+              0.193,
+              0.2255
+            ]
+          },
+          "2": {
+            "wins": 491,
+            "n": 2400,
+            "rate": 0.2046,
+            "wilson95": [
+              0.1889,
+              0.2212
+            ]
+          },
+          "3": {
+            "wins": 429,
+            "n": 2400,
+            "rate": 0.1787,
+            "wilson95": [
+              0.1639,
+              0.1946
+            ]
+          }
+        },
+        "vs_25pct_baseline": -0.039,
+        "vs_control": {
+          "control_rate_same_seats": 0.25,
+          "config_rate": 0.211,
+          "difference": -0.039,
+          "difference_seed_bootstrap95": [
+            -0.0451,
+            -0.0326
+          ]
+        }
+      },
+      "identical_to_control": {
+        "nontrade_trace": {
+          "wins": 151,
+          "n": 4800,
+          "rate": 0.0315,
+          "wilson95": [
+            0.0269,
+            0.0368
+          ]
+        },
+        "winner": {
+          "wins": 2400,
+          "n": 4800,
+          "rate": 0.5,
+          "wilson95": [
+            0.4859,
+            0.5141
+          ]
+        },
+        "games_without_executed_trades": 142,
+        "identical_trace_given_no_trades": {
+          "wins": 142,
+          "n": 142,
+          "rate": 1.0,
+          "wilson95": [
+            0.9737,
+            1.0
+          ]
+        }
+      },
+      "final_vp": {
+        "completed_games": 4800,
+        "vp_source": "engine _score(seat, reveal_vp=True) at game end == view()['players'][seat]['score'] after victory; includes VP development cards for every seat",
+        "final_vp_matches_view": 4800,
+        "spread_sd": {
+          "mean": 2.045,
+          "seed_bootstrap95": [
+            2.023,
+            2.0666
+          ],
+          "n": 4800,
+          "seeds": 800
+        },
+        "gap_runner_up": {
+          "mean": 2.5238,
+          "seed_bootstrap95": [
+            2.4769,
+            2.5715
+          ],
+          "n": 4800,
+          "seeds": 800
+        },
+        "gap_last": {
+          "mean": 5.2994,
+          "seed_bootstrap95": [
+            5.2423,
+            5.3554
+          ],
+          "n": 4800,
+          "seeds": 800
+        },
+        "mean_vp": {
+          "mean": 7.1095,
+          "seed_bootstrap95": [
+            7.0753,
+            7.1439
+          ],
+          "n": 4800,
+          "seeds": 800
+        },
+        "mean_vp_by_role": {
+          "trader": {
+            "mean": 7.4098,
+            "seed_bootstrap95": [
+              7.366,
+              7.4541
+            ],
+            "n": 9600,
+            "seeds": 800
+          },
+          "nontrader": {
+            "mean": 6.8092,
+            "seed_bootstrap95": [
+              6.7644,
+              6.8532
+            ],
+            "n": 9600,
+            "seeds": 800
+          }
+        },
+        "loser_vp_histogram": {
+          "all": {
+            "2": 253,
+            "3": 946,
+            "4": 1802,
+            "5": 2405,
+            "6": 2675,
+            "7": 2537,
+            "8": 2079,
+            "9": 1703
+          },
+          "trader": {
+            "2": 75,
+            "3": 338,
+            "4": 740,
+            "5": 1085,
+            "6": 1291,
+            "7": 1289,
+            "8": 1092,
+            "9": 916
+          },
+          "nontrader": {
+            "2": 178,
+            "3": 608,
+            "4": 1062,
+            "5": 1320,
+            "6": 1384,
+            "7": 1248,
+            "8": 987,
+            "9": 787
+          }
+        },
+        "paired_difference_vs_control": {
+          "spread_sd": {
+            "mean": -0.0484,
+            "seed_bootstrap95": [
+              -0.0831,
+              -0.0138
+            ],
+            "n": 4800,
+            "seeds": 800
+          },
+          "gap_runner_up": {
+            "mean": -0.0762,
+            "seed_bootstrap95": [
+              -0.1633,
+              0.0131
+            ],
+            "n": 4800,
+            "seeds": 800
+          },
+          "gap_last": {
+            "mean": -0.1106,
+            "seed_bootstrap95": [
+              -0.2002,
+              -0.019
+            ],
+            "n": 4800,
+            "seeds": 800
+          },
+          "mean_vp": {
+            "mean": 0.0729,
+            "seed_bootstrap95": [
+              0.0173,
+              0.127
+            ],
+            "n": 4800,
+            "seeds": 800
+          },
+          "mean_vp_by_role": {
+            "trader": {
+              "mean": 0.3732,
+              "seed_bootstrap95": [
+                0.3119,
+                0.4349
+              ],
+              "n": 9600,
+              "seeds": 800
+            },
+            "nontrader": {
+              "mean": -0.2274,
+              "seed_bootstrap95": [
+                -0.2898,
+                -0.1674
+              ],
+              "n": 9600,
+              "seeds": 800
+            }
+          }
+        }
+      }
+    },
+    "3T": {
+      "games": 3200,
+      "seeds": 800,
+      "completed": 3200,
+      "truncated": 0,
+      "errors": 0,
+      "truncation_rate": 0.0,
+      "mean_turns": 84.67,
+      "mean_rounds": 21.17,
+      "mean_steps": 578.87,
+      "mean_seconds": 1.725,
+      "offers_per_game": 64.501,
+      "trades_trader_trader_per_game": 9.727,
+      "trades_trader_nontrader_per_game": 0.0,
+      "trades_trader_nontrader_total": 0,
+      "trades_nontrader_nontrader_total": 0,
+      "seat_win_rate": {
+        "0": {
+          "wins": 960,
+          "n": 3200,
+          "rate": 0.3,
+          "wilson95": [
+            0.2844,
+            0.3161
+          ]
+        },
+        "1": {
+          "wins": 819,
+          "n": 3200,
+          "rate": 0.2559,
+          "wilson95": [
+            0.2411,
+            0.2713
+          ]
+        },
+        "2": {
+          "wins": 752,
+          "n": 3200,
+          "rate": 0.235,
+          "wilson95": [
+            0.2206,
+            0.25
+          ]
+        },
+        "3": {
+          "wins": 669,
+          "n": 3200,
+          "rate": 0.2091,
+          "wilson95": [
+            0.1953,
+            0.2235
+          ]
+        }
+      },
+      "offer_acceptance_rate": 0.1508,
+      "outcome_games": 3200,
+      "offers_by_seat": [
+        50619,
+        51907,
+        52007,
+        51869
+      ],
+      "trades_by_proposer_seat": [
+        7741,
+        7860,
+        7835,
+        7690
+      ],
+      "trades_by_acceptor_seat": [
+        8514,
+        7816,
+        7492,
+        7304
+      ],
+      "trader": {
+        "pooled": {
+          "wins": 2670,
+          "n": 9600,
+          "rate": 0.2781,
+          "wilson95": [
+            0.2693,
+            0.2872
+          ],
+          "seed_bootstrap95": [
+            0.2742,
+            0.282
+          ]
+        },
+        "per_seat": {
+          "0": {
+            "wins": 802,
+            "n": 2400,
+            "rate": 0.3342,
+            "wilson95": [
+              0.3156,
+              0.3533
+            ]
+          },
+          "1": {
+            "wins": 678,
+            "n": 2400,
+            "rate": 0.2825,
+            "wilson95": [
+              0.2648,
+              0.3008
+            ]
+          },
+          "2": {
+            "wins": 623,
+            "n": 2400,
+            "rate": 0.2596,
+            "wilson95": [
+              0.2424,
+              0.2775
+            ]
+          },
+          "3": {
+            "wins": 567,
+            "n": 2400,
+            "rate": 0.2362,
+            "wilson95": [
+              0.2197,
+              0.2537
+            ]
+          }
+        },
+        "vs_25pct_baseline": 0.0281,
+        "vs_control": {
+          "control_rate_same_seats": 0.25,
+          "config_rate": 0.2781,
+          "difference": 0.0281,
+          "difference_seed_bootstrap95": [
+            0.0242,
+            0.032
+          ]
+        }
+      },
+      "nontrader": {
+        "pooled": {
+          "wins": 530,
+          "n": 3200,
+          "rate": 0.1656,
+          "wilson95": [
+            0.1531,
+            0.1789
+          ],
+          "seed_bootstrap95": [
+            0.1541,
+            0.1775
+          ]
+        },
+        "per_seat": {
+          "0": {
+            "wins": 158,
+            "n": 800,
+            "rate": 0.1975,
+            "wilson95": [
+              0.1714,
+              0.2265
+            ]
+          },
+          "1": {
+            "wins": 141,
+            "n": 800,
+            "rate": 0.1762,
+            "wilson95": [
+              0.1514,
+              0.2042
+            ]
+          },
+          "2": {
+            "wins": 129,
+            "n": 800,
+            "rate": 0.1613,
+            "wilson95": [
+              0.1374,
+              0.1883
+            ]
+          },
+          "3": {
+            "wins": 102,
+            "n": 800,
+            "rate": 0.1275,
+            "wilson95": [
+              0.1062,
+              0.1524
+            ]
+          }
+        },
+        "vs_25pct_baseline": -0.0844,
+        "vs_control": {
+          "control_rate_same_seats": 0.25,
+          "config_rate": 0.1656,
+          "difference": -0.0844,
+          "difference_seed_bootstrap95": [
+            -0.0959,
+            -0.0725
+          ]
+        }
+      },
+      "identical_to_control": {
+        "nontrade_trace": {
+          "wins": 0,
+          "n": 3200,
+          "rate": 0.0,
+          "wilson95": [
+            0.0,
+            0.0012
+          ]
+        },
+        "winner": {
+          "wins": 1364,
+          "n": 3200,
+          "rate": 0.4263,
+          "wilson95": [
+            0.4092,
+            0.4435
+          ]
+        },
+        "games_without_executed_trades": 0,
+        "identical_trace_given_no_trades": {
+          "wins": 0,
+          "n": 0,
+          "rate": null,
+          "wilson95": null
+        }
+      },
+      "final_vp": {
+        "completed_games": 3200,
+        "vp_source": "engine _score(seat, reveal_vp=True) at game end == view()['players'][seat]['score'] after victory; includes VP development cards for every seat",
+        "final_vp_matches_view": 3200,
+        "spread_sd": {
+          "mean": 2.0175,
+          "seed_bootstrap95": [
+            1.9934,
+            2.0416
+          ],
+          "n": 3200,
+          "seeds": 800
+        },
+        "gap_runner_up": {
+          "mean": 2.4853,
+          "seed_bootstrap95": [
+            2.4331,
+            2.5391
+          ],
+          "n": 3200,
+          "seeds": 800
+        },
+        "gap_last": {
+          "mean": 5.2359,
+          "seed_bootstrap95": [
+            5.1744,
+            5.2972
+          ],
+          "n": 3200,
+          "seeds": 800
+        },
+        "mean_vp": {
+          "mean": 7.154,
+          "seed_bootstrap95": [
+            7.1166,
+            7.192
+          ],
+          "n": 3200,
+          "seeds": 800
+        },
+        "mean_vp_by_role": {
+          "trader": {
+            "mean": 7.3921,
+            "seed_bootstrap95": [
+              7.3515,
+              7.4339
+            ],
+            "n": 9600,
+            "seeds": 800
+          },
+          "nontrader": {
+            "mean": 6.4397,
+            "seed_bootstrap95": [
+              6.3681,
+              6.5116
+            ],
+            "n": 3200,
+            "seeds": 800
+          }
+        },
+        "loser_vp_histogram": {
+          "all": {
+            "2": 159,
+            "3": 604,
+            "4": 1130,
+            "5": 1554,
+            "6": 1798,
+            "7": 1749,
+            "8": 1444,
+            "9": 1162
+          },
+          "trader": {
+            "2": 68,
+            "3": 320,
+            "4": 723,
+            "5": 1082,
+            "6": 1353,
+            "7": 1335,
+            "8": 1128,
+            "9": 921
+          },
+          "nontrader": {
+            "2": 91,
+            "3": 284,
+            "4": 407,
+            "5": 472,
+            "6": 445,
+            "7": 414,
+            "8": 316,
+            "9": 241
+          }
+        },
+        "paired_difference_vs_control": {
+          "spread_sd": {
+            "mean": -0.0759,
+            "seed_bootstrap95": [
+              -0.117,
+              -0.0338
+            ],
+            "n": 3200,
+            "seeds": 800
+          },
+          "gap_runner_up": {
+            "mean": -0.1147,
+            "seed_bootstrap95": [
+              -0.2141,
+              -0.0144
+            ],
+            "n": 3200,
+            "seeds": 800
+          },
+          "gap_last": {
+            "mean": -0.1741,
+            "seed_bootstrap95": [
+              -0.2772,
+              -0.0666
+            ],
+            "n": 3200,
+            "seeds": 800
+          },
+          "mean_vp": {
+            "mean": 0.1174,
+            "seed_bootstrap95": [
+              0.0521,
+              0.1809
+            ],
+            "n": 3200,
+            "seeds": 800
+          },
+          "mean_vp_by_role": {
+            "trader": {
+              "mean": 0.3555,
+              "seed_bootstrap95": [
+                0.2902,
+                0.4211
+              ],
+              "n": 9600,
+              "seeds": 800
+            },
+            "nontrader": {
+              "mean": -0.5969,
+              "seed_bootstrap95": [
+                -0.6872,
+                -0.5078
+              ],
+              "n": 3200,
+              "seeds": 800
+            }
+          }
+        }
+      }
+    },
+    "4T": {
+      "games": 800,
+      "seeds": 800,
+      "completed": 800,
+      "truncated": 0,
+      "errors": 0,
+      "truncation_rate": 0.0,
+      "mean_turns": 83.37,
+      "mean_rounds": 20.84,
+      "mean_steps": 647.92,
+      "mean_seconds": 1.856,
+      "offers_per_game": 84.315,
+      "trades_trader_trader_per_game": 16.476,
+      "trades_trader_nontrader_per_game": 0.0,
+      "trades_trader_nontrader_total": 0,
+      "trades_nontrader_nontrader_total": 0,
+      "seat_win_rate": {
+        "0": {
+          "wins": 250,
+          "n": 800,
+          "rate": 0.3125,
+          "wilson95": [
+            0.2813,
+            0.3455
+          ]
+        },
+        "1": {
+          "wins": 194,
+          "n": 800,
+          "rate": 0.2425,
+          "wilson95": [
+            0.2141,
+            0.2734
+          ]
+        },
+        "2": {
+          "wins": 187,
+          "n": 800,
+          "rate": 0.2338,
+          "wilson95": [
+            0.2057,
+            0.2643
+          ]
+        },
+        "3": {
+          "wins": 169,
+          "n": 800,
+          "rate": 0.2112,
+          "wilson95": [
+            0.1844,
+            0.2409
+          ]
+        }
+      },
+      "offer_acceptance_rate": 0.1954,
+      "outcome_games": 800,
+      "offers_by_seat": [
+        16607,
+        17026,
+        16977,
+        16842
+      ],
+      "trades_by_proposer_seat": [
+        3219,
+        3384,
+        3298,
+        3280
+      ],
+      "trades_by_acceptor_seat": [
+        3813,
+        3394,
+        3159,
+        2815
+      ],
+      "trader": {
+        "pooled": {
+          "wins": 800,
+          "n": 3200,
+          "rate": 0.25,
+          "wilson95": [
+            0.2353,
+            0.2653
+          ],
+          "seed_bootstrap95": [
+            0.25,
+            0.25
+          ]
+        },
+        "per_seat": {
+          "0": {
+            "wins": 250,
+            "n": 800,
+            "rate": 0.3125,
+            "wilson95": [
+              0.2813,
+              0.3455
+            ]
+          },
+          "1": {
+            "wins": 194,
+            "n": 800,
+            "rate": 0.2425,
+            "wilson95": [
+              0.2141,
+              0.2734
+            ]
+          },
+          "2": {
+            "wins": 187,
+            "n": 800,
+            "rate": 0.2338,
+            "wilson95": [
+              0.2057,
+              0.2643
+            ]
+          },
+          "3": {
+            "wins": 169,
+            "n": 800,
+            "rate": 0.2112,
+            "wilson95": [
+              0.1844,
+              0.2409
+            ]
+          }
+        },
+        "vs_25pct_baseline": 0.0,
+        "vs_control": {
+          "control_rate_same_seats": 0.25,
+          "config_rate": 0.25,
+          "difference": 0.0,
+          "difference_seed_bootstrap95": [
+            0.0,
+            0.0
+          ]
+        }
+      },
+      "identical_to_control": {
+        "nontrade_trace": {
+          "wins": 0,
+          "n": 800,
+          "rate": 0.0,
+          "wilson95": [
+            0.0,
+            0.0048
+          ]
+        },
+        "winner": {
+          "wins": 291,
+          "n": 800,
+          "rate": 0.3638,
+          "wilson95": [
+            0.3311,
+            0.3977
+          ]
+        },
+        "games_without_executed_trades": 0,
+        "identical_trace_given_no_trades": {
+          "wins": 0,
+          "n": 0,
+          "rate": null,
+          "wilson95": null
+        }
+      },
+      "final_vp": {
+        "completed_games": 800,
+        "vp_source": "engine _score(seat, reveal_vp=True) at game end == view()['players'][seat]['score'] after victory; includes VP development cards for every seat",
+        "final_vp_matches_view": 800,
+        "spread_sd": {
+          "mean": 1.9343,
+          "seed_bootstrap95": [
+            1.8933,
+            1.9757
+          ],
+          "n": 800,
+          "seeds": 800
+        },
+        "gap_runner_up": {
+          "mean": 2.4525,
+          "seed_bootstrap95": [
+            2.3587,
+            2.5488
+          ],
+          "n": 800,
+          "seeds": 800
+        },
+        "gap_last": {
+          "mean": 5.005,
+          "seed_bootstrap95": [
+            4.9013,
+            5.1113
+          ],
+          "n": 800,
+          "seeds": 800
+        },
+        "mean_vp": {
+          "mean": 7.2503,
+          "seed_bootstrap95": [
+            7.1837,
+            7.3159
+          ],
+          "n": 800,
+          "seeds": 800
+        },
+        "mean_vp_by_role": {
+          "trader": {
+            "mean": 7.2503,
+            "seed_bootstrap95": [
+              7.1837,
+              7.3159
+            ],
+            "n": 3200,
+            "seeds": 800
+          }
+        },
+        "loser_vp_histogram": {
+          "all": {
+            "2": 20,
+            "3": 121,
+            "4": 267,
+            "5": 424,
+            "6": 438,
+            "7": 414,
+            "8": 390,
+            "9": 326
+          },
+          "trader": {
+            "2": 20,
+            "3": 121,
+            "4": 267,
+            "5": 424,
+            "6": 438,
+            "7": 414,
+            "8": 390,
+            "9": 326
+          }
+        },
+        "paired_difference_vs_control": {
+          "spread_sd": {
+            "mean": -0.1592,
+            "seed_bootstrap95": [
+              -0.2119,
+              -0.1036
+            ],
+            "n": 800,
+            "seeds": 800
+          },
+          "gap_runner_up": {
+            "mean": -0.1475,
+            "seed_bootstrap95": [
+              -0.2775,
+              -0.02
+            ],
+            "n": 800,
+            "seeds": 800
+          },
+          "gap_last": {
+            "mean": -0.405,
+            "seed_bootstrap95": [
+              -0.54,
+              -0.2625
+            ],
+            "n": 800,
+            "seeds": 800
+          },
+          "mean_vp": {
+            "mean": 0.2137,
+            "seed_bootstrap95": [
+              0.1272,
+              0.2994
+            ],
+            "n": 800,
+            "seeds": 800
+          },
+          "mean_vp_by_role": {
+            "trader": {
+              "mean": 0.2137,
+              "seed_bootstrap95": [
+                0.1272,
+                0.2994
+              ],
+              "n": 3200,
+              "seeds": 800
+            }
+          }
+        }
+      }
+    }
+  }
+}

@@ -251,14 +251,19 @@ change in each configuration, including all four seats trading?
   - (d) 3T: all 4 seatings.
   - (e) 4T: one game per seed.
 - Caps: 500 turns, with a 20,000-step backstop.
+- **Board: the shipped base layout, the same for every seed.** Seeds vary
+  only dice and decks. A replication with a different board per seed is in
+  [Replication on 800 random boards](#replication-on-800-random-boards). The
+  conclusions hold there.
 
 **Run.**
 - Command:
   `python scripts/experiment_trader.py run --seeds 1000 --one-trader-seeds 250 --workers 4 --raw docs/benchmarks/trader-experiment-2026-10-05-games.jsonl.gz --output docs/benchmarks/trader-experiment-2026-10-05.json`
 - Code: commit `da99ac4` on `trade-negotiator`, with `PYTHONHASHSEED=0` and
   Python 3.14.7.
-- Untracked Builder files (sha256): `builder.py` `d144d549…`,
-  `builder_features.py` `3f62e5a7…`.
+- Builder files (sha256): `builder.py` `d144d549…`,
+  `builder_features.py` `3f62e5a7…`. They were untracked at the time. The same
+  bytes were later committed to main in `b326eb2`.
 - Scale: 13,000 games in 78.5 min on 4 workers, 2.76 games/s, 1.45 CPU-s per
   game.
 - Outputs: raw per-game rows in
@@ -388,15 +393,84 @@ change in each configuration, including all four seats trading?
   further behind. In (d) the non-traders' loss histogram shifts visibly toward
   low VP.
 
+### Replication on 800 random boards
+
+The shipped `base` scenario has one fixed terrain/number layout, so the run
+above is a single-board result. `methodology.md` item 4 already warns about
+this. `--random-boards` shuffles terrain and number tokens per seed with
+`randomize_board`, keeping 6 and 8 tokens non-adjacent. Every configuration of
+a seed shares that seed's board, so the design stays paired.
+
+- Command:
+  `python scripts/experiment_trader.py run --seeds 800 --one-trader-seeds 100 --random-boards --workers 4 --raw docs/benchmarks/trader-experiment-random-boards-2026-10-05-games.jsonl.gz --output docs/benchmarks/trader-experiment-random-boards-2026-10-05.json`
+- Code: commit `96018b2`, after main was merged in, with `PYTHONHASHSEED=0`.
+- Scale: 10,000 games in 68.8 min, 2.42 games/s. There were 800 distinct board
+  fingerprints, one per seed, identical across configurations. Every game
+  completed, with no errors and no truncations.
+- Without the flag, the script reproduces the original rows exactly. This was
+  checked on the traces, winners and trades of control and 2T for seed
+  2026100500.
+
+**Win rates.** Changes are paired against the same seats in control. Brackets
+are seed-bootstrap 95% intervals.
+
+| Config | Games | Non-trader win | Trader win | Trades T↔T per game | Mean turns |
+| --- | --- | --- | --- | --- | --- |
+| (a) 0T | 800 | 25.0% | — | 0 | 88.0 |
+| (b) 1T | 400 | 25.0%, +0.0 pp | 25.0%, +0.0 pp | 0 | 89.2 |
+| (c) 2T | 4800 | 21.1%, −3.9 pp [−4.5, −3.3] | 28.9%, +3.9 pp [+3.3, +4.5] | 4.0 | 86.9 |
+| (d) 3T | 3200 | 16.6%, −8.4 pp [−9.6, −7.2] | 27.8%, +2.8 pp [+2.4, +3.2] | 9.7 | 84.7 |
+| (e) 4T | 800 | — | 25.0% | 16.5 | 83.4 |
+
+- In all 400 one-trader games, the non-trade decisions replayed control
+  exactly.
+- No trade occurred between a trader and a non-trader.
+
+**VP spread, paired against control.**
+
+| Config | Within-game SD | Winner − runner-up | Winner − last | Mean VP |
+| --- | --- | --- | --- | --- |
+| (c) 2T | −0.05 [−0.08, −0.01] | −0.08 [−0.16, +0.01] | −0.11 [−0.20, −0.02] | +0.07 |
+| (d) 3T | −0.08 [−0.12, −0.03] | −0.11 [−0.21, −0.01] | −0.17 [−0.28, −0.07] | +0.12 |
+| (e) 4T | −0.16 [−0.21, −0.10] | −0.15 [−0.28, −0.02] | −0.41 [−0.54, −0.26] | +0.21 |
+
+Control's within-game SD is 2.09, and its winner-to-last gap is 5.41 VP.
+
+Mean final VP by role:
+
+| Config | Traders | Non-traders |
+| --- | --- | --- |
+| (a) control | — | 7.04 |
+| (c) 2T | 7.41 | 6.81 |
+| (d) 3T | 7.39 | 6.44 |
+
+**Verdict.** The single-board conclusions replicate with slightly smaller
+effects. Non-traders lose 3.9 pp with 2 traders and 8.4 pp with 3. Trading
+compresses the field among the traders and shortens games by 1–5 turns. The
+non-traders fall behind.
+
+**The single-board seat effect was an artifact.** On the fixed board, the last
+seat won 8.2% in control. Two diagnostics separated the cause, each 400
+all-Builder games with a random first player:
+
+- On the fixed board, the deficit follows **turn position**, not seat index.
+  The last placer wins 7.7%.
+- On random boards, the last placer wins 24.2%.
+
+Here, control's per-seat win rates are 30.4 / 22.1 / 25.3 / 22.3%: an ordinary
+first-player edge.
+
 ### Caveats
 
 - **One base policy.** A non-trader here is a Builder that refuses every
   offer, so the experiment measures the cost of refusing to trade when others
   trade well. It does not compare two negotiation strategies.
-- **Strong seat effect.** Seat 3 wins only 8.2% in control: it places its two
-  setup settlements back to back and moves last. Full rotation balances this
-  across roles. The per-seat tables show the effect persists in every
-  configuration.
+- **Strong seat effect on the fixed board only.** In the first run, seat 3
+  won only 8.2% in control. It places its two setup settlements back to back
+  and moves last. Full rotation balances this across roles.
+  This was caused by the fixed board combined with Builder's deterministic
+  setup. On random boards the last seat wins at an ordinary rate (see
+  [Replication on 800 random boards](#replication-on-800-random-boards)).
 - **Responder order is the engine's protocol, not balanced.** Offers to
   `"all"` are answered in ascending seat order, and the first accept executes.
   With 3–4 traders, lower seats get first refusal. Seat 3 accepted far fewer
@@ -413,6 +487,8 @@ change in each configuration, including all four seats trading?
     when the target is already reachable through the bank, because ETB 0 means
     no offer.
   - It models neither bank stock nor robber risk.
-- **Scope.** Base game, 4 players, Python engine. Config (b) used 250 seeds
-  (1000 games); the others used 1000 seeds.
+- **Scope.** Base game, 4 players, Python engine.
+  - First run: one fixed board. Config (b) used 250 seeds (1000 games), and
+    the others used 1000 seeds.
+  - Replication: 800 random boards, with (b) on 100 seeds.
 
