@@ -178,9 +178,24 @@ def rate(successes, n):
 
 
 def cluster_bootstrap(per_seed, draws=10000, seed=12345):
-    """95% percentile CI of sum(num)/sum(den) resampling seeds (paired clusters)."""
-    import numpy as np
+    """95% percentile CI of sum(num)/sum(den) resampling seeds (paired clusters).
+
+    NumPy is optional (not a project dependency); without it the same
+    estimator runs in pure Python with 2000 draws.
+    """
     seeds = sorted(per_seed)
+    try:
+        import numpy as np
+    except ImportError:
+        import random
+        rng = random.Random(seed)
+        pairs = [per_seed[s] for s in seeds]
+        stats = []
+        for _ in range(2000):
+            sample = rng.choices(pairs, k=len(pairs))
+            stats.append(sum(p[0] for p in sample) / sum(p[1] for p in sample))
+        stats.sort()
+        return [round(stats[int(0.025 * (len(stats) - 1))], 4), round(stats[int(0.975 * (len(stats) - 1))], 4)]
     num = np.array([per_seed[s][0] for s in seeds], dtype=float)
     den = np.array([per_seed[s][1] for s in seeds], dtype=float)
     rng = np.random.default_rng(seed)
@@ -244,14 +259,17 @@ def vp_summary(games, control, traders_of=lambda r: r["traders"]):
     result["mean_vp_by_role"] = {role: _seed_mean(v) for role, v in role_vp.items() if v}
     result["loser_vp_histogram"] = {k: {str(vp): n for vp, n in sorted(h.items())} for k, h in histogram.items() if h}
     if any(paired["spread_sd"].values()):
-        result["paired_difference_vs_control"] = {m: _seed_mean(paired[m]) for m in metrics if m != "mean_vp"}
+        result["paired_difference_vs_control"] = {m: _seed_mean(paired[m]) for m in metrics}
         result["paired_difference_vs_control"]["mean_vp_by_role"] = {
             role: _seed_mean(v) for role, v in role_paired.items() if v}
     return result
 
 
 def summarize(rows):
-    control = {r["seed"]: r for r in rows if r["config"] == "control"}
+    # Win/VP statistics use completed games only. Error and truncated rows stay
+    # in the raw data and in the reported counts/rates; a seed whose control
+    # game did not complete is unpaired.
+    control = {r["seed"]: r for r in rows if r["config"] == "control" and r["outcome"] == "completed"}
     summary = {}
     for config in CONFIGS:
         games = [r for r in rows if r["config"] == config]
@@ -274,22 +292,31 @@ def summarize(rows):
             "trades_trader_nontrader_per_game": round(sum(r["trades_trader_nontrader"] for r in games) / n, 3),
             "trades_trader_nontrader_total": sum(r["trades_trader_nontrader"] for r in games),
             "trades_nontrader_nontrader_total": sum(r["trades_nontrader_nontrader"] for r in games),
-            "seat_win_rate": {str(s): rate(sum(r["winner"] == s for r in games), n) for s in range(SEATS)},
+            "seat_win_rate": {str(s): rate(sum(r["winner"] == s for r in games if r["outcome"] == "completed"),
+                                           sum(r["outcome"] == "completed" for r in games)) for s in range(SEATS)},
         }
         total_offers = sum(sum(r["offers"]) for r in games)
         executed = sum(len(r["trades"]) for r in games)
         entry["offer_acceptance_rate"] = round(executed / total_offers, 4) if total_offers else None
+        valid = [r for r in games if r["outcome"] == "completed"]
+        entry["outcome_games"] = len(valid)
+        entry["offers_by_seat"] = [sum(r["offers"][s] for r in games) for s in range(SEATS)]
+        entry["trades_by_proposer_seat"] = [sum(t[0] == s for r in games for t in r["trades"]) for s in range(SEATS)]
+        entry["trades_by_acceptor_seat"] = [sum(t[1] == s for r in games for t in r["trades"]) for s in range(SEATS)]
         for role in ("trader", "nontrader"):
             wins = den = 0
             by_seat = defaultdict(lambda: [0, 0])
+            per_seed = defaultdict(lambda: [0, 0])
             paired = {}
-            for r in games:
+            for r in valid:
                 members = [s for s in range(SEATS) if (s in r["traders"]) == (role == "trader")]
                 if not members:
                     continue
                 won = sum(r["winner"] == s for s in members)
                 wins += won
                 den += len(members)
+                per_seed[r["seed"]][0] += won
+                per_seed[r["seed"]][1] += len(members)
                 for s in members:
                     by_seat[s][0] += r["winner"] == s
                     by_seat[s][1] += 1
@@ -302,7 +329,8 @@ def summarize(rows):
                     cell[2] += len(members)
             if not den:
                 continue
-            block = {"pooled": rate(wins, den),
+            block = {"pooled": {**rate(wins, den),
+                                "seed_bootstrap95": cluster_bootstrap({k: tuple(v) for k, v in per_seed.items()})},
                      "per_seat": {str(s): rate(*by_seat[s]) for s in sorted(by_seat)},
                      "vs_25pct_baseline": round(wins / den - 0.25, 4)}
             if paired and config != "control":
@@ -318,12 +346,13 @@ def summarize(rows):
                 }
             entry[role] = block
         if config != "control":
+            pairable = [r for r in valid if r["seed"] in control]
             same_trace = sum(r["nontrade_trace_sha256"] == control[r["seed"]]["nontrade_trace_sha256"]
-                             for r in games if r["seed"] in control)
-            same_winner = sum(r["winner"] == control[r["seed"]]["winner"] for r in games if r["seed"] in control)
-            no_trade = [r for r in games if not r["trades"] and r["seed"] in control]
+                             for r in pairable)
+            same_winner = sum(r["winner"] == control[r["seed"]]["winner"] for r in pairable)
+            no_trade = [r for r in pairable if not r["trades"]]
             entry["identical_to_control"] = {
-                "nontrade_trace": rate(same_trace, n), "winner": rate(same_winner, n),
+                "nontrade_trace": rate(same_trace, len(pairable)), "winner": rate(same_winner, len(pairable)),
                 "games_without_executed_trades": len(no_trade),
                 "identical_trace_given_no_trades": rate(
                     sum(r["nontrade_trace_sha256"] == control[r["seed"]]["nontrade_trace_sha256"] for r in no_trade),
@@ -360,7 +389,12 @@ def protocol(seeds, workers, one_trader_seeds=None):
             "caps": {"turns": MAX_TURNS, "steps": MAX_STEPS},
             "workers": workers,
             "analysis": "Wilson 95% CI per role (seat-games pooled) vs 25%; paired difference vs control on the same "
-                        "seeds and seats with 10000-draw seed-cluster bootstrap. Truncated games count as no win. "
+                        "seeds and seats with 10000-draw seed-cluster bootstrap (the inferential interval; "
+                        "Wilson treats correlated seat-games as independent and is nominal only). Win and VP "
+                        "statistics use completed games; truncations/errors are reported separately. "
+                        "1T may use a seed subset; its vs_control block is paired on that subset. "
+                        "Responders answer in ascending seat order and the first accept executes (engine "
+                        "protocol); rotation balances trader membership, not acceptance priority. "
                         "VP metrics on completed games: per-game population SD of the 4 final VPs, winner minus "
                         "runner-up and minus last place, loser VP histograms; paired per seed against control."}
 
@@ -391,6 +425,8 @@ def main():
         return
     if not 1 <= args.workers <= 4:
         parser.error("use 1-4 workers on this shared machine")
+    if args.seeds < 1 or args.one_trader_seeds is not None and not 1 <= args.one_trader_seeds <= args.seeds:
+        parser.error("need --seeds >= 1 and 1 <= --one-trader-seeds <= --seeds")
     seeds = list(range(args.start, args.start + args.seeds))
     meta = {"protocol": protocol(seeds, args.workers, args.one_trader_seeds), "provenance": provenance(),
             "started": time.strftime("%Y-%m-%dT%H:%M:%S%z")}

@@ -110,15 +110,16 @@ def maritime_rates(view: dict[str, Any]) -> dict[str, int]:
 def affordable(hand: dict[str, float], cost: dict[str, int], rates: dict[str, int]) -> bool:
     """Payable now, converting whole surplus batches at the bank/port rate.
 
-    Fractional (expected) hands are allowed: a deficit of 0.2 cards still needs
-    one whole conversion. Bank stock is not modelled.
+    Expected (fractional) hands count only their whole cards per resource, so
+    each missing resource needs its own whole card: 0.6 wool + 0.6 grain still
+    lack two cards. Bank stock is not modelled.
     """
-    deficit = sum(max(0.0, cost.get(r, 0) - hand.get(r, 0)) for r in RESOURCE_NAMES)
-    if deficit <= _EPS:
+    whole = {r: math.floor(hand.get(r, 0) + _EPS) for r in RESOURCE_NAMES}
+    deficit = sum(max(0, cost.get(r, 0) - whole[r]) for r in RESOURCE_NAMES)
+    if not deficit:
         return True
-    capacity = sum(math.floor((hand.get(r, 0) - cost.get(r, 0)) / rates[r] + _EPS)
-                   for r in RESOURCE_NAMES if hand.get(r, 0) - cost.get(r, 0) > 0)
-    return capacity + _EPS >= deficit
+    capacity = sum(max(0, whole[r] - cost.get(r, 0)) // rates[r] for r in RESOURCE_NAMES)
+    return capacity >= deficit
 
 
 def etb(hand: dict[str, float], production: dict[str, float], cost: dict[str, int],
@@ -293,7 +294,7 @@ class TurnsToBuildNegotiator:
 
     def score(self, observation: dict[str, Any], hand: dict[str, int] | None = None) -> tuple[int, int]:
         view = _view(observation)
-        return self.context(observation).score(dict(hand or view["you"]["resources"]))
+        return self.context(observation).score(dict(view["you"]["resources"] if hand is None else hand))
 
     def is_threat(self, view: dict[str, Any], seat: int) -> bool:
         return view["players"][seat]["visible_score"] >= view["scenario"]["target_score"] - self.threat_margin
@@ -367,6 +368,19 @@ class TurnsToBuildNegotiator:
         return {"give": dict(best[1]), "receive": dict(best[2])}
 
 
+def _validate_offer(offer: dict[str, Any], hand: dict[str, int]) -> None:
+    """Fail before the engine does (a rejected step poisons a fast env)."""
+    give, receive = offer.get("give"), offer.get("receive")
+    for side in (give, receive):
+        if (not isinstance(side, dict) or not side
+                or any(r not in RESOURCE_NAMES or type(n) is not int or n < 1 for r, n in side.items())):
+            raise ValueError(f"negotiator returned a malformed offer: {offer!r}")
+    if set(give) & set(receive):
+        raise ValueError(f"negotiator offer overlaps give and receive: {offer!r}")
+    if any(n > hand[r] for r, n in give.items()):
+        raise ValueError(f"negotiator offered cards it does not hold: {offer!r}")
+
+
 class TradeWrapper:
     """Policy wrapper that adds domestic trading to an unchanged base policy."""
 
@@ -382,10 +396,10 @@ class TradeWrapper:
         self.max_offers_per_turn = max_offers_per_turn
         self.consult_base_on_response = consult_base_on_response
         self.unsupported = unsupported
-        self.stats: Counter = Counter()
         self._reset_game()
 
     def _reset_game(self) -> None:
+        self.stats = Counter()   # per-game telemetry: offers, responses, accept/reject reasons
         self._last_step = -1
         self._turn = None
         self._offers = 0
@@ -437,6 +451,7 @@ class TradeWrapper:
         if self.window_open(observation):
             offer = self.negotiator.propose(observation, exclude=frozenset(self._offered))
             if offer is not None:
+                _validate_offer(offer, view["you"]["resources"])
                 key = offer_key(offer["give"], offer["receive"])
                 if key in self._offered:  # defensive: a negotiator must honour ``exclude``
                     raise RuntimeError("negotiator repeated an offer within the same turn")

@@ -102,6 +102,16 @@ def test_etb_hand_built_cases():
     assert etb(hand(WOOL=1), {"WOOL": 1.0}, dev, {**FOUR, "WOOL": 2}) == 4
 
 
+def test_each_missing_resource_needs_a_whole_card():
+    dev = COSTS["development"]
+    # Two conversions available (8 brick at 4:1) but three distinct cards missing.
+    assert not affordable({**hand(BRICK=8), "WOOL": 0.5, "GRAIN": 0.5}, dev, FOUR)
+    assert not affordable({**hand(BRICK=8), "WOOL": 0.99, "GRAIN": 0.99}, dev, FOUR)
+    assert affordable({**hand(BRICK=8), "WOOL": 1.0, "GRAIN": 0.5}, dev, FOUR)
+    # Wool and grain become whole cards only at roll 10; then 8 brick buy the ore.
+    assert etb(hand(BRICK=8), {"WOOL": 0.1, "GRAIN": 0.1}, dev, FOUR) == 10
+
+
 def test_affordable_counts_whole_conversions():
     dev = COSTS["development"]
     # 7 wool, 3:1 port: surplus 6 -> exactly two conversions -> grain and ore.
@@ -395,6 +405,25 @@ def test_wrapper_window_cap_and_no_repeat():
         assert wrapper.negotiator.calls == calls
 
 
+def test_wrapper_rejects_malformed_negotiator_offers_and_resets_stats():
+    env, observation = setup_env()
+    observation = to_action_phase(env, observation)
+    me = observation["view"]["current_player"]
+    set_hand(env, me, hand(WOOL=1))
+    observation = env.observe(me)
+    for bad in (({"WOOL": 2}, {"ORE": 1}), ({}, {"ORE": 1}), ({"WOOL": 1}, {"WOOL": 1}),
+                ({"WOOL": 0}, {"ORE": 1}), ({"GOLD": 1}, {"ORE": 1})):
+        raw = TurnsToBuildNegotiator()
+        raw.propose = lambda observation, exclude=(), offer=bad: {"give": offer[0], "receive": offer[1]}
+        with pytest.raises(ValueError):
+            TradeWrapper(FirstTemplate(), raw).choose_action(observation)
+    wrapper = TradeWrapper(FirstTemplate(), ScriptedNegotiator([({"WOOL": 1}, {"ORE": 1})]))
+    assert wrapper.choose_action(observation)["type"] == "propose_trade"
+    assert wrapper.stats["offers"] == 1
+    wrapper.choose_action(SeafarersEnv("base", 4, 5000).reset(seed=9))   # a new game (step 0)
+    assert wrapper.stats["offers"] == 0
+
+
 def test_wrapper_delegates_everything_else_untouched():
     class Echo:
         def __init__(self):
@@ -473,7 +502,14 @@ def _assert_hidden_state_irrelevant(env, wrapper, observation):
         dealt, pool = Counter(pool[:count]), pool[count:]
         for r in Resource:
             player.resources[r] = dealt[r]
-    rng.shuffle(game.development_deck)
+    # Opponents' unrevealed development cards and the deck are one hidden pool.
+    hidden = list(game.development_deck) + [c for p in opponents for c in p.development + p.new_development]
+    rng.shuffle(hidden)
+    for player in opponents:
+        old_cards, new_cards = len(player.development), len(player.new_development)
+        player.development, hidden = hidden[:old_cards], hidden[old_cards:]
+        player.new_development, hidden = hidden[:new_cards], hidden[new_cards:]
+    game.development_deck = hidden
     live = env.game
     env.game = game
     try:
@@ -523,6 +559,39 @@ def test_full_games_execute_trades():
         total["trades"] += len(trades)
         total["offers"] += sum(agents[s].stats["offers"] for s in (0, 1, 2))
     assert total["trades"] > 0 and total["offers"] > total["trades"]
+
+
+class WeightedNoTrade:
+    """Tracked base policy (weighted random) that never trades: runs on a clean checkout."""
+
+    def __init__(self, seed):
+        from catan_engine.rl import RandomPolicy
+        self.policy = RandomPolicy(seed, favor_building=True)
+
+    def choose_action(self, observation):
+        reject = next((a for a in observation["action_templates"] if a["type"] == "reject_trade"), None)
+        if reject:
+            return dict(reject)
+        templates = [a for a in observation["action_templates"] if a["type"] != "propose_trade"]
+        return self.policy.choose_action({**observation, "action_templates": templates})
+
+
+def test_full_game_with_tracked_base_policy():
+    """Builder-independent full game (Builder is untracked on this branch)."""
+    env = SeafarersEnv("base", 4, 20000, domestic_trade=True, fast=True)
+    observation = env.reset(seed=1)
+    agents = [TradeWrapper(WeightedNoTrade(10 + s)) if s < 3 else WeightedNoTrade(13) for s in range(4)]
+    trades, proposer = [], None
+    while env.actor is not None:
+        actor = env.actor
+        action = agents[actor].choose_action(observation)
+        if action["type"] == "propose_trade":
+            proposer = actor
+        elif action["type"] == "accept_trade":
+            trades.append((proposer, actor))
+        observation = env.step(actor, action)["observation"]
+    assert env.terminated and not env.truncated
+    assert trades and all(a < 3 and b < 3 for a, b in trades)
 
 
 def test_one_trader_does_not_perturb_base_policy():
