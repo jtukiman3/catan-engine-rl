@@ -86,6 +86,31 @@ def test_pirate_starts_on_the_printed_sea_space(scenario_id, players, pirate_hex
         assert pirate_hex in scenario.layout["frame_hex_ids"]
 
 
+def _sides(board):
+    return Counter(tuple(sorted((hex_.vertices[i], hex_.vertices[(i + 1) % 6])))
+                   for hex_ in board.hexes.values() for i in range(6))
+
+
+@pytest.mark.parametrize("players", [3, 4, 5, 6])
+@pytest.mark.parametrize("scenario_id", ["new-shores", "four-islands", "through-the-desert", "fog-islands"])
+def test_open_sea_ring_surrounds_the_printed_map(scenario_id, players):
+    scenario = build_scenario(scenario_id, players, seed=3)
+    sides = _sides(scenario.board)
+    outer = {hex_.id for hex_ in scenario.board.hexes.values()
+             if any(sides[tuple(sorted((hex_.vertices[i], hex_.vertices[(i + 1) % 6])))] == 1 for i in range(6))}
+    # Every map-edge coast now touches a sea hex the pirate can occupy.
+    assert outer <= set(scenario.layout["frame_hex_ids"])
+    for hex_id in scenario.layout["frame_hex_ids"]:
+        assert scenario.board.hexes[hex_id].terrain is Terrain.SEA
+        assert hex_id not in scenario.fog_truth
+
+
+@pytest.mark.parametrize(("scenario_id", "players"), [("base", 4), ("base", 6), ("oceania", 3), ("oceania", 4)])
+def test_maps_without_ships_or_with_printed_water_border_get_no_ring(scenario_id, players):
+    scenario = build_scenario(scenario_id, players, seed=3)
+    assert scenario.layout["frame_hex_ids"] == []
+
+
 @pytest.mark.parametrize("scenario_id", ["new-shores", "four-islands"])
 def test_invalid_player_counts_are_rejected(scenario_id):
     with pytest.raises(ValueError):

@@ -28,10 +28,11 @@ def test_official_map_component_lists(scenario, players, terrain_counts, token_c
 
     result = build_scenario(scenario, players, seed=7)
     board = result.board
-    # The two complete sea areas printed on the frame are playable but are not
-    # loose tiles in the rulebook's component inventory.
+    # The two complete sea areas printed on the frame, and the open sea ring
+    # around the map, are playable but are not loose tiles in the rulebook's
+    # component inventory.
     frame_ids = set(result.layout["frame_hex_ids"])
-    assert len(frame_ids) == 2
+    assert {"h_q3_r-1", "h_q3_r13" if scenario == "new-shores" and players == 4 else "h_q3_r11"} <= frame_ids
     assert all(board.hexes[hid].terrain is Terrain.SEA for hid in frame_ids)
     assert Counter(h.terrain.name for h in board.hexes.values() if h.id not in frame_ids) == terrain_counts
     assert Counter(h.number for h in board.hexes.values() if h.number is not None) == token_counts

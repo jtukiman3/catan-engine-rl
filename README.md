@@ -141,7 +141,9 @@ The seed is visible only to the host. The victory target starts at the map/mode
 default and can be customized before play.
 **Oceania** follows the user-provided 3/4-player CATAN Universe screenshots for
 its diagonal islands, sea channels, fog, and face-up tiles; its harbors remain
-seeded coastal placements. The other four Seafarers maps transcribe their printed layouts.
+seeded coastal placements. The other four Seafarers maps transcribe their printed layouts
+and add a ring of open sea outside them: ships may sail there, and the pirate may stop
+there to block coasts on the printed map's edge.
 Scroll over the board to zoom around the cursor, drag to pan, or select **Fit map** to reset.
 Double right-click also fits and recenters the map in either view, resetting zoom
 and the 3D angle. Right-drag still rotates the 3D board.

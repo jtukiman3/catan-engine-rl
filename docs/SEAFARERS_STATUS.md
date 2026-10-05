@@ -11,6 +11,26 @@ Cities & Knights; the research/RL/JEV boundary now supports it as a follow-up.
 The requested initial testing, RL foundation, and JEV integration milestone is
 complete. The human checks below are explicit limitations to verify during use.
 
+## Outer sea ring for the pirate, 5 October 2026
+
+- New Shores, Four/Six Islands, Through the Desert and Fog Islands (3–6
+  players) now have a one-hex ring of ordinary sea outside the printed map,
+  listed in `frame_hex_ids`. Before, 21–40 coast edges per map sat on the bare
+  edge, so the pirate could never block them. The user chose a fully sailable
+  ring, so ships may also sail around the outside. Base CATAN (no ships) and
+  Oceania (already printed with a water border) are unchanged.
+- Verified: tests for the ring and for blocking a former edge coast, which fail
+  on the old maps; the full Python suite passes per file (three optional
+  external-benchmark files skip) and the JS checks pass. In isolated Chromium,
+  every ring hex is a legal pirate target and a 2D click moved the pirate
+  there; 2D and HD-2D render it. Codex's adversarial review found no rules,
+  bot or native-parity regressions.
+  Evidence: `work/sea-ring-20261005/`.
+- Limitation: vertex/edge IDs on these four maps were renumbered. Test cases
+  and replay records saved earlier on them no longer load, and older
+  benchmarks on them used the smaller boards. No such saved files were found.
+  Next: a human playtest of the larger boards.
+
 ## Native rules and agent API, 2 October 2026
 
 - Merged into `main` from the isolated `rust-base-engine` worktree at
