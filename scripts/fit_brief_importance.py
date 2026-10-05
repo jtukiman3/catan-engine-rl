@@ -50,7 +50,6 @@ COLLECT_START, DECISION_START = 705_000_000, 706_000_000
 PLAYERS, TARGET, MAX_STEPS, CHUNK = 3, 10, 5000, 25
 SPLIT_SEED, TEST_FRACTION = 20261005, 0.2
 DECISION_PHASES = ("setup_settlement", "setup_route", "roll", "action", "move_token", "road_building")
-FORCED_FREE = {"roll", "end_turn", "finish_road_building"}
 
 
 # --- Layouts. Copied (not imported) from the planning campaign's
@@ -221,8 +220,11 @@ def run_chunks(function, tasks, workers, label):
 
 
 def provenance() -> dict:
-    files = [ROOT / "src/catan_engine" / name for name in ("builder.py", "builder_features.py", "seafarers.py",
-                                                          "rl.py", "headless.py")] + [Path(__file__)]
+    # Every loaded catan_engine module: the generators' full import closure
+    # (a game and a decision sample import nothing further lazily).
+    modules = {Path(m.__file__).resolve() for name, m in list(sys.modules.items())
+               if name.split(".")[0] == "catan_engine" and getattr(m, "__file__", None)}
+    files = sorted(modules) + [Path(__file__).resolve()]
     try:
         head = subprocess.run(["git", "rev-parse", "HEAD"], cwd=ROOT, capture_output=True, text=True).stdout.strip()
     except OSError:
@@ -242,7 +244,7 @@ def generator_hash(stage: str) -> str:
     functions = shared + ([PublicPlays, seat_features, play_rows, collect_chunk] if stage == "collect"
                           else [option_positions, decision_game, decision_chunk])
     source = "\n".join(inspect.getsource(f) for f in functions)
-    constants = json.dumps([PLAYERS, TARGET, MAX_STEPS, CHUNK, DECISION_PHASES])
+    constants = json.dumps([PLAYERS, TARGET, MAX_STEPS] + ([CHUNK] if stage == "collect" else [DECISION_PHASES]))
     return hashlib.sha256((source + constants).encode()).hexdigest()
 
 
