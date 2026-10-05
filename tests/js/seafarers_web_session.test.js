@@ -657,6 +657,64 @@ function finalResultsRankTiesAndReopenWithoutPollingPopups() {
   assert.equal(JSON.stringify(c.finalStandings(three).map(p=>p.place)),JSON.stringify([1,2,3]));
 }
 
+async function boxScoreShowsFullOwnStatsRedactedOthersAndReasons() {
+  const h=actionHarness(),c=h.context;
+  c.view.seats.push({name:"Bot 3",bot:true});c.view.test={};c.view.seat=0;c.room="BOX";c.token="host-token";c.shownResultKey=null;
+  const start=app.indexOf("function finalStandings"),end=app.indexOf("function renderTradeOffer",start);
+  vm.runInContext(app.slice(start,end),c);
+  const dialog=c.$("dialog");dialog.hidden=true;let html="";
+  c.openDialog=(title,body)=>{html=body;dialog.hidden=false};c.closeDialog=()=>{dialog.hidden=true};
+  const calls=[];let reply=null;c.api=async(path,options,authToken,timeoutMs)=>{calls.push({path,authToken,timeoutMs});if(reply instanceof Error)throw reply;return reply};
+  const tick=async()=>{for(let i=0;i<4;i++)await new Promise(resolve=>setTimeout(resolve,0))};
+  const g={winner:2,turn:80,scenario:{title:"Four Islands",target_score:14},players:[{id:0,score:9},{id:1,score:11},{id:2,score:14}]};
+  const seat=(id,redacted)=>({seat:id,label:`P${id}`,redacted,
+    outcome:{vp:[9,11,14][id],own_turns:27,idle_turns:4},vp_sources:{settlements:3,cities:[6,8,10][id],largest_army:id===2?2:0,vp_cards:id===1?1:0},
+    dice:{chosen_rolls:id===0?1:0,luck:1.04,waterfall:{expected:30.04,nominal:31,blocked:2,shortage:1,produced:28},produced_by_material:{ORE:20,GRAIN:8}},
+    blocking:{blocked_rolls:2,cards_blocked:{ORE:2},robber_placed_on_you:3,pirate_placed_on_you:1},
+    transfers:{forced_discards:{discard:4},coercive:{monopoly:{gained:id===1?5:0,lost:id===1?0:2}}},
+    flow_totals:{throughput:60,spent:44},
+    trading:{bank_by_rate:{"4:1":{trades:2,given:8,received:2},...(id===2?{"2:1 port":{trades:1,given:2,received:1}}:{})},discount_saved:id===2?1:0,player_cards_given:1,player_cards_received:2},
+    building:{counts:{settlement:2,setup_settlement:2,city:[3,4,5][id],development:3},roads_on_board:9,ships_on_board:2,new_islands:id,first_island_turn:id?41:null,longest_route:6},
+    cards:{development_played:{KNIGHT:2}},efficiency:{vp_per_turn:0.333,bank_dependence:0.18},
+    private:redacted?{stolen_cards:2,lost_cards:1,discarded_cards:4,final_hand:3,development_bought:3,development_unplayed:1}
+      :{stolen_cards:{WOOL:2},lost_cards:{BRICK:1},discarded_cards:{GRAIN:3,ORE:1},final_hand:{LUMBER:2,WOOL:1},development_bought:{KNIGHT:2,MONOPOLY:1},development_unplayed:{MONOPOLY:1}}});
+  reply={status:"ok",box_score:{viewer:0,game:{scenario:"new-shores",cities_knights:false},seats:[seat(0,false),seat(1,true),seat(2,true)]}};
+  c.renderGameSummary(g);await tick();
+  assert.match(html,/id="boxScore"/);assert.equal(calls.length,1);
+  assert.equal(calls[0].path,"/rooms/BOX/stats");assert.equal(calls[0].authToken,"host-token");assert.ok(calls[0].timeoutMs>=30000,"analysis may take longer than a poll");
+  const box=c.$("boxScore").innerHTML;
+  for(const group of ["Production","Blocked &amp; stolen","Resources &amp; trades","Building &amp; cards","VP sources","Efficiency"])assert.ok(box.includes(group),group);
+  const header=box.slice(box.indexOf("<thead>"),box.indexOf("</thead>"));
+  assert.ok(header.indexOf("Bot 3")<header.indexOf("&lt;img")&&header.indexOf("&lt;img")<header.indexOf("Host"),"columns follow the standings, winner first");
+  assert.ok(!box.includes("<img"),"names are escaped");assert.match(header,/Host <small>\(you\)<\/small>/);
+  const row=label=>{const at=box.indexOf(`>${label}</th>`);assert.ok(at>=0,label);return box.slice(at,box.indexOf("</tr>",at))};
+  assert.match(row("Expected"),/30\.0/);assert.match(row("Robber blocked"),/−2/);assert.match(row("Luck"),/104%/);
+  assert.match(row("Discarded on 7"),/title="Discarded: 3 Grain, 1 Ore"/,"the viewer sees their own discards");
+  assert.match(row("Unspent at end"),/class="box-private"[^>]*title="In hand: card types are private">3</,"other seats show only a count");
+  assert.ok(!row("Unspent at end").includes("Lumber</td>"));assert.match(row("Unspent at end"),/In hand: 2 Lumber, 1 Wool/);
+  assert.match(row("Bank 2:1 port"),/2 → 1/);assert.match(row("Bank 4:1"),/8 → 2/);
+  assert.match(row("New islands"),/1 \(turn 41\)/);assert.match(row("Card effects"),/\+5 \/ −0/);
+  assert.match(row("Total VP"),/14/);assert.ok(box.includes(">Largest Army</th>")&&!box.includes(">Merchant</th>"),"only VP sources someone used");
+  assert.match(box,/card types stay private/);assert.match(box,/1 roll was chosen in test mode/);
+  assert.match(box,/<div class="box-score-scroll" role="region"/);
+  assert.ok(!box.includes("Progress drawn")&&box.includes("Dev cards bought"),"base cards without Cities & Knights");
+  c.$("summaryBack").onclick();c.renderActions=h.actions.renderActions;h.actions.renderActions(g);c.$("showGameSummary").onclick();await tick();
+  assert.equal(calls.length,1,"reopening uses the cached box score");
+  // Unavailable and failed requests explain themselves; a failure can be retried.
+  c.boxScoreCache=null;vm.runInContext("boxScoreCache=null",c);
+  reply={status:"unavailable",reason:"The position was edited in test mode."};
+  c.showGameSummary({...g,turn:81});await tick();
+  assert.match(c.$("boxScore").innerHTML,/No box score for this game\. The position was edited in test mode\./);
+  assert.ok(!c.$("boxScore").innerHTML.includes("<table"));
+  reply=new Error("Request timed out");
+  c.showGameSummary({...g,turn:82});await tick();
+  assert.match(c.$("boxScore").innerHTML,/could not be loaded\. Request timed out/);assert.match(c.$("boxScore").innerHTML,/boxScoreRetry/);
+  reply={status:"ok",box_score:{viewer:null,game:{scenario:"base",cities_knights:true},seats:[seat(0,true),seat(1,true),seat(2,true)]}};
+  c.$("boxScoreRetry").onclick();await tick();
+  const ck=c.$("boxScore").innerHTML;
+  assert.match(ck,/Progress drawn/);assert.ok(!ck.includes(">Ships</th>")&&!ck.includes("Dev cards bought"));assert.ok(!ck.includes("(you)"));
+}
+
 function mapDefaultsAndExpansionTargetsStayAccurate() {
   const elements=new Map(),element=id=>{if(!elements.has(id))elements.set(id,{value:"",hidden:false,disabled:false});return elements.get(id)};
   const c=vm.createContext({$:element,updateGameOptions(){},scenarioCapabilitiesReady:true,scenarioCatalog:[{id:"new-shores",players:[3,4],target_score:14},{id:"base",players:[3,4],target_score:10}]});
@@ -765,6 +823,7 @@ async function privateSeatLinkRestoresAndRemovesCredential() {
   escapeDismissesOneLayerWithoutSubmitting();
   escapeClosesSeatDetailsThenPinnedRoute();
   finalResultsRankTiesAndReopenWithoutPollingPopups();
+  await boxScoreShowsFullOwnStatsRedactedOthersAndReasons();
   mapDefaultsAndExpansionTargetsStayAccurate();
   awardCardPopupsAndBotCuesRespectPrivacyAndCheckpoints();
   topPlayerCardsShowOwnPrivateTotalAndPublicOpponentTotals();

@@ -780,3 +780,30 @@ button.pchip:focus-visible {outline:2px solid #e3a93a;outline-offset:1px}
   .road-caption {display:none}
   .road-status {height:32px;padding:0 6px}
 }
+
+/* Post-game box score in the results dialog. Variables with fallbacks cover both themes. */
+.modal-card:has(.box-score) {max-width:780px}
+.box-score {margin:20px 0 16px;padding-top:14px;border-top:1px solid var(--line)}
+.box-score h3 {margin:0 0 10px;font:700 1.15rem Georgia,serif}
+.box-score-status {font-size:.85rem;line-height:1.5;color:var(--muted,#536b68);margin:6px 0 10px}
+.box-score-scroll {max-width:100%;overflow-x:auto;border:1px solid var(--line);border-radius:10px;overscroll-behavior-x:contain}
+.box-score-scroll:focus-visible {outline:2px solid var(--deep);outline-offset:2px}
+.box-score-table {width:100%;border-collapse:separate;border-spacing:0;font-size:.8rem;font-variant-numeric:tabular-nums}
+.box-score-table :is(th,td) {padding:5px 8px;text-align:right;white-space:nowrap;border-bottom:1px solid var(--line)}
+.box-score-table thead th {vertical-align:bottom;white-space:normal;min-width:4.5rem;overflow-wrap:break-word;font-size:.78rem;background:var(--paper)}
+.box-score-table thead th small {display:block;font-weight:400;font-size:.68rem;color:var(--muted,#536b68)}
+.box-score-table :is(th[scope="row"],.box-stat) {position:sticky;left:0;z-index:1;text-align:left;white-space:normal;min-width:6.5rem;max-width:9.5rem;background:var(--paper);font-weight:600}
+.box-score-table th[scope="row"] {cursor:help}
+.box-score-table .box-group th {padding-top:8px;text-align:left;font-size:.68rem;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--deep);background:var(--surface,#edf4ed)}
+.box-score-table .box-group span {position:sticky;left:8px;display:inline-block}
+.box-score-table .box-total :is(th,td) {font-weight:800}
+.box-score-table tbody:last-child tr:last-child :is(th,td) {border-bottom:0}
+.box-score-table .box-you {background:color-mix(in srgb,var(--gold) 13%,var(--paper))}
+.box-score-table .box-private {color:var(--muted,#536b68);text-decoration:underline dotted;text-underline-offset:3px}
+.box-score-note {font-size:.74rem;line-height:1.5;color:var(--muted,#536b68);margin:8px 0 0}
+@media(max-width:600px) {
+  .box-score-table {font-size:.72rem}
+  .box-score-table :is(th,td) {padding:5px 5px}
+  .box-score-table :is(th[scope="row"],.box-stat) {min-width:5rem;max-width:6.5rem}
+  .box-score-table thead th {min-width:3.2rem;font-size:.72rem}
+}

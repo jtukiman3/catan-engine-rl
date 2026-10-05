@@ -1331,13 +1331,106 @@ function showGameSummary(g){
   const standings=finalStandings(g);if(!standings.length)return;
   const name=p=>view.seats[p.id]?.name||p.name||`Player ${p.id+1}`,ordinal=n=>["","1st","2nd","3rd","4th"][n]||String(n);
   const winner=standings[0];
-  openDialog("Game results",`<div class="summary-winner"><span aria-hidden="true">🏆</span><p><strong>${esc(name(winner))} wins!</strong><small>${esc(g.scenario?.title||view.scenario?.title||"CATAN")} · ${winner.score} VP · target ${g.scenario?.target_score||view.target_score||"—"} VP</small></p></div><ol class="game-standings" aria-label="Final standings">${standings.map(p=>`<li class="${p.winner?"summary-first":""}"><strong class="summary-place">${ordinal(p.place)}</strong><div class="summary-player"><strong>${esc(name(p))}${p.id===view.seat?' <small>(you)</small>':""}</strong><small>${p.winner?"Winner":standings.filter(other=>!other.winner&&other.place===p.place).length>1?"Tied on points":view.seats[p.id]?.bot?"Bot":"Player"}</small>${p.has_longest_route||p.has_largest_army?`<span class="summary-awards">${[p.has_longest_route?"Longest Road":"",p.has_largest_army?"Largest Army":""].filter(Boolean).join(" · ")}</span>`:""}</div><strong class="summary-score">${p.score}<small>VP</small></strong></li>`).join("")}</ol><p class="summary-note">Final scores include victory-point cards. The winner takes first place; remaining places are ranked by VP, with equal scores sharing a place.</p><button id="summaryBack" class="primary">Back to board</button>`);
+  openDialog("Game results",`<div class="summary-winner"><span aria-hidden="true">🏆</span><p><strong>${esc(name(winner))} wins!</strong><small>${esc(g.scenario?.title||view.scenario?.title||"CATAN")} · ${winner.score} VP · target ${g.scenario?.target_score||view.target_score||"—"} VP</small></p></div><ol class="game-standings" aria-label="Final standings">${standings.map(p=>`<li class="${p.winner?"summary-first":""}"><strong class="summary-place">${ordinal(p.place)}</strong><div class="summary-player"><strong>${esc(name(p))}${p.id===view.seat?' <small>(you)</small>':""}</strong><small>${p.winner?"Winner":standings.filter(other=>!other.winner&&other.place===p.place).length>1?"Tied on points":view.seats[p.id]?.bot?"Bot":"Player"}</small>${p.has_longest_route||p.has_largest_army?`<span class="summary-awards">${[p.has_longest_route?"Longest Road":"",p.has_largest_army?"Largest Army":""].filter(Boolean).join(" · ")}</span>`:""}</div><strong class="summary-score">${p.score}<small>VP</small></strong></li>`).join("")}</ol><p class="summary-note">Final scores include victory-point cards. The winner takes first place; remaining places are ranked by VP, with equal scores sharing a place.</p><section id="boxScore" class="box-score" aria-labelledby="boxScoreTitle" aria-busy="true"><h3 id="boxScoreTitle">Box score</h3><p class="box-score-status">Loading the box score…</p></section><button id="summaryBack" class="primary">Back to board</button>`);
   $("dialogBody").className="game-summary";
   $("summaryBack").onclick=closeDialog;
+  void loadBoxScore(g,standings);
+}
+let boxScoreCache=null;
+function resultKey(g){return JSON.stringify([room,g.winner,g.turn,(g.players||[]).map(p=>[p.id,p.score])])}
+async function loadBoxScore(g,standings){
+  const key=resultKey(g),section=$("boxScore");if(!section)return;section.dataset.key=key;
+  let data=boxScoreCache?.key===key?boxScoreCache.data:null;
+  if(!data){
+    try{data=await api(`/rooms/${room}/stats`,{},token,60000)}catch(error){data={status:"error",reason:error?.message||"The server did not answer."}}
+    if(data?.status==="ok"||data?.status==="unavailable")boxScoreCache={key,data};
+  }
+  const target=$("boxScore");if(!target||target.dataset.key!==key)return;
+  target.innerHTML=`<h3 id="boxScoreTitle">Box score</h3>${boxScoreHtml(data,standings)}`;target.setAttribute?.("aria-busy","false");
+  $("boxScoreRetry")&&($("boxScoreRetry").onclick=()=>{target.innerHTML='<h3 id="boxScoreTitle">Box score</h3><p class="box-score-status">Loading the box score…</p>';target.setAttribute?.("aria-busy","true");void loadBoxScore(g,standings)});
+}
+function boxScoreHtml(data,standings){
+  if(data?.status!=="ok"){
+    const message=data?.status==="not_over"?"The box score appears when the game ends.":data?.status==="unavailable"?`No box score for this game. ${data.reason||""}`:`The box score could not be loaded. ${data?.reason||""}`;
+    return `<p class="box-score-status">${esc(message.trim())}</p>${data?.status==="error"?'<button id="boxScoreRetry" type="button">Try again</button>':""}`;
+  }
+  const box=data.box_score||{},game=box.game||{},bySeat=new Map((box.seats||[]).map(s=>[s.seat,s]));
+  const cols=standings.map(p=>bySeat.get(p.id)).filter(Boolean);if(!cols.length)return '<p class="box-score-status">No box score for this game.</p>';
+  const ck=!!game.cities_knights,sea=game.scenario&&game.scenario!=="base",get=(o,path)=>path.split(".").reduce((v,k)=>v==null?v:v[k],o);
+  const sum=o=>Object.values(o||{}).reduce((a,b)=>a+(+b||0),0),cards=o=>Object.entries(o||{}).filter(([,n])=>n).map(([k,n])=>`${n} ${pretty(k)}`).join(", ")||"none";
+  const num=(v,d=0)=>v==null||Number.isNaN(+v)?"—":(+v).toFixed(d),pct=v=>v==null?"—":`${Math.round(100*v)}%`,minus=v=>v?`−${v}`:"0";
+  const priv=(s,name,label)=>{const v=s.private?.[name];if(v==null)return {text:"—"};if(typeof v==="number")return {text:String(v),title:`${label}: card types are private`,hidden:true};return {text:String(sum(v)),title:`${label}: ${cards(v)}`}};
+  const any=f=>cols.some(s=>!!f(s));
+  const vpNames={settlements:"Settlements",cities:"Cities",metropolises:"Metropolises",longest_road:"Longest Road",largest_army:"Largest Army",vp_cards:"VP cards",new_islands:"Island bonus",defender:"Defender",progress:"Progress cards",merchant:"Merchant"};
+  const rates=[...new Set(cols.flatMap(s=>Object.keys(s.trading?.bank_by_rate||{})))].sort((a,b)=>parseInt(b)-parseInt(a)||a.localeCompare(b));
+  const groups=[
+    ["Production",[
+      ["Expected","Cards your buildings would collect on average from the rolls made: pips ÷ 36 × yield, robber ignored.",s=>num(get(s,"dice.waterfall.expected"),1)],
+      ["Dice paid","Cards your numbers actually paid, before the robber and bank limits.",s=>num(get(s,"dice.waterfall.nominal"))],
+      ["Robber blocked","Cards the robber kept from you.",s=>({text:minus(get(s,"dice.waterfall.blocked")),title:`Blocked: ${cards(get(s,"blocking.cards_blocked"))}`})],
+      ["Bank short","Cards the bank could not pay you.",s=>minus(get(s,"dice.waterfall.shortage"))],
+      ["Received","Cards produced by the dice, gold included.",s=>({text:num(get(s,"dice.waterfall.produced")),title:`Received: ${cards(get(s,"dice.produced_by_material"))}`}),"total"],
+      ["Luck","Dice paid ÷ expected. Above 100% means the dice were kind.",s=>pct(get(s,"dice.luck"))],
+    ]],
+    ["Blocked & stolen",[
+      ["Blocked rolls","Rolls where your number came up on the robber’s hex.",s=>num(get(s,"blocking.blocked_rolls"))],
+      ["Robber on you","Times another player moved the robber onto a hex you touch.",s=>num(get(s,"blocking.robber_placed_on_you"))],
+      ...(sea&&any(s=>get(s,"blocking.pirate_placed_on_you"))?[["Pirate on you","Times another player moved the pirate next to your ships.",s=>num(get(s,"blocking.pirate_placed_on_you"))]]:[]),
+      ["Cards stolen","Cards you took with the robber, pirate or Bishop.",s=>priv(s,"stolen_cards","Stolen")],
+      ["Cards lost","Cards taken from you by the robber, pirate or Bishop.",s=>priv(s,"lost_cards","Lost")],
+      ["Discarded on 7","Cards you discarded because you held too many on a 7.",s=>{const n=get(s,"transfers.forced_discards.discard")||0,p=priv(s,"discarded_cards","Discarded");return {...p,text:String(n)}}],
+      ...(ck?[["Saboteur","Cards lost to the Saboteur.",s=>num(get(s,"transfers.forced_discards.saboteur")||0)]]:[]),
+      ...(any(s=>sum(Object.values(get(s,"transfers.coercive")||{}).map(c=>c.gained+c.lost)))?[["Card effects","Cards gained / lost to Monopoly, Wedding, Master Merchant and similar cards.",s=>{const c=Object.values(get(s,"transfers.coercive")||{});return `+${c.reduce((a,x)=>a+x.gained,0)} / −${c.reduce((a,x)=>a+x.lost,0)}`}]]:[]),
+    ]],
+    ["Resources & trades",[
+      ["All cards in","Every card you received: production, gold, setup, trades, thefts and card effects.",s=>num(get(s,"flow_totals.throughput"))],
+      ...rates.map(rate=>[`Bank ${rate}`,`Cards given to the bank → cards received at ${rate}.`,s=>{const r=get(s,"trading.bank_by_rate")?.[rate];return r?`${r.given} → ${r.received}`:"—"}]),
+      ["Discount saved","Cards saved by ports and better rates versus trading everything at 4:1.",s=>num(get(s,"trading.discount_saved"))],
+      ["Player trades","Cards given → received in trades with other players.",s=>`${get(s,"trading.player_cards_given")||0} → ${get(s,"trading.player_cards_received")||0}`],
+      ["Spent","Cards spent on routes, settlements, cities, cards and other purchases.",s=>num(get(s,"flow_totals.spent"))],
+      ["Unspent at end","Cards still in hand when the game ended.",s=>priv(s,"final_hand","In hand")],
+    ]],
+    ["Building & cards",[
+      ["Settlements","Settlements built, including setup.",s=>num((get(s,"building.counts.settlement")||0)+(get(s,"building.counts.setup_settlement")||0))],
+      ["Cities","Cities built.",s=>num(get(s,"building.counts.city")||0)],
+      ["Roads","Roads on the board at the end.",s=>num(get(s,"building.roads_on_board"))],
+      ...(sea?[["Ships","Ships on the board at the end.",s=>num(get(s,"building.ships_on_board"))],
+        ["New islands","Islands you settled beyond your start, with the turn of the first one.",s=>{const n=get(s,"building.new_islands")||0,t=get(s,"building.first_island_turn");return n?`${n} (turn ${t})`:"0"}]]:[]),
+      ...(ck?[
+        ["Progress drawn","Progress cards drawn.",s=>({text:num(sum(get(s,"cards.progress_drawn"))),title:`By colour: ${cards(get(s,"cards.progress_drawn"))}`})],
+        ["Progress played","Progress cards played.",s=>({text:num(sum(get(s,"cards.progress_played"))),title:`Played: ${cards(get(s,"cards.progress_played"))}`})],
+        ["Knights built","Knights built.",s=>num(get(s,"cards.knights.built"))],
+        ["Knight strength","Total strength of your knights on the board at the end.",s=>num(get(s,"cards.knights.strength_on_board"))],
+        ["Improvements","City improvement levels at the end.",s=>({text:num(sum(get(s,"cards.improvements"))),title:cards(get(s,"cards.improvements"))})],
+        ["Cities lost","Cities lost to the barbarians.",s=>num(get(s,"cards.cities_lost"))],
+      ]:[
+        ["Dev cards bought","Development cards bought.",s=>{const p=priv(s,"development_bought","Bought");return {...p,text:num(get(s,"building.counts.development")||0)}}],
+        ["Dev cards played","Development cards played.",s=>({text:num(sum(get(s,"cards.development_played"))),title:`Played: ${cards(get(s,"cards.development_played"))}`})],
+      ]),
+      ["Longest route","Length of your longest road or shipping route at the end.",s=>num(get(s,"building.longest_route"))],
+    ]],
+    ["VP sources",[
+      ...Object.entries(vpNames).filter(([k])=>any(s=>get(s,`vp_sources.${k}`))).map(([k,label])=>[label,`VP from ${label.toLowerCase()} at the end. Sources do not overlap.`,s=>num(get(s,`vp_sources.${k}`)||0)]),
+      ["Total VP","Final score, victory-point cards included.",s=>num(get(s,"outcome.vp")),"total"],
+    ]],
+    ["Efficiency",[
+      ["VP per turn","Final VP ÷ your own turns.",s=>num(get(s,"efficiency.vp_per_turn"),2)],
+      ["Own turns","Turns you rolled for.",s=>num(get(s,"outcome.own_turns"))],
+      ["Idle turns","Own turns without a build, purchase, trade or card play.",s=>num(get(s,"outcome.idle_turns"))],
+      ["Bank dependence","Cards given to the bank ÷ cards spent on purchases.",s=>pct(get(s,"efficiency.bank_dependence"))],
+    ]],
+  ];
+  const name=s=>view.seats?.[s.seat]?.name||s.label||`Player ${s.seat+1}`,place=new Map(standings.map(p=>[p.id,p.place])),ordinal=n=>["","1st","2nd","3rd","4th","5th","6th"][n]||String(n);
+  const head=`<tr><th scope="col" class="box-stat">Stat</th>${cols.map(s=>`<th scope="col"${s.seat===box.viewer?' class="box-you"':""}>${esc(name(s))}${s.seat===box.viewer?" <small>(you)</small>":""}<small>${ordinal(place.get(s.seat))}</small></th>`).join("")}</tr>`;
+  const cell=(value,s)=>{const v=typeof value==="object"&&value?value:{text:value},cls=[v.hidden?"box-private":"",s.seat===box.viewer?"box-you":""].filter(Boolean).join(" ");return `<td${cls?` class="${cls}"`:""}${v.title?` title="${esc(v.title)}"`:""}>${esc(v.text)}</td>`};
+  const body=groups.filter(([,rows])=>rows.length).map(([title,rows])=>`<tbody><tr class="box-group"><th scope="colgroup" colspan="${cols.length+1}"><span>${esc(title)}</span></th></tr>${rows.map(([label,help,value,kind])=>`<tr${kind?` class="box-${kind}"`:""}><th scope="row" title="${esc(help)}">${esc(label)}</th>${cols.map(s=>cell(value(s),s)).join("")}</tr>`).join("")}</tbody>`).join("");
+  const chosen=cols.reduce((a,s)=>a+(get(s,"dice.chosen_rolls")||0),0),hidden=cols.some(s=>s.redacted);
+  const notes=[hidden?"Other players’ stolen, discarded, unplayed and final-hand cards are shown as totals; their card types stay private.":"",chosen?`${chosen} roll${chosen===1?" was":"s were"} chosen in test mode.`:"","Hover or long-press a row name for its definition."].filter(Boolean);
+  return `<div class="box-score-scroll" role="region" aria-label="Box score table" tabindex="0"><table class="box-score-table"><thead>${head}</thead>${body}</table></div><p class="box-score-note">${notes.map(esc).join(" ")}</p>`;
 }
 function renderGameSummary(g){
   if(g.winner==null||view.test?.editing){shownResultKey=null;if(!$("dialog").hidden&&$("dialogBody").className==="game-summary")closeDialog();return}
-  const key=JSON.stringify([room,g.winner,g.turn,(g.players||[]).map(p=>[p.id,p.score])]);
+  const key=resultKey(g);
   if(key!==shownResultKey){shownResultKey=key;showGameSummary(g)}
 }
 function renderTradeOffer(g){
