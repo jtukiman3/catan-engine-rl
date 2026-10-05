@@ -372,13 +372,17 @@ Code: `src/catan_engine/seafarers_room_stats.py`, a few hooks in
   - a room recovered from a save without its log (`getattr(room, "recovered")`):
     "This match was recovered after a server restart without its move history.";
   - a move that could not be recorded, or a bot that failed after drawing from
-    the RNG.
+    the RNG. An action over 2 KB of JSON (`MAX_ACTION_BYTES`) also counts as
+    unrecordable. Real actions are a few hundred bytes, and the bound stops
+    padded requests from growing the log.
 
   Editing a draft and cancelling, saving a checkpoint, switching test seats and
   enabling or disabling test mode leave the log valid.
 - **Analysis after game over only.** Before a winner exists the endpoint
   answers `not_over`. Afterwards the log is analyzed once per room revision
-  (cached), outside the room lock. The record carries the room's scenario,
+  (cached), outside the room lock. If the room moved on during the replay (a
+  restore, an edit, a new revision), that result is not served; the request is
+  re-checked and analyzed again. The record carries the room's scenario,
   player count, seed, C&K, target score, domestic trade, turn rule and options
   (random desert, friendly robber, random start). Seat labels are the seat names
   plus the bot policies used, e.g. `Builder 3 (Builder/local bot)`. The replay
@@ -391,8 +395,9 @@ Code: `src/catan_engine/seafarers_room_stats.py`, a few hooks in
   quote private hands. Analysis takes about 0.1–0.7 s.
 - **Redaction.** The box score is omniscient, so `public_box_score(box, viewer)`
   keeps a whitelist of fields (`PUBLIC_FIELDS`, `PRIVATE_FIELDS`, `GAME_FIELDS`).
-  The ledger, raw flows, VP-level timing, start placement, roll histograms and
-  the seed are never sent.
+  The ledger, raw flows, VP-level timing, start placement, per-seat roll
+  histograms and the seed are never sent. The game-wide dice histogram is
+  public and is sent.
   - The viewer's own seat keeps its private card identities: cards stolen and
     lost, discards, final hand, development cards bought and unplayed, and C&K
     progress cards drawn, discarded and unplayed.
@@ -417,8 +422,8 @@ Code: `src/catan_engine/seafarers_room_stats.py`, a few hooks in
     lost, discarded on 7, Saboteur (C&K), card effects such as Monopoly;
   - Resources & trades: all cards in, bank given → received per rate, discount
     saved, player trades, spent, unspent at end;
-  - Building & cards: settlements, cities, roads, ships and new islands with the
-    first island's turn (Seafarers), development cards (base) or progress cards,
+  - Building & cards: settlements and cities built after setup, roads and ships
+    on the board, and new islands with the first island's turn (Seafarers), development cards (base) or progress cards,
     knights, improvements and cities lost (C&K), longest route;
   - VP sources (only sources someone scored, non-overlapping) and total VP;
   - Efficiency: VP per turn, own turns, idle turns, bank dependence.
@@ -428,14 +433,18 @@ Code: `src/catan_engine/seafarers_room_stats.py`, a few hooks in
   players' card types stay private. The note also counts chosen rolls. The
   table scrolls inside its own container with a sticky first column; four
   players fit at 390 px. Light and dark themes use the existing variables.
-  Results are cached per result, and a failed request offers "Try again".
+  Results are cached per result and room revision, so a restored history is
+  fetched again. A failed request offers "Try again". The settlements row uses
+  post-setup builds because `building.counts.setup_settlement` counts setup
+  placements, and in C&K the second one is a city.
 - **Tests.**
   - `tests/test_seafarers_room_stats.py`: a 4-seat room with a host, a guest
     with auto-decline, Builder, JEV (a fake client) and local bots and a
     chosen-dice roll, checked decision for decision against the funnel and
     verified. It also covers not exposed before game over; apply, restore and
     import; recovered and tampered logs and a tampered live game; failed
-    records; the RNG word count; whitelist redaction for viewer, others and
+    records; oversized actions; a restore or revision change during the
+    replay; the RNG word count; whitelist redaction for viewer, others and
     spectators (base and C&K); the HTTP endpoint; a Rust room with MCTS and
     native↔Python test controls; and Seafarers and C&K rooms on both backends.
   - `tests/js/seafarers_web_session.test.js`: full, redacted, unavailable and
