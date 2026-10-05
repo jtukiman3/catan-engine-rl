@@ -165,6 +165,10 @@ pub struct Game {
     pub normal_player: usize,
     pub special: bool,
     pub log: Vec<Arc<str>>,
+    /// Each player's longest route, refreshed with the awards after every
+    /// action. Derived and never serialized; views compute it when absent.
+    #[serde(skip)]
+    pub route_lengths: Option<Vec<usize>>,
 }
 
 impl Game {
@@ -1201,13 +1205,9 @@ impl Game {
                 None
             }
         }
-        self.longest_owner = owner(
-            &(0..self.players.len())
-                .map(|p| self.longest(p))
-                .collect::<Vec<_>>(),
-            5,
-            self.longest_owner,
-        );
+        let lengths: Vec<usize> = (0..self.players.len()).map(|p| self.longest(p)).collect();
+        self.longest_owner = owner(&lengths, 5, self.longest_owner);
+        self.route_lengths = Some(lengths);
         self.army_owner = owner(
             &self
                 .players
@@ -1288,8 +1288,12 @@ impl Game {
                 )))
                 .collect::<BTreeMap<_, _>>()
         );
+        let route_lengths = self
+            .route_lengths
+            .clone()
+            .unwrap_or_else(|| (0..self.players.len()).map(|p| self.longest(p)).collect());
+        debug_assert!(route_lengths == (0..self.players.len()).map(|p| self.longest(p)).collect::<Vec<_>>());
         for (i, p) in self.players.iter().enumerate() {
-            let longest_route = self.longest(i);
             let info = &mut v["players"][i];
             info["name"] = json!(p.name);
             info["is_bot"] = json!(p.is_bot);
@@ -1300,7 +1304,7 @@ impl Game {
             info["visible_score"] = json!(self.score(i, false));
             info["public_score_breakdown"] = self.breakdown(i);
             info["has_longest_route"] = json!(self.longest_owner == Some(i));
-            info["longest_route"] = json!(longest_route);
+            info["longest_route"] = json!(route_lengths[i]);
             info["has_largest_army"] = json!(self.army_owner == Some(i));
         }
         let p = &self.players[pid];

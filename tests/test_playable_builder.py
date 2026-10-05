@@ -98,7 +98,9 @@ def test_builder_observation_excludes_other_hands_and_deck():
     room, _ = builder_room()
     observation = bot_observation(room.game, 0)
     assert all('resources' not in p and 'development_cards' not in p for p in observation['view']['players'])
-    assert 'development_deck' not in str(observation)
+    # Only the public deck size is visible; never the deck's cards or order.
+    assert observation['view']['development_deck_count'] == len(room.game.development_deck)
+    assert 'development_deck' not in str(observation).replace("'development_deck_count'", '')
     before = BuildPolicy(11).choose_action(observation)
     room.game.development_deck.reverse()
     assert BuildPolicy(11).choose_action(bot_observation(room.game, 0)) == before
