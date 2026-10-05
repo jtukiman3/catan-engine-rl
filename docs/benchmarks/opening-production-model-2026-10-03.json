@@ -1,0 +1,35 @@
+{
+  "schema_version": 1,
+  "feature_names": [
+    "brick_pips_div5",
+    "lumber_pips_div5",
+    "wool_pips_div5",
+    "grain_pips_div5",
+    "ore_pips_div5",
+    "variety_div3",
+    "brick_lumber_min",
+    "wool_grain_min",
+    "ore_grain_min",
+    "generic_port",
+    "matching_resource_port"
+  ],
+  "weights": [
+    4.157071608135105,
+    4.852418748042846,
+    -1.135166879120306,
+    4.312748257214888,
+    3.892533091089812,
+    4.187828611831777,
+    -0.17698784963520536,
+    -0.8525998455839755,
+    5.184990704344943,
+    -1.54860514101408,
+    -0.9407265697925034
+  ],
+  "scope": "first_setup_settlement",
+  "objective": "production_pips_div15",
+  "metadata": {
+    "training_seed": 13,
+    "samples": 65536
+  }
+}

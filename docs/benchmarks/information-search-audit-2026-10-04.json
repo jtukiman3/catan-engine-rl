@@ -1,0 +1,37 @@
+{
+  "replays": 12,
+  "statistics": {
+    "menu_hand": {
+      "games": 93,
+      "decisions": 2545,
+      "simulations": 0,
+      "caps": 0,
+      "seconds": 0.0,
+      "nonroot_revisits": 0
+    },
+    "flat": {
+      "games": 93,
+      "decisions": 3086,
+      "simulations": 38472,
+      "caps": 0,
+      "seconds": 3340.931745933718,
+      "nonroot_revisits": 0
+    },
+    "ismcts": {
+      "games": 93,
+      "decisions": 3144,
+      "simulations": 34248,
+      "caps": 0,
+      "seconds": 2836.1588788767112,
+      "nonroot_revisits": 3722
+    },
+    "builder": {
+      "games": 93,
+      "decisions": 0,
+      "simulations": 0,
+      "caps": 0,
+      "seconds": 0.0,
+      "nonroot_revisits": 0
+    }
+  }
+}

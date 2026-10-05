@@ -141,7 +141,9 @@ The seed is visible only to the host. The victory target starts at the map/mode
 default and can be customized before play.
 **Oceania** follows the user-provided 3/4-player CATAN Universe screenshots for
 its diagonal islands, sea channels, fog, and face-up tiles; its harbors remain
-seeded coastal placements. The other four Seafarers maps transcribe their printed layouts.
+seeded coastal placements. The other four Seafarers maps transcribe their printed layouts
+and add a ring of open sea outside them: ships may sail there, and the pirate may stop
+there to block coasts on the printed map's edge.
 Scroll over the board to zoom around the cursor, drag to pan, or select **Fit map** to reset.
 Double right-click also fits and recenters the map in either view, resetting zoom
 and the 3D angle. Right-drag still rotates the 3D board.
@@ -179,9 +181,10 @@ using the same browser-accessible address. A seat token is saved in each
 player's browser so refreshing reconnects to the same private hand. The host can
 fill empty seats with legal random bots or keep every seat human.
 
-For solo play, select **Bot opponents → JEV (Typesafe AI)** in the lobby before
-**Fill open seats with bots**, then select **I'm ready → Start game**. This
-fills the other seats with JEV opponents in any supported mode. JEV uses the
+For solo play or games with friends, select **Bot opponents → JEV (Typesafe AI)**
+in the lobby before **Fill open seats with bots**. Wait for any friends to join
+first, then have each human select **I'm ready** and the host **Start game**.
+This fills only empty seats with JEV opponents in any supported mode. JEV uses the
 server's Typesafe API account; the lobby's request limit (default 1,000) covers
 all JEV opponents in that room, including failed calls. Forced decisions need
 no request. The table stays responsive while JEV chooses a move; the sidebar
@@ -189,12 +192,17 @@ shows requests used. Errors or an exhausted limit pause the bots. **Resume bots*
 tries again; **Use local bots** explicitly switches the opponents to local play.
 
 Start the server with `TYPESAFE_API_KEY` already in its environment, or name
-an existing environment file explicitly:
+an existing key file explicitly:
 
 ```bash
 PYTHONPATH=src python -m catan_engine.seafarers_server \
-  --jev-key-file ~/.config/aoe2-bot/typesafe.env
+  --host 0.0.0.0 --port 8766 \
+  --jev-key-file ~/.local/share/catan/credentials/typesafe-api-key
 ```
+
+`--jev-key-file` requires a path after it; it is not an on/off flag. The named
+file can contain the plain-text key or an env entry such as `TYPESAFE_API_KEY=...`.
+Use the dedicated CATAN key rather than another project's API key.
 
 The key remains on the server. Each JEV opponent receives its own private hand,
 public board information, and any hand revelation authorized by a progress card.
@@ -223,6 +231,16 @@ repository root:
 ./scripts/playtest-online
 ```
 
+To enable JEV opponents for the online game, pass the same server key file:
+
+```bash
+./scripts/playtest-online --jev-key-file ~/.local/share/catan/credentials/typesafe-api-key
+```
+
+An existing `TYPESAFE_API_KEY` environment variable also works. The launcher
+prints whether JEV is enabled; `--check` validates the key file without
+contacting the JEV API or opening a tunnel.
+
 This starts the current game code on `127.0.0.1:8767` and a temporary
 [Tailscale Funnel](https://tailscale.com/docs/features/tailscale-funnel).
 On first use, follow the activation link printed by Tailscale. If Tailscale
@@ -234,7 +252,9 @@ No router port forwarding is needed, and friends do not need Tailscale.
    creating a room, so the lobby's join link uses the public address.
 2. Choose three players for two humans plus one bot. Send your friend the
    lobby's **Copy** link and wait for them to join before filling empty seats
-   with bots. Both humans select **I'm ready**, then the host starts the game.
+   with bots. For JEV, select **Bot opponents → JEV (Typesafe AI)**, then
+   **Fill open seats with bots**. Both humans select **I'm ready**, then the
+   host starts the game.
 3. Check the public link from a phone on mobile data (Wi-Fi and VPN off).
 4. Keep the terminal open and the host PC awake. **Ctrl+C closes the tunnel
    and this game server.** Rooms are in memory and end when the launcher stops.
@@ -299,6 +319,23 @@ repeated missed taps or asking what a label says. Save a screenshot and browser/
 phone details for anything awkward before committing to a full game.
 
 ### Graphics Studio
+
+For a board-sized review of the existing artwork, open
+[`/graphics/study`](http://127.0.0.1:8766/graphics/study). The original asset field
+study has two map options: **2D** for the normal artwork and **HD-2D** for the
+existing visual experiment. The normal sample includes 25 asset close-ups,
+all six player colors, and Cities & Knights pieces. Its compact buildings,
+roads fitted around junctions, and scenery clearance also appear on the normal
+2D game board. Toggle numbers, pieces, harbors, and C&K; pan/zoom; and save PNGs.
+Number tokens start hidden so terrain detail is visible.
+
+HD-2D embeds the unchanged local study from `work/hd2d-exploration-20261002/`,
+served through a limited read-only `/graphics/hd2d/` mount. It keeps its own
+sample island, light/camera/depth controls, and export; it is not a playable
+game mode. Both review maps create no rooms. The local HD-2D study must exist
+to use that option. A server started before these routes were added needs a
+restart; a separate local preview can run with
+`PYTHONPATH=src python -m catan_engine.seafarers_server --port 8795`.
 
 Open `/graphics` on the Seafarers server (for example,
 <http://127.0.0.1:8766/graphics>) or click **Graphics Studio** in the game header.
@@ -387,6 +424,15 @@ be played before rolling, as confirmed by the
 [official base-game FAQ](https://www.catan.com/faq/basegame). Only one may be
 played per turn, and newly purchased cards must wait until a later turn.
 Victory Point cards are handled automatically when checking for a win.
+
+Click any development card in your hand to see its effect and timing. **Play
+this card** opens its legal choices and a confirmation; newly bought action
+cards remain inspectable until a later turn, and Victory Point cards explain
+that they already count. The **Play development card** action opens the same
+help. The human-facing descriptions live in `developmentCards` (base cards)
+and `progressCards` (Cities & Knights) in
+[`seafarers_web/app.js`](src/catan_engine/seafarers_web/app.js); the engine
+remains the authority for legal actions and effects.
 
 Choose **VP to win** (5–30) when creating a room. It starts at the selected
 map/expansion's standard target. The host can also change it with **Save target**
@@ -681,6 +727,12 @@ env unusable (`EnvFailed`); `--safe` restores transactional steps. The env
 also accepts `target_score=` and `domestic_trade=False`; replay records store
 them only when set, so older records replay unchanged.
 
+The [opening-placement learning experiment](docs/OPENING_EXPERIMENT.md) adds a
+linear REINFORCE policy for the first settlement, a preserved checkpoint, and
+reproducible production and win/loss experiments. Every later decision uses
+the weighted-random continuation bot. This is a bounded three-player base-game
+experiment; the report includes measured results and a worked gradient update.
+
 ### Typesafe AI JEV arm
 
 `catan_engine.jev.JevPolicy` uses the official
@@ -720,3 +772,10 @@ establish playing strength or an effective hybrid policy.
 
 Current verified progress and human checks are in
 [Seafarers project status](docs/SEAFARERS_STATUS.md).
+
+The playable lobby also offers [Builder](docs/BUILDER.md) for 3–4 player Base,
+Seafarers, Cities & Knights, and combined games. Choose it under **Bot opponents**
+before filling open seats. Base uses the original research policy; expansions
+use bundled trained construction priorities. It runs locally without an API key;
+Local remains the default. Training has not established a strength gain over the
+untrained expansion Builder.

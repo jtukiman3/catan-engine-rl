@@ -10,15 +10,19 @@ from .seafarers import SeafarersGame
 
 
 def load_jev_key(path: str) -> None:
-    """Read only the named key from an explicitly selected env file."""
-    for line in Path(path).expanduser().read_text().splitlines():
+    """Read a plain-text key or the named entry in an explicitly selected env file."""
+    text = Path(path).expanduser().read_text().strip()
+    if text and "=" not in text and not any(c.isspace() for c in text) and not text.startswith("#"):
+        os.environ["TYPESAFE_API_KEY"] = text
+        return
+    for line in text.splitlines():
         name, sep, value = line.strip().removeprefix("export ").partition("=")
         if sep and name.strip() == "TYPESAFE_API_KEY":
             parts = shlex.split(value, comments=True)
             if len(parts) == 1 and parts[0]:
                 os.environ["TYPESAFE_API_KEY"] = parts[0]
                 return
-    raise ValueError("key file must contain TYPESAFE_API_KEY")
+    raise ValueError("key file must contain a plain-text key or TYPESAFE_API_KEY=...")
 
 
 def jev_policies(seats: list[int], max_requests: int) -> dict[int, JevPolicy]:

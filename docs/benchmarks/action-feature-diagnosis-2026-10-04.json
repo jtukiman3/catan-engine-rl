@@ -1,0 +1,45 @@
+{
+  "scope": "Descriptive diagnosis of frozen A18 combination training logs. Constructed native fixture checks representation, not training or strength.",
+  "counts": {
+    "decisions": 41829,
+    "aliased_menus": 20385,
+    "selected_alias": 7989,
+    "monopoly_menus": 100,
+    "monopoly_choices": 500
+  },
+  "aliased_groups_by_kind": {
+    "build": 65937,
+    "YEAR_OF_PLENTY": 363,
+    "MONOPOLY": 100
+  },
+  "fixture": [
+    {
+      "resource": "GRAIN",
+      "publicly_deduced_payout": 0,
+      "native_payout": 0
+    },
+    {
+      "resource": "BRICK",
+      "publicly_deduced_payout": 2,
+      "native_payout": 2
+    },
+    {
+      "resource": "LUMBER",
+      "publicly_deduced_payout": 0,
+      "native_payout": 0
+    },
+    {
+      "resource": "ORE",
+      "publicly_deduced_payout": 9,
+      "native_payout": 9
+    },
+    {
+      "resource": "WOOL",
+      "publicly_deduced_payout": 0,
+      "native_payout": 0
+    }
+  ],
+  "old_monopoly_feature_vectors": 1,
+  "known_effect_feature_vectors": 3,
+  "conclusion": "All exposed Monopoly parameters have identical frozen actor vectors, so no fitted weights can prefer one resource at a fixed state. The public bank and own hand reveal total payout exactly in Base. This limitation is established; its effect on total win rate is not isolated."
+}

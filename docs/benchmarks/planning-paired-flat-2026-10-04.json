@@ -1,0 +1,341 @@
+{
+  "protocol": {
+    "scope": "Independent mechanistic screen, no impact on main factorial selection.",
+    "hypothesis": "Using a common sampled hidden world and rollout-policy seeds across root alternatives improves low-budget flat MC by reducing comparison noise.",
+    "configs": {
+      "independent": {
+        "method": "flat",
+        "menu": "small",
+        "objective": "own",
+        "horizon": 2,
+        "seconds": 0.5,
+        "exploration": 1.4142135623730951,
+        "active_mutation": false,
+        "expected_prior": false,
+        "sequential": false,
+        "paired_worlds": false
+      },
+      "common_worlds": {
+        "method": "flat",
+        "menu": "small",
+        "objective": "own",
+        "horizon": 2,
+        "seconds": 0.5,
+        "exploration": 1.4142135623730951,
+        "active_mutation": false,
+        "expected_prior": false,
+        "sequential": false,
+        "paired_worlds": true
+      }
+    },
+    "panels": {
+      "primary": {
+        "start": 361000000,
+        "boards": 8,
+        "opponent": "builder"
+      },
+      "transfer": {
+        "start": 362000000,
+        "boards": 4,
+        "opponent": "search"
+      }
+    },
+    "primary": "common_worlds minus independent against Builder; transfer exploratory; paired board-bootstrap intervals.",
+    "budget": "Both use .5-second soft budgets, same original menu/own score/two-cycle Builder rollout. Root alternatives cycle in same seeded random order. Partial final cycles retained and reported through visit counts.",
+    "limits": "Common initial world/RNG does not guarantee identical future dice after branches consume randomness differently. No claim that variance must always fall.",
+    "stop": "Start after prior ablation completes; stop scheduling at 13:35 UTC, finish in-flight games; retain caps and errors.",
+    "source": {
+      "source/scripts/__pycache__/experiment_planning_campaign.cpython-314.pyc": "e60f28b5ee00c577a6b510b2985f77f3062e223d9172ebf0565f08c7f03aec7f",
+      "source/scripts/critic_rl.py": "26efbe42ecfae538ec8f39f32608fd992f1462ee5b802267f9d7c323e8cc2ff5",
+      "source/scripts/diagnose_planning.py": "ef10d55858e59269fcc9041dd8d372faef674d89a87eafac0c650f4ee013048c",
+      "source/scripts/experiment_online_rl.py": "53e59999bc6f2a226440c32b42260c8a9b868f2545f870d19f98861a3b703b4a",
+      "source/scripts/experiment_paired_flat.py": "245b3cdb53216af9d7c5b4a35c44a3ff8727a6b532a19e20b91482a6dcda95b8",
+      "source/scripts/experiment_planning.py": "b31ea3af60c232d43dc6a82cccb8f50833c7560adbc15e25eb47519929e238f4",
+      "source/scripts/experiment_planning_campaign.py": "2046c91098e9b111345e2aacdfb11b1b1be83d078f4a072755de37f867177c6b",
+      "source/scripts/fast_builder_value.py": "b2cb4c356fddb7161e947e3e674995b64694a230d88b575c036b69b80ed7851c",
+      "source/scripts/information_search.py": "1299c1e28a3055b1d2cb3991d61143c7645cbc3bbc7ea4aa7938ed274397c8d4",
+      "source/scripts/online_rl.py": "db5d11e5609847702ac2c2939ed0e8dc1f4c8a255a8cf269f84bf3428b064371",
+      "source/scripts/paired_flat_search.py": "536bdf7ef9b4ad8c3e6fd9fb490019322fb445236878f639dea59938da8737f5",
+      "source/scripts/planning_lab.py": "4b5e5abe0e8b083d1fd6c6736f2807f602153d1e3cde335a3d4f6977f2c803aa",
+      "source/scripts/planning_lab_rhea.py": "8df7cc5317a09a10ea2e9ec87ee0fd8f1d49c404ac922e1324beef0d58785f72",
+      "source/scripts/planning_lab_tree.py": "d2bcd196cc3908a51c644d3db0692e9eb6e55108ab2e3203d71b04c29d249569",
+      "source/scripts/planning_prior_ablation.py": "2ad56463140009d29a05cafbc765c47ddf5866dccdeab4f9a9761b1bb7c1c6ff",
+      "source/scripts/rhea_search.py": "dc13f95a8910ad725bc5f1ceb4f4651357b87b9951cb6a6a2d25c84a972fe21c",
+      "source/scripts/search_rollout.py": "c3f26ce81a12baebadfa59c47447af26fbb34ef5dab20a62e2222a53581d0c3d",
+      "source/src/catan_engine/__init__.py": "707e0e25bcbdce10100a858479c1fb6e3dc7cf8878c24f1b006ca20fe51633c5",
+      "source/src/catan_engine/__pycache__/__init__.cpython-314.pyc": "ef5f524df64220d417a7156a9cd70662d90e2265db996fc6fec313d9e7813bc7",
+      "source/src/catan_engine/__pycache__/actions.cpython-314.pyc": "6a4e943224678ab55646d894c276cbdc7f8ca027beb5012e539c6a4e232624d7",
+      "source/src/catan_engine/__pycache__/benchmark.cpython-314.pyc": "a7c215eea8af696ae5de1b13f4a568d9aeacd123f3feb2c856cc4ffe3fcb5547",
+      "source/src/catan_engine/__pycache__/engine.cpython-314.pyc": "c6a8f1653ed6158df6564d7f48696d93defd4403d117a562b0455f5e4805c91c",
+      "source/src/catan_engine/__pycache__/experiment_io.cpython-314.pyc": "d4628b172fe10f12e9c128feb3f0ef1ad724b7b8264a57eaa3871fbcec799596",
+      "source/src/catan_engine/__pycache__/features.cpython-314.pyc": "5dbb1482423a73a5129967f478f54974560830a4f9c9a26048b8471465e6d8e6",
+      "source/src/catan_engine/__pycache__/graph_experiment.cpython-314.pyc": "688da2968f8e15724e62ab0dc750d092a442b7afd3f1289091a557c6e140ccfb",
+      "source/src/catan_engine/__pycache__/graph_representation.cpython-314.pyc": "5b05fedd8ae38ebe2f9e509e9311985d433961e4edf06faf279c785666212c2f",
+      "source/src/catan_engine/__pycache__/headless.cpython-314.pyc": "9b26d6b04bd9c163ccde2d5633a6347c8cfb6da8273fe26c679c2ddfc18de2c2",
+      "source/src/catan_engine/__pycache__/model.cpython-314.pyc": "1cdb4dedecb0ad15d2b5ecc28a61733437ade94ed7f522c5c6a61ddb95c57341",
+      "source/src/catan_engine/__pycache__/phi.cpython-314.pyc": "622f30ef40daf594109a5b4eb4f25f9438b5f0b3626152c6ed9364a0e8235937",
+      "source/src/catan_engine/__pycache__/phi_experiment.cpython-314.pyc": "a51c67ec83fe45bae837a3f6cb82ba255c9c3933b6b5dad8c5a2bd2d5f41482e",
+      "source/src/catan_engine/__pycache__/placement_experiment.cpython-314.pyc": "d715959f97477f98fca9c54aa687c5bab56bde4ef6fa6b0c7635d47b30498f68",
+      "source/src/catan_engine/__pycache__/recording.cpython-314.pyc": "e20a57289f664df97802901ac93de17d8bc84281585c79b802d6e6de819eea42",
+      "source/src/catan_engine/__pycache__/rl.cpython-314.pyc": "92881c5bd5fb8ca96a59d57f847bafbcc3b61d5bc9d3655de6e546b47556085a",
+      "source/src/catan_engine/__pycache__/rust_backend.cpython-314.pyc": "356eb5f6a5dbe2511c38c90186c426607e563c7ba8bdda00559e76f0d0a30c75",
+      "source/src/catan_engine/__pycache__/seafarers.cpython-314.pyc": "1de906aa686dbeeb959386901bad04462db97d39d8af21f45dd603d345eb1744",
+      "source/src/catan_engine/__pycache__/seafarers_maps.cpython-314.pyc": "3dd40fe735a95a62e4f5238bf87d43c89e847e6cf69713a8bfc009081e8389fb",
+      "source/src/catan_engine/__pycache__/tactical.cpython-314.pyc": "43152bfdbbc776d947fb904aeb55fd5bbca517c1aeea6365824fd07c319cfb79",
+      "source/src/catan_engine/__pycache__/visibility.cpython-314.pyc": "d39edba082321f276201b69d38ffabc2fdf4ebb6823c21bcfe5f805563033014",
+      "source/src/catan_engine/_catan_native.cpython-314-x86_64-linux-gnu.so": "51faab1bca5d0d06ab29b217d99a7b6b0331d8c442b67601edeb1221008dd8f0",
+      "source/src/catan_engine/actions.py": "601ab08d9cfbba1265930505e12928d516e35f1ba8f56ef4ae4f8a60c9f70f75",
+      "source/src/catan_engine/agent.py": "5fea5d29bbe18fde6b4b4e99d48ba65ce06f12a1ac4846b2398bf4a7fb2ea7d5",
+      "source/src/catan_engine/benchmark.py": "731973006728dd846d8a2187c230152ab462e9b6838045b2bd291f09d4b1bb31",
+      "source/src/catan_engine/build_search.py": "8868317c8ded88f2640fdbc2568c21238ab919897f51cfc489a150930c39a67c",
+      "source/src/catan_engine/continuation_experiment.py": "6d67c53a4bc6d72d8029dd8d9ab4fde6b162b9393fc3794df1180a64e3d0849d",
+      "source/src/catan_engine/counterfactual_experiment.py": "b47e0736074f6e87e66182b2d4633fec3d2535394860fdcafbf79259cf90d689",
+      "source/src/catan_engine/dataset.py": "3ac5c699babea0c153e9f172b411130a40ef8d00f793bfc9ca58c4554b782936",
+      "source/src/catan_engine/engine.py": "0d17527e44b9014dccf649cedd79183ea6752b9f4483b5f7d362c5a6b1473b55",
+      "source/src/catan_engine/experiment_io.py": "987428f28ceca2a3e88875f71ee25d438e602151f9d54c1ee6cb797f37190d28",
+      "source/src/catan_engine/features.py": "d171bb26e032778463344e40d01f2e2b8e7e54094ece54b9ec3b1001f0a37eb7",
+      "source/src/catan_engine/gameplay_experiment.py": "72bf079668ecbbe830e4eed0e5558390720f9ae9f0cd0d57bcf732e972501df6",
+      "source/src/catan_engine/gameplay_value.py": "0185769a94f2fd4be40218d62d29a27b926d5ebea9d9a0f32fed7c4921086759",
+      "source/src/catan_engine/graph_experiment.py": "cd3787fe4e482b033c19bb64bbce7adf688066f0330c269c17249404b943a3c0",
+      "source/src/catan_engine/graph_representation.py": "6ec29162665bc6b436dd264c26cc1fe029b6061a24612f8df41aec7a1488d20f",
+      "source/src/catan_engine/headless.py": "e5de33b07835bf6c6c486a28e8db8ed46ccc27abe062b685994e21f5afb6d488",
+      "source/src/catan_engine/jev.py": "9f8cd1c9df1dc1e07340aecef2f900a5099ef7e65feec384c3dc1f4fd1f4e18b",
+      "source/src/catan_engine/jev_experiment.py": "f57bf5943ffe748b388fbc78ece7789648ee66349781cf4e1f56d1cfab805597",
+      "source/src/catan_engine/lookahead.py": "70c0eacba6a28fb5f2f54fe3afeef91e6afd357e1077b2d5ed03197ae4a58541",
+      "source/src/catan_engine/lookahead_experiment.py": "43057babb79234c3b8ff4777583f2edb416a8d653217c74bfaa98c07aef2a07c",
+      "source/src/catan_engine/matched_experiment.py": "293f87b60eb63436c027d4aafd37cc9a054f7ebae236802a0117fa51aac3f613",
+      "source/src/catan_engine/matched_plans.py": "5d7c6cfc6c11c91fd2dcdb30cb981c1098d158fb9e2732225a6084922de5956c",
+      "source/src/catan_engine/model.py": "67295af56d06ad90ad39355e54db12b861482d76066f24697621c90004b60a89",
+      "source/src/catan_engine/phi.py": "44a03b94b0eb38bf96cbd3874186e2ab543ec13d7a4ffe4f215264a6c9997806",
+      "source/src/catan_engine/phi_experiment.py": "4ce0e9d8061893a8906dd96dfa0e98672bd53435cceff7d2a90137088a2413ca",
+      "source/src/catan_engine/phi_model.json": "c003342e014f7d36ce6d7a1c903c7737d591f718f248b3bb4c3c8913f9e3b89d",
+      "source/src/catan_engine/placement_experiment.py": "170374b991e317480b17c8739ba401b75f7bb2aafbd4696dc817a9b0a32d32b6",
+      "source/src/catan_engine/recording.py": "62470c3685e96ea7593e3e2cc8531684a5254cf828afa52a85c6ef1744dc75e2",
+      "source/src/catan_engine/resource_analysis.py": "4bf18c5ed3ab0968c59b7669c583b8f7cda5a764746de9d460f3f9ff0f9f7105",
+      "source/src/catan_engine/resource_metrics.py": "4c0e22c2bd37f9028f217a9c1126a8bcbaaa27722de589ae89820a4d4283eb4f",
+      "source/src/catan_engine/rl.py": "6022ea065d0c9fb466bbc1ca015eaf8f35781aebf02504181a1971078aaba39e",
+      "source/src/catan_engine/rust_backend.py": "82f7e870039d817e7cae5e87037961ad5eac852ccce2a4be5871ee6a56278efd",
+      "source/src/catan_engine/sandbox.py": "611a927d740ab0277217bed22bb4c20069125322ec8225e7590034c875a42045",
+      "source/src/catan_engine/seafarers.py": "34598757a3973c95aeb547cf15e31f7a3fabe64e0e97dda680e2e112f377c87d",
+      "source/src/catan_engine/seafarers_bots.py": "8abfb7c00bd4482bd4b13138b2cb0f5f541f165ee7f52eb46112f961b525384e",
+      "source/src/catan_engine/seafarers_extended_maps.py": "e19d7b865edba3984945ae443e2a2f96a405a071506d42e53b1d529f2f5ed628",
+      "source/src/catan_engine/seafarers_logging.py": "d1c126fbb09c71fd02d8e1fefe3811e3fd2905f7c766005c04848d065119cc9a",
+      "source/src/catan_engine/seafarers_maps.py": "954fbd61a984b8251fad82373f1914260bcf8b36d16541f3ee69e794cda072b2",
+      "source/src/catan_engine/seafarers_server.py": "42f539ab7235b93b4a29217559dbf2f02d101eabd8c5417b5acea290352abd62",
+      "source/src/catan_engine/seafarers_snapshot.py": "484ebcb8343e3d9efc504d9a0d4ec2d160e30846fc92462f7899b14ba8d765bc",
+      "source/src/catan_engine/seafarers_testing.py": "15fdf2e993113307188d88dafd98cf2cef81bcea6c4bfcdb848817551980dd3c",
+      "source/src/catan_engine/tactical.py": "0cb941c0043e9e57efc9aa0928d714dcd804e1b1d3cfd2e2ac04f73d27572831",
+      "source/src/catan_engine/turn_search.py": "493abd99f922e4f7e8e250ee684493a8f811b1a327fc73278371b02870f4df60",
+      "source/src/catan_engine/value_experiment.py": "aabba8aca36d91b3a0470ef1a18d74645028de90c042fe999a481b0d7c665c1b",
+      "source/src/catan_engine/verification.py": "381a55bc6a73deadb120b597ef3071ac93333e25a2241b68716902c02eb18b7c",
+      "source/src/catan_engine/visibility.py": "81330c18853606ebdbbe9fced53a867b69724f3fc8d8f74991ea380f7a489ed5",
+      "source/src/catan_engine/vp_experiment.py": "f331f8f63062196e1cc70221abd35f3ccab7c01a638011ed8f3670070d3e0cdf"
+    }
+  },
+  "gate": {
+    "checks": [
+      {
+        "case": 0,
+        "baseline_parity": true,
+        "world_seed_sequence": [
+          371000000,
+          371000000,
+          371001009,
+          371001009,
+          371002018,
+          371002018,
+          371003027,
+          371003027
+        ],
+        "candidates": 2
+      },
+      {
+        "case": 1,
+        "baseline_parity": true,
+        "world_seed_sequence": [
+          371000001,
+          371000001,
+          371000001,
+          371000001,
+          371000001,
+          371000001,
+          371000001,
+          371001010
+        ],
+        "candidates": 7
+      },
+      {
+        "case": 2,
+        "baseline_parity": true,
+        "world_seed_sequence": [
+          371000002,
+          371000002,
+          371000002,
+          371000002,
+          371000002,
+          371000002,
+          371001011,
+          371001011
+        ],
+        "candidates": 6
+      },
+      {
+        "case": 3,
+        "baseline_parity": true,
+        "world_seed_sequence": [
+          371000003,
+          371000003,
+          371000003,
+          371000003,
+          371000003,
+          371000003,
+          371001012,
+          371001012
+        ],
+        "candidates": 6
+      },
+      {
+        "case": 4,
+        "baseline_parity": true,
+        "world_seed_sequence": [
+          371000004,
+          371000004,
+          371001013,
+          371001013,
+          371002022,
+          371002022,
+          371003031,
+          371003031
+        ],
+        "candidates": 2
+      },
+      {
+        "case": 5,
+        "baseline_parity": true,
+        "world_seed_sequence": [
+          371000005,
+          371000005,
+          371000005,
+          371000005,
+          371000005,
+          371000005,
+          371001014,
+          371001014
+        ],
+        "candidates": 6
+      },
+      {
+        "case": 6,
+        "baseline_parity": true,
+        "world_seed_sequence": [
+          371000006,
+          371000006,
+          371000006,
+          371000006,
+          371000006,
+          371000006,
+          371001015,
+          371001015
+        ],
+        "candidates": 6
+      },
+      {
+        "case": 7,
+        "baseline_parity": true,
+        "world_seed_sequence": [
+          371000007,
+          371000007,
+          371000007,
+          371000007,
+          371000007,
+          371000007,
+          371000007,
+          371001016
+        ],
+        "candidates": 7
+      },
+      {
+        "case": 8,
+        "baseline_parity": true,
+        "world_seed_sequence": [
+          371000008,
+          371000008,
+          371000008,
+          371000008,
+          371000008,
+          371000008,
+          371001017,
+          371001017
+        ],
+        "candidates": 6
+      }
+    ]
+  },
+  "summary": {
+    "primary": {
+      "games": 48,
+      "complete_boards": 8,
+      "errors": 0,
+      "caps": 0,
+      "rates": {
+        "independent": {
+          "wins": 6,
+          "games": 24,
+          "rate": 0.25,
+          "mean_simulations": 4.993562231759657,
+          "mean_decision_seconds": 0.5721405650273689,
+          "rollout_caps": 0
+        },
+        "common_worlds": {
+          "wins": 8,
+          "games": 24,
+          "rate": 0.3333333333333333,
+          "mean_simulations": 5.2047244094488185,
+          "mean_decision_seconds": 0.567940163781993,
+          "rollout_caps": 0
+        }
+      },
+      "comparison": {
+        "difference": 0.08333333333333333,
+        "ci95": [
+          -0.125,
+          0.25
+        ]
+      }
+    },
+    "transfer": {
+      "games": 24,
+      "complete_boards": 4,
+      "errors": 0,
+      "caps": 0,
+      "rates": {
+        "independent": {
+          "wins": 2,
+          "games": 12,
+          "rate": 0.16666666666666666,
+          "mean_simulations": 4.78125,
+          "mean_decision_seconds": 0.5710084084409269,
+          "rollout_caps": 0
+        },
+        "common_worlds": {
+          "wins": 1,
+          "games": 12,
+          "rate": 0.08333333333333333,
+          "mean_simulations": 4.977973568281938,
+          "mean_decision_seconds": 0.571839388253758,
+          "rollout_caps": 0
+        }
+      },
+      "comparison": {
+        "difference": -0.08333333333333333,
+        "ci95": [
+          -0.25,
+          0.0
+        ]
+      }
+    }
+  },
+  "replays": {
+    "exact_native_replays": 72
+  }
+}

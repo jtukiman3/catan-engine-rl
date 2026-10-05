@@ -1,0 +1,62 @@
+{
+  "version": 1,
+  "features": [
+    "vp",
+    "income_total",
+    "income_variety",
+    "expansion_quality",
+    "route_capped",
+    "knights_capped",
+    "development_cards",
+    "hand_size",
+    "discard_risk",
+    "city_wait",
+    "settlement_wait",
+    "expansion_sites",
+    "expansion_now",
+    "expansion_best_pips",
+    "route_length"
+  ],
+  "scale": [
+    2.0,
+    1.0,
+    3.0,
+    20.0,
+    2.0,
+    2.0,
+    2.0,
+    5.0,
+    5.0,
+    10.0,
+    10.0,
+    10.0,
+    5.0,
+    12.0,
+    5.0
+  ],
+  "temperature": 2.0,
+  "weights": [
+    0.47848236547360834,
+    0.4794334509376171,
+    0.23092786840614302,
+    -0.030451764796020766,
+    -0.02704030251869661,
+    0.0,
+    0.0,
+    0.2604829844084544,
+    0.008853629495007617,
+    -0.001599942933816191,
+    -0.5593665503658808,
+    -0.15828014027887125,
+    -0.002063610684369707,
+    -0.2409612659765042,
+    -0.008644808630802043
+  ],
+  "scope": "base_3p_repeated_two_purchase_menu",
+  "objective": "terminal_win_loss",
+  "metadata": {
+    "replicate": 17,
+    "training_games": 256,
+    "protocol_sha256": "67dc8259fa9f6dbb4891777c205ecdfa141f35fd9334cf9d558f0447a6812a8f"
+  }
+}

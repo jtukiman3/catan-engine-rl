@@ -1,0 +1,636 @@
+{
+  "scope": "One constructed legal native fixture, not strength or training data.",
+  "pairs": [
+    {
+      "resources": [
+        "GRAIN",
+        "LUMBER"
+      ],
+      "continue_plan": [
+        {
+          "card": "YEAR_OF_PLENTY",
+          "resources": [
+            "GRAIN",
+            "LUMBER"
+          ],
+          "type": "play_development"
+        }
+      ],
+      "end_plan": [
+        {
+          "card": "YEAR_OF_PLENTY",
+          "resources": [
+            "GRAIN",
+            "LUMBER"
+          ],
+          "type": "play_development"
+        },
+        {
+          "type": "end_turn"
+        }
+      ],
+      "same_actor_vector": true,
+      "branches": [
+        {
+          "phase": "action",
+          "current_player": 0,
+          "turn": 0
+        },
+        {
+          "phase": "roll",
+          "current_player": 1,
+          "turn": 1
+        }
+      ]
+    },
+    {
+      "resources": [
+        "WOOL",
+        "WOOL"
+      ],
+      "continue_plan": [
+        {
+          "card": "YEAR_OF_PLENTY",
+          "resources": [
+            "WOOL",
+            "WOOL"
+          ],
+          "type": "play_development"
+        }
+      ],
+      "end_plan": [
+        {
+          "card": "YEAR_OF_PLENTY",
+          "resources": [
+            "WOOL",
+            "WOOL"
+          ],
+          "type": "play_development"
+        },
+        {
+          "type": "end_turn"
+        }
+      ],
+      "same_actor_vector": true,
+      "branches": [
+        {
+          "phase": "action",
+          "current_player": 0,
+          "turn": 0
+        },
+        {
+          "phase": "roll",
+          "current_player": 1,
+          "turn": 1
+        }
+      ]
+    },
+    {
+      "resources": [
+        "LUMBER",
+        "WOOL"
+      ],
+      "continue_plan": [
+        {
+          "card": "YEAR_OF_PLENTY",
+          "resources": [
+            "LUMBER",
+            "WOOL"
+          ],
+          "type": "play_development"
+        }
+      ],
+      "end_plan": [
+        {
+          "card": "YEAR_OF_PLENTY",
+          "resources": [
+            "LUMBER",
+            "WOOL"
+          ],
+          "type": "play_development"
+        },
+        {
+          "type": "end_turn"
+        }
+      ],
+      "same_actor_vector": true,
+      "branches": [
+        {
+          "phase": "action",
+          "current_player": 0,
+          "turn": 0
+        },
+        {
+          "phase": "roll",
+          "current_player": 1,
+          "turn": 1
+        }
+      ]
+    },
+    {
+      "resources": [
+        "BRICK",
+        "WOOL"
+      ],
+      "continue_plan": [
+        {
+          "card": "YEAR_OF_PLENTY",
+          "resources": [
+            "BRICK",
+            "WOOL"
+          ],
+          "type": "play_development"
+        }
+      ],
+      "end_plan": [
+        {
+          "card": "YEAR_OF_PLENTY",
+          "resources": [
+            "BRICK",
+            "WOOL"
+          ],
+          "type": "play_development"
+        },
+        {
+          "type": "end_turn"
+        }
+      ],
+      "same_actor_vector": true,
+      "branches": [
+        {
+          "phase": "action",
+          "current_player": 0,
+          "turn": 0
+        },
+        {
+          "phase": "roll",
+          "current_player": 1,
+          "turn": 1
+        }
+      ]
+    },
+    {
+      "resources": [
+        "BRICK",
+        "ORE"
+      ],
+      "continue_plan": [
+        {
+          "card": "YEAR_OF_PLENTY",
+          "resources": [
+            "BRICK",
+            "ORE"
+          ],
+          "type": "play_development"
+        }
+      ],
+      "end_plan": [
+        {
+          "card": "YEAR_OF_PLENTY",
+          "resources": [
+            "BRICK",
+            "ORE"
+          ],
+          "type": "play_development"
+        },
+        {
+          "type": "end_turn"
+        }
+      ],
+      "same_actor_vector": true,
+      "branches": [
+        {
+          "phase": "action",
+          "current_player": 0,
+          "turn": 0
+        },
+        {
+          "phase": "roll",
+          "current_player": 1,
+          "turn": 1
+        }
+      ]
+    },
+    {
+      "resources": [
+        "BRICK",
+        "BRICK"
+      ],
+      "continue_plan": [
+        {
+          "card": "YEAR_OF_PLENTY",
+          "resources": [
+            "BRICK",
+            "BRICK"
+          ],
+          "type": "play_development"
+        }
+      ],
+      "end_plan": [
+        {
+          "card": "YEAR_OF_PLENTY",
+          "resources": [
+            "BRICK",
+            "BRICK"
+          ],
+          "type": "play_development"
+        },
+        {
+          "type": "end_turn"
+        }
+      ],
+      "same_actor_vector": true,
+      "branches": [
+        {
+          "phase": "action",
+          "current_player": 0,
+          "turn": 0
+        },
+        {
+          "phase": "roll",
+          "current_player": 1,
+          "turn": 1
+        }
+      ]
+    },
+    {
+      "resources": [
+        "ORE",
+        "WOOL"
+      ],
+      "continue_plan": [
+        {
+          "card": "YEAR_OF_PLENTY",
+          "resources": [
+            "ORE",
+            "WOOL"
+          ],
+          "type": "play_development"
+        }
+      ],
+      "end_plan": [
+        {
+          "card": "YEAR_OF_PLENTY",
+          "resources": [
+            "ORE",
+            "WOOL"
+          ],
+          "type": "play_development"
+        },
+        {
+          "type": "end_turn"
+        }
+      ],
+      "same_actor_vector": true,
+      "branches": [
+        {
+          "phase": "action",
+          "current_player": 0,
+          "turn": 0
+        },
+        {
+          "phase": "roll",
+          "current_player": 1,
+          "turn": 1
+        }
+      ]
+    },
+    {
+      "resources": [
+        "LUMBER",
+        "LUMBER"
+      ],
+      "continue_plan": [
+        {
+          "card": "YEAR_OF_PLENTY",
+          "resources": [
+            "LUMBER",
+            "LUMBER"
+          ],
+          "type": "play_development"
+        }
+      ],
+      "end_plan": [
+        {
+          "card": "YEAR_OF_PLENTY",
+          "resources": [
+            "LUMBER",
+            "LUMBER"
+          ],
+          "type": "play_development"
+        },
+        {
+          "type": "end_turn"
+        }
+      ],
+      "same_actor_vector": true,
+      "branches": [
+        {
+          "phase": "action",
+          "current_player": 0,
+          "turn": 0
+        },
+        {
+          "phase": "roll",
+          "current_player": 1,
+          "turn": 1
+        }
+      ]
+    },
+    {
+      "resources": [
+        "BRICK",
+        "GRAIN"
+      ],
+      "continue_plan": [
+        {
+          "card": "YEAR_OF_PLENTY",
+          "resources": [
+            "BRICK",
+            "GRAIN"
+          ],
+          "type": "play_development"
+        }
+      ],
+      "end_plan": [
+        {
+          "card": "YEAR_OF_PLENTY",
+          "resources": [
+            "BRICK",
+            "GRAIN"
+          ],
+          "type": "play_development"
+        },
+        {
+          "type": "end_turn"
+        }
+      ],
+      "same_actor_vector": true,
+      "branches": [
+        {
+          "phase": "action",
+          "current_player": 0,
+          "turn": 0
+        },
+        {
+          "phase": "roll",
+          "current_player": 1,
+          "turn": 1
+        }
+      ]
+    },
+    {
+      "resources": [
+        "BRICK",
+        "LUMBER"
+      ],
+      "continue_plan": [
+        {
+          "card": "YEAR_OF_PLENTY",
+          "resources": [
+            "BRICK",
+            "LUMBER"
+          ],
+          "type": "play_development"
+        }
+      ],
+      "end_plan": [
+        {
+          "card": "YEAR_OF_PLENTY",
+          "resources": [
+            "BRICK",
+            "LUMBER"
+          ],
+          "type": "play_development"
+        },
+        {
+          "type": "end_turn"
+        }
+      ],
+      "same_actor_vector": true,
+      "branches": [
+        {
+          "phase": "action",
+          "current_player": 0,
+          "turn": 0
+        },
+        {
+          "phase": "roll",
+          "current_player": 1,
+          "turn": 1
+        }
+      ]
+    },
+    {
+      "resources": [
+        "ORE",
+        "ORE"
+      ],
+      "continue_plan": [
+        {
+          "card": "YEAR_OF_PLENTY",
+          "resources": [
+            "ORE",
+            "ORE"
+          ],
+          "type": "play_development"
+        }
+      ],
+      "end_plan": [
+        {
+          "card": "YEAR_OF_PLENTY",
+          "resources": [
+            "ORE",
+            "ORE"
+          ],
+          "type": "play_development"
+        },
+        {
+          "type": "end_turn"
+        }
+      ],
+      "same_actor_vector": true,
+      "branches": [
+        {
+          "phase": "action",
+          "current_player": 0,
+          "turn": 0
+        },
+        {
+          "phase": "roll",
+          "current_player": 1,
+          "turn": 1
+        }
+      ]
+    },
+    {
+      "resources": [
+        "GRAIN",
+        "WOOL"
+      ],
+      "continue_plan": [
+        {
+          "card": "YEAR_OF_PLENTY",
+          "resources": [
+            "GRAIN",
+            "WOOL"
+          ],
+          "type": "play_development"
+        }
+      ],
+      "end_plan": [
+        {
+          "card": "YEAR_OF_PLENTY",
+          "resources": [
+            "GRAIN",
+            "WOOL"
+          ],
+          "type": "play_development"
+        },
+        {
+          "type": "end_turn"
+        }
+      ],
+      "same_actor_vector": true,
+      "branches": [
+        {
+          "phase": "action",
+          "current_player": 0,
+          "turn": 0
+        },
+        {
+          "phase": "roll",
+          "current_player": 1,
+          "turn": 1
+        }
+      ]
+    },
+    {
+      "resources": [
+        "GRAIN",
+        "GRAIN"
+      ],
+      "continue_plan": [
+        {
+          "card": "YEAR_OF_PLENTY",
+          "resources": [
+            "GRAIN",
+            "GRAIN"
+          ],
+          "type": "play_development"
+        }
+      ],
+      "end_plan": [
+        {
+          "card": "YEAR_OF_PLENTY",
+          "resources": [
+            "GRAIN",
+            "GRAIN"
+          ],
+          "type": "play_development"
+        },
+        {
+          "type": "end_turn"
+        }
+      ],
+      "same_actor_vector": true,
+      "branches": [
+        {
+          "phase": "action",
+          "current_player": 0,
+          "turn": 0
+        },
+        {
+          "phase": "roll",
+          "current_player": 1,
+          "turn": 1
+        }
+      ]
+    },
+    {
+      "resources": [
+        "LUMBER",
+        "ORE"
+      ],
+      "continue_plan": [
+        {
+          "card": "YEAR_OF_PLENTY",
+          "resources": [
+            "LUMBER",
+            "ORE"
+          ],
+          "type": "play_development"
+        }
+      ],
+      "end_plan": [
+        {
+          "card": "YEAR_OF_PLENTY",
+          "resources": [
+            "LUMBER",
+            "ORE"
+          ],
+          "type": "play_development"
+        },
+        {
+          "type": "end_turn"
+        }
+      ],
+      "same_actor_vector": true,
+      "branches": [
+        {
+          "phase": "action",
+          "current_player": 0,
+          "turn": 0
+        },
+        {
+          "phase": "roll",
+          "current_player": 1,
+          "turn": 1
+        }
+      ]
+    },
+    {
+      "resources": [
+        "GRAIN",
+        "ORE"
+      ],
+      "continue_plan": [
+        {
+          "card": "YEAR_OF_PLENTY",
+          "resources": [
+            "GRAIN",
+            "ORE"
+          ],
+          "type": "play_development"
+        }
+      ],
+      "end_plan": [
+        {
+          "card": "YEAR_OF_PLENTY",
+          "resources": [
+            "GRAIN",
+            "ORE"
+          ],
+          "type": "play_development"
+        },
+        {
+          "type": "end_turn"
+        }
+      ],
+      "same_actor_vector": true,
+      "branches": [
+        {
+          "phase": "action",
+          "current_player": 0,
+          "turn": 0
+        },
+        {
+          "phase": "roll",
+          "current_player": 1,
+          "turn": 1
+        }
+      ]
+    }
+  ],
+  "conclusion": "The same public economic afterstate is used for card-only continuation and card-then-end plans. Their next actor/phase differs but the frozen actor vectors are identical. A future representation/menu change should make commitment explicit or remove the redundant immediate-end option."
+}

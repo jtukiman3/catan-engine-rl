@@ -11,6 +11,338 @@ Cities & Knights; the research/RL/JEV boundary now supports it as a follow-up.
 The requested initial testing, RL foundation, and JEV integration milestone is
 complete. The human checks below are explicit limitations to verify during use.
 
+## Outer sea ring for the pirate, 5 October 2026
+
+- New Shores, Four/Six Islands, Through the Desert and Fog Islands (3–6
+  players) now have a one-hex ring of ordinary sea outside the printed map,
+  listed in `frame_hex_ids`. Before, 21–40 coast edges per map sat on the bare
+  edge, so the pirate could never block them. The user chose a fully sailable
+  ring, so ships may also sail around the outside. Base CATAN (no ships) and
+  Oceania (already printed with a water border) are unchanged.
+- Verified: tests for the ring and for blocking a former edge coast, which fail
+  on the old maps; the full Python suite passes per file (three optional
+  external-benchmark files skip) and the JS checks pass. In isolated Chromium,
+  every ring hex is a legal pirate target and a 2D click moved the pirate
+  there; 2D and HD-2D render it. Codex's adversarial review found no rules,
+  bot or native-parity regressions.
+  Evidence: `work/sea-ring-20261005/`.
+- Limitation: vertex/edge IDs on these four maps were renumbered. Test cases
+  and replay records saved earlier on them no longer load, and older
+  benchmarks on them used the smaller boards. No such saved files were found.
+  Next: a human playtest of the larger boards.
+
+## Playable 2D / HD-2D and compact trading, 5 October 2026
+
+- The playable game now offers **2D** and **HD-2D**. The former 3D choice and
+  saved preference migrate to HD-2D. Pixel terrain props, buildings, ships,
+  blockers and active/inactive knights come from the original HD-2D study,
+  promoted into self-contained `hd-art.js` and the bundled live renderer.
+  Both views use the actual public game state and existing legal click targets.
+  HD-2D now includes pixel ground textures and warm terrain palettes, with
+  coherent water, dock signs, wooden roads, medallions, walls and crowns.
+  The old cardboard frame and flat colored tile tops have been replaced.
+  Readability follow-up separates terrain hues (dark forest, pale pasture, gold
+  fields, red clay and blue-gray rock), reduces texture noise/scenery density,
+  and adds owner-colored numbered pennants to buildings, ships and knights.
+  Matching seat numbers appear in player avatars.
+  HD-2D shadows now fade softly from the sprite foot anchor. Opaque sprite
+  bounds determine the foot inset, and shadows are generated from visible
+  sprites, removing detached ovals and shadows left by cleared scenery.
+  Anchor/fade regressions and the populated browser placement check pass.
+  Ground textures are cached outside camera movement, and scenery clears
+  occupied building/knight junctions. The live renderer keeps its existing
+  camera and crisp labels; the standalone demo remains the lighting reference.
+- Normal 2D roads now have an 8.5-unit owner stripe inside an 11.5-unit pale
+  rim and 14-unit dark outer edge, with increased clearance around crowded
+  buildings/knights. The playable game loads one bundled art version. These shared roads
+  also appear in the Graphics review. The review-page controls were left alone.
+- Bank/player trading shares a compact partner switch with both Give and
+  Receive rows visible and independently editable in the same panel. Tap cards
+  directly in either row; quantities remain visible beside the cards. Bank trades retain harbor/commodity rates, bulk quantity,
+  stock limits and explicit confirmation. Both dialogs reject stale actions.
+- Verified in isolated Chromium games: HD-2D and 2D setup clicks through the
+  roll phase, Seafarers + C&K rendering, saved-view migration, actual bank
+  exchanges, bank limits, two-human offer/acceptance and exact hand changes,
+  plus 320/390px layouts and light/dark trade dialogs. No page errors.
+  Node checks cover projection/picking, all road approach directions, browser
+  session behavior and six-player pixel-atlas bounds. Bundle/syntax checks pass.
+- Evidence: `work/road-contrast-20261005/live.py` and screenshots in that folder.
+  Refresh the game to load the client changes; no room reset is required.
+  Follow-up evidence: `work/hd2d-integration-20261005/` contains a populated
+  HD-2D island, the corresponding 2D board and a road-junction crop. Real setup
+  clicks placed both roads and ships; computed road widths and mobile rendering
+  were checked. Next: a human readability check on the current live board.
+
+## Original asset review showcase, 3 October 2026
+
+- Purpose: review and improve the normal assets with the polish of the HD-2D
+  reference. The user chose the asset-review map first for the view switch.
+- Usable at `/graphics/study`; the current separate preview runs at
+  <http://127.0.0.1:8795/graphics/study>. Its map options are **2D** and **HD-2D**;
+  the old duplicate normal 3D map is consolidated into 2D. Asset close-ups still
+  support inspecting the original models. The Graphics Studio links to it.
+- Normal 2D now has smaller building bases, compact walls/crowns/knights,
+  roads trimmed against piece silhouettes, and whole scenery props cleared
+  around pieces, roads, and smaller number tokens. Crowded adjacent knights
+  retain visible roads with a small sideways inset when necessary. These shared
+  layout changes also apply to the actual normal 2D game; rules and original
+  placement hit targets remain intact.
+- Includes 25 landscape/piece/harbor assets, three normal backdrops, click
+  inspection, owner colors, knight states, pan/zoom, terrain-only views,
+  optional numbers/harbors/C&K, and PNG exports. Numbers start hidden to show
+  terrain detail. The earlier gallery and color verification is preserved in
+  `work/original-assets-20261003/`.
+- HD-2D reuses the existing local study through a limited read-only server mount
+  and iframe. No HD-2D source/art files were edited for this work. It has its own
+  island and controls for light, camera, tilt, depth, labels, C&K, bloom, motion,
+  and export. Hidden animation stops; settings survive switching back. The
+  local `work/hd2d-exploration-20261002/` files are required. Playable HD-2D
+  integration and changes to the actual game's view selector remain outside
+  this review-map milestone.
+- Chromium/SwiftShader verified both map modes, controls, exports, correct
+  city/settlement/road ownership picking, all 25 close-ups, and 852/390/320px
+  layouts without overflow or JavaScript/WebGL errors. The review sends no
+  game API requests. An isolated C&K room completed four normal 2D setup
+  placements through the original click targets and reached the roll phase.
+  50 server/session/layout tests passed; shared bundle is synchronized. Road
+  clearance tests cover six directions, walled cities/metropolises, and
+  adjacent knights. Evidence: `work/normal-spacing-20261003/`.
+- This milestone is implemented and browser-verified; a real-device playtest
+  remains untested. Next: review the city/road junctions in 2D and choose the
+  next normal asset to revise.
+
+## HD-2D visual exploration, 2–4 October 2026
+
+- Standalone Three.js playground: `work/hd2d-exploration-20261002/` (ignored local
+  experiment). Serve with `python -m http.server 8793 --bind 127.0.0.1 --directory work/hd2d-exploration-20261002`
+  and open <http://127.0.0.1:8793/>. The original procedural artwork and sample
+  board (19 main-island hexes plus a two-hex offshore island) have no game-rule
+  or live-room connection.
+- Compare lit pixel sprites over 3D ground, sculpted terrain miniatures, and a
+  smaller scene buffer enlarged into screen pixels. Shared controls include
+  three light presets, two camera presets, a continuous 25–80° tilt slider, depth
+  blur, bloom, terrain/piece inspection, optional water/kiln motion, and PNG export.
+  Sprite silhouettes, foot anchors, lighting and shadows stay consistent when
+  switching Table/Diorama. Left mouse/pen dragging pans the map on the ground
+  plane; right dragging adjusts tilt and suppresses the map context menu. Ordinary
+  clicks still select pieces. North remains at the top. Frame islands or keyboard
+  0 resets pan/zoom; touch scrolling and the tilt slider are retained. Framing fits
+  both islands and the separate outer-edge barbarian track.
+- Numbers are lit medallions on the ground, with probability pips; their ink
+  renders at output resolution after depth blur, bloom and Pixel Lens. Harbor
+  ratios and flat barbarian countdown numbers use the same sharp lettering pass,
+  retaining world attachment and scene-depth occlusion. Added six knights covering all strengths
+  and activity states, a barbarian approach token, two cities, a hooded robber and a
+  merchant whose vest/base change with the four owner swatches. Cities use a
+  compact hall/tower silhouette. The merchant wears a neutral coat, clear hat
+  and pack; the robber is larger. Decorative villagers are removed to avoid
+  confusion with the merchant. A paired comparison shows all three knight
+  strengths with the same owner: standing with a thick raised sword for active;
+  resting on one knee with the other boot planted, hands on the raised knee and
+  a sheathed sword for inactive. Kneeling replaces the stool in artwork,
+  miniature geometry and sprite shadow volumes. Miniature boots clear the owner
+  disc, and strength badges follow the figure's height.
+  Basic wears an open light helmet and light armor; Strong wears a closed heavy
+  helmet with plate armor; Mighty adds a larger gold-rimmed shield. Only Mighty carries
+  a shield. Basic faces use warmer skin, open cheek guards and two softer eyes;
+  tiny nose/mouth marks are removed in artwork and geometry. A wider light-mail
+  chest separates armor from owner-colored trim.
+  Equipment stays the same when activity changes. Number badges repeat
+  strength, use high-resolution smooth lettering and are included in PNG export.
+  Paired knight previews retain pixel artwork with smooth badge lettering. Selecting a board knight
+  enables state toggling; selection preserves its activity rim. Terrain clears
+  or fades around pieces. Pastures have six sheep with wool/faces; roofs show ownership; roads
+  and ordinary ships leave more room at junctions. Roads have narrow dark
+  outlines and brighter saffron centers instead of wide pale plates. The sample
+  no longer assigns two owners to one edge. Sprite cards clear the
+  ground/bases without moving their screen anchors. Occupied road segments
+  reserve a small ground buffer; projected
+  overlap checks use the sprite artwork, so empty image corners do not fade
+  whole trees. Scenery yields around roads and number tokens; faded/cleared
+  scenery also stops casting opaque shadows. Sprite buildings, terrain,
+  animals and figures now cast from fixed low polygon volumes instead of flat
+  cutouts. Billboard artwork never casts or receives a changing shadow; this
+  removes accidental duplicate scenery shadows and shadows crawling across
+  building faces. The rock volume remains narrow and behind its pictured base.
+  Volume anchors follow moving pieces, and knight volumes switch with their pose.
+  Trees/rocks are about a quarter smaller in
+  both artwork and geometry. Grain uses fuller golden wheat clusters and short
+  cultivated rows, plus three twine-bound hay bales and a leaning three-tined
+  pitchfork on each field. The harvest vignette has matching sprite art,
+  miniature geometry and fixed shadow volumes. It sits left of the number and
+  yields around occupied roads and pieces. Desert is flat warm sand with broad pale sweeps,
+  fine wind ripples and granular texture; the round hills are removed. Its
+  extra texture uses local hashes so other seeded scenery stays fixed. Brick terrain has staggered
+  brick stacks, small arched kilns and glowing embers. Optional smoke follows
+  the pictured chimneys at both tilts and hides when scenery yields.
+- Combined Seafarers + C&K fixture adds subtle sea hexes, an offshore gold/hills
+  island with a branching river through the gold field, two connected shipping
+  routes (six short skiffs aligned to their edges), coastal settlements, an island
+  outpost, a separate black-sailed pirate and two harbor docks. Wooden piers
+  branch from both coastal nodes to a shared landing, matching the original
+  harbor access at either corner. The edge midpoint has no pier connection.
+  Water-contact piles, rope rails and ratio signs complete each dock.
+  Sidebar previews crop the actual rendered map and re-typeset sign ink at
+  preview resolution. They
+  update with its mode, light and tilt; clicking one focuses that dock. Skiffs use submerged
+  open hulls, recessed plank floors, narrow raised gunwales, benches and compact
+  outlined owner-colored pennants in all three modes. Shorter masts and smaller
+  flags expose more of each hull; owner bands also mark the sides/deck. Flags use
+  curved cloth with subtle folds, the full mast-side edge attached and
+  partial camera facing independently of hull direction. Their shape foreshortens
+  and sags slightly with tilt, while preserving owner hue and broad deck/hull bands.
+  The mast-side edge counters camera pitch, so its lower attachment stays on
+  the physical mast; deformation is retained at the free end. The mast foot
+  reaches the recessed deck rather than floating above it.
+  Flags, dock signs and the sprite city crown cast from separate fixed shapes, so
+  their readable artwork does not move the shadows with the camera. Water foam
+  no longer casts solid shadows. Coastal boats sit
+  just offshore. The shared waterline now reaches the
+  hulls and shoreline; world-space shallow water, broken wave crests, coastal
+  wash and small boat wakes improve the ocean. Beneath the
+  board: five resource types, paper/cloth/coin commodities, and Science/Trade/Politics
+  progress cards that open inspection dialogs. Event previews and an eight-position
+  approach track move the physical barbarian fleet and its shadows, with defense
+  strength and arrival feedback. A separate timber counter strip follows the
+  outer right edge beyond the sea hexes, with eight numbered slots, one moving
+  barbarian ship token and an attack fort. Flat numbered slots count remaining
+  steps from seven to zero; clicking a slot previews that position. The upright
+  countdown header is removed in revision 10, leaving
+  the numbered track and moving ship. A red Power pennant now follows the
+  barbarian ship; a separate Defense shield stays beside the fort. Their faces
+  follow the camera, preserving shape and upright, larger output-resolution
+  lettering through tilt. These remain world markers that pan, zoom and export
+  with the board. Barbarian power counts cities, while defense sums
+  active knight levels. They update with knight state changes and turn the
+  defense number red when insufficient; a tie is sufficient. The metropolis
+  preview still counts its underlying city once. Clicking either marker inspects
+  current power/defense without advancing the fleet. The strip pans, tilts, casts shadows, hides
+  with C&K and exports as world geometry. The floating map HUD is removed.
+  Picking ignores transparent sprite corners and hidden deck
+  cards, so the counter and nearby pieces remain accessible at steep tilts.
+  Three city-improvement tracks and wall/metropolis
+  toggles complete the visual sample; C&K-only controls hide together. These are
+  visual fixtures, not game actions or a complete rules implementation.
+- The original game also uses stronger player colors, pale building walls and
+  roof trim, shorter roads/ships, and clearer harbor icons, piers and signs in
+  both 2D and 3D. Compare the previous and updated art at
+  <http://127.0.0.1:8793/revision-02/contrast.html>. Shared browser code is bundled.
+- Chromium/SwiftShader verified all controls, both camera presets, sprite
+  dimensions/anchors, merchant colors, robber/merchant/knight picking in both
+  fixed angles, disabled drag/keyboard rotation, C&K visibility, stopped idle
+  rendering, animation, export, and
+  390/320px layouts without overflow or shader/JavaScript errors. Four actual
+  original-game setup placements passed across 2D/3D; populated original views
+  were checked in light/dark and on phone. Existing Node/browser-session
+  regressions passed. Evidence is in `verification.json`, `revision-02/`, and
+  `revision-03/`, `revision-04/`, `revision-05/`, `revision-06/`, `revision-07/`, `revision-08/`, `revision-09/`, `revision-10/`, `revision-11/`, `revision-12/`, `revision-13/`, `revision-14/`, and `revision-15/`. The combined checks
+  exercise all eleven card dialogs, connected shipping routes, knight state/defense
+  changes, fleet movement in all three modes, city previews, kiln motion and phone
+  controls. Perspective checks cover all three modes at 25/45/80°, actual skiff/edge
+  projection alignment and hull/water intersection, vertical dragging, every knight
+  and skiff plus robber/merchant/
+  pirate picking at extreme sprite tilts, knight pose/badge toggles, the on-map fleet
+  physical countdown/arrival, river artwork, export and phone use. Deliberately
+  placing trees/mountains on roads verifies that
+  scenery and shadows yield in both sprite and miniature modes. Actual touch
+  gestures verify page scrolling, slider navigation and flat track taps. Review
+  the harvest/strength before-and-after views at <http://127.0.0.1:8793/revision-15/>;
+  flag/knight comparisons remain at <http://127.0.0.1:8793/revision-14/>;
+  strength examples remain at <http://127.0.0.1:8793/revision-13/>. Revision 14
+  perspective checks cover all six kneeling/standing toggles, equipment,
+  picking and export. Every hoist vertex stays on the physical mast through
+  25/58/80° in all modes and lights; actual shadow-depth maps remain byte-identical.
+  Revision 15 checks cover harvest/road clearance in all three modes, shadow
+  suppression when scenery yields, and field 17's visible hay stack and clickable
+  number at 25/58/80°. The Power pennant follows all eight fleet positions while
+  Defense stays fixed. Both retain their projected aspect ratio and upright ink,
+  remain selectable in every mode at 25/58/80°, hide with C&K and export. Both fit
+  390/320px framing at the fleet endpoints and extreme tilts. Actual light-depth
+  maps remain byte-identical in all nine mode/light comparisons.
+  Repeated strength checks cover zero,
+  insufficient, tied and sufficient defense, actual plaque image changes,
+  immediate API/button updates, metropolis counting, selection at 25/58/80°
+  in all modes, C&K visibility, PNG export and 390/320px framing. Browser checks
+  also exercise 27 actual rendered occlusion cases: harbor,
+  medallion and countdown ink in every mode at 25/58/80°. Opaque objects in front
+  hide the ink, background objects leave it visible, and Pixel Lens retains fine
+  glyph edges. Label/C&K visibility, retina PNG export, camera/piece controls,
+  knight state changes, gallery comparisons and 390/320px layouts pass without
+  JavaScript, shader or WebGL errors. Shadow
+  checks compare actual light-depth maps at 25/58/80° with pan/zoom changes in
+  all three modes and lights, with metropolis enabled and scenery visibility
+  held fixed: all nine comparisons are byte-identical. Cloth foreshortens while
+  staying attached to the mast, and volumes follow object displacement. Browser
+  checks also pass road clearance, picking, knight poses, city/fleet previews,
+  idle/motion, export and 390/320px layouts. Controls checks
+  verify exact pointer-to-map panning at 25/58/80° in all modes, right-drag tilt
+  without pan/selection, reset/focus behavior, and both branches meeting each
+  harbor's two coastal nodes in all modes. Perspective/selection, knight toggles,
+  export and 390/320px checks pass with the revised faces and larger shields.
+- This is a usable visual comparison, with no live-game connection for HD-2D.
+  Full-match readability and hardware performance remain unverified; separate
+  meshes need batching before production use. Next human check: try the mouse gestures, dock focus and knight equipment in
+  Sprite/Table/Diorama, then compare with the original art before choosing a direction.
+  The latest human review is the harvest scene in all three modes, then advancing
+  the fleet and changing knight activity to compare the two strength markers.
+  Art-direction reference:
+  [Acquire's HD-2D interview](https://www.unrealengine.com/developer-interviews/octopath-traveler-ii-builds-a-bigger-bolder-world-in-its-stunning-hd-2d-style).
+
+## Online JEV startup and dedicated CATAN key, 2 October 2026
+
+- Both the normal server and `scripts/playtest-online` accept
+  `--jev-key-file PATH` with either a plain-text key or a `TYPESAFE_API_KEY`
+  env entry. The dedicated CATAN file is
+  `~/.local/share/catan/credentials/typesafe-api-key`; it differs from the AoE2
+  key. Explicit files override an inherited key, and invalid files fail startup.
+- The online launcher prints whether JEV is enabled. Wait for friends to join,
+  then select JEV and fill only the remaining seats. README commands now use
+  the CATAN credential. Existing environment-based startup still works.
+- Verified: 111 focused tests passed, including actual launcher HTTP sessions
+  with two humans and one JEV seat, both key formats/environment startup,
+  simulated Funnel cleanup, and simulated JEV setup in all four game modes.
+  The real `--check` passed with the dedicated key, port 8767 and Tailscale.
+  No paid calls or public tunnel were opened. Next action: launch with the
+  README's online JEV command and check the HTTPS room link with the friend.
+
+## Illustrated route choices, 2 October 2026
+
+- Road/ship choices at one coastal edge show the location once, above two
+  illustrated cards. Each card uses the board's piece model in your player
+  color, names its land/sea use, and shows resource costs for paid builds.
+  Setup and Road Building show one shared free-placement note. Route
+  confirmations and ship-movement confirmations also include piece artwork.
+- Verified in isolated Chromium/HTTP rooms: six actual road/ship placements
+  across setup, paid builds and Road Building; keyboard selection, cancellation,
+  single-option confirmations and the shared 3D chooser path. Eighteen
+  light/dark layouts at 1440/390/320px fit without horizontal overflow; no
+  browser errors. Existing Node regressions, syntax, bundle consistency and
+  whitespace checks passed. Evidence: `work/route-choice-20261002/`.
+- Ready to use after refreshing the browser. Next human check: choose a coastal
+  starting route and assess the illustrations and shared location on your device.
+
+## Base development-card help, 2 October 2026
+
+- All five base development cards are clickable in the hand. Inspection shows
+  artwork, effect, timing and availability; Play uses the existing legal actions
+  and confirmation. The action tray opens the same help, including when only
+  one card is playable. Newly bought copies remain blocked even beside an older
+  playable copy; VP cards explain their immediate private score contribution.
+- Descriptions live in `developmentCards` and `progressCards` in
+  `src/catan_engine/seafarers_web/app.js`. Rule effects and agent action schemas
+  are unchanged. Refresh the browser to load this UI change.
+- Verified: 81 focused engine/UI tests passed, including permanent Node
+  regressions run through pytest. An isolated Chromium/HTTP check exercised
+  actual Monopoly, Knight, Road Building and Year of Plenty plays (including
+  the last bank card), cancellation, stale callbacks, off-turn/one-card limits,
+  fresh duplicate and VP inspection, and existing C&K inspection. Light/dark
+  layouts at 1440/390/320px passed with the Play button visible. Syntax, bundle
+  and whitespace checks passed. Claude's independent review found no actionable
+  defects. Browser and review evidence: `work/development-card-help-20261002/`.
+- Next human check: click a card in an existing Base/Seafarers game, read its
+  effect, then cancel or confirm its play. The automated checks do not establish
+  subjective readability on every device.
+
 ## Native rules and agent API, 2 October 2026
 
 - Merged into `main` from the isolated `rust-base-engine` worktree at
@@ -545,11 +877,35 @@ with `--turn-rule paired` (or `classic`) when comparing candidate policies.
    Do not treat its confidence as a calibrated probability of winning. The
    benchmark retains raw probabilities and warnings for inspection.
 
+## Opening placement learning experiment, 3 October 2026
+
+- Purpose: verify policy gradients on one real CATAN decision before expanding
+  the learned policy. Only the first settlement is learned; every later choice
+  and both opponents use fixed weighted-random bots. Base, three players, 10 VP,
+  no domestic trade.
+- Completed 3,456 terminal-training and 4,320 held-out evaluation games, with no
+  errors or truncations. Production-trained placement won 66.25% versus 34.31%
+  for uniform placement; greedy production won 65.83%. Win/loss learning from
+  zero reached 41.81%; fine-tuning the production start added no demonstrated
+  benefit. Each evaluation arm covers 240 fresh seeds in all three seats.
+- Gradient finite differences agree to 5.13e-12. The scalar production control
+  preserved performance on rearranged resource layouts, whereas richer features
+  picked up starter-map associations. Full-game results cover the fixed starter
+  terrain/number layout and these bots only.
+- Verified 865 tests in an isolated source snapshot, 15 current opening tests,
+  12 full replays, worker-count reproducibility, and checkpoint use through the
+  existing headless CLI. Independent Claude review found no actionable defects.
+- Usable: [report, learning checkpoint and reproduction commands](OPENING_EXPERIMENT.md),
+  plus the preserved model in `docs/benchmarks/`. Raw evidence is in
+  `work/opening-20261003/`. Next: hand-check one feature's gradient, then treat
+  the two opening settlements as the next bounded learning experiment.
+
 ## Next work
 
 The implementation and import review are complete. The recommended human check
 is one two-person Seafarers session, saving a test-case
 file for any suspicious position. The initial RL boundary and JEV integration
-are usable; broader seat-rotated strength comparisons, a numerical framework
-wrapper, training, and a calibrated hybrid are later experiments. No trained
-policy or full rule certification is claimed.
+are usable; the experiment above adds a trained first-settlement policy.
+Full-game learning, stronger-opponent comparisons, a numerical framework
+wrapper, and a calibrated hybrid remain later experiments. Full rule
+certification is not claimed.

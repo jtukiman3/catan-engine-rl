@@ -72,6 +72,7 @@ def main():
     parser.add_argument("--local", action="store_true", help="run locally without internet sharing")
     parser.add_argument("--check", action="store_true", help="check prerequisites without starting a game or tunnel")
     parser.add_argument("--sudo", action="store_true", help="run only the Funnel command through sudo")
+    parser.add_argument("--jev-key-file", metavar="PATH", help="plain-text key or env file containing TYPESAFE_API_KEY for JEV bots (kept on the server)")
     args = parser.parse_args()
     if not 1024 <= args.port <= 65535:
         parser.error("--port must be between 1024 and 65535")
@@ -88,22 +89,29 @@ def main():
     signal.signal(signal.SIGTERM, interrupted)
     signal.signal(signal.SIGHUP, interrupted)
     try:
+        sys.path.insert(0, str(ROOT / "src"))
+        from catan_engine.seafarers_bots import load_jev_key
+        from catan_engine.seafarers_server import RoomApplication, make_handler
+
+        if args.jev_key_file:
+            load_jev_key(args.jev_key_file)
+        app = RoomApplication()
+
         if not args.local:
             check_tailscale()
             command = tailscale_command(args.sudo)
 
-        sys.path.insert(0, str(ROOT / "src"))
-        from catan_engine.seafarers_server import RoomApplication, make_handler
-
         # Own the socket before exposing anything, so a busy port cannot route
         # Funnel to an unrelated application (or to an old game server).
         try:
-            server = ThreadingHTTPServer(("127.0.0.1", args.port), make_handler(RoomApplication()))
+            server = ThreadingHTTPServer(("127.0.0.1", args.port), make_handler(app))
         except OSError as error:
             raise RuntimeError(
                 f"Cannot start on 127.0.0.1:{args.port}: {error}. "
                 "Choose another --port or stop its owner; no tunnel was started."
             ) from error
+        print("JEV bots enabled; choose JEV in the lobby after your friends join." if app.jev_available
+              else "JEV bots disabled; set TYPESAFE_API_KEY or pass --jev-key-file PATH to enable them.", flush=True)
         if args.check:
             print(f"Python and game imports OK; local port {args.port} is available.")
             if not args.local:

@@ -1,0 +1,12 @@
+{
+  "counts": {
+    "training_games": 768,
+    "decisions": 6902,
+    "batches": 24,
+    "hidden_checks": 12
+  },
+  "max_old_probability_error": 0.0,
+  "updates_reproduced": true,
+  "hidden_invariance": true,
+  "protocol_sha256": "67dc8259fa9f6dbb4891777c205ecdfa141f35fd9334cf9d558f0447a6812a8f"
+}

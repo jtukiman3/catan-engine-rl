@@ -1,0 +1,6028 @@
+{
+  "scope": "All 160 existing A33 primary four-player Seafarers games, 20 seeds and four focal seats per policy; all rivals Builder. Descriptive replay audit, no fresh games or policy edits.",
+  "diagnostics": "Outward means a legal affordable ship decreases geometric ship-edge distance to a not-yet-settled island. This does not prove a voyage is optimal. Shortlist check is the shared two-route filter, not a reconstruction of whether a particular turn invoked search.",
+  "summary": {
+    "builder": {
+      "games": 80,
+      "won": 20,
+      "reached_new_island": 29,
+      "built_any_ship": 55,
+      "started_coastal": 14,
+      "initial_ship_distance": {
+        "None": 66,
+        "1": 5,
+        "2": 9
+      },
+      "initial_missed_all_islands": 80,
+      "counts": {
+        "action_positions": 5267,
+        "positions_missing_island_recognition": 5267,
+        "positions_with_legal_affordable_ship": 720,
+        "positions_with_outward_ship": 542,
+        "outward_absent_from_two_route_shortlist": 240,
+        "shortlist_restored_by_correct_islands": 32
+      },
+      "coastal_association": {
+        "False": {
+          "games": 66,
+          "reached_new_island": 21
+        },
+        "True": {
+          "games": 14,
+          "reached_new_island": 8
+        }
+      }
+    },
+    "mcts": {
+      "games": 80,
+      "won": 29,
+      "reached_new_island": 28,
+      "built_any_ship": 49,
+      "started_coastal": 14,
+      "initial_ship_distance": {
+        "None": 66,
+        "1": 5,
+        "2": 9
+      },
+      "initial_missed_all_islands": 80,
+      "counts": {
+        "action_positions": 4978,
+        "positions_missing_island_recognition": 4978,
+        "positions_with_legal_affordable_ship": 1554,
+        "positions_with_outward_ship": 1446,
+        "outward_absent_from_two_route_shortlist": 667,
+        "shortlist_restored_by_correct_islands": 107
+      },
+      "coastal_association": {
+        "False": {
+          "games": 66,
+          "reached_new_island": 17
+        },
+        "True": {
+          "games": 14,
+          "reached_new_island": 11
+        }
+      }
+    }
+  },
+  "rows": [
+    {
+      "seed": 96400000,
+      "seat": 0,
+      "arm": "builder",
+      "win": true,
+      "counts": {
+        "action_positions": 63,
+        "positions_missing_island_recognition": 63,
+        "positions_with_legal_affordable_ship": 6,
+        "positions_with_outward_ship": 6,
+        "outward_absent_from_two_route_shortlist": 1
+      },
+      "setup": {
+        "vertices": [
+          "v053",
+          "v055"
+        ],
+        "coastal_vertices": [],
+        "minimum_additional_ships": null,
+        "true_foreign_vertices": 41,
+        "recognized_foreign_vertices": 0,
+        "production": {
+          "LUMBER": 0,
+          "WOOL": 9,
+          "GRAIN": 4,
+          "BRICK": 4,
+          "ORE": 3
+        }
+      },
+      "first_island_turn": 104,
+      "final_island_bonus": 2,
+      "final_ships": 2,
+      "built_ships": 2,
+      "replay_verified": true
+    },
+    {
+      "seed": 96400000,
+      "seat": 0,
+      "arm": "mcts",
+      "win": false,
+      "counts": {
+        "action_positions": 78,
+        "positions_missing_island_recognition": 78,
+        "positions_with_legal_affordable_ship": 9,
+        "positions_with_outward_ship": 9
+      },
+      "setup": {
+        "vertices": [
+          "v053",
+          "v055"
+        ],
+        "coastal_vertices": [],
+        "minimum_additional_ships": null,
+        "true_foreign_vertices": 41,
+        "recognized_foreign_vertices": 0,
+        "production": {
+          "LUMBER": 0,
+          "WOOL": 9,
+          "GRAIN": 4,
+          "BRICK": 4,
+          "ORE": 3
+        }
+      },
+      "first_island_turn": null,
+      "final_island_bonus": 0,
+      "final_ships": 0,
+      "built_ships": 0,
+      "replay_verified": true
+    },
+    {
+      "seed": 96400000,
+      "seat": 1,
+      "arm": "builder",
+      "win": false,
+      "counts": {
+        "action_positions": 57,
+        "positions_missing_island_recognition": 57,
+        "positions_with_legal_affordable_ship": 18,
+        "positions_with_outward_ship": 11,
+        "outward_absent_from_two_route_shortlist": 3
+      },
+      "setup": {
+        "vertices": [
+          "v037",
+          "v062"
+        ],
+        "coastal_vertices": [],
+        "minimum_additional_ships": null,
+        "true_foreign_vertices": 41,
+        "recognized_foreign_vertices": 0,
+        "production": {
+          "LUMBER": 5,
+          "WOOL": 8,
+          "GRAIN": 2,
+          "BRICK": 4,
+          "ORE": 0
+        }
+      },
+      "first_island_turn": 41,
+      "final_island_bonus": 2,
+      "final_ships": 10,
+      "built_ships": 10,
+      "replay_verified": true
+    },
+    {
+      "seed": 96400000,
+      "seat": 1,
+      "arm": "mcts",
+      "win": true,
+      "counts": {
+        "action_positions": 62,
+        "positions_missing_island_recognition": 62,
+        "positions_with_legal_affordable_ship": 25,
+        "positions_with_outward_ship": 22,
+        "outward_absent_from_two_route_shortlist": 11,
+        "shortlist_restored_by_correct_islands": 1
+      },
+      "setup": {
+        "vertices": [
+          "v037",
+          "v062"
+        ],
+        "coastal_vertices": [],
+        "minimum_additional_ships": null,
+        "true_foreign_vertices": 41,
+        "recognized_foreign_vertices": 0,
+        "production": {
+          "LUMBER": 5,
+          "WOOL": 8,
+          "GRAIN": 2,
+          "BRICK": 4,
+          "ORE": 0
+        }
+      },
+      "first_island_turn": 105,
+      "final_island_bonus": 2,
+      "final_ships": 5,
+      "built_ships": 5,
+      "replay_verified": true,
+      "witness": "witness-mcts-96400000-1.json"
+    },
+    {
+      "seed": 96400000,
+      "seat": 2,
+      "arm": "builder",
+      "win": false,
+      "counts": {
+        "action_positions": 55,
+        "positions_missing_island_recognition": 55
+      },
+      "setup": {
+        "vertices": [
+          "v032",
+          "v048"
+        ],
+        "coastal_vertices": [],
+        "minimum_additional_ships": null,
+        "true_foreign_vertices": 41,
+        "recognized_foreign_vertices": 0,
+        "production": {
+          "LUMBER": 10,
+          "WOOL": 4,
+          "GRAIN": 2,
+          "BRICK": 2,
+          "ORE": 3
+        }
+      },
+      "first_island_turn": null,
+      "final_island_bonus": 0,
+      "final_ships": 0,
+      "built_ships": 0,
+      "replay_verified": true
+    },
+    {
+      "seed": 96400000,
+      "seat": 2,
+      "arm": "mcts",
+      "win": false,
+      "counts": {
+        "action_positions": 52,
+        "positions_missing_island_recognition": 52,
+        "positions_with_legal_affordable_ship": 18,
+        "positions_with_outward_ship": 18,
+        "outward_absent_from_two_route_shortlist": 14,
+        "shortlist_restored_by_correct_islands": 7
+      },
+      "setup": {
+        "vertices": [
+          "v032",
+          "v048"
+        ],
+        "coastal_vertices": [],
+        "minimum_additional_ships": null,
+        "true_foreign_vertices": 41,
+        "recognized_foreign_vertices": 0,
+        "production": {
+          "LUMBER": 10,
+          "WOOL": 4,
+          "GRAIN": 2,
+          "BRICK": 2,
+          "ORE": 3
+        }
+      },
+      "first_island_turn": null,
+      "final_island_bonus": 0,
+      "final_ships": 0,
+      "built_ships": 0,
+      "replay_verified": true,
+      "witness": "witness-mcts-96400000-2.json"
+    },
+    {
+      "seed": 96400000,
+      "seat": 3,
+      "arm": "builder",
+      "win": false,
+      "counts": {
+        "action_positions": 46,
+        "positions_missing_island_recognition": 46,
+        "positions_with_legal_affordable_ship": 2
+      },
+      "setup": {
+        "vertices": [
+          "v014",
+          "v021"
+        ],
+        "coastal_vertices": [],
+        "minimum_additional_ships": null,
+        "true_foreign_vertices": 41,
+        "recognized_foreign_vertices": 0,
+        "production": {
+          "LUMBER": 3,
+          "WOOL": 3,
+          "GRAIN": 5,
+          "BRICK": 5,
+          "ORE": 4
+        }
+      },
+      "first_island_turn": null,
+      "final_island_bonus": 0,
+      "final_ships": 0,
+      "built_ships": 0,
+      "replay_verified": true
+    },
+    {
+      "seed": 96400000,
+      "seat": 3,
+      "arm": "mcts",
+      "win": true,
+      "counts": {
+        "action_positions": 82,
+        "positions_missing_island_recognition": 82,
+        "positions_with_legal_affordable_ship": 21,
+        "positions_with_outward_ship": 21,
+        "outward_absent_from_two_route_shortlist": 14
+      },
+      "setup": {
+        "vertices": [
+          "v014",
+          "v021"
+        ],
+        "coastal_vertices": [],
+        "minimum_additional_ships": null,
+        "true_foreign_vertices": 41,
+        "recognized_foreign_vertices": 0,
+        "production": {
+          "LUMBER": 3,
+          "WOOL": 3,
+          "GRAIN": 5,
+          "BRICK": 5,
+          "ORE": 4
+        }
+      },
+      "first_island_turn": null,
+      "final_island_bonus": 0,
+      "final_ships": 7,
+      "built_ships": 7,
+      "replay_verified": true
+    },
+    {
+      "seed": 96400001,
+      "seat": 0,
+      "arm": "builder",
+      "win": false,
+      "counts": {
+        "action_positions": 42,
+        "positions_missing_island_recognition": 42,
+        "positions_with_legal_affordable_ship": 15,
+        "positions_with_outward_ship": 15,
+        "outward_absent_from_two_route_shortlist": 11
+      },
+      "setup": {
+        "vertices": [
+          "v053",
+          "v071"
+        ],
+        "coastal_vertices": [
+          "v071"
+        ],
+        "minimum_additional_ships": 1,
+        "true_foreign_vertices": 41,
+        "recognized_foreign_vertices": 0,
+        "production": {
+          "LUMBER": 4,
+          "WOOL": 9,
+          "GRAIN": 0,
+          "BRICK": 4,
+          "ORE": 3
+        }
+      },
+      "first_island_turn": null,
+      "final_island_bonus": 0,
+      "final_ships": 15,
+      "built_ships": 15,
+      "replay_verified": true
+    },
+    {
+      "seed": 96400001,
+      "seat": 0,
+      "arm": "mcts",
+      "win": false,
+      "counts": {
+        "action_positions": 59,
+        "positions_missing_island_recognition": 59,
+        "positions_with_legal_affordable_ship": 34,
+        "positions_with_outward_ship": 34,
+        "outward_absent_from_two_route_shortlist": 17,
+        "shortlist_restored_by_correct_islands": 5
+      },
+      "setup": {
+        "vertices": [
+          "v053",
+          "v071"
+        ],
+        "coastal_vertices": [
+          "v071"
+        ],
+        "minimum_additional_ships": 1,
+        "true_foreign_vertices": 41,
+        "recognized_foreign_vertices": 0,
+        "production": {
+          "LUMBER": 4,
+          "WOOL": 9,
+          "GRAIN": 0,
+          "BRICK": 4,
+          "ORE": 3
+        }
+      },
+      "first_island_turn": 36,
+      "final_island_bonus": 2,
+      "final_ships": 8,
+      "built_ships": 8,
+      "replay_verified": true,
+      "witness": "witness-mcts-96400001-0.json"
+    },
+    {
+      "seed": 96400001,
+      "seat": 1,
+      "arm": "builder",
+      "win": false,
+      "counts": {
+        "action_positions": 43,
+        "positions_missing_island_recognition": 43
+      },
+      "setup": {
+        "vertices": [
+          "v032",
+          "v055"
+        ],
+        "coastal_vertices": [],
+        "minimum_additional_ships": null,
+        "true_foreign_vertices": 41,
+        "recognized_foreign_vertices": 0,
+        "production": {
+          "LUMBER": 5,
+          "WOOL": 8,
+          "GRAIN": 4,
+          "BRICK": 2,
+          "ORE": 0
+        }
+      },
+      "first_island_turn": null,
+      "final_island_bonus": 0,
+      "final_ships": 0,
+      "built_ships": 0,
+      "replay_verified": true
+    },
+    {
+      "seed": 96400001,
+      "seat": 1,
+      "arm": "mcts",
+      "win": false,
+      "counts": {
+        "action_positions": 61,
+        "positions_missing_island_recognition": 61,
+        "positions_with_legal_affordable_ship": 28,
+        "positions_with_outward_ship": 21,
+        "outward_absent_from_two_route_shortlist": 9,
+        "shortlist_restored_by_correct_islands": 5
+      },
+      "setup": {
+        "vertices": [
+          "v032",
+          "v055"
+        ],
+        "coastal_vertices": [],
+        "minimum_additional_ships": null,
+        "true_foreign_vertices": 41,
+        "recognized_foreign_vertices": 0,
+        "production": {
+          "LUMBER": 5,
+          "WOOL": 8,
+          "GRAIN": 4,
+          "BRICK": 2,
+          "ORE": 0
+        }
+      },
+      "first_island_turn": null,
+      "final_island_bonus": 0,
+      "final_ships": 9,
+      "built_ships": 9,
+      "replay_verified": true,
+      "witness": "witness-mcts-96400001-1.json"
+    },
+    {
+      "seed": 96400001,
+      "seat": 2,
+      "arm": "builder",
+      "win": true,
+      "counts": {
+        "action_positions": 50,
+        "positions_missing_island_recognition": 50,
+        "positions_with_legal_affordable_ship": 8,
+        "positions_with_outward_ship": 6,
+        "outward_absent_from_two_route_shortlist": 1,
+        "shortlist_restored_by_correct_islands": 1
+      },
+      "setup": {
+        "vertices": [
+          "v048",
+          "v062"
+        ],
+        "coastal_vertices": [],
+        "minimum_additional_ships": null,
+        "true_foreign_vertices": 41,
+        "recognized_foreign_vertices": 0,
+        "production": {
+          "LUMBER": 9,
+          "WOOL": 5,
+          "GRAIN": 4,
+          "BRICK": 0,
+          "ORE": 3
+        }
+      },
+      "first_island_turn": 78,
+      "final_island_bonus": 2,
+      "final_ships": 4,
+      "built_ships": 4,
+      "replay_verified": true,
+      "witness": "witness-builder-96400001-2.json"
+    },
+    {
+      "seed": 96400001,
+      "seat": 2,
+      "arm": "mcts",
+      "win": true,
+      "counts": {
+        "action_positions": 64,
+        "positions_missing_island_recognition": 64,
+        "positions_with_legal_affordable_ship": 12,
+        "positions_with_outward_ship": 12
+      },
+      "setup": {
+        "vertices": [
+          "v048",
+          "v062"
+        ],
+        "coastal_vertices": [],
+        "minimum_additional_ships": null,
+        "true_foreign_vertices": 41,
+        "recognized_foreign_vertices": 0,
+        "production": {
+          "LUMBER": 9,
+          "WOOL": 5,
+          "GRAIN": 4,
+          "BRICK": 0,
+          "ORE": 3
+        }
+      },
+      "first_island_turn": 118,
+      "final_island_bonus": 2,
+      "final_ships": 2,
+      "built_ships": 2,
+      "replay_verified": true
+    },
+    {
+      "seed": 96400001,
+      "seat": 3,
+      "arm": "builder",
+      "win": false,
+      "counts": {
+        "action_positions": 43,
+        "positions_missing_island_recognition": 43,
+        "positions_with_legal_affordable_ship": 3,
+        "positions_with_outward_ship": 3,
+        "outward_absent_from_two_route_shortlist": 2
+      },
+      "setup": {
+        "vertices": [
+          "v014",
+          "v021"
+        ],
+        "coastal_vertices": [],
+        "minimum_additional_ships": null,
+        "true_foreign_vertices": 41,
+        "recognized_foreign_vertices": 0,
+        "production": {
+          "LUMBER": 3,
+          "WOOL": 3,
+          "GRAIN": 5,
+          "BRICK": 5,
+          "ORE": 4
+        }
+      },
+      "first_island_turn": null,
+      "final_island_bonus": 0,
+      "final_ships": 1,
+      "built_ships": 1,
+      "replay_verified": true
+    },
+    {
+      "seed": 96400001,
+      "seat": 3,
+      "arm": "mcts",
+      "win": true,
+      "counts": {
+        "action_positions": 86,
+        "positions_missing_island_recognition": 86,
+        "positions_with_legal_affordable_ship": 26,
+        "positions_with_outward_ship": 26,
+        "outward_absent_from_two_route_shortlist": 22
+      },
+      "setup": {
+        "vertices": [
+          "v014",
+          "v021"
+        ],
+        "coastal_vertices": [],
+        "minimum_additional_ships": null,
+        "true_foreign_vertices": 41,
+        "recognized_foreign_vertices": 0,
+        "production": {
+          "LUMBER": 3,
+          "WOOL": 3,
+          "GRAIN": 5,
+          "BRICK": 5,
+          "ORE": 4
+        }
+      },
+      "first_island_turn": null,
+      "final_island_bonus": 0,
+      "final_ships": 0,
+      "built_ships": 0,
+      "replay_verified": true
+    },
+    {
+      "seed": 96400002,
+      "seat": 0,
+      "arm": "builder",
+      "win": false,
+      "counts": {
+        "action_positions": 62,
+        "positions_missing_island_recognition": 62
+      },
+      "setup": {
+        "vertices": [
+          "v053",
+          "v055"
+        ],
+        "coastal_vertices": [],
+        "minimum_additional_ships": null,
+        "true_foreign_vertices": 41,
+        "recognized_foreign_vertices": 0,
+        "production": {
+          "LUMBER": 0,
+          "WOOL": 9,
+          "GRAIN": 4,
+          "BRICK": 4,
+          "ORE": 3
+        }
+      },
+      "first_island_turn": null,
+      "final_island_bonus": 0,
+      "final_ships": 0,
+      "built_ships": 0,
+      "replay_verified": true
+    },
+    {
+      "seed": 96400002,
+      "seat": 0,
+      "arm": "mcts",
+      "win": false,
+      "counts": {
+        "action_positions": 39,
+        "positions_missing_island_recognition": 39
+      },
+      "setup": {
+        "vertices": [
+          "v053",
+          "v055"
+        ],
+        "coastal_vertices": [],
+        "minimum_additional_ships": null,
+        "true_foreign_vertices": 41,
+        "recognized_foreign_vertices": 0,
+        "production": {
+          "LUMBER": 0,
+          "WOOL": 9,
+          "GRAIN": 4,
+          "BRICK": 4,
+          "ORE": 3
+        }
+      },
+      "first_island_turn": null,
+      "final_island_bonus": 0,
+      "final_ships": 0,
+      "built_ships": 0,
+      "replay_verified": true
+    },
+    {
+      "seed": 96400002,
+      "seat": 1,
+      "arm": "builder",
+      "win": false,
+      "counts": {
+        "action_positions": 70,
+        "positions_missing_island_recognition": 70,
+        "positions_with_legal_affordable_ship": 20,
+        "positions_with_outward_ship": 11,
+        "outward_absent_from_two_route_shortlist": 4,
+        "shortlist_restored_by_correct_islands": 3
+      },
+      "setup": {
+        "vertices": [
+          "v037",
+          "v062"
+        ],
+        "coastal_vertices": [],
+        "minimum_additional_ships": null,
+        "true_foreign_vertices": 41,
+        "recognized_foreign_vertices": 0,
+        "production": {
+          "LUMBER": 5,
+          "WOOL": 8,
+          "GRAIN": 2,
+          "BRICK": 4,
+          "ORE": 0
+        }
+      },
+      "first_island_turn": 129,
+      "final_island_bonus": 2,
+      "final_ships": 15,
+      "built_ships": 15,
+      "replay_verified": true,
+      "witness": "witness-builder-96400002-1.json"
+    },
+    {
+      "seed": 96400002,
+      "seat": 1,
+      "arm": "mcts",
+      "win": false,
+      "counts": {
+        "action_positions": 63,
+        "positions_missing_island_recognition": 63,
+        "positions_with_legal_affordable_ship": 32,
+        "positions_with_outward_ship": 32,
+        "outward_absent_from_two_route_shortlist": 17
+      },
+      "setup": {
+        "vertices": [
+          "v037",
+          "v062"
+        ],
+        "coastal_vertices": [],
+        "minimum_additional_ships": null,
+        "true_foreign_vertices": 41,
+        "recognized_foreign_vertices": 0,
+        "production": {
+          "LUMBER": 5,
+          "WOOL": 8,
+          "GRAIN": 2,
+          "BRICK": 4,
+          "ORE": 0
+        }
+      },
+      "first_island_turn": 57,
+      "final_island_bonus": 2,
+      "final_ships": 9,
+      "built_ships": 9,
+      "replay_verified": true
+    },
+    {
+      "seed": 96400002,
+      "seat": 2,
+      "arm": "builder",
+      "win": false,
+      "counts": {
+        "action_positions": 69,
+        "positions_missing_island_recognition": 69
+      },
+      "setup": {
+        "vertices": [
+          "v032",
+          "v048"
+        ],
+        "coastal_vertices": [],
+        "minimum_additional_ships": null,
+        "true_foreign_vertices": 41,
+        "recognized_foreign_vertices": 0,
+        "production": {
+          "LUMBER": 10,
+          "WOOL": 4,
+          "GRAIN": 2,
+          "BRICK": 2,
+          "ORE": 3
+        }
+      },
+      "first_island_turn": null,
+      "final_island_bonus": 0,
+      "final_ships": 0,
+      "built_ships": 0,
+      "replay_verified": true
+    },
+    {
+      "seed": 96400002,
+      "seat": 2,
+      "arm": "mcts",
+      "win": true,
+      "counts": {
+        "action_positions": 46,
+        "positions_missing_island_recognition": 46,
+        "positions_with_legal_affordable_ship": 19,
+        "positions_with_outward_ship": 19,
+        "outward_absent_from_two_route_shortlist": 4,
+        "shortlist_restored_by_correct_islands": 1
+      },
+      "setup": {
+        "vertices": [
+          "v032",
+          "v048"
+        ],
+        "coastal_vertices": [],
+        "minimum_additional_ships": null,
+        "true_foreign_vertices": 41,
+        "recognized_foreign_vertices": 0,
+        "production": {
+          "LUMBER": 10,
+          "WOOL": 4,
+          "GRAIN": 2,
+          "BRICK": 2,
+          "ORE": 3
+        }
+      },
+      "first_island_turn": 62,
+      "final_island_bonus": 2,
+      "final_ships": 6,
+      "built_ships": 6,
+      "replay_verified": true,
+      "witness": "witness-mcts-96400002-2.json"
+    },
+    {
+      "seed": 96400002,
+      "seat": 3,
+      "arm": "builder",
+      "win": true,
+      "counts": {
+        "action_positions": 78,
+        "positions_missing_island_recognition": 78,
+        "positions_with_legal_affordable_ship": 11,
+        "positions_with_outward_ship": 9,
+        "outward_absent_from_two_route_shortlist": 2
+      },
+      "setup": {
+        "vertices": [
+          "v014",
+          "v021"
+        ],
+        "coastal_vertices": [],
+        "minimum_additional_ships": null,
+        "true_foreign_vertices": 41,
+        "recognized_foreign_vertices": 0,
+        "production": {
+          "LUMBER": 3,
+          "WOOL": 3,
+          "GRAIN": 5,
+          "BRICK": 5,
+          "ORE": 4
+        }
+      },
+      "first_island_turn": 127,
+      "final_island_bonus": 2,
+      "final_ships": 7,
+      "built_ships": 7,
+      "replay_verified": true
+    },
+    {
+      "seed": 96400002,
+      "seat": 3,
+      "arm": "mcts",
+      "win": true,
+      "counts": {
+        "action_positions": 75,
+        "positions_missing_island_recognition": 75,
+        "positions_with_legal_affordable_ship": 15,
+        "positions_with_outward_ship": 15,
+        "outward_absent_from_two_route_shortlist": 4
+      },
+      "setup": {
+        "vertices": [
+          "v014",
+          "v021"
+        ],
+        "coastal_vertices": [],
+        "minimum_additional_ships": null,
+        "true_foreign_vertices": 41,
+        "recognized_foreign_vertices": 0,
+        "production": {
+          "LUMBER": 3,
+          "WOOL": 3,
+          "GRAIN": 5,
+          "BRICK": 5,
+          "ORE": 4
+        }
+      },
+      "first_island_turn": null,
+      "final_island_bonus": 0,
+      "final_ships": 4,
+      "built_ships": 4,
+      "replay_verified": true
+    },
+    {
+      "seed": 96400003,
+      "seat": 0,
+      "arm": "builder",
+      "win": true,
+      "counts": {
+        "action_positions": 89,
+        "positions_missing_island_recognition": 89,
+        "positions_with_legal_affordable_ship": 3,
+        "positions_with_outward_ship": 1
+      },
+      "setup": {
+        "vertices": [
+          "v053",
+          "v055"
+        ],
+        "coastal_vertices": [],
+        "minimum_additional_ships": null,
+        "true_foreign_vertices": 41,
+        "recognized_foreign_vertices": 0,
+        "production": {
+          "LUMBER": 0,
+          "WOOL": 9,
+          "GRAIN": 4,
+          "BRICK": 4,
+          "ORE": 3
+        }
+      },
+      "first_island_turn": null,
+      "final_island_bonus": 0,
+      "final_ships": 3,
+      "built_ships": 3,
+      "replay_verified": true
+    },
+    {
+      "seed": 96400003,
+      "seat": 0,
+      "arm": "mcts",
+      "win": true,
+      "counts": {
+        "action_positions": 58,
+        "positions_missing_island_recognition": 58,
+        "positions_with_legal_affordable_ship": 20,
+        "positions_with_outward_ship": 17,
+        "outward_absent_from_two_route_shortlist": 9
+      },
+      "setup": {
+        "vertices": [
+          "v053",
+          "v055"
+        ],
+        "coastal_vertices": [],
+        "minimum_additional_ships": null,
+        "true_foreign_vertices": 41,
+        "recognized_foreign_vertices": 0,
+        "production": {
+          "LUMBER": 0,
+          "WOOL": 9,
+          "GRAIN": 4,
+          "BRICK": 4,
+          "ORE": 3
+        }
+      },
+      "first_island_turn": 92,
+      "final_island_bonus": 2,
+      "final_ships": 3,
+      "built_ships": 3,
+      "replay_verified": true
+    },
+    {
+      "seed": 96400003,
+      "seat": 1,
+      "arm": "builder",
+      "win": false,
+      "counts": {
+        "action_positions": 94,
+        "positions_missing_island_recognition": 94,
+        "positions_with_legal_affordable_ship": 17,
+        "positions_with_outward_ship": 17,
+        "outward_absent_from_two_route_shortlist": 12
+      },
+      "setup": {
+        "vertices": [
+          "v037",
+          "v062"
+        ],
+        "coastal_vertices": [],
+        "minimum_additional_ships": null,
+        "true_foreign_vertices": 41,
+        "recognized_foreign_vertices": 0,
+        "production": {
+          "LUMBER": 5,
+          "WOOL": 8,
+          "GRAIN": 2,
+          "BRICK": 4,
+          "ORE": 0
+        }
+      },
+      "first_island_turn": 77,
+      "final_island_bonus": 2,
+      "final_ships": 15,
+      "built_ships": 15,
+      "replay_verified": true
+    },
+    {
+      "seed": 96400003,
+      "seat": 1,
+      "arm": "mcts",
+      "win": true,
+      "counts": {
+        "action_positions": 53,
+        "positions_missing_island_recognition": 53,
+        "positions_with_legal_affordable_ship": 29,
+        "positions_with_outward_ship": 29,
+        "outward_absent_from_two_route_shortlist": 22
+      },
+      "setup": {
+        "vertices": [
+          "v037",
+          "v062"
+        ],
+        "coastal_vertices": [],
+        "minimum_additional_ships": null,
+        "true_foreign_vertices": 41,
+        "recognized_foreign_vertices": 0,
+        "production": {
+          "LUMBER": 5,
+          "WOOL": 8,
+          "GRAIN": 2,
+          "BRICK": 4,
+          "ORE": 0
+        }
+      },
+      "first_island_turn": 65,
+      "final_island_bonus": 4,
+      "final_ships": 11,
+      "built_ships": 11,
+      "replay_verified": true
+    },
+    {
+      "seed": 96400003,
+      "seat": 2,
+      "arm": "builder",
+      "win": false,
+      "counts": {
+        "action_positions": 61,
+        "positions_missing_island_recognition": 61
+      },
+      "setup": {
+        "vertices": [
+          "v021",
+          "v032"
+        ],
+        "coastal_vertices": [],
+        "minimum_additional_ships": null,
+        "true_foreign_vertices": 41,
+        "recognized_foreign_vertices": 0,
+        "production": {
+          "LUMBER": 5,
+          "WOOL": 7,
+          "GRAIN": 5,
+          "BRICK": 2,
+          "ORE": 2
+        }
+      },
+      "first_island_turn": null,
+      "final_island_bonus": 0,
+      "final_ships": 0,
+      "built_ships": 0,
+      "replay_verified": true
+    },
+    {
+      "seed": 96400003,
+      "seat": 2,
+      "arm": "mcts",
+      "win": true,
+      "counts": {
+        "action_positions": 68,
+        "positions_missing_island_recognition": 68,
+        "positions_with_legal_affordable_ship": 36,
+        "positions_with_outward_ship": 36,
+        "outward_absent_from_two_route_shortlist": 20
+      },
+      "setup": {
+        "vertices": [
+          "v021",
+          "v032"
+        ],
+        "coastal_vertices": [],
+        "minimum_additional_ships": null,
+        "true_foreign_vertices": 41,
+        "recognized_foreign_vertices": 0,
+        "production": {
+          "LUMBER": 5,
+          "WOOL": 7,
+          "GRAIN": 5,
+          "BRICK": 2,
+          "ORE": 2
+        }
+      },
+      "first_island_turn": 138,
+      "final_island_bonus": 2,
+      "final_ships": 2,
+      "built_ships": 2,
+      "replay_verified": true
+    },
+    {
+      "seed": 96400003,
+      "seat": 3,
+      "arm": "builder",
+      "win": false,
+      "counts": {
+        "action_positions": 82,
+        "positions_missing_island_recognition": 82,
+        "positions_with_legal_affordable_ship": 13,
+        "positions_with_outward_ship": 12
+      },
+      "setup": {
+        "vertices": [
+          "v014",
+          "v048"
+        ],
+        "coastal_vertices": [],
+        "minimum_additional_ships": null,
+        "true_foreign_vertices": 41,
+        "recognized_foreign_vertices": 0,
+        "production": {
+          "LUMBER": 8,
+          "WOOL": 0,
+          "GRAIN": 2,
+          "BRICK": 5,
+          "ORE": 5
+        }
+      },
+      "first_island_turn": 159,
+      "final_island_bonus": 2,
+      "final_ships": 3,
+      "built_ships": 3,
+      "replay_verified": true
+    },
+    {
+      "seed": 96400003,
+      "seat": 3,
+      "arm": "mcts",
+      "win": true,
+      "counts": {
+        "action_positions": 64,
+        "positions_missing_island_recognition": 64,
+        "positions_with_legal_affordable_ship": 14,
+        "positions_with_outward_ship": 14,
+        "outward_absent_from_two_route_shortlist": 9,
+        "shortlist_restored_by_correct_islands": 3
+      },
+      "setup": {
+        "vertices": [
+          "v014",
+          "v048"
+        ],
+        "coastal_vertices": [],
+        "minimum_additional_ships": null,
+        "true_foreign_vertices": 41,
+        "recognized_foreign_vertices": 0,
+        "production": {
+          "LUMBER": 8,
+          "WOOL": 0,
+          "GRAIN": 2,
+          "BRICK": 5,
+          "ORE": 5
+        }
+      },
+      "first_island_turn": null,
+      "final_island_bonus": 0,
+      "final_ships": 3,
+      "built_ships": 3,
+      "replay_verified": true,
+      "witness": "witness-mcts-96400003-3.json"
+    },
+    {
+      "seed": 96400004,
+      "seat": 0,
+      "arm": "builder",
+      "win": false,
+      "counts": {
+        "action_positions": 53,
+        "positions_missing_island_recognition": 53,
+        "positions_with_legal_affordable_ship": 2
+      },
+      "setup": {
+        "vertices": [
+          "v053",
+          "v055"
+        ],
+        "coastal_vertices": [],
+        "minimum_additional_ships": null,
+        "true_foreign_vertices": 41,
+        "recognized_foreign_vertices": 0,
+        "production": {
+          "LUMBER": 0,
+          "WOOL": 9,
+          "GRAIN": 4,
+          "BRICK": 4,
+          "ORE": 3
+        }
+      },
+      "first_island_turn": null,
+      "final_island_bonus": 0,
+      "final_ships": 0,
+      "built_ships": 0,
+      "replay_verified": true
+    },
+    {
+      "seed": 96400004,
+      "seat": 0,
+      "arm": "mcts",
+      "win": false,
+      "counts": {
+        "action_positions": 76,
+        "positions_missing_island_recognition": 76,
+        "positions_with_legal_affordable_ship": 18,
+        "positions_with_outward_ship": 7,
+        "outward_absent_from_two_route_shortlist": 4
+      },
+      "setup": {
+        "vertices": [
+          "v053",
+          "v055"
+        ],
+        "coastal_vertices": [],
+        "minimum_additional_ships": null,
+        "true_foreign_vertices": 41,
+        "recognized_foreign_vertices": 0,
+        "production": {
+          "LUMBER": 0,
+          "WOOL": 9,
+          "GRAIN": 4,
+          "BRICK": 4,
+          "ORE": 3
+        }
+      },
+      "first_island_turn": 124,
+      "final_island_bonus": 2,
+      "final_ships": 5,
+      "built_ships": 5,
+      "replay_verified": true
+    },
+    {
+      "seed": 96400004,
+      "seat": 1,
+      "arm": "builder",
+      "win": false,
+      "counts": {
+        "action_positions": 65,
+        "positions_missing_island_recognition": 65,
+        "positions_with_legal_affordable_ship": 23,
+        "positions_with_outward_ship": 22,
+        "outward_absent_from_two_route_shortlist": 17
+      },
+      "setup": {
+        "vertices": [
+          "v037",
+          "v062"
+        ],
+        "coastal_vertices": [],
+        "minimum_additional_ships": null,
+        "true_foreign_vertices": 41,
+        "recognized_foreign_vertices": 0,
+        "production": {
+          "LUMBER": 5,
+          "WOOL": 8,
+          "GRAIN": 2,
+          "BRICK": 4,
+          "ORE": 0
+        }
+      },
+      "first_island_turn": 45,
+      "final_island_bonus": 2,
+      "final_ships": 14,
+      "built_ships": 14,
+      "replay_verified": true
+    },
+    {
+      "seed": 96400004,
+      "seat": 1,
+      "arm": "mcts",
+      "win": false,
+      "counts": {
+        "action_positions": 60,
+        "positions_missing_island_recognition": 60,
+        "positions_with_legal_affordable_ship": 37,
+        "positions_with_outward_ship": 37,
+        "outward_absent_from_two_route_shortlist": 20,
+        "shortlist_restored_by_correct_islands": 1
+      },
+      "setup": {
+        "vertices": [
+          "v037",
+          "v062"
+        ],
+        "coastal_vertices": [],
+        "minimum_additional_ships": null,
+        "true_foreign_vertices": 41,
+        "recognized_foreign_vertices": 0,
+        "production": {
+          "LUMBER": 5,
+          "WOOL": 8,
+          "GRAIN": 2,
+          "BRICK": 4,
+          "ORE": 0
+        }
+      },
+      "first_island_turn": 81,
+      "final_island_bonus": 2,
+      "final_ships": 10,
+      "built_ships": 10,
+      "replay_verified": true,
+      "witness": "witness-mcts-96400004-1.json"
+    },
+    {
+      "seed": 96400004,
+      "seat": 2,
+      "arm": "builder",
+      "win": false,
+      "counts": {
+        "action_positions": 69,
+        "positions_missing_island_recognition": 69,
+        "positions_with_legal_affordable_ship": 8,
+        "positions_with_outward_ship": 3,
+        "outward_absent_from_two_route_shortlist": 1
+      },
+      "setup": {
+        "vertices": [
+          "v032",
+          "v048"
+        ],
+        "coastal_vertices": [],
+        "minimum_additional_ships": null,
+        "true_foreign_vertices": 41,
+        "recognized_foreign_vertices": 0,
+        "production": {
+          "LUMBER": 10,
+          "WOOL": 4,
+          "GRAIN": 2,
+          "BRICK": 2,
+          "ORE": 3
+        }
+      },
+      "first_island_turn": null,
+      "final_island_bonus": 0,
+      "final_ships": 4,
+      "built_ships": 4,
+      "replay_verified": true
+    },
+    {
+      "seed": 96400004,
+      "seat": 2,
+      "arm": "mcts",
+      "win": false,
+      "counts": {
+        "action_positions": 64,
+        "positions_missing_island_recognition": 64,
+        "positions_with_legal_affordable_ship": 13,
+        "positions_with_outward_ship": 13,
+        "outward_absent_from_two_route_shortlist": 4,
+        "shortlist_restored_by_correct_islands": 2
+      },
+      "setup": {
+        "vertices": [
+          "v032",
+          "v048"
+        ],
+        "coastal_vertices": [],
+        "minimum_additional_ships": null,
+        "true_foreign_vertices": 41,
+        "recognized_foreign_vertices": 0,
+        "production": {
+          "LUMBER": 10,
+          "WOOL": 4,
+          "GRAIN": 2,
+          "BRICK": 2,
+          "ORE": 3
+        }
+      },
+      "first_island_turn": null,
+      "final_island_bonus": 0,
+      "final_ships": 0,
+      "built_ships": 0,
+      "replay_verified": true,
+      "witness": "witness-mcts-96400004-2.json"
+    },
+    {
+      "seed": 96400004,
+      "seat": 3,
+      "arm": "builder",
+      "win": true,
+      "counts": {
+        "action_positions": 78,
+        "positions_missing_island_recognition": 78,
+        "positions_with_legal_affordable_ship": 9,
+        "positions_with_outward_ship": 2
+      },
+      "setup": {
+        "vertices": [
+          "v014",
+          "v021"
+        ],
+        "coastal_vertices": [],
+        "minimum_additional_ships": null,
+        "true_foreign_vertices": 41,
+        "recognized_foreign_vertices": 0,
+        "production": {
+          "LUMBER": 3,
+          "WOOL": 3,
+          "GRAIN": 5,
+          "BRICK": 5,
+          "ORE": 4
+        }
+      },
+      "first_island_turn": 123,
+      "final_island_bonus": 2,
+      "final_ships": 2,
+      "built_ships": 2,
+      "replay_verified": true
+    },
+    {
+      "seed": 96400004,
+      "seat": 3,
+      "arm": "mcts",
+      "win": false,
+      "counts": {
+        "action_positions": 61,
+        "positions_missing_island_recognition": 61
+      },
+      "setup": {
+        "vertices": [
+          "v014",
+          "v021"
+        ],
+        "coastal_vertices": [],
+        "minimum_additional_ships": null,
+        "true_foreign_vertices": 41,
+        "recognized_foreign_vertices": 0,
+        "production": {
+          "LUMBER": 3,
+          "WOOL": 3,
+          "GRAIN": 5,
+          "BRICK": 5,
+          "ORE": 4
+        }
+      },
+      "first_island_turn": null,
+      "final_island_bonus": 0,
+      "final_ships": 0,
+      "built_ships": 0,
+      "replay_verified": true
+    },
+    {
+      "seed": 96400005,
+      "seat": 0,
+      "arm": "builder",
+      "win": false,
+      "counts": {
+        "action_positions": 51,
+        "positions_missing_island_recognition": 51,
+        "positions_with_legal_affordable_ship": 2,
+        "positions_with_outward_ship": 1
+      },
+      "setup": {
+        "vertices": [
+          "v053",
+          "v055"
+        ],
+        "coastal_vertices": [],
+        "minimum_additional_ships": null,
+        "true_foreign_vertices": 41,
+        "recognized_foreign_vertices": 0,
+        "production": {
+          "LUMBER": 0,
+          "WOOL": 9,
+          "GRAIN": 4,
+          "BRICK": 4,
+          "ORE": 3
+        }
+      },
+      "first_island_turn": null,
+      "final_island_bonus": 0,
+      "final_ships": 2,
+      "built_ships": 2,
+      "replay_verified": true
+    },
+    {
+      "seed": 96400005,
+      "seat": 0,
+      "arm": "mcts",
+      "win": false,
+      "counts": {
+        "action_positions": 59,
+        "positions_missing_island_recognition": 59
+      },
+      "setup": {
+        "vertices": [
+          "v053",
+          "v055"
+        ],
+        "coastal_vertices": [],
+        "minimum_additional_ships": null,
+        "true_foreign_vertices": 41,
+        "recognized_foreign_vertices": 0,
+        "production": {
+          "LUMBER": 0,
+          "WOOL": 9,
+          "GRAIN": 4,
+          "BRICK": 4,
+          "ORE": 3
+        }
+      },
+      "first_island_turn": null,
+      "final_island_bonus": 0,
+      "final_ships": 0,
+      "built_ships": 0,
+      "replay_verified": true
+    },
+    {
+      "seed": 96400005,
+      "seat": 1,
+      "arm": "builder",
+      "win": false,
+      "counts": {
+        "action_positions": 59,
+        "positions_missing_island_recognition": 59,
+        "positions_with_legal_affordable_ship": 15,
+        "positions_with_outward_ship": 15,
+        "outward_absent_from_two_route_shortlist": 13,
+        "shortlist_restored_by_correct_islands": 3
+      },
+      "setup": {
+        "vertices": [
+          "v037",
+          "v062"
+        ],
+        "coastal_vertices": [],
+        "minimum_additional_ships": null,
+        "true_foreign_vertices": 41,
+        "recognized_foreign_vertices": 0,
+        "production": {
+          "LUMBER": 5,
+          "WOOL": 8,
+          "GRAIN": 2,
+          "BRICK": 4,
+          "ORE": 0
+        }
+      },
+      "first_island_turn": 81,
+      "final_island_bonus": 2,
+      "final_ships": 15,
+      "built_ships": 15,
+      "replay_verified": true,
+      "witness": "witness-builder-96400005-1.json"
+    },
+    {
+      "seed": 96400005,
+      "seat": 1,
+      "arm": "mcts",
+      "win": false,
+      "counts": {
+        "action_positions": 43,
+        "positions_missing_island_recognition": 43,
+        "positions_with_legal_affordable_ship": 29,
+        "positions_with_outward_ship": 29,
+        "outward_absent_from_two_route_shortlist": 9
+      },
+      "setup": {
+        "vertices": [
+          "v037",
+          "v062"
+        ],
+        "coastal_vertices": [],
+        "minimum_additional_ships": null,
+        "true_foreign_vertices": 41,
+        "recognized_foreign_vertices": 0,
+        "production": {
+          "LUMBER": 5,
+          "WOOL": 8,
+          "GRAIN": 2,
+          "BRICK": 4,
+          "ORE": 0
+        }
+      },
+      "first_island_turn": null,
+      "final_island_bonus": 0,
+      "final_ships": 12,
+      "built_ships": 12,
+      "replay_verified": true
+    },
+    {
+      "seed": 96400005,
+      "seat": 2,
+      "arm": "builder",
+      "win": false,
+      "counts": {
+        "action_positions": 67,
+        "positions_missing_island_recognition": 67,
+        "positions_with_legal_affordable_ship": 16,
+        "positions_with_outward_ship": 3,
+        "outward_absent_from_two_route_shortlist": 1,
+        "shortlist_restored_by_correct_islands": 1
+      },
+      "setup": {
+        "vertices": [
+          "v032",
+          "v048"
+        ],
+        "coastal_vertices": [],
+        "minimum_additional_ships": null,
+        "true_foreign_vertices": 41,
+        "recognized_foreign_vertices": 0,
+        "production": {
+          "LUMBER": 10,
+          "WOOL": 4,
+          "GRAIN": 2,
+          "BRICK": 2,
+          "ORE": 3
+        }
+      },
+      "first_island_turn": null,
+      "final_island_bonus": 0,
+      "final_ships": 7,
+      "built_ships": 7,
+      "replay_verified": true,
+      "witness": "witness-builder-96400005-2.json"
+    },
+    {
+      "seed": 96400005,
+      "seat": 2,
+      "arm": "mcts",
+      "win": true,
+      "counts": {
+        "action_positions": 72,
+        "positions_missing_island_recognition": 72,
+        "positions_with_legal_affordable_ship": 34,
+        "positions_with_outward_ship": 34,
+        "outward_absent_from_two_route_shortlist": 9
+      },
+      "setup": {
+        "vertices": [
+          "v032",
+          "v048"
+        ],
+        "coastal_vertices": [],
+        "minimum_additional_ships": null,
+        "true_foreign_vertices": 41,
+        "recognized_foreign_vertices": 0,
+        "production": {
+          "LUMBER": 10,
+          "WOOL": 4,
+          "GRAIN": 2,
+          "BRICK": 2,
+          "ORE": 3
+        }
+      },
+      "first_island_turn": 122,
+      "final_island_bonus": 2,
+      "final_ships": 2,
+      "built_ships": 2,
+      "replay_verified": true
+    },
+    {
+      "seed": 96400005,
+      "seat": 3,
+      "arm": "builder",
+      "win": true,
+      "counts": {
+        "action_positions": 74,
+        "positions_missing_island_recognition": 74,
+        "positions_with_legal_affordable_ship": 12,
+        "positions_with_outward_ship": 12,
+        "outward_absent_from_two_route_shortlist": 11
+      },
+      "setup": {
+        "vertices": [
+          "v014",
+          "v021"
+        ],
+        "coastal_vertices": [],
+        "minimum_additional_ships": null,
+        "true_foreign_vertices": 41,
+        "recognized_foreign_vertices": 0,
+        "production": {
+          "LUMBER": 3,
+          "WOOL": 3,
+          "GRAIN": 5,
+          "BRICK": 5,
+          "ORE": 4
+        }
+      },
+      "first_island_turn": null,
+      "final_island_bonus": 0,
+      "final_ships": 2,
+      "built_ships": 2,
+      "replay_verified": true
+    },
+    {
+      "seed": 96400005,
+      "seat": 3,
+      "arm": "mcts",
+      "win": false,
+      "counts": {
+        "action_positions": 74,
+        "positions_missing_island_recognition": 74,
+        "positions_with_legal_affordable_ship": 24,
+        "positions_with_outward_ship": 24,
+        "outward_absent_from_two_route_shortlist": 11
+      },
+      "setup": {
+        "vertices": [
+          "v014",
+          "v021"
+        ],
+        "coastal_vertices": [],
+        "minimum_additional_ships": null,
+        "true_foreign_vertices": 41,
+        "recognized_foreign_vertices": 0,
+        "production": {
+          "LUMBER": 3,
+          "WOOL": 3,
+          "GRAIN": 5,
+          "BRICK": 5,
+          "ORE": 4
+        }
+      },
+      "first_island_turn": null,
+      "final_island_bonus": 0,
+      "final_ships": 0,
+      "built_ships": 0,
+      "replay_verified": true
+    },
+    {
+      "seed": 96400006,
+      "seat": 0,
+      "arm": "builder",
+      "win": false,
+      "counts": {
+        "action_positions": 90,
+        "positions_missing_island_recognition": 90,
+        "positions_with_legal_affordable_ship": 22,
+        "positions_with_outward_ship": 22,
+        "outward_absent_from_two_route_shortlist": 16,
+        "shortlist_restored_by_correct_islands": 2
+      },
+      "setup": {
+        "vertices": [
+          "v053",
+          "v071"
+        ],
+        "coastal_vertices": [
+          "v071"
+        ],
+        "minimum_additional_ships": 2,
+        "true_foreign_vertices": 41,
+        "recognized_foreign_vertices": 0,
+        "production": {
+          "LUMBER": 4,
+          "WOOL": 9,
+          "GRAIN": 0,
+          "BRICK": 4,
+          "ORE": 3
+        }
+      },
+      "first_island_turn": 72,
+      "final_island_bonus": 2,
+      "final_ships": 15,
+      "built_ships": 15,
+      "replay_verified": true,
+      "witness": "witness-builder-96400006-0.json"
+    },
+    {
+      "seed": 96400006,
+      "seat": 0,
+      "arm": "mcts",
+      "win": true,
+      "counts": {
+        "action_positions": 88,
+        "positions_missing_island_recognition": 88,
+        "positions_with_legal_affordable_ship": 43,
+        "positions_with_outward_ship": 43,
+        "outward_absent_from_two_route_shortlist": 19,
+        "shortlist_restored_by_correct_islands": 3
+      },
+      "setup": {
+        "vertices": [
+          "v053",
+          "v071"
+        ],
+        "coastal_vertices": [
+          "v071"
+        ],
+        "minimum_additional_ships": 2,
+        "true_foreign_vertices": 41,
+        "recognized_foreign_vertices": 0,
+        "production": {
+          "LUMBER": 4,
+          "WOOL": 9,
+          "GRAIN": 0,
+          "BRICK": 4,
+          "ORE": 3
+        }
+      },
+      "first_island_turn": 144,
+      "final_island_bonus": 2,
+      "final_ships": 5,
+      "built_ships": 5,
+      "replay_verified": true,
+      "witness": "witness-mcts-96400006-0.json"
+    },
+    {
+      "seed": 96400006,
+      "seat": 1,
+      "arm": "builder",
+      "win": false,
+      "counts": {
+        "action_positions": 101,
+        "positions_missing_island_recognition": 101
+      },
+      "setup": {
+        "vertices": [
+          "v037",
+          "v062"
+        ],
+        "coastal_vertices": [],
+        "minimum_additional_ships": null,
+        "true_foreign_vertices": 41,
+        "recognized_foreign_vertices": 0,
+        "production": {
+          "LUMBER": 5,
+          "WOOL": 8,
+          "GRAIN": 2,
+          "BRICK": 4,
+          "ORE": 0
+        }
+      },
+      "first_island_turn": null,
+      "final_island_bonus": 0,
+      "final_ships": 0,
+      "built_ships": 0,
+      "replay_verified": true
+    },
+    {
+      "seed": 96400006,
+      "seat": 1,
+      "arm": "mcts",
+      "win": false,
+      "counts": {
+        "action_positions": 69,
+        "positions_missing_island_recognition": 69
+      },
+      "setup": {
+        "vertices": [
+          "v037",
+          "v062"
+        ],
+        "coastal_vertices": [],
+        "minimum_additional_ships": null,
+        "true_foreign_vertices": 41,
+        "recognized_foreign_vertices": 0,
+        "production": {
+          "LUMBER": 5,
+          "WOOL": 8,
+          "GRAIN": 2,
+          "BRICK": 4,
+          "ORE": 0
+        }
+      },
+      "first_island_turn": null,
+      "final_island_bonus": 0,
+      "final_ships": 0,
+      "built_ships": 0,
+      "replay_verified": true
+    },
+    {
+      "seed": 96400006,
+      "seat": 2,
+      "arm": "builder",
+      "win": false,
+      "counts": {
+        "action_positions": 91,
+        "positions_missing_island_recognition": 91,
+        "positions_with_legal_affordable_ship": 10,
+        "positions_with_outward_ship": 7,
+        "outward_absent_from_two_route_shortlist": 1
+      },
+      "setup": {
+        "vertices": [
+          "v021",
+          "v032"
+        ],
+        "coastal_vertices": [],
+        "minimum_additional_ships": null,
+        "true_foreign_vertices": 41,
+        "recognized_foreign_vertices": 0,
+        "production": {
+          "LUMBER": 5,
+          "WOOL": 7,
+          "GRAIN": 5,
+          "BRICK": 2,
+          "ORE": 2
+        }
+      },
+      "first_island_turn": null,
+      "final_island_bonus": 0,
+      "final_ships": 6,
+      "built_ships": 6,
+      "replay_verified": true
+    },
+    {
+      "seed": 96400006,
+      "seat": 2,
+      "arm": "mcts",
+      "win": true,
+      "counts": {
+        "action_positions": 77,
+        "positions_missing_island_recognition": 77,
+        "positions_with_legal_affordable_ship": 18,
+        "positions_with_outward_ship": 18,
+        "outward_absent_from_two_route_shortlist": 15
+      },
+      "setup": {
+        "vertices": [
+          "v021",
+          "v032"
+        ],
+        "coastal_vertices": [],
+        "minimum_additional_ships": null,
+        "true_foreign_vertices": 41,
+        "recognized_foreign_vertices": 0,
+        "production": {
+          "LUMBER": 5,
+          "WOOL": 7,
+          "GRAIN": 5,
+          "BRICK": 2,
+          "ORE": 2
+        }
+      },
+      "first_island_turn": 142,
+      "final_island_bonus": 2,
+      "final_ships": 2,
+      "built_ships": 2,
+      "replay_verified": true
+    },
+    {
+      "seed": 96400006,
+      "seat": 3,
+      "arm": "builder",
+      "win": true,
+      "counts": {
+        "action_positions": 107,
+        "positions_missing_island_recognition": 107,
+        "positions_with_legal_affordable_ship": 5,
+        "positions_with_outward_ship": 5
+      },
+      "setup": {
+        "vertices": [
+          "v014",
+          "v048"
+        ],
+        "coastal_vertices": [],
+        "minimum_additional_ships": null,
+        "true_foreign_vertices": 41,
+        "recognized_foreign_vertices": 0,
+        "production": {
+          "LUMBER": 8,
+          "WOOL": 0,
+          "GRAIN": 2,
+          "BRICK": 5,
+          "ORE": 5
+        }
+      },
+      "first_island_turn": 183,
+      "final_island_bonus": 2,
+      "final_ships": 4,
+      "built_ships": 4,
+      "replay_verified": true
+    },
+    {
+      "seed": 96400006,
+      "seat": 3,
+      "arm": "mcts",
+      "win": true,
+      "counts": {
+        "action_positions": 64,
+        "positions_missing_island_recognition": 64,
+        "positions_with_legal_affordable_ship": 15,
+        "positions_with_outward_ship": 15,
+        "outward_absent_from_two_route_shortlist": 12,
+        "shortlist_restored_by_correct_islands": 10
+      },
+      "setup": {
+        "vertices": [
+          "v014",
+          "v048"
+        ],
+        "coastal_vertices": [],
+        "minimum_additional_ships": null,
+        "true_foreign_vertices": 41,
+        "recognized_foreign_vertices": 0,
+        "production": {
+          "LUMBER": 8,
+          "WOOL": 0,
+          "GRAIN": 2,
+          "BRICK": 5,
+          "ORE": 5
+        }
+      },
+      "first_island_turn": 103,
+      "final_island_bonus": 2,
+      "final_ships": 3,
+      "built_ships": 3,
+      "replay_verified": true,
+      "witness": "witness-mcts-96400006-3.json"
+    },
+    {
+      "seed": 96400007,
+      "seat": 0,
+      "arm": "builder",
+      "win": false,
+      "counts": {
+        "action_positions": 51,
+        "positions_missing_island_recognition": 51,
+        "positions_with_legal_affordable_ship": 14,
+        "positions_with_outward_ship": 14,
+        "outward_absent_from_two_route_shortlist": 11,
+        "shortlist_restored_by_correct_islands": 1
+      },
+      "setup": {
+        "vertices": [
+          "v053",
+          "v071"
+        ],
+        "coastal_vertices": [
+          "v071"
+        ],
+        "minimum_additional_ships": 2,
+        "true_foreign_vertices": 41,
+        "recognized_foreign_vertices": 0,
+        "production": {
+          "LUMBER": 4,
+          "WOOL": 9,
+          "GRAIN": 0,
+          "BRICK": 4,
+          "ORE": 3
+        }
+      },
+      "first_island_turn": null,
+      "final_island_bonus": 0,
+      "final_ships": 15,
+      "built_ships": 15,
+      "replay_verified": true,
+      "witness": "witness-builder-96400007-0.json"
+    },
+    {
+      "seed": 96400007,
+      "seat": 0,
+      "arm": "mcts",
+      "win": false,
+      "counts": {
+        "action_positions": 77,
+        "positions_missing_island_recognition": 77,
+        "positions_with_legal_affordable_ship": 61,
+        "positions_with_outward_ship": 40,
+        "outward_absent_from_two_route_shortlist": 8,
+        "shortlist_restored_by_correct_islands": 2
+      },
+      "setup": {
+        "vertices": [
+          "v053",
+          "v071"
+        ],
+        "coastal_vertices": [
+          "v071"
+        ],
+        "minimum_additional_ships": 2,
+        "true_foreign_vertices": 41,
+        "recognized_foreign_vertices": 0,
+        "production": {
+          "LUMBER": 4,
+          "WOOL": 9,
+          "GRAIN": 0,
+          "BRICK": 4,
+          "ORE": 3
+        }
+      },
+      "first_island_turn": 108,
+      "final_island_bonus": 4,
+      "final_ships": 11,
+      "built_ships": 11,
+      "replay_verified": true,
+      "witness": "witness-mcts-96400007-0.json"
+    },
+    {
+      "seed": 96400007,
+      "seat": 1,
+      "arm": "builder",
+      "win": false,
+      "counts": {
+        "action_positions": 51,
+        "positions_missing_island_recognition": 51
+      },
+      "setup": {
+        "vertices": [
+          "v037",
+          "v062"
+        ],
+        "coastal_vertices": [],
+        "minimum_additional_ships": null,
+        "true_foreign_vertices": 41,
+        "recognized_foreign_vertices": 0,
+        "production": {
+          "LUMBER": 5,
+          "WOOL": 8,
+          "GRAIN": 2,
+          "BRICK": 4,
+          "ORE": 0
+        }
+      },
+      "first_island_turn": null,
+      "final_island_bonus": 0,
+      "final_ships": 0,
+      "built_ships": 0,
+      "replay_verified": true
+    },
+    {
+      "seed": 96400007,
+      "seat": 1,
+      "arm": "mcts",
+      "win": false,
+      "counts": {
+        "action_positions": 47,
+        "positions_missing_island_recognition": 47,
+        "positions_with_legal_affordable_ship": 4,
+        "positions_with_outward_ship": 3
+      },
+      "setup": {
+        "vertices": [
+          "v037",
+          "v062"
+        ],
+        "coastal_vertices": [],
+        "minimum_additional_ships": null,
+        "true_foreign_vertices": 41,
+        "recognized_foreign_vertices": 0,
+        "production": {
+          "LUMBER": 5,
+          "WOOL": 8,
+          "GRAIN": 2,
+          "BRICK": 4,
+          "ORE": 0
+        }
+      },
+      "first_island_turn": null,
+      "final_island_bonus": 0,
+      "final_ships": 1,
+      "built_ships": 1,
+      "replay_verified": true
+    },
+    {
+      "seed": 96400007,
+      "seat": 2,
+      "arm": "builder",
+      "win": false,
+      "counts": {
+        "action_positions": 62,
+        "positions_missing_island_recognition": 62
+      },
+      "setup": {
+        "vertices": [
+          "v021",
+          "v032"
+        ],
+        "coastal_vertices": [],
+        "minimum_additional_ships": null,
+        "true_foreign_vertices": 41,
+        "recognized_foreign_vertices": 0,
+        "production": {
+          "LUMBER": 5,
+          "WOOL": 7,
+          "GRAIN": 5,
+          "BRICK": 2,
+          "ORE": 2
+        }
+      },
+      "first_island_turn": null,
+      "final_island_bonus": 0,
+      "final_ships": 0,
+      "built_ships": 0,
+      "replay_verified": true
+    },
+    {
+      "seed": 96400007,
+      "seat": 2,
+      "arm": "mcts",
+      "win": true,
+      "counts": {
+        "action_positions": 66,
+        "positions_missing_island_recognition": 66,
+        "positions_with_legal_affordable_ship": 17,
+        "positions_with_outward_ship": 17,
+        "outward_absent_from_two_route_shortlist": 11
+      },
+      "setup": {
+        "vertices": [
+          "v021",
+          "v032"
+        ],
+        "coastal_vertices": [],
+        "minimum_additional_ships": null,
+        "true_foreign_vertices": 41,
+        "recognized_foreign_vertices": 0,
+        "production": {
+          "LUMBER": 5,
+          "WOOL": 7,
+          "GRAIN": 5,
+          "BRICK": 2,
+          "ORE": 2
+        }
+      },
+      "first_island_turn": null,
+      "final_island_bonus": 0,
+      "final_ships": 0,
+      "built_ships": 0,
+      "replay_verified": true
+    },
+    {
+      "seed": 96400007,
+      "seat": 3,
+      "arm": "builder",
+      "win": true,
+      "counts": {
+        "action_positions": 77,
+        "positions_missing_island_recognition": 77,
+        "positions_with_legal_affordable_ship": 16,
+        "positions_with_outward_ship": 14,
+        "outward_absent_from_two_route_shortlist": 3
+      },
+      "setup": {
+        "vertices": [
+          "v014",
+          "v048"
+        ],
+        "coastal_vertices": [],
+        "minimum_additional_ships": null,
+        "true_foreign_vertices": 41,
+        "recognized_foreign_vertices": 0,
+        "production": {
+          "LUMBER": 8,
+          "WOOL": 0,
+          "GRAIN": 2,
+          "BRICK": 5,
+          "ORE": 5
+        }
+      },
+      "first_island_turn": 119,
+      "final_island_bonus": 2,
+      "final_ships": 5,
+      "built_ships": 5,
+      "replay_verified": true
+    },
+    {
+      "seed": 96400007,
+      "seat": 3,
+      "arm": "mcts",
+      "win": true,
+      "counts": {
+        "action_positions": 61,
+        "positions_missing_island_recognition": 61,
+        "positions_with_legal_affordable_ship": 3,
+        "positions_with_outward_ship": 3,
+        "outward_absent_from_two_route_shortlist": 3
+      },
+      "setup": {
+        "vertices": [
+          "v014",
+          "v048"
+        ],
+        "coastal_vertices": [],
+        "minimum_additional_ships": null,
+        "true_foreign_vertices": 41,
+        "recognized_foreign_vertices": 0,
+        "production": {
+          "LUMBER": 8,
+          "WOOL": 0,
+          "GRAIN": 2,
+          "BRICK": 5,
+          "ORE": 5
+        }
+      },
+      "first_island_turn": null,
+      "final_island_bonus": 0,
+      "final_ships": 0,
+      "built_ships": 0,
+      "replay_verified": true
+    },
+    {
+      "seed": 96400008,
+      "seat": 0,
+      "arm": "builder",
+      "win": false,
+      "counts": {
+        "action_positions": 93,
+        "positions_missing_island_recognition": 93,
+        "positions_with_legal_affordable_ship": 17,
+        "positions_with_outward_ship": 17,
+        "outward_absent_from_two_route_shortlist": 14,
+        "shortlist_restored_by_correct_islands": 2
+      },
+      "setup": {
+        "vertices": [
+          "v053",
+          "v071"
+        ],
+        "coastal_vertices": [
+          "v071"
+        ],
+        "minimum_additional_ships": 1,
+        "true_foreign_vertices": 41,
+        "recognized_foreign_vertices": 0,
+        "production": {
+          "LUMBER": 4,
+          "WOOL": 9,
+          "GRAIN": 0,
+          "BRICK": 4,
+          "ORE": 3
+        }
+      },
+      "first_island_turn": 88,
+      "final_island_bonus": 2,
+      "final_ships": 15,
+      "built_ships": 15,
+      "replay_verified": true,
+      "witness": "witness-builder-96400008-0.json"
+    },
+    {
+      "seed": 96400008,
+      "seat": 0,
+      "arm": "mcts",
+      "win": false,
+      "counts": {
+        "action_positions": 77,
+        "positions_missing_island_recognition": 77,
+        "positions_with_legal_affordable_ship": 54,
+        "positions_with_outward_ship": 54,
+        "outward_absent_from_two_route_shortlist": 16,
+        "shortlist_restored_by_correct_islands": 1
+      },
+      "setup": {
+        "vertices": [
+          "v053",
+          "v071"
+        ],
+        "coastal_vertices": [
+          "v071"
+        ],
+        "minimum_additional_ships": 1,
+        "true_foreign_vertices": 41,
+        "recognized_foreign_vertices": 0,
+        "production": {
+          "LUMBER": 4,
+          "WOOL": 9,
+          "GRAIN": 0,
+          "BRICK": 4,
+          "ORE": 3
+        }
+      },
+      "first_island_turn": 60,
+      "final_island_bonus": 2,
+      "final_ships": 14,
+      "built_ships": 14,
+      "replay_verified": true,
+      "witness": "witness-mcts-96400008-0.json"
+    },
+    {
+      "seed": 96400008,
+      "seat": 1,
+      "arm": "builder",
+      "win": false,
+      "counts": {
+        "action_positions": 105,
+        "positions_missing_island_recognition": 105,
+        "positions_with_legal_affordable_ship": 29,
+        "positions_with_outward_ship": 2
+      },
+      "setup": {
+        "vertices": [
+          "v032",
+          "v055"
+        ],
+        "coastal_vertices": [],
+        "minimum_additional_ships": null,
+        "true_foreign_vertices": 41,
+        "recognized_foreign_vertices": 0,
+        "production": {
+          "LUMBER": 5,
+          "WOOL": 8,
+          "GRAIN": 4,
+          "BRICK": 2,
+          "ORE": 0
+        }
+      },
+      "first_island_turn": null,
+      "final_island_bonus": 0,
+      "final_ships": 13,
+      "built_ships": 13,
+      "replay_verified": true
+    },
+    {
+      "seed": 96400008,
+      "seat": 1,
+      "arm": "mcts",
+      "win": false,
+      "counts": {
+        "action_positions": 57,
+        "positions_missing_island_recognition": 57,
+        "positions_with_legal_affordable_ship": 20,
+        "positions_with_outward_ship": 18,
+        "outward_absent_from_two_route_shortlist": 8,
+        "shortlist_restored_by_correct_islands": 5
+      },
+      "setup": {
+        "vertices": [
+          "v032",
+          "v055"
+        ],
+        "coastal_vertices": [],
+        "minimum_additional_ships": null,
+        "true_foreign_vertices": 41,
+        "recognized_foreign_vertices": 0,
+        "production": {
+          "LUMBER": 5,
+          "WOOL": 8,
+          "GRAIN": 4,
+          "BRICK": 2,
+          "ORE": 0
+        }
+      },
+      "first_island_turn": null,
+      "final_island_bonus": 0,
+      "final_ships": 1,
+      "built_ships": 1,
+      "replay_verified": true,
+      "witness": "witness-mcts-96400008-1.json"
+    },
+    {
+      "seed": 96400008,
+      "seat": 2,
+      "arm": "builder",
+      "win": false,
+      "counts": {
+        "action_positions": 94,
+        "positions_missing_island_recognition": 94,
+        "positions_with_legal_affordable_ship": 10,
+        "positions_with_outward_ship": 10
+      },
+      "setup": {
+        "vertices": [
+          "v021",
+          "v062"
+        ],
+        "coastal_vertices": [],
+        "minimum_additional_ships": null,
+        "true_foreign_vertices": 41,
+        "recognized_foreign_vertices": 0,
+        "production": {
+          "LUMBER": 4,
+          "WOOL": 8,
+          "GRAIN": 7,
+          "BRICK": 0,
+          "ORE": 2
+        }
+      },
+      "first_island_turn": null,
+      "final_island_bonus": 0,
+      "final_ships": 9,
+      "built_ships": 9,
+      "replay_verified": true
+    },
+    {
+      "seed": 96400008,
+      "seat": 2,
+      "arm": "mcts",
+      "win": false,
+      "counts": {
+        "action_positions": 68,
+        "positions_missing_island_recognition": 68,
+        "positions_with_legal_affordable_ship": 29,
+        "positions_with_outward_ship": 29,
+        "outward_absent_from_two_route_shortlist": 5
+      },
+      "setup": {
+        "vertices": [
+          "v021",
+          "v062"
+        ],
+        "coastal_vertices": [],
+        "minimum_additional_ships": null,
+        "true_foreign_vertices": 41,
+        "recognized_foreign_vertices": 0,
+        "production": {
+          "LUMBER": 4,
+          "WOOL": 8,
+          "GRAIN": 7,
+          "BRICK": 0,
+          "ORE": 2
+        }
+      },
+      "first_island_turn": null,
+      "final_island_bonus": 0,
+      "final_ships": 2,
+      "built_ships": 2,
+      "replay_verified": true
+    },
+    {
+      "seed": 96400008,
+      "seat": 3,
+      "arm": "builder",
+      "win": true,
+      "counts": {
+        "action_positions": 100,
+        "positions_missing_island_recognition": 100,
+        "positions_with_legal_affordable_ship": 10,
+        "positions_with_outward_ship": 10
+      },
+      "setup": {
+        "vertices": [
+          "v014",
+          "v048"
+        ],
+        "coastal_vertices": [],
+        "minimum_additional_ships": null,
+        "true_foreign_vertices": 41,
+        "recognized_foreign_vertices": 0,
+        "production": {
+          "LUMBER": 8,
+          "WOOL": 0,
+          "GRAIN": 2,
+          "BRICK": 5,
+          "ORE": 5
+        }
+      },
+      "first_island_turn": 159,
+      "final_island_bonus": 2,
+      "final_ships": 7,
+      "built_ships": 7,
+      "replay_verified": true
+    },
+    {
+      "seed": 96400008,
+      "seat": 3,
+      "arm": "mcts",
+      "win": false,
+      "counts": {
+        "action_positions": 76,
+        "positions_missing_island_recognition": 76,
+        "positions_with_legal_affordable_ship": 6,
+        "positions_with_outward_ship": 5
+      },
+      "setup": {
+        "vertices": [
+          "v014",
+          "v048"
+        ],
+        "coastal_vertices": [],
+        "minimum_additional_ships": null,
+        "true_foreign_vertices": 41,
+        "recognized_foreign_vertices": 0,
+        "production": {
+          "LUMBER": 8,
+          "WOOL": 0,
+          "GRAIN": 2,
+          "BRICK": 5,
+          "ORE": 5
+        }
+      },
+      "first_island_turn": 131,
+      "final_island_bonus": 2,
+      "final_ships": 4,
+      "built_ships": 4,
+      "replay_verified": true
+    },
+    {
+      "seed": 96400009,
+      "seat": 0,
+      "arm": "builder",
+      "win": false,
+      "counts": {
+        "action_positions": 37,
+        "positions_missing_island_recognition": 37,
+        "positions_with_legal_affordable_ship": 10,
+        "positions_with_outward_ship": 10,
+        "outward_absent_from_two_route_shortlist": 7
+      },
+      "setup": {
+        "vertices": [
+          "v053",
+          "v071"
+        ],
+        "coastal_vertices": [
+          "v071"
+        ],
+        "minimum_additional_ships": 1,
+        "true_foreign_vertices": 41,
+        "recognized_foreign_vertices": 0,
+        "production": {
+          "LUMBER": 4,
+          "WOOL": 9,
+          "GRAIN": 0,
+          "BRICK": 4,
+          "ORE": 3
+        }
+      },
+      "first_island_turn": null,
+      "final_island_bonus": 0,
+      "final_ships": 9,
+      "built_ships": 9,
+      "replay_verified": true
+    },
+    {
+      "seed": 96400009,
+      "seat": 0,
+      "arm": "mcts",
+      "win": true,
+      "counts": {
+        "action_positions": 52,
+        "positions_missing_island_recognition": 52,
+        "positions_with_legal_affordable_ship": 35,
+        "positions_with_outward_ship": 35,
+        "outward_absent_from_two_route_shortlist": 26
+      },
+      "setup": {
+        "vertices": [
+          "v053",
+          "v071"
+        ],
+        "coastal_vertices": [
+          "v071"
+        ],
+        "minimum_additional_ships": 1,
+        "true_foreign_vertices": 41,
+        "recognized_foreign_vertices": 0,
+        "production": {
+          "LUMBER": 4,
+          "WOOL": 9,
+          "GRAIN": 0,
+          "BRICK": 4,
+          "ORE": 3
+        }
+      },
+      "first_island_turn": 52,
+      "final_island_bonus": 4,
+      "final_ships": 12,
+      "built_ships": 12,
+      "replay_verified": true
+    },
+    {
+      "seed": 96400009,
+      "seat": 1,
+      "arm": "builder",
+      "win": false,
+      "counts": {
+        "action_positions": 39,
+        "positions_missing_island_recognition": 39
+      },
+      "setup": {
+        "vertices": [
+          "v032",
+          "v055"
+        ],
+        "coastal_vertices": [],
+        "minimum_additional_ships": null,
+        "true_foreign_vertices": 41,
+        "recognized_foreign_vertices": 0,
+        "production": {
+          "LUMBER": 5,
+          "WOOL": 8,
+          "GRAIN": 4,
+          "BRICK": 2,
+          "ORE": 0
+        }
+      },
+      "first_island_turn": null,
+      "final_island_bonus": 0,
+      "final_ships": 0,
+      "built_ships": 0,
+      "replay_verified": true
+    },
+    {
+      "seed": 96400009,
+      "seat": 1,
+      "arm": "mcts",
+      "win": false,
+      "counts": {
+        "action_positions": 48,
+        "positions_missing_island_recognition": 48,
+        "positions_with_legal_affordable_ship": 7,
+        "positions_with_outward_ship": 7,
+        "outward_absent_from_two_route_shortlist": 7,
+        "shortlist_restored_by_correct_islands": 3
+      },
+      "setup": {
+        "vertices": [
+          "v032",
+          "v055"
+        ],
+        "coastal_vertices": [],
+        "minimum_additional_ships": null,
+        "true_foreign_vertices": 41,
+        "recognized_foreign_vertices": 0,
+        "production": {
+          "LUMBER": 5,
+          "WOOL": 8,
+          "GRAIN": 4,
+          "BRICK": 2,
+          "ORE": 0
+        }
+      },
+      "first_island_turn": null,
+      "final_island_bonus": 0,
+      "final_ships": 0,
+      "built_ships": 0,
+      "replay_verified": true,
+      "witness": "witness-mcts-96400009-1.json"
+    },
+    {
+      "seed": 96400009,
+      "seat": 2,
+      "arm": "builder",
+      "win": true,
+      "counts": {
+        "action_positions": 51,
+        "positions_missing_island_recognition": 51,
+        "positions_with_legal_affordable_ship": 8,
+        "positions_with_outward_ship": 8,
+        "outward_absent_from_two_route_shortlist": 1
+      },
+      "setup": {
+        "vertices": [
+          "v021",
+          "v062"
+        ],
+        "coastal_vertices": [],
+        "minimum_additional_ships": null,
+        "true_foreign_vertices": 41,
+        "recognized_foreign_vertices": 0,
+        "production": {
+          "LUMBER": 4,
+          "WOOL": 8,
+          "GRAIN": 7,
+          "BRICK": 0,
+          "ORE": 2
+        }
+      },
+      "first_island_turn": null,
+      "final_island_bonus": 0,
+      "final_ships": 2,
+      "built_ships": 2,
+      "replay_verified": true
+    },
+    {
+      "seed": 96400009,
+      "seat": 2,
+      "arm": "mcts",
+      "win": true,
+      "counts": {
+        "action_positions": 69,
+        "positions_missing_island_recognition": 69,
+        "positions_with_legal_affordable_ship": 21,
+        "positions_with_outward_ship": 21,
+        "outward_absent_from_two_route_shortlist": 8
+      },
+      "setup": {
+        "vertices": [
+          "v021",
+          "v062"
+        ],
+        "coastal_vertices": [],
+        "minimum_additional_ships": null,
+        "true_foreign_vertices": 41,
+        "recognized_foreign_vertices": 0,
+        "production": {
+          "LUMBER": 4,
+          "WOOL": 8,
+          "GRAIN": 7,
+          "BRICK": 0,
+          "ORE": 2
+        }
+      },
+      "first_island_turn": null,
+      "final_island_bonus": 0,
+      "final_ships": 2,
+      "built_ships": 2,
+      "replay_verified": true
+    },
+    {
+      "seed": 96400009,
+      "seat": 3,
+      "arm": "builder",
+      "win": false,
+      "counts": {
+        "action_positions": 45,
+        "positions_missing_island_recognition": 45
+      },
+      "setup": {
+        "vertices": [
+          "v014",
+          "v048"
+        ],
+        "coastal_vertices": [],
+        "minimum_additional_ships": null,
+        "true_foreign_vertices": 41,
+        "recognized_foreign_vertices": 0,
+        "production": {
+          "LUMBER": 8,
+          "WOOL": 0,
+          "GRAIN": 2,
+          "BRICK": 5,
+          "ORE": 5
+        }
+      },
+      "first_island_turn": null,
+      "final_island_bonus": 0,
+      "final_ships": 0,
+      "built_ships": 0,
+      "replay_verified": true
+    },
+    {
+      "seed": 96400009,
+      "seat": 3,
+      "arm": "mcts",
+      "win": true,
+      "counts": {
+        "action_positions": 64,
+        "positions_missing_island_recognition": 64,
+        "positions_with_legal_affordable_ship": 13,
+        "positions_with_outward_ship": 13,
+        "outward_absent_from_two_route_shortlist": 6,
+        "shortlist_restored_by_correct_islands": 2
+      },
+      "setup": {
+        "vertices": [
+          "v014",
+          "v048"
+        ],
+        "coastal_vertices": [],
+        "minimum_additional_ships": null,
+        "true_foreign_vertices": 41,
+        "recognized_foreign_vertices": 0,
+        "production": {
+          "LUMBER": 8,
+          "WOOL": 0,
+          "GRAIN": 2,
+          "BRICK": 5,
+          "ORE": 5
+        }
+      },
+      "first_island_turn": 119,
+      "final_island_bonus": 2,
+      "final_ships": 2,
+      "built_ships": 2,
+      "replay_verified": true,
+      "witness": "witness-mcts-96400009-3.json"
+    },
+    {
+      "seed": 96400010,
+      "seat": 0,
+      "arm": "builder",
+      "win": true,
+      "counts": {
+        "action_positions": 83,
+        "positions_missing_island_recognition": 83,
+        "positions_with_legal_affordable_ship": 12,
+        "positions_with_outward_ship": 10,
+        "outward_absent_from_two_route_shortlist": 3
+      },
+      "setup": {
+        "vertices": [
+          "v053",
+          "v055"
+        ],
+        "coastal_vertices": [],
+        "minimum_additional_ships": null,
+        "true_foreign_vertices": 41,
+        "recognized_foreign_vertices": 0,
+        "production": {
+          "LUMBER": 0,
+          "WOOL": 9,
+          "GRAIN": 4,
+          "BRICK": 4,
+          "ORE": 3
+        }
+      },
+      "first_island_turn": 136,
+      "final_island_bonus": 2,
+      "final_ships": 6,
+      "built_ships": 6,
+      "replay_verified": true
+    },
+    {
+      "seed": 96400010,
+      "seat": 0,
+      "arm": "mcts",
+      "win": false,
+      "counts": {
+        "action_positions": 87,
+        "positions_missing_island_recognition": 87
+      },
+      "setup": {
+        "vertices": [
+          "v053",
+          "v055"
+        ],
+        "coastal_vertices": [],
+        "minimum_additional_ships": null,
+        "true_foreign_vertices": 41,
+        "recognized_foreign_vertices": 0,
+        "production": {
+          "LUMBER": 0,
+          "WOOL": 9,
+          "GRAIN": 4,
+          "BRICK": 4,
+          "ORE": 3
+        }
+      },
+      "first_island_turn": null,
+      "final_island_bonus": 0,
+      "final_ships": 0,
+      "built_ships": 0,
+      "replay_verified": true
+    },
+    {
+      "seed": 96400010,
+      "seat": 1,
+      "arm": "builder",
+      "win": false,
+      "counts": {
+        "action_positions": 79,
+        "positions_missing_island_recognition": 79,
+        "positions_with_legal_affordable_ship": 31,
+        "positions_with_outward_ship": 22,
+        "outward_absent_from_two_route_shortlist": 9
+      },
+      "setup": {
+        "vertices": [
+          "v037",
+          "v062"
+        ],
+        "coastal_vertices": [],
+        "minimum_additional_ships": null,
+        "true_foreign_vertices": 41,
+        "recognized_foreign_vertices": 0,
+        "production": {
+          "LUMBER": 5,
+          "WOOL": 8,
+          "GRAIN": 2,
+          "BRICK": 4,
+          "ORE": 0
+        }
+      },
+      "first_island_turn": 41,
+      "final_island_bonus": 2,
+      "final_ships": 15,
+      "built_ships": 15,
+      "replay_verified": true
+    },
+    {
+      "seed": 96400010,
+      "seat": 1,
+      "arm": "mcts",
+      "win": false,
+      "counts": {
+        "action_positions": 73,
+        "positions_missing_island_recognition": 73,
+        "positions_with_legal_affordable_ship": 47,
+        "positions_with_outward_ship": 47,
+        "outward_absent_from_two_route_shortlist": 26,
+        "shortlist_restored_by_correct_islands": 13
+      },
+      "setup": {
+        "vertices": [
+          "v037",
+          "v062"
+        ],
+        "coastal_vertices": [],
+        "minimum_additional_ships": null,
+        "true_foreign_vertices": 41,
+        "recognized_foreign_vertices": 0,
+        "production": {
+          "LUMBER": 5,
+          "WOOL": 8,
+          "GRAIN": 2,
+          "BRICK": 4,
+          "ORE": 0
+        }
+      },
+      "first_island_turn": 53,
+      "final_island_bonus": 2,
+      "final_ships": 4,
+      "built_ships": 4,
+      "replay_verified": true,
+      "witness": "witness-mcts-96400010-1.json"
+    },
+    {
+      "seed": 96400010,
+      "seat": 2,
+      "arm": "builder",
+      "win": false,
+      "counts": {
+        "action_positions": 90,
+        "positions_missing_island_recognition": 90,
+        "positions_with_legal_affordable_ship": 25,
+        "positions_with_outward_ship": 16,
+        "outward_absent_from_two_route_shortlist": 11,
+        "shortlist_restored_by_correct_islands": 6
+      },
+      "setup": {
+        "vertices": [
+          "v032",
+          "v048"
+        ],
+        "coastal_vertices": [],
+        "minimum_additional_ships": null,
+        "true_foreign_vertices": 41,
+        "recognized_foreign_vertices": 0,
+        "production": {
+          "LUMBER": 10,
+          "WOOL": 4,
+          "GRAIN": 2,
+          "BRICK": 2,
+          "ORE": 3
+        }
+      },
+      "first_island_turn": 62,
+      "final_island_bonus": 2,
+      "final_ships": 15,
+      "built_ships": 15,
+      "replay_verified": true,
+      "witness": "witness-builder-96400010-2.json"
+    },
+    {
+      "seed": 96400010,
+      "seat": 2,
+      "arm": "mcts",
+      "win": true,
+      "counts": {
+        "action_positions": 48,
+        "positions_missing_island_recognition": 48,
+        "positions_with_legal_affordable_ship": 28,
+        "positions_with_outward_ship": 21,
+        "outward_absent_from_two_route_shortlist": 11
+      },
+      "setup": {
+        "vertices": [
+          "v032",
+          "v048"
+        ],
+        "coastal_vertices": [],
+        "minimum_additional_ships": null,
+        "true_foreign_vertices": 41,
+        "recognized_foreign_vertices": 0,
+        "production": {
+          "LUMBER": 10,
+          "WOOL": 4,
+          "GRAIN": 2,
+          "BRICK": 2,
+          "ORE": 3
+        }
+      },
+      "first_island_turn": 50,
+      "final_island_bonus": 2,
+      "final_ships": 9,
+      "built_ships": 9,
+      "replay_verified": true
+    },
+    {
+      "seed": 96400010,
+      "seat": 3,
+      "arm": "builder",
+      "win": false,
+      "counts": {
+        "action_positions": 69,
+        "positions_missing_island_recognition": 69,
+        "positions_with_legal_affordable_ship": 5
+      },
+      "setup": {
+        "vertices": [
+          "v014",
+          "v021"
+        ],
+        "coastal_vertices": [],
+        "minimum_additional_ships": null,
+        "true_foreign_vertices": 41,
+        "recognized_foreign_vertices": 0,
+        "production": {
+          "LUMBER": 3,
+          "WOOL": 3,
+          "GRAIN": 5,
+          "BRICK": 5,
+          "ORE": 4
+        }
+      },
+      "first_island_turn": null,
+      "final_island_bonus": 0,
+      "final_ships": 2,
+      "built_ships": 2,
+      "replay_verified": true
+    },
+    {
+      "seed": 96400010,
+      "seat": 3,
+      "arm": "mcts",
+      "win": false,
+      "counts": {
+        "action_positions": 38,
+        "positions_missing_island_recognition": 38
+      },
+      "setup": {
+        "vertices": [
+          "v014",
+          "v021"
+        ],
+        "coastal_vertices": [],
+        "minimum_additional_ships": null,
+        "true_foreign_vertices": 41,
+        "recognized_foreign_vertices": 0,
+        "production": {
+          "LUMBER": 3,
+          "WOOL": 3,
+          "GRAIN": 5,
+          "BRICK": 5,
+          "ORE": 4
+        }
+      },
+      "first_island_turn": null,
+      "final_island_bonus": 0,
+      "final_ships": 0,
+      "built_ships": 0,
+      "replay_verified": true
+    },
+    {
+      "seed": 96400011,
+      "seat": 0,
+      "arm": "builder",
+      "win": false,
+      "counts": {
+        "action_positions": 77,
+        "positions_missing_island_recognition": 77,
+        "positions_with_legal_affordable_ship": 18,
+        "positions_with_outward_ship": 18,
+        "outward_absent_from_two_route_shortlist": 12,
+        "shortlist_restored_by_correct_islands": 1
+      },
+      "setup": {
+        "vertices": [
+          "v053",
+          "v071"
+        ],
+        "coastal_vertices": [
+          "v071"
+        ],
+        "minimum_additional_ships": 2,
+        "true_foreign_vertices": 41,
+        "recognized_foreign_vertices": 0,
+        "production": {
+          "LUMBER": 4,
+          "WOOL": 9,
+          "GRAIN": 0,
+          "BRICK": 4,
+          "ORE": 3
+        }
+      },
+      "first_island_turn": 88,
+      "final_island_bonus": 2,
+      "final_ships": 15,
+      "built_ships": 15,
+      "replay_verified": true,
+      "witness": "witness-builder-96400011-0.json"
+    },
+    {
+      "seed": 96400011,
+      "seat": 0,
+      "arm": "mcts",
+      "win": false,
+      "counts": {
+        "action_positions": 32,
+        "positions_missing_island_recognition": 32,
+        "positions_with_legal_affordable_ship": 21,
+        "positions_with_outward_ship": 21,
+        "outward_absent_from_two_route_shortlist": 6
+      },
+      "setup": {
+        "vertices": [
+          "v053",
+          "v071"
+        ],
+        "coastal_vertices": [
+          "v071"
+        ],
+        "minimum_additional_ships": 2,
+        "true_foreign_vertices": 41,
+        "recognized_foreign_vertices": 0,
+        "production": {
+          "LUMBER": 4,
+          "WOOL": 9,
+          "GRAIN": 0,
+          "BRICK": 4,
+          "ORE": 3
+        }
+      },
+      "first_island_turn": 48,
+      "final_island_bonus": 2,
+      "final_ships": 8,
+      "built_ships": 8,
+      "replay_verified": true
+    },
+    {
+      "seed": 96400011,
+      "seat": 1,
+      "arm": "builder",
+      "win": false,
+      "counts": {
+        "action_positions": 78,
+        "positions_missing_island_recognition": 78,
+        "positions_with_legal_affordable_ship": 16,
+        "positions_with_outward_ship": 3
+      },
+      "setup": {
+        "vertices": [
+          "v037",
+          "v062"
+        ],
+        "coastal_vertices": [],
+        "minimum_additional_ships": null,
+        "true_foreign_vertices": 41,
+        "recognized_foreign_vertices": 0,
+        "production": {
+          "LUMBER": 5,
+          "WOOL": 8,
+          "GRAIN": 2,
+          "BRICK": 4,
+          "ORE": 0
+        }
+      },
+      "first_island_turn": null,
+      "final_island_bonus": 0,
+      "final_ships": 13,
+      "built_ships": 13,
+      "replay_verified": true
+    },
+    {
+      "seed": 96400011,
+      "seat": 1,
+      "arm": "mcts",
+      "win": false,
+      "counts": {
+        "action_positions": 38,
+        "positions_missing_island_recognition": 38
+      },
+      "setup": {
+        "vertices": [
+          "v037",
+          "v062"
+        ],
+        "coastal_vertices": [],
+        "minimum_additional_ships": null,
+        "true_foreign_vertices": 41,
+        "recognized_foreign_vertices": 0,
+        "production": {
+          "LUMBER": 5,
+          "WOOL": 8,
+          "GRAIN": 2,
+          "BRICK": 4,
+          "ORE": 0
+        }
+      },
+      "first_island_turn": null,
+      "final_island_bonus": 0,
+      "final_ships": 0,
+      "built_ships": 0,
+      "replay_verified": true
+    },
+    {
+      "seed": 96400011,
+      "seat": 2,
+      "arm": "builder",
+      "win": false,
+      "counts": {
+        "action_positions": 67,
+        "positions_missing_island_recognition": 67,
+        "positions_with_legal_affordable_ship": 8,
+        "positions_with_outward_ship": 7,
+        "outward_absent_from_two_route_shortlist": 2
+      },
+      "setup": {
+        "vertices": [
+          "v021",
+          "v032"
+        ],
+        "coastal_vertices": [],
+        "minimum_additional_ships": null,
+        "true_foreign_vertices": 41,
+        "recognized_foreign_vertices": 0,
+        "production": {
+          "LUMBER": 5,
+          "WOOL": 7,
+          "GRAIN": 5,
+          "BRICK": 2,
+          "ORE": 2
+        }
+      },
+      "first_island_turn": null,
+      "final_island_bonus": 0,
+      "final_ships": 2,
+      "built_ships": 2,
+      "replay_verified": true
+    },
+    {
+      "seed": 96400011,
+      "seat": 2,
+      "arm": "mcts",
+      "win": true,
+      "counts": {
+        "action_positions": 58,
+        "positions_missing_island_recognition": 58,
+        "positions_with_legal_affordable_ship": 20,
+        "positions_with_outward_ship": 14,
+        "outward_absent_from_two_route_shortlist": 2
+      },
+      "setup": {
+        "vertices": [
+          "v021",
+          "v032"
+        ],
+        "coastal_vertices": [],
+        "minimum_additional_ships": null,
+        "true_foreign_vertices": 41,
+        "recognized_foreign_vertices": 0,
+        "production": {
+          "LUMBER": 5,
+          "WOOL": 7,
+          "GRAIN": 5,
+          "BRICK": 2,
+          "ORE": 2
+        }
+      },
+      "first_island_turn": null,
+      "final_island_bonus": 0,
+      "final_ships": 2,
+      "built_ships": 2,
+      "replay_verified": true
+    },
+    {
+      "seed": 96400011,
+      "seat": 3,
+      "arm": "builder",
+      "win": true,
+      "counts": {
+        "action_positions": 91,
+        "positions_missing_island_recognition": 91,
+        "positions_with_legal_affordable_ship": 17,
+        "positions_with_outward_ship": 17,
+        "outward_absent_from_two_route_shortlist": 4
+      },
+      "setup": {
+        "vertices": [
+          "v014",
+          "v048"
+        ],
+        "coastal_vertices": [],
+        "minimum_additional_ships": null,
+        "true_foreign_vertices": 41,
+        "recognized_foreign_vertices": 0,
+        "production": {
+          "LUMBER": 8,
+          "WOOL": 0,
+          "GRAIN": 2,
+          "BRICK": 5,
+          "ORE": 5
+        }
+      },
+      "first_island_turn": 123,
+      "final_island_bonus": 2,
+      "final_ships": 7,
+      "built_ships": 7,
+      "replay_verified": true
+    },
+    {
+      "seed": 96400011,
+      "seat": 3,
+      "arm": "mcts",
+      "win": true,
+      "counts": {
+        "action_positions": 49,
+        "positions_missing_island_recognition": 49,
+        "positions_with_legal_affordable_ship": 5,
+        "positions_with_outward_ship": 5,
+        "outward_absent_from_two_route_shortlist": 5,
+        "shortlist_restored_by_correct_islands": 5
+      },
+      "setup": {
+        "vertices": [
+          "v014",
+          "v048"
+        ],
+        "coastal_vertices": [],
+        "minimum_additional_ships": null,
+        "true_foreign_vertices": 41,
+        "recognized_foreign_vertices": 0,
+        "production": {
+          "LUMBER": 8,
+          "WOOL": 0,
+          "GRAIN": 2,
+          "BRICK": 5,
+          "ORE": 5
+        }
+      },
+      "first_island_turn": null,
+      "final_island_bonus": 0,
+      "final_ships": 0,
+      "built_ships": 0,
+      "replay_verified": true,
+      "witness": "witness-mcts-96400011-3.json"
+    },
+    {
+      "seed": 96400012,
+      "seat": 0,
+      "arm": "builder",
+      "win": false,
+      "counts": {
+        "action_positions": 38,
+        "positions_missing_island_recognition": 38,
+        "positions_with_legal_affordable_ship": 8,
+        "positions_with_outward_ship": 4,
+        "outward_absent_from_two_route_shortlist": 1,
+        "shortlist_restored_by_correct_islands": 1
+      },
+      "setup": {
+        "vertices": [
+          "v053",
+          "v071"
+        ],
+        "coastal_vertices": [
+          "v071"
+        ],
+        "minimum_additional_ships": 2,
+        "true_foreign_vertices": 41,
+        "recognized_foreign_vertices": 0,
+        "production": {
+          "LUMBER": 4,
+          "WOOL": 9,
+          "GRAIN": 0,
+          "BRICK": 4,
+          "ORE": 3
+        }
+      },
+      "first_island_turn": null,
+      "final_island_bonus": 0,
+      "final_ships": 6,
+      "built_ships": 6,
+      "replay_verified": true,
+      "witness": "witness-builder-96400012-0.json"
+    },
+    {
+      "seed": 96400012,
+      "seat": 0,
+      "arm": "mcts",
+      "win": false,
+      "counts": {
+        "action_positions": 44,
+        "positions_missing_island_recognition": 44,
+        "positions_with_legal_affordable_ship": 20,
+        "positions_with_outward_ship": 20,
+        "outward_absent_from_two_route_shortlist": 3,
+        "shortlist_restored_by_correct_islands": 2
+      },
+      "setup": {
+        "vertices": [
+          "v053",
+          "v071"
+        ],
+        "coastal_vertices": [
+          "v071"
+        ],
+        "minimum_additional_ships": 2,
+        "true_foreign_vertices": 41,
+        "recognized_foreign_vertices": 0,
+        "production": {
+          "LUMBER": 4,
+          "WOOL": 9,
+          "GRAIN": 0,
+          "BRICK": 4,
+          "ORE": 3
+        }
+      },
+      "first_island_turn": null,
+      "final_island_bonus": 0,
+      "final_ships": 6,
+      "built_ships": 6,
+      "replay_verified": true,
+      "witness": "witness-mcts-96400012-0.json"
+    },
+    {
+      "seed": 96400012,
+      "seat": 1,
+      "arm": "builder",
+      "win": false,
+      "counts": {
+        "action_positions": 41,
+        "positions_missing_island_recognition": 41
+      },
+      "setup": {
+        "vertices": [
+          "v032",
+          "v055"
+        ],
+        "coastal_vertices": [],
+        "minimum_additional_ships": null,
+        "true_foreign_vertices": 41,
+        "recognized_foreign_vertices": 0,
+        "production": {
+          "LUMBER": 5,
+          "WOOL": 8,
+          "GRAIN": 4,
+          "BRICK": 2,
+          "ORE": 0
+        }
+      },
+      "first_island_turn": null,
+      "final_island_bonus": 0,
+      "final_ships": 0,
+      "built_ships": 0,
+      "replay_verified": true
+    },
+    {
+      "seed": 96400012,
+      "seat": 1,
+      "arm": "mcts",
+      "win": false,
+      "counts": {
+        "action_positions": 48,
+        "positions_missing_island_recognition": 48,
+        "positions_with_legal_affordable_ship": 9,
+        "positions_with_outward_ship": 6
+      },
+      "setup": {
+        "vertices": [
+          "v032",
+          "v055"
+        ],
+        "coastal_vertices": [],
+        "minimum_additional_ships": null,
+        "true_foreign_vertices": 41,
+        "recognized_foreign_vertices": 0,
+        "production": {
+          "LUMBER": 5,
+          "WOOL": 8,
+          "GRAIN": 4,
+          "BRICK": 2,
+          "ORE": 0
+        }
+      },
+      "first_island_turn": null,
+      "final_island_bonus": 0,
+      "final_ships": 6,
+      "built_ships": 6,
+      "replay_verified": true
+    },
+    {
+      "seed": 96400012,
+      "seat": 2,
+      "arm": "builder",
+      "win": true,
+      "counts": {
+        "action_positions": 62,
+        "positions_missing_island_recognition": 62,
+        "positions_with_legal_affordable_ship": 13,
+        "positions_with_outward_ship": 13,
+        "outward_absent_from_two_route_shortlist": 1,
+        "shortlist_restored_by_correct_islands": 1
+      },
+      "setup": {
+        "vertices": [
+          "v021",
+          "v062"
+        ],
+        "coastal_vertices": [],
+        "minimum_additional_ships": null,
+        "true_foreign_vertices": 41,
+        "recognized_foreign_vertices": 0,
+        "production": {
+          "LUMBER": 4,
+          "WOOL": 8,
+          "GRAIN": 7,
+          "BRICK": 0,
+          "ORE": 2
+        }
+      },
+      "first_island_turn": null,
+      "final_island_bonus": 0,
+      "final_ships": 6,
+      "built_ships": 6,
+      "replay_verified": true,
+      "witness": "witness-builder-96400012-2.json"
+    },
+    {
+      "seed": 96400012,
+      "seat": 2,
+      "arm": "mcts",
+      "win": true,
+      "counts": {
+        "action_positions": 88,
+        "positions_missing_island_recognition": 88,
+        "positions_with_legal_affordable_ship": 34,
+        "positions_with_outward_ship": 34,
+        "outward_absent_from_two_route_shortlist": 16
+      },
+      "setup": {
+        "vertices": [
+          "v021",
+          "v062"
+        ],
+        "coastal_vertices": [],
+        "minimum_additional_ships": null,
+        "true_foreign_vertices": 41,
+        "recognized_foreign_vertices": 0,
+        "production": {
+          "LUMBER": 4,
+          "WOOL": 8,
+          "GRAIN": 7,
+          "BRICK": 0,
+          "ORE": 2
+        }
+      },
+      "first_island_turn": null,
+      "final_island_bonus": 0,
+      "final_ships": 6,
+      "built_ships": 6,
+      "replay_verified": true
+    },
+    {
+      "seed": 96400012,
+      "seat": 3,
+      "arm": "builder",
+      "win": false,
+      "counts": {
+        "action_positions": 38,
+        "positions_missing_island_recognition": 38
+      },
+      "setup": {
+        "vertices": [
+          "v014",
+          "v048"
+        ],
+        "coastal_vertices": [],
+        "minimum_additional_ships": null,
+        "true_foreign_vertices": 41,
+        "recognized_foreign_vertices": 0,
+        "production": {
+          "LUMBER": 8,
+          "WOOL": 0,
+          "GRAIN": 2,
+          "BRICK": 5,
+          "ORE": 5
+        }
+      },
+      "first_island_turn": null,
+      "final_island_bonus": 0,
+      "final_ships": 0,
+      "built_ships": 0,
+      "replay_verified": true
+    },
+    {
+      "seed": 96400012,
+      "seat": 3,
+      "arm": "mcts",
+      "win": false,
+      "counts": {
+        "action_positions": 36,
+        "positions_missing_island_recognition": 36
+      },
+      "setup": {
+        "vertices": [
+          "v014",
+          "v048"
+        ],
+        "coastal_vertices": [],
+        "minimum_additional_ships": null,
+        "true_foreign_vertices": 41,
+        "recognized_foreign_vertices": 0,
+        "production": {
+          "LUMBER": 8,
+          "WOOL": 0,
+          "GRAIN": 2,
+          "BRICK": 5,
+          "ORE": 5
+        }
+      },
+      "first_island_turn": null,
+      "final_island_bonus": 0,
+      "final_ships": 0,
+      "built_ships": 0,
+      "replay_verified": true
+    },
+    {
+      "seed": 96400013,
+      "seat": 0,
+      "arm": "builder",
+      "win": false,
+      "counts": {
+        "action_positions": 48,
+        "positions_missing_island_recognition": 48,
+        "positions_with_legal_affordable_ship": 11,
+        "positions_with_outward_ship": 7,
+        "outward_absent_from_two_route_shortlist": 2,
+        "shortlist_restored_by_correct_islands": 2
+      },
+      "setup": {
+        "vertices": [
+          "v053",
+          "v071"
+        ],
+        "coastal_vertices": [
+          "v071"
+        ],
+        "minimum_additional_ships": 2,
+        "true_foreign_vertices": 41,
+        "recognized_foreign_vertices": 0,
+        "production": {
+          "LUMBER": 4,
+          "WOOL": 9,
+          "GRAIN": 0,
+          "BRICK": 4,
+          "ORE": 3
+        }
+      },
+      "first_island_turn": null,
+      "final_island_bonus": 0,
+      "final_ships": 8,
+      "built_ships": 8,
+      "replay_verified": true,
+      "witness": "witness-builder-96400013-0.json"
+    },
+    {
+      "seed": 96400013,
+      "seat": 0,
+      "arm": "mcts",
+      "win": false,
+      "counts": {
+        "action_positions": 48,
+        "positions_missing_island_recognition": 48,
+        "positions_with_legal_affordable_ship": 27,
+        "positions_with_outward_ship": 27,
+        "outward_absent_from_two_route_shortlist": 17,
+        "shortlist_restored_by_correct_islands": 6
+      },
+      "setup": {
+        "vertices": [
+          "v053",
+          "v071"
+        ],
+        "coastal_vertices": [
+          "v071"
+        ],
+        "minimum_additional_ships": 2,
+        "true_foreign_vertices": 41,
+        "recognized_foreign_vertices": 0,
+        "production": {
+          "LUMBER": 4,
+          "WOOL": 9,
+          "GRAIN": 0,
+          "BRICK": 4,
+          "ORE": 3
+        }
+      },
+      "first_island_turn": null,
+      "final_island_bonus": 0,
+      "final_ships": 0,
+      "built_ships": 0,
+      "replay_verified": true,
+      "witness": "witness-mcts-96400013-0.json"
+    },
+    {
+      "seed": 96400013,
+      "seat": 1,
+      "arm": "builder",
+      "win": false,
+      "counts": {
+        "action_positions": 47,
+        "positions_missing_island_recognition": 47
+      },
+      "setup": {
+        "vertices": [
+          "v032",
+          "v055"
+        ],
+        "coastal_vertices": [],
+        "minimum_additional_ships": null,
+        "true_foreign_vertices": 41,
+        "recognized_foreign_vertices": 0,
+        "production": {
+          "LUMBER": 5,
+          "WOOL": 8,
+          "GRAIN": 4,
+          "BRICK": 2,
+          "ORE": 0
+        }
+      },
+      "first_island_turn": null,
+      "final_island_bonus": 0,
+      "final_ships": 0,
+      "built_ships": 0,
+      "replay_verified": true
+    },
+    {
+      "seed": 96400013,
+      "seat": 1,
+      "arm": "mcts",
+      "win": false,
+      "counts": {
+        "action_positions": 51,
+        "positions_missing_island_recognition": 51,
+        "positions_with_legal_affordable_ship": 10,
+        "positions_with_outward_ship": 10,
+        "outward_absent_from_two_route_shortlist": 5
+      },
+      "setup": {
+        "vertices": [
+          "v032",
+          "v055"
+        ],
+        "coastal_vertices": [],
+        "minimum_additional_ships": null,
+        "true_foreign_vertices": 41,
+        "recognized_foreign_vertices": 0,
+        "production": {
+          "LUMBER": 5,
+          "WOOL": 8,
+          "GRAIN": 4,
+          "BRICK": 2,
+          "ORE": 0
+        }
+      },
+      "first_island_turn": null,
+      "final_island_bonus": 0,
+      "final_ships": 0,
+      "built_ships": 0,
+      "replay_verified": true
+    },
+    {
+      "seed": 96400013,
+      "seat": 2,
+      "arm": "builder",
+      "win": false,
+      "counts": {
+        "action_positions": 52,
+        "positions_missing_island_recognition": 52
+      },
+      "setup": {
+        "vertices": [
+          "v048",
+          "v062"
+        ],
+        "coastal_vertices": [],
+        "minimum_additional_ships": null,
+        "true_foreign_vertices": 41,
+        "recognized_foreign_vertices": 0,
+        "production": {
+          "LUMBER": 9,
+          "WOOL": 5,
+          "GRAIN": 4,
+          "BRICK": 0,
+          "ORE": 3
+        }
+      },
+      "first_island_turn": null,
+      "final_island_bonus": 0,
+      "final_ships": 0,
+      "built_ships": 0,
+      "replay_verified": true
+    },
+    {
+      "seed": 96400013,
+      "seat": 2,
+      "arm": "mcts",
+      "win": true,
+      "counts": {
+        "action_positions": 43,
+        "positions_missing_island_recognition": 43,
+        "positions_with_legal_affordable_ship": 18,
+        "positions_with_outward_ship": 9,
+        "outward_absent_from_two_route_shortlist": 2
+      },
+      "setup": {
+        "vertices": [
+          "v048",
+          "v062"
+        ],
+        "coastal_vertices": [],
+        "minimum_additional_ships": null,
+        "true_foreign_vertices": 41,
+        "recognized_foreign_vertices": 0,
+        "production": {
+          "LUMBER": 9,
+          "WOOL": 5,
+          "GRAIN": 4,
+          "BRICK": 0,
+          "ORE": 3
+        }
+      },
+      "first_island_turn": 62,
+      "final_island_bonus": 2,
+      "final_ships": 6,
+      "built_ships": 6,
+      "replay_verified": true
+    },
+    {
+      "seed": 96400013,
+      "seat": 3,
+      "arm": "builder",
+      "win": true,
+      "counts": {
+        "action_positions": 63,
+        "positions_missing_island_recognition": 63,
+        "positions_with_legal_affordable_ship": 1
+      },
+      "setup": {
+        "vertices": [
+          "v014",
+          "v021"
+        ],
+        "coastal_vertices": [],
+        "minimum_additional_ships": null,
+        "true_foreign_vertices": 41,
+        "recognized_foreign_vertices": 0,
+        "production": {
+          "LUMBER": 3,
+          "WOOL": 3,
+          "GRAIN": 5,
+          "BRICK": 5,
+          "ORE": 4
+        }
+      },
+      "first_island_turn": null,
+      "final_island_bonus": 0,
+      "final_ships": 0,
+      "built_ships": 0,
+      "replay_verified": true
+    },
+    {
+      "seed": 96400013,
+      "seat": 3,
+      "arm": "mcts",
+      "win": true,
+      "counts": {
+        "action_positions": 70,
+        "positions_missing_island_recognition": 70,
+        "positions_with_legal_affordable_ship": 25,
+        "positions_with_outward_ship": 25,
+        "outward_absent_from_two_route_shortlist": 16
+      },
+      "setup": {
+        "vertices": [
+          "v014",
+          "v021"
+        ],
+        "coastal_vertices": [],
+        "minimum_additional_ships": null,
+        "true_foreign_vertices": 41,
+        "recognized_foreign_vertices": 0,
+        "production": {
+          "LUMBER": 3,
+          "WOOL": 3,
+          "GRAIN": 5,
+          "BRICK": 5,
+          "ORE": 4
+        }
+      },
+      "first_island_turn": null,
+      "final_island_bonus": 0,
+      "final_ships": 4,
+      "built_ships": 4,
+      "replay_verified": true
+    },
+    {
+      "seed": 96400014,
+      "seat": 0,
+      "arm": "builder",
+      "win": true,
+      "counts": {
+        "action_positions": 76,
+        "positions_missing_island_recognition": 76,
+        "positions_with_legal_affordable_ship": 16,
+        "positions_with_outward_ship": 16,
+        "outward_absent_from_two_route_shortlist": 12
+      },
+      "setup": {
+        "vertices": [
+          "v053",
+          "v071"
+        ],
+        "coastal_vertices": [
+          "v071"
+        ],
+        "minimum_additional_ships": 1,
+        "true_foreign_vertices": 41,
+        "recognized_foreign_vertices": 0,
+        "production": {
+          "LUMBER": 4,
+          "WOOL": 9,
+          "GRAIN": 0,
+          "BRICK": 4,
+          "ORE": 3
+        }
+      },
+      "first_island_turn": 32,
+      "final_island_bonus": 4,
+      "final_ships": 15,
+      "built_ships": 15,
+      "replay_verified": true
+    },
+    {
+      "seed": 96400014,
+      "seat": 0,
+      "arm": "mcts",
+      "win": false,
+      "counts": {
+        "action_positions": 75,
+        "positions_missing_island_recognition": 75,
+        "positions_with_legal_affordable_ship": 32,
+        "positions_with_outward_ship": 32,
+        "outward_absent_from_two_route_shortlist": 10,
+        "shortlist_restored_by_correct_islands": 1
+      },
+      "setup": {
+        "vertices": [
+          "v053",
+          "v071"
+        ],
+        "coastal_vertices": [
+          "v071"
+        ],
+        "minimum_additional_ships": 1,
+        "true_foreign_vertices": 41,
+        "recognized_foreign_vertices": 0,
+        "production": {
+          "LUMBER": 4,
+          "WOOL": 9,
+          "GRAIN": 0,
+          "BRICK": 4,
+          "ORE": 3
+        }
+      },
+      "first_island_turn": 20,
+      "final_island_bonus": 2,
+      "final_ships": 15,
+      "built_ships": 15,
+      "replay_verified": true,
+      "witness": "witness-mcts-96400014-0.json"
+    },
+    {
+      "seed": 96400014,
+      "seat": 1,
+      "arm": "builder",
+      "win": false,
+      "counts": {
+        "action_positions": 69,
+        "positions_missing_island_recognition": 69,
+        "positions_with_legal_affordable_ship": 10,
+        "positions_with_outward_ship": 10,
+        "outward_absent_from_two_route_shortlist": 5,
+        "shortlist_restored_by_correct_islands": 3
+      },
+      "setup": {
+        "vertices": [
+          "v032",
+          "v055"
+        ],
+        "coastal_vertices": [],
+        "minimum_additional_ships": null,
+        "true_foreign_vertices": 41,
+        "recognized_foreign_vertices": 0,
+        "production": {
+          "LUMBER": 5,
+          "WOOL": 8,
+          "GRAIN": 4,
+          "BRICK": 2,
+          "ORE": 0
+        }
+      },
+      "first_island_turn": null,
+      "final_island_bonus": 0,
+      "final_ships": 2,
+      "built_ships": 2,
+      "replay_verified": true,
+      "witness": "witness-builder-96400014-1.json"
+    },
+    {
+      "seed": 96400014,
+      "seat": 1,
+      "arm": "mcts",
+      "win": false,
+      "counts": {
+        "action_positions": 59,
+        "positions_missing_island_recognition": 59,
+        "positions_with_legal_affordable_ship": 20,
+        "positions_with_outward_ship": 15,
+        "outward_absent_from_two_route_shortlist": 8
+      },
+      "setup": {
+        "vertices": [
+          "v032",
+          "v055"
+        ],
+        "coastal_vertices": [],
+        "minimum_additional_ships": null,
+        "true_foreign_vertices": 41,
+        "recognized_foreign_vertices": 0,
+        "production": {
+          "LUMBER": 5,
+          "WOOL": 8,
+          "GRAIN": 4,
+          "BRICK": 2,
+          "ORE": 0
+        }
+      },
+      "first_island_turn": null,
+      "final_island_bonus": 0,
+      "final_ships": 4,
+      "built_ships": 4,
+      "replay_verified": true
+    },
+    {
+      "seed": 96400014,
+      "seat": 2,
+      "arm": "builder",
+      "win": false,
+      "counts": {
+        "action_positions": 58,
+        "positions_missing_island_recognition": 58
+      },
+      "setup": {
+        "vertices": [
+          "v021",
+          "v062"
+        ],
+        "coastal_vertices": [],
+        "minimum_additional_ships": null,
+        "true_foreign_vertices": 41,
+        "recognized_foreign_vertices": 0,
+        "production": {
+          "LUMBER": 4,
+          "WOOL": 8,
+          "GRAIN": 7,
+          "BRICK": 0,
+          "ORE": 2
+        }
+      },
+      "first_island_turn": null,
+      "final_island_bonus": 0,
+      "final_ships": 0,
+      "built_ships": 0,
+      "replay_verified": true
+    },
+    {
+      "seed": 96400014,
+      "seat": 2,
+      "arm": "mcts",
+      "win": false,
+      "counts": {
+        "action_positions": 65,
+        "positions_missing_island_recognition": 65,
+        "positions_with_legal_affordable_ship": 27,
+        "positions_with_outward_ship": 27,
+        "outward_absent_from_two_route_shortlist": 19
+      },
+      "setup": {
+        "vertices": [
+          "v021",
+          "v062"
+        ],
+        "coastal_vertices": [],
+        "minimum_additional_ships": null,
+        "true_foreign_vertices": 41,
+        "recognized_foreign_vertices": 0,
+        "production": {
+          "LUMBER": 4,
+          "WOOL": 8,
+          "GRAIN": 7,
+          "BRICK": 0,
+          "ORE": 2
+        }
+      },
+      "first_island_turn": null,
+      "final_island_bonus": 0,
+      "final_ships": 0,
+      "built_ships": 0,
+      "replay_verified": true
+    },
+    {
+      "seed": 96400014,
+      "seat": 3,
+      "arm": "builder",
+      "win": false,
+      "counts": {
+        "action_positions": 87,
+        "positions_missing_island_recognition": 87
+      },
+      "setup": {
+        "vertices": [
+          "v014",
+          "v048"
+        ],
+        "coastal_vertices": [],
+        "minimum_additional_ships": null,
+        "true_foreign_vertices": 41,
+        "recognized_foreign_vertices": 0,
+        "production": {
+          "LUMBER": 8,
+          "WOOL": 0,
+          "GRAIN": 2,
+          "BRICK": 5,
+          "ORE": 5
+        }
+      },
+      "first_island_turn": null,
+      "final_island_bonus": 0,
+      "final_ships": 0,
+      "built_ships": 0,
+      "replay_verified": true
+    },
+    {
+      "seed": 96400014,
+      "seat": 3,
+      "arm": "mcts",
+      "win": true,
+      "counts": {
+        "action_positions": 53,
+        "positions_missing_island_recognition": 53,
+        "positions_with_legal_affordable_ship": 5,
+        "positions_with_outward_ship": 5,
+        "outward_absent_from_two_route_shortlist": 5,
+        "shortlist_restored_by_correct_islands": 3
+      },
+      "setup": {
+        "vertices": [
+          "v014",
+          "v048"
+        ],
+        "coastal_vertices": [],
+        "minimum_additional_ships": null,
+        "true_foreign_vertices": 41,
+        "recognized_foreign_vertices": 0,
+        "production": {
+          "LUMBER": 8,
+          "WOOL": 0,
+          "GRAIN": 2,
+          "BRICK": 5,
+          "ORE": 5
+        }
+      },
+      "first_island_turn": null,
+      "final_island_bonus": 0,
+      "final_ships": 0,
+      "built_ships": 0,
+      "replay_verified": true,
+      "witness": "witness-mcts-96400014-3.json"
+    },
+    {
+      "seed": 96400015,
+      "seat": 0,
+      "arm": "builder",
+      "win": false,
+      "counts": {
+        "action_positions": 55,
+        "positions_missing_island_recognition": 55,
+        "positions_with_legal_affordable_ship": 16,
+        "positions_with_outward_ship": 14,
+        "outward_absent_from_two_route_shortlist": 7
+      },
+      "setup": {
+        "vertices": [
+          "v053",
+          "v071"
+        ],
+        "coastal_vertices": [
+          "v071"
+        ],
+        "minimum_additional_ships": 2,
+        "true_foreign_vertices": 41,
+        "recognized_foreign_vertices": 0,
+        "production": {
+          "LUMBER": 4,
+          "WOOL": 9,
+          "GRAIN": 0,
+          "BRICK": 4,
+          "ORE": 3
+        }
+      },
+      "first_island_turn": 44,
+      "final_island_bonus": 4,
+      "final_ships": 13,
+      "built_ships": 13,
+      "replay_verified": true
+    },
+    {
+      "seed": 96400015,
+      "seat": 0,
+      "arm": "mcts",
+      "win": false,
+      "counts": {
+        "action_positions": 49,
+        "positions_missing_island_recognition": 49,
+        "positions_with_legal_affordable_ship": 21,
+        "positions_with_outward_ship": 17
+      },
+      "setup": {
+        "vertices": [
+          "v053",
+          "v071"
+        ],
+        "coastal_vertices": [
+          "v071"
+        ],
+        "minimum_additional_ships": 2,
+        "true_foreign_vertices": 41,
+        "recognized_foreign_vertices": 0,
+        "production": {
+          "LUMBER": 4,
+          "WOOL": 9,
+          "GRAIN": 0,
+          "BRICK": 4,
+          "ORE": 3
+        }
+      },
+      "first_island_turn": 60,
+      "final_island_bonus": 2,
+      "final_ships": 7,
+      "built_ships": 7,
+      "replay_verified": true
+    },
+    {
+      "seed": 96400015,
+      "seat": 1,
+      "arm": "builder",
+      "win": false,
+      "counts": {
+        "action_positions": 61,
+        "positions_missing_island_recognition": 61
+      },
+      "setup": {
+        "vertices": [
+          "v032",
+          "v055"
+        ],
+        "coastal_vertices": [],
+        "minimum_additional_ships": null,
+        "true_foreign_vertices": 41,
+        "recognized_foreign_vertices": 0,
+        "production": {
+          "LUMBER": 5,
+          "WOOL": 8,
+          "GRAIN": 4,
+          "BRICK": 2,
+          "ORE": 0
+        }
+      },
+      "first_island_turn": null,
+      "final_island_bonus": 0,
+      "final_ships": 0,
+      "built_ships": 0,
+      "replay_verified": true
+    },
+    {
+      "seed": 96400015,
+      "seat": 1,
+      "arm": "mcts",
+      "win": false,
+      "counts": {
+        "action_positions": 37,
+        "positions_missing_island_recognition": 37
+      },
+      "setup": {
+        "vertices": [
+          "v032",
+          "v055"
+        ],
+        "coastal_vertices": [],
+        "minimum_additional_ships": null,
+        "true_foreign_vertices": 41,
+        "recognized_foreign_vertices": 0,
+        "production": {
+          "LUMBER": 5,
+          "WOOL": 8,
+          "GRAIN": 4,
+          "BRICK": 2,
+          "ORE": 0
+        }
+      },
+      "first_island_turn": null,
+      "final_island_bonus": 0,
+      "final_ships": 0,
+      "built_ships": 0,
+      "replay_verified": true
+    },
+    {
+      "seed": 96400015,
+      "seat": 2,
+      "arm": "builder",
+      "win": false,
+      "counts": {
+        "action_positions": 71,
+        "positions_missing_island_recognition": 71,
+        "positions_with_legal_affordable_ship": 5
+      },
+      "setup": {
+        "vertices": [
+          "v048",
+          "v062"
+        ],
+        "coastal_vertices": [],
+        "minimum_additional_ships": null,
+        "true_foreign_vertices": 41,
+        "recognized_foreign_vertices": 0,
+        "production": {
+          "LUMBER": 9,
+          "WOOL": 5,
+          "GRAIN": 4,
+          "BRICK": 0,
+          "ORE": 3
+        }
+      },
+      "first_island_turn": null,
+      "final_island_bonus": 0,
+      "final_ships": 2,
+      "built_ships": 2,
+      "replay_verified": true
+    },
+    {
+      "seed": 96400015,
+      "seat": 2,
+      "arm": "mcts",
+      "win": false,
+      "counts": {
+        "action_positions": 65,
+        "positions_missing_island_recognition": 65,
+        "positions_with_legal_affordable_ship": 12,
+        "positions_with_outward_ship": 12
+      },
+      "setup": {
+        "vertices": [
+          "v048",
+          "v062"
+        ],
+        "coastal_vertices": [],
+        "minimum_additional_ships": null,
+        "true_foreign_vertices": 41,
+        "recognized_foreign_vertices": 0,
+        "production": {
+          "LUMBER": 9,
+          "WOOL": 5,
+          "GRAIN": 4,
+          "BRICK": 0,
+          "ORE": 3
+        }
+      },
+      "first_island_turn": null,
+      "final_island_bonus": 0,
+      "final_ships": 0,
+      "built_ships": 0,
+      "replay_verified": true
+    },
+    {
+      "seed": 96400015,
+      "seat": 3,
+      "arm": "builder",
+      "win": true,
+      "counts": {
+        "action_positions": 80,
+        "positions_missing_island_recognition": 80,
+        "positions_with_legal_affordable_ship": 8,
+        "positions_with_outward_ship": 5
+      },
+      "setup": {
+        "vertices": [
+          "v014",
+          "v021"
+        ],
+        "coastal_vertices": [],
+        "minimum_additional_ships": null,
+        "true_foreign_vertices": 41,
+        "recognized_foreign_vertices": 0,
+        "production": {
+          "LUMBER": 3,
+          "WOOL": 3,
+          "GRAIN": 5,
+          "BRICK": 5,
+          "ORE": 4
+        }
+      },
+      "first_island_turn": null,
+      "final_island_bonus": 0,
+      "final_ships": 1,
+      "built_ships": 1,
+      "replay_verified": true
+    },
+    {
+      "seed": 96400015,
+      "seat": 3,
+      "arm": "mcts",
+      "win": false,
+      "counts": {
+        "action_positions": 58,
+        "positions_missing_island_recognition": 58,
+        "positions_with_legal_affordable_ship": 20,
+        "positions_with_outward_ship": 20,
+        "outward_absent_from_two_route_shortlist": 12
+      },
+      "setup": {
+        "vertices": [
+          "v014",
+          "v021"
+        ],
+        "coastal_vertices": [],
+        "minimum_additional_ships": null,
+        "true_foreign_vertices": 41,
+        "recognized_foreign_vertices": 0,
+        "production": {
+          "LUMBER": 3,
+          "WOOL": 3,
+          "GRAIN": 5,
+          "BRICK": 5,
+          "ORE": 4
+        }
+      },
+      "first_island_turn": null,
+      "final_island_bonus": 0,
+      "final_ships": 0,
+      "built_ships": 0,
+      "replay_verified": true
+    },
+    {
+      "seed": 96400016,
+      "seat": 0,
+      "arm": "builder",
+      "win": false,
+      "counts": {
+        "action_positions": 42,
+        "positions_missing_island_recognition": 42,
+        "positions_with_legal_affordable_ship": 12,
+        "positions_with_outward_ship": 5,
+        "outward_absent_from_two_route_shortlist": 1,
+        "shortlist_restored_by_correct_islands": 1
+      },
+      "setup": {
+        "vertices": [
+          "v053",
+          "v071"
+        ],
+        "coastal_vertices": [
+          "v071"
+        ],
+        "minimum_additional_ships": 2,
+        "true_foreign_vertices": 41,
+        "recognized_foreign_vertices": 0,
+        "production": {
+          "LUMBER": 4,
+          "WOOL": 9,
+          "GRAIN": 0,
+          "BRICK": 4,
+          "ORE": 3
+        }
+      },
+      "first_island_turn": null,
+      "final_island_bonus": 0,
+      "final_ships": 9,
+      "built_ships": 9,
+      "replay_verified": true,
+      "witness": "witness-builder-96400016-0.json"
+    },
+    {
+      "seed": 96400016,
+      "seat": 0,
+      "arm": "mcts",
+      "win": false,
+      "counts": {
+        "action_positions": 46,
+        "positions_missing_island_recognition": 46,
+        "positions_with_legal_affordable_ship": 19,
+        "positions_with_outward_ship": 19,
+        "outward_absent_from_two_route_shortlist": 6,
+        "shortlist_restored_by_correct_islands": 3
+      },
+      "setup": {
+        "vertices": [
+          "v053",
+          "v071"
+        ],
+        "coastal_vertices": [
+          "v071"
+        ],
+        "minimum_additional_ships": 2,
+        "true_foreign_vertices": 41,
+        "recognized_foreign_vertices": 0,
+        "production": {
+          "LUMBER": 4,
+          "WOOL": 9,
+          "GRAIN": 0,
+          "BRICK": 4,
+          "ORE": 3
+        }
+      },
+      "first_island_turn": 56,
+      "final_island_bonus": 2,
+      "final_ships": 6,
+      "built_ships": 6,
+      "replay_verified": true,
+      "witness": "witness-mcts-96400016-0.json"
+    },
+    {
+      "seed": 96400016,
+      "seat": 1,
+      "arm": "builder",
+      "win": false,
+      "counts": {
+        "action_positions": 46,
+        "positions_missing_island_recognition": 46
+      },
+      "setup": {
+        "vertices": [
+          "v032",
+          "v055"
+        ],
+        "coastal_vertices": [],
+        "minimum_additional_ships": null,
+        "true_foreign_vertices": 41,
+        "recognized_foreign_vertices": 0,
+        "production": {
+          "LUMBER": 5,
+          "WOOL": 8,
+          "GRAIN": 4,
+          "BRICK": 2,
+          "ORE": 0
+        }
+      },
+      "first_island_turn": null,
+      "final_island_bonus": 0,
+      "final_ships": 0,
+      "built_ships": 0,
+      "replay_verified": true
+    },
+    {
+      "seed": 96400016,
+      "seat": 1,
+      "arm": "mcts",
+      "win": false,
+      "counts": {
+        "action_positions": 66,
+        "positions_missing_island_recognition": 66
+      },
+      "setup": {
+        "vertices": [
+          "v032",
+          "v055"
+        ],
+        "coastal_vertices": [],
+        "minimum_additional_ships": null,
+        "true_foreign_vertices": 41,
+        "recognized_foreign_vertices": 0,
+        "production": {
+          "LUMBER": 5,
+          "WOOL": 8,
+          "GRAIN": 4,
+          "BRICK": 2,
+          "ORE": 0
+        }
+      },
+      "first_island_turn": null,
+      "final_island_bonus": 0,
+      "final_ships": 0,
+      "built_ships": 0,
+      "replay_verified": true
+    },
+    {
+      "seed": 96400016,
+      "seat": 2,
+      "arm": "builder",
+      "win": false,
+      "counts": {
+        "action_positions": 46,
+        "positions_missing_island_recognition": 46,
+        "positions_with_legal_affordable_ship": 1,
+        "positions_with_outward_ship": 1
+      },
+      "setup": {
+        "vertices": [
+          "v021",
+          "v062"
+        ],
+        "coastal_vertices": [],
+        "minimum_additional_ships": null,
+        "true_foreign_vertices": 41,
+        "recognized_foreign_vertices": 0,
+        "production": {
+          "LUMBER": 4,
+          "WOOL": 8,
+          "GRAIN": 7,
+          "BRICK": 0,
+          "ORE": 2
+        }
+      },
+      "first_island_turn": null,
+      "final_island_bonus": 0,
+      "final_ships": 1,
+      "built_ships": 1,
+      "replay_verified": true
+    },
+    {
+      "seed": 96400016,
+      "seat": 2,
+      "arm": "mcts",
+      "win": false,
+      "counts": {
+        "action_positions": 62,
+        "positions_missing_island_recognition": 62
+      },
+      "setup": {
+        "vertices": [
+          "v021",
+          "v062"
+        ],
+        "coastal_vertices": [],
+        "minimum_additional_ships": null,
+        "true_foreign_vertices": 41,
+        "recognized_foreign_vertices": 0,
+        "production": {
+          "LUMBER": 4,
+          "WOOL": 8,
+          "GRAIN": 7,
+          "BRICK": 0,
+          "ORE": 2
+        }
+      },
+      "first_island_turn": null,
+      "final_island_bonus": 0,
+      "final_ships": 0,
+      "built_ships": 0,
+      "replay_verified": true
+    },
+    {
+      "seed": 96400016,
+      "seat": 3,
+      "arm": "builder",
+      "win": true,
+      "counts": {
+        "action_positions": 54,
+        "positions_missing_island_recognition": 54,
+        "positions_with_legal_affordable_ship": 11,
+        "positions_with_outward_ship": 9,
+        "outward_absent_from_two_route_shortlist": 1,
+        "shortlist_restored_by_correct_islands": 1
+      },
+      "setup": {
+        "vertices": [
+          "v014",
+          "v048"
+        ],
+        "coastal_vertices": [],
+        "minimum_additional_ships": null,
+        "true_foreign_vertices": 41,
+        "recognized_foreign_vertices": 0,
+        "production": {
+          "LUMBER": 8,
+          "WOOL": 0,
+          "GRAIN": 2,
+          "BRICK": 5,
+          "ORE": 5
+        }
+      },
+      "first_island_turn": 75,
+      "final_island_bonus": 2,
+      "final_ships": 4,
+      "built_ships": 4,
+      "replay_verified": true,
+      "witness": "witness-builder-96400016-3.json"
+    },
+    {
+      "seed": 96400016,
+      "seat": 3,
+      "arm": "mcts",
+      "win": false,
+      "counts": {
+        "action_positions": 48,
+        "positions_missing_island_recognition": 48,
+        "positions_with_legal_affordable_ship": 15,
+        "positions_with_outward_ship": 15,
+        "outward_absent_from_two_route_shortlist": 12
+      },
+      "setup": {
+        "vertices": [
+          "v014",
+          "v048"
+        ],
+        "coastal_vertices": [],
+        "minimum_additional_ships": null,
+        "true_foreign_vertices": 41,
+        "recognized_foreign_vertices": 0,
+        "production": {
+          "LUMBER": 8,
+          "WOOL": 0,
+          "GRAIN": 2,
+          "BRICK": 5,
+          "ORE": 5
+        }
+      },
+      "first_island_turn": null,
+      "final_island_bonus": 0,
+      "final_ships": 0,
+      "built_ships": 0,
+      "replay_verified": true
+    },
+    {
+      "seed": 96400017,
+      "seat": 0,
+      "arm": "builder",
+      "win": false,
+      "counts": {
+        "action_positions": 68,
+        "positions_missing_island_recognition": 68,
+        "positions_with_legal_affordable_ship": 17,
+        "positions_with_outward_ship": 17,
+        "outward_absent_from_two_route_shortlist": 11,
+        "shortlist_restored_by_correct_islands": 1
+      },
+      "setup": {
+        "vertices": [
+          "v053",
+          "v071"
+        ],
+        "coastal_vertices": [
+          "v071"
+        ],
+        "minimum_additional_ships": 2,
+        "true_foreign_vertices": 41,
+        "recognized_foreign_vertices": 0,
+        "production": {
+          "LUMBER": 4,
+          "WOOL": 9,
+          "GRAIN": 0,
+          "BRICK": 4,
+          "ORE": 3
+        }
+      },
+      "first_island_turn": 92,
+      "final_island_bonus": 2,
+      "final_ships": 11,
+      "built_ships": 11,
+      "replay_verified": true,
+      "witness": "witness-builder-96400017-0.json"
+    },
+    {
+      "seed": 96400017,
+      "seat": 0,
+      "arm": "mcts",
+      "win": false,
+      "counts": {
+        "action_positions": 45,
+        "positions_missing_island_recognition": 45,
+        "positions_with_legal_affordable_ship": 21,
+        "positions_with_outward_ship": 21,
+        "outward_absent_from_two_route_shortlist": 9,
+        "shortlist_restored_by_correct_islands": 2
+      },
+      "setup": {
+        "vertices": [
+          "v053",
+          "v071"
+        ],
+        "coastal_vertices": [
+          "v071"
+        ],
+        "minimum_additional_ships": 2,
+        "true_foreign_vertices": 41,
+        "recognized_foreign_vertices": 0,
+        "production": {
+          "LUMBER": 4,
+          "WOOL": 9,
+          "GRAIN": 0,
+          "BRICK": 4,
+          "ORE": 3
+        }
+      },
+      "first_island_turn": null,
+      "final_island_bonus": 0,
+      "final_ships": 0,
+      "built_ships": 0,
+      "replay_verified": true,
+      "witness": "witness-mcts-96400017-0.json"
+    },
+    {
+      "seed": 96400017,
+      "seat": 1,
+      "arm": "builder",
+      "win": true,
+      "counts": {
+        "action_positions": 66,
+        "positions_missing_island_recognition": 66,
+        "positions_with_legal_affordable_ship": 16,
+        "positions_with_outward_ship": 14,
+        "outward_absent_from_two_route_shortlist": 4,
+        "shortlist_restored_by_correct_islands": 2
+      },
+      "setup": {
+        "vertices": [
+          "v037",
+          "v062"
+        ],
+        "coastal_vertices": [],
+        "minimum_additional_ships": null,
+        "true_foreign_vertices": 41,
+        "recognized_foreign_vertices": 0,
+        "production": {
+          "LUMBER": 5,
+          "WOOL": 8,
+          "GRAIN": 2,
+          "BRICK": 4,
+          "ORE": 0
+        }
+      },
+      "first_island_turn": 69,
+      "final_island_bonus": 2,
+      "final_ships": 10,
+      "built_ships": 10,
+      "replay_verified": true,
+      "witness": "witness-builder-96400017-1.json"
+    },
+    {
+      "seed": 96400017,
+      "seat": 1,
+      "arm": "mcts",
+      "win": false,
+      "counts": {
+        "action_positions": 83,
+        "positions_missing_island_recognition": 83
+      },
+      "setup": {
+        "vertices": [
+          "v037",
+          "v062"
+        ],
+        "coastal_vertices": [],
+        "minimum_additional_ships": null,
+        "true_foreign_vertices": 41,
+        "recognized_foreign_vertices": 0,
+        "production": {
+          "LUMBER": 5,
+          "WOOL": 8,
+          "GRAIN": 2,
+          "BRICK": 4,
+          "ORE": 0
+        }
+      },
+      "first_island_turn": null,
+      "final_island_bonus": 0,
+      "final_ships": 0,
+      "built_ships": 0,
+      "replay_verified": true
+    },
+    {
+      "seed": 96400017,
+      "seat": 2,
+      "arm": "builder",
+      "win": false,
+      "counts": {
+        "action_positions": 42,
+        "positions_missing_island_recognition": 42
+      },
+      "setup": {
+        "vertices": [
+          "v032",
+          "v048"
+        ],
+        "coastal_vertices": [],
+        "minimum_additional_ships": null,
+        "true_foreign_vertices": 41,
+        "recognized_foreign_vertices": 0,
+        "production": {
+          "LUMBER": 10,
+          "WOOL": 4,
+          "GRAIN": 2,
+          "BRICK": 2,
+          "ORE": 3
+        }
+      },
+      "first_island_turn": null,
+      "final_island_bonus": 0,
+      "final_ships": 0,
+      "built_ships": 0,
+      "replay_verified": true
+    },
+    {
+      "seed": 96400017,
+      "seat": 2,
+      "arm": "mcts",
+      "win": false,
+      "counts": {
+        "action_positions": 53,
+        "positions_missing_island_recognition": 53,
+        "positions_with_legal_affordable_ship": 21,
+        "positions_with_outward_ship": 21,
+        "outward_absent_from_two_route_shortlist": 16,
+        "shortlist_restored_by_correct_islands": 12
+      },
+      "setup": {
+        "vertices": [
+          "v032",
+          "v048"
+        ],
+        "coastal_vertices": [],
+        "minimum_additional_ships": null,
+        "true_foreign_vertices": 41,
+        "recognized_foreign_vertices": 0,
+        "production": {
+          "LUMBER": 10,
+          "WOOL": 4,
+          "GRAIN": 2,
+          "BRICK": 2,
+          "ORE": 3
+        }
+      },
+      "first_island_turn": null,
+      "final_island_bonus": 0,
+      "final_ships": 0,
+      "built_ships": 0,
+      "replay_verified": true,
+      "witness": "witness-mcts-96400017-2.json"
+    },
+    {
+      "seed": 96400017,
+      "seat": 3,
+      "arm": "builder",
+      "win": false,
+      "counts": {
+        "action_positions": 84,
+        "positions_missing_island_recognition": 84,
+        "positions_with_legal_affordable_ship": 24,
+        "positions_with_outward_ship": 15,
+        "outward_absent_from_two_route_shortlist": 5
+      },
+      "setup": {
+        "vertices": [
+          "v014",
+          "v021"
+        ],
+        "coastal_vertices": [],
+        "minimum_additional_ships": null,
+        "true_foreign_vertices": 41,
+        "recognized_foreign_vertices": 0,
+        "production": {
+          "LUMBER": 3,
+          "WOOL": 3,
+          "GRAIN": 5,
+          "BRICK": 5,
+          "ORE": 4
+        }
+      },
+      "first_island_turn": null,
+      "final_island_bonus": 0,
+      "final_ships": 8,
+      "built_ships": 8,
+      "replay_verified": true
+    },
+    {
+      "seed": 96400017,
+      "seat": 3,
+      "arm": "mcts",
+      "win": true,
+      "counts": {
+        "action_positions": 71,
+        "positions_missing_island_recognition": 71,
+        "positions_with_legal_affordable_ship": 16,
+        "positions_with_outward_ship": 7,
+        "outward_absent_from_two_route_shortlist": 3
+      },
+      "setup": {
+        "vertices": [
+          "v014",
+          "v021"
+        ],
+        "coastal_vertices": [],
+        "minimum_additional_ships": null,
+        "true_foreign_vertices": 41,
+        "recognized_foreign_vertices": 0,
+        "production": {
+          "LUMBER": 3,
+          "WOOL": 3,
+          "GRAIN": 5,
+          "BRICK": 5,
+          "ORE": 4
+        }
+      },
+      "first_island_turn": null,
+      "final_island_bonus": 0,
+      "final_ships": 2,
+      "built_ships": 2,
+      "replay_verified": true
+    },
+    {
+      "seed": 96400018,
+      "seat": 0,
+      "arm": "builder",
+      "win": false,
+      "counts": {
+        "action_positions": 65,
+        "positions_missing_island_recognition": 65,
+        "positions_with_legal_affordable_ship": 21,
+        "positions_with_outward_ship": 12,
+        "outward_absent_from_two_route_shortlist": 5
+      },
+      "setup": {
+        "vertices": [
+          "v053",
+          "v071"
+        ],
+        "coastal_vertices": [
+          "v071"
+        ],
+        "minimum_additional_ships": 2,
+        "true_foreign_vertices": 41,
+        "recognized_foreign_vertices": 0,
+        "production": {
+          "LUMBER": 4,
+          "WOOL": 9,
+          "GRAIN": 0,
+          "BRICK": 4,
+          "ORE": 3
+        }
+      },
+      "first_island_turn": 68,
+      "final_island_bonus": 4,
+      "final_ships": 15,
+      "built_ships": 15,
+      "replay_verified": true
+    },
+    {
+      "seed": 96400018,
+      "seat": 0,
+      "arm": "mcts",
+      "win": false,
+      "counts": {
+        "action_positions": 67,
+        "positions_missing_island_recognition": 67,
+        "positions_with_legal_affordable_ship": 43,
+        "positions_with_outward_ship": 37,
+        "outward_absent_from_two_route_shortlist": 5
+      },
+      "setup": {
+        "vertices": [
+          "v053",
+          "v071"
+        ],
+        "coastal_vertices": [
+          "v071"
+        ],
+        "minimum_additional_ships": 2,
+        "true_foreign_vertices": 41,
+        "recognized_foreign_vertices": 0,
+        "production": {
+          "LUMBER": 4,
+          "WOOL": 9,
+          "GRAIN": 0,
+          "BRICK": 4,
+          "ORE": 3
+        }
+      },
+      "first_island_turn": 60,
+      "final_island_bonus": 2,
+      "final_ships": 7,
+      "built_ships": 7,
+      "replay_verified": true
+    },
+    {
+      "seed": 96400018,
+      "seat": 1,
+      "arm": "builder",
+      "win": false,
+      "counts": {
+        "action_positions": 63,
+        "positions_missing_island_recognition": 63,
+        "positions_with_legal_affordable_ship": 1,
+        "positions_with_outward_ship": 1
+      },
+      "setup": {
+        "vertices": [
+          "v032",
+          "v055"
+        ],
+        "coastal_vertices": [],
+        "minimum_additional_ships": null,
+        "true_foreign_vertices": 41,
+        "recognized_foreign_vertices": 0,
+        "production": {
+          "LUMBER": 5,
+          "WOOL": 8,
+          "GRAIN": 4,
+          "BRICK": 2,
+          "ORE": 0
+        }
+      },
+      "first_island_turn": null,
+      "final_island_bonus": 0,
+      "final_ships": 1,
+      "built_ships": 1,
+      "replay_verified": true
+    },
+    {
+      "seed": 96400018,
+      "seat": 1,
+      "arm": "mcts",
+      "win": false,
+      "counts": {
+        "action_positions": 79,
+        "positions_missing_island_recognition": 79,
+        "positions_with_legal_affordable_ship": 24,
+        "positions_with_outward_ship": 14
+      },
+      "setup": {
+        "vertices": [
+          "v032",
+          "v055"
+        ],
+        "coastal_vertices": [],
+        "minimum_additional_ships": null,
+        "true_foreign_vertices": 41,
+        "recognized_foreign_vertices": 0,
+        "production": {
+          "LUMBER": 5,
+          "WOOL": 8,
+          "GRAIN": 4,
+          "BRICK": 2,
+          "ORE": 0
+        }
+      },
+      "first_island_turn": null,
+      "final_island_bonus": 0,
+      "final_ships": 0,
+      "built_ships": 0,
+      "replay_verified": true
+    },
+    {
+      "seed": 96400018,
+      "seat": 2,
+      "arm": "builder",
+      "win": false,
+      "counts": {
+        "action_positions": 60,
+        "positions_missing_island_recognition": 60
+      },
+      "setup": {
+        "vertices": [
+          "v048",
+          "v062"
+        ],
+        "coastal_vertices": [],
+        "minimum_additional_ships": null,
+        "true_foreign_vertices": 41,
+        "recognized_foreign_vertices": 0,
+        "production": {
+          "LUMBER": 9,
+          "WOOL": 5,
+          "GRAIN": 4,
+          "BRICK": 0,
+          "ORE": 3
+        }
+      },
+      "first_island_turn": null,
+      "final_island_bonus": 0,
+      "final_ships": 0,
+      "built_ships": 0,
+      "replay_verified": true
+    },
+    {
+      "seed": 96400018,
+      "seat": 2,
+      "arm": "mcts",
+      "win": false,
+      "counts": {
+        "action_positions": 67,
+        "positions_missing_island_recognition": 67,
+        "positions_with_legal_affordable_ship": 12,
+        "positions_with_outward_ship": 12,
+        "outward_absent_from_two_route_shortlist": 9
+      },
+      "setup": {
+        "vertices": [
+          "v048",
+          "v062"
+        ],
+        "coastal_vertices": [],
+        "minimum_additional_ships": null,
+        "true_foreign_vertices": 41,
+        "recognized_foreign_vertices": 0,
+        "production": {
+          "LUMBER": 9,
+          "WOOL": 5,
+          "GRAIN": 4,
+          "BRICK": 0,
+          "ORE": 3
+        }
+      },
+      "first_island_turn": null,
+      "final_island_bonus": 0,
+      "final_ships": 4,
+      "built_ships": 4,
+      "replay_verified": true
+    },
+    {
+      "seed": 96400018,
+      "seat": 3,
+      "arm": "builder",
+      "win": true,
+      "counts": {
+        "action_positions": 87,
+        "positions_missing_island_recognition": 87,
+        "positions_with_legal_affordable_ship": 14,
+        "positions_with_outward_ship": 12,
+        "outward_absent_from_two_route_shortlist": 1
+      },
+      "setup": {
+        "vertices": [
+          "v014",
+          "v021"
+        ],
+        "coastal_vertices": [],
+        "minimum_additional_ships": null,
+        "true_foreign_vertices": 41,
+        "recognized_foreign_vertices": 0,
+        "production": {
+          "LUMBER": 3,
+          "WOOL": 3,
+          "GRAIN": 5,
+          "BRICK": 5,
+          "ORE": 4
+        }
+      },
+      "first_island_turn": 115,
+      "final_island_bonus": 2,
+      "final_ships": 9,
+      "built_ships": 9,
+      "replay_verified": true
+    },
+    {
+      "seed": 96400018,
+      "seat": 3,
+      "arm": "mcts",
+      "win": false,
+      "counts": {
+        "action_positions": 114,
+        "positions_missing_island_recognition": 114,
+        "positions_with_legal_affordable_ship": 27,
+        "positions_with_outward_ship": 27,
+        "outward_absent_from_two_route_shortlist": 11
+      },
+      "setup": {
+        "vertices": [
+          "v014",
+          "v021"
+        ],
+        "coastal_vertices": [],
+        "minimum_additional_ships": null,
+        "true_foreign_vertices": 41,
+        "recognized_foreign_vertices": 0,
+        "production": {
+          "LUMBER": 3,
+          "WOOL": 3,
+          "GRAIN": 5,
+          "BRICK": 5,
+          "ORE": 4
+        }
+      },
+      "first_island_turn": null,
+      "final_island_bonus": 0,
+      "final_ships": 12,
+      "built_ships": 12,
+      "replay_verified": true
+    },
+    {
+      "seed": 96400019,
+      "seat": 0,
+      "arm": "builder",
+      "win": false,
+      "counts": {
+        "action_positions": 58,
+        "positions_missing_island_recognition": 58,
+        "positions_with_legal_affordable_ship": 14,
+        "positions_with_outward_ship": 14,
+        "outward_absent_from_two_route_shortlist": 11
+      },
+      "setup": {
+        "vertices": [
+          "v053",
+          "v071"
+        ],
+        "coastal_vertices": [
+          "v071"
+        ],
+        "minimum_additional_ships": 1,
+        "true_foreign_vertices": 41,
+        "recognized_foreign_vertices": 0,
+        "production": {
+          "LUMBER": 4,
+          "WOOL": 9,
+          "GRAIN": 0,
+          "BRICK": 4,
+          "ORE": 3
+        }
+      },
+      "first_island_turn": 128,
+      "final_island_bonus": 2,
+      "final_ships": 12,
+      "built_ships": 12,
+      "replay_verified": true
+    },
+    {
+      "seed": 96400019,
+      "seat": 0,
+      "arm": "mcts",
+      "win": false,
+      "counts": {
+        "action_positions": 80,
+        "positions_missing_island_recognition": 80,
+        "positions_with_legal_affordable_ship": 53,
+        "positions_with_outward_ship": 53,
+        "outward_absent_from_two_route_shortlist": 31,
+        "shortlist_restored_by_correct_islands": 8
+      },
+      "setup": {
+        "vertices": [
+          "v053",
+          "v071"
+        ],
+        "coastal_vertices": [
+          "v071"
+        ],
+        "minimum_additional_ships": 1,
+        "true_foreign_vertices": 41,
+        "recognized_foreign_vertices": 0,
+        "production": {
+          "LUMBER": 4,
+          "WOOL": 9,
+          "GRAIN": 0,
+          "BRICK": 4,
+          "ORE": 3
+        }
+      },
+      "first_island_turn": 48,
+      "final_island_bonus": 2,
+      "final_ships": 11,
+      "built_ships": 11,
+      "replay_verified": true,
+      "witness": "witness-mcts-96400019-0.json"
+    },
+    {
+      "seed": 96400019,
+      "seat": 1,
+      "arm": "builder",
+      "win": false,
+      "counts": {
+        "action_positions": 59,
+        "positions_missing_island_recognition": 59
+      },
+      "setup": {
+        "vertices": [
+          "v032",
+          "v055"
+        ],
+        "coastal_vertices": [],
+        "minimum_additional_ships": null,
+        "true_foreign_vertices": 41,
+        "recognized_foreign_vertices": 0,
+        "production": {
+          "LUMBER": 5,
+          "WOOL": 8,
+          "GRAIN": 4,
+          "BRICK": 2,
+          "ORE": 0
+        }
+      },
+      "first_island_turn": null,
+      "final_island_bonus": 0,
+      "final_ships": 0,
+      "built_ships": 0,
+      "replay_verified": true
+    },
+    {
+      "seed": 96400019,
+      "seat": 1,
+      "arm": "mcts",
+      "win": false,
+      "counts": {
+        "action_positions": 74,
+        "positions_missing_island_recognition": 74,
+        "positions_with_legal_affordable_ship": 27,
+        "positions_with_outward_ship": 27,
+        "outward_absent_from_two_route_shortlist": 18,
+        "shortlist_restored_by_correct_islands": 1
+      },
+      "setup": {
+        "vertices": [
+          "v032",
+          "v055"
+        ],
+        "coastal_vertices": [],
+        "minimum_additional_ships": null,
+        "true_foreign_vertices": 41,
+        "recognized_foreign_vertices": 0,
+        "production": {
+          "LUMBER": 5,
+          "WOOL": 8,
+          "GRAIN": 4,
+          "BRICK": 2,
+          "ORE": 0
+        }
+      },
+      "first_island_turn": null,
+      "final_island_bonus": 0,
+      "final_ships": 4,
+      "built_ships": 4,
+      "replay_verified": true,
+      "witness": "witness-mcts-96400019-1.json"
+    },
+    {
+      "seed": 96400019,
+      "seat": 2,
+      "arm": "builder",
+      "win": false,
+      "counts": {
+        "action_positions": 54,
+        "positions_missing_island_recognition": 54
+      },
+      "setup": {
+        "vertices": [
+          "v021",
+          "v062"
+        ],
+        "coastal_vertices": [],
+        "minimum_additional_ships": null,
+        "true_foreign_vertices": 41,
+        "recognized_foreign_vertices": 0,
+        "production": {
+          "LUMBER": 4,
+          "WOOL": 8,
+          "GRAIN": 7,
+          "BRICK": 0,
+          "ORE": 2
+        }
+      },
+      "first_island_turn": null,
+      "final_island_bonus": 0,
+      "final_ships": 0,
+      "built_ships": 0,
+      "replay_verified": true
+    },
+    {
+      "seed": 96400019,
+      "seat": 2,
+      "arm": "mcts",
+      "win": true,
+      "counts": {
+        "action_positions": 69,
+        "positions_missing_island_recognition": 69,
+        "positions_with_legal_affordable_ship": 24,
+        "positions_with_outward_ship": 24,
+        "outward_absent_from_two_route_shortlist": 6
+      },
+      "setup": {
+        "vertices": [
+          "v021",
+          "v062"
+        ],
+        "coastal_vertices": [],
+        "minimum_additional_ships": null,
+        "true_foreign_vertices": 41,
+        "recognized_foreign_vertices": 0,
+        "production": {
+          "LUMBER": 4,
+          "WOOL": 8,
+          "GRAIN": 7,
+          "BRICK": 0,
+          "ORE": 2
+        }
+      },
+      "first_island_turn": null,
+      "final_island_bonus": 0,
+      "final_ships": 2,
+      "built_ships": 2,
+      "replay_verified": true
+    },
+    {
+      "seed": 96400019,
+      "seat": 3,
+      "arm": "builder",
+      "win": true,
+      "counts": {
+        "action_positions": 79,
+        "positions_missing_island_recognition": 79,
+        "positions_with_legal_affordable_ship": 15,
+        "positions_with_outward_ship": 12
+      },
+      "setup": {
+        "vertices": [
+          "v014",
+          "v048"
+        ],
+        "coastal_vertices": [],
+        "minimum_additional_ships": null,
+        "true_foreign_vertices": 41,
+        "recognized_foreign_vertices": 0,
+        "production": {
+          "LUMBER": 8,
+          "WOOL": 0,
+          "GRAIN": 2,
+          "BRICK": 5,
+          "ORE": 5
+        }
+      },
+      "first_island_turn": 103,
+      "final_island_bonus": 2,
+      "final_ships": 13,
+      "built_ships": 13,
+      "replay_verified": true
+    },
+    {
+      "seed": 96400019,
+      "seat": 3,
+      "arm": "mcts",
+      "win": true,
+      "counts": {
+        "action_positions": 63,
+        "positions_missing_island_recognition": 63,
+        "positions_with_legal_affordable_ship": 12,
+        "positions_with_outward_ship": 12,
+        "outward_absent_from_two_route_shortlist": 5
+      },
+      "setup": {
+        "vertices": [
+          "v014",
+          "v048"
+        ],
+        "coastal_vertices": [],
+        "minimum_additional_ships": null,
+        "true_foreign_vertices": 41,
+        "recognized_foreign_vertices": 0,
+        "production": {
+          "LUMBER": 8,
+          "WOOL": 0,
+          "GRAIN": 2,
+          "BRICK": 5,
+          "ORE": 5
+        }
+      },
+      "first_island_turn": null,
+      "final_island_bonus": 0,
+      "final_ships": 2,
+      "built_ships": 2,
+      "replay_verified": true
+    }
+  ],
+  "live_setup": {
+    "bridging_edges": [
+      {
+        "edge": "e037",
+        "a": "main",
+        "b": "small-1",
+        "allows": [
+          "SHIP"
+        ]
+      },
+      {
+        "edge": "e060",
+        "a": "main",
+        "b": "small-1",
+        "allows": [
+          "SHIP"
+        ]
+      },
+      {
+        "edge": "e095",
+        "a": "main",
+        "b": "small-2",
+        "allows": [
+          "SHIP"
+        ]
+      },
+      {
+        "edge": "e101",
+        "a": "main",
+        "b": "small-3",
+        "allows": [
+          "SHIP"
+        ]
+      },
+      {
+        "edge": "e105",
+        "a": "main",
+        "b": "small-2",
+        "allows": [
+          "SHIP"
+        ]
+      },
+      {
+        "edge": "e114",
+        "a": "main",
+        "b": "small-3",
+        "allows": [
+          "SHIP"
+        ]
+      },
+      {
+        "edge": "e115",
+        "a": "main",
+        "b": "small-2",
+        "allows": [
+          "SHIP"
+        ]
+      },
+      {
+        "edge": "e135",
+        "a": "small-3",
+        "b": "small-2",
+        "allows": [
+          "SHIP"
+        ]
+      }
+    ],
+    "inferred_setup": [
+      [
+        0,
+        {
+          "type": "setup_settlement",
+          "vertex": "v053"
+        }
+      ],
+      [
+        0,
+        {
+          "type": "setup_route",
+          "edge": "e078",
+          "kind": "ROAD"
+        }
+      ],
+      [
+        1,
+        {
+          "type": "setup_settlement",
+          "vertex": "v032"
+        }
+      ],
+      [
+        1,
+        {
+          "type": "setup_route",
+          "edge": "e048",
+          "kind": "ROAD"
+        }
+      ],
+      [
+        2,
+        {
+          "type": "setup_settlement",
+          "vertex": "v062"
+        }
+      ],
+      [
+        2,
+        {
+          "type": "setup_route",
+          "edge": "e090",
+          "kind": "ROAD"
+        }
+      ],
+      [
+        3,
+        {
+          "type": "setup_settlement",
+          "vertex": "v014"
+        }
+      ],
+      [
+        3,
+        {
+          "type": "setup_route",
+          "edge": "e022",
+          "kind": "ROAD"
+        }
+      ],
+      [
+        3,
+        {
+          "type": "setup_settlement",
+          "vertex": "v021"
+        }
+      ],
+      [
+        3,
+        {
+          "type": "setup_route",
+          "edge": "e032",
+          "kind": "ROAD"
+        }
+      ],
+      [
+        2,
+        {
+          "type": "setup_settlement",
+          "vertex": "v048"
+        }
+      ],
+      [
+        2,
+        {
+          "type": "setup_route",
+          "edge": "e071",
+          "kind": "ROAD"
+        }
+      ],
+      [
+        1,
+        {
+          "type": "setup_settlement",
+          "vertex": "v055"
+        }
+      ],
+      [
+        1,
+        {
+          "type": "setup_route",
+          "edge": "e081",
+          "kind": "ROAD"
+        }
+      ],
+      [
+        0,
+        {
+          "type": "setup_settlement",
+          "vertex": "v071"
+        }
+      ],
+      [
+        0,
+        {
+          "type": "setup_route",
+          "edge": "e103",
+          "kind": "SHIP"
+        }
+      ]
+    ],
+    "bot_choice_checks": [
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true
+    ],
+    "seats": [
+      {
+        "seat": 0,
+        "vertices": [
+          "v053",
+          "v071"
+        ],
+        "minimum_additional_ships": 1,
+        "coastal_vertices": [
+          "v071"
+        ]
+      },
+      {
+        "seat": 1,
+        "vertices": [
+          "v032",
+          "v055"
+        ],
+        "minimum_additional_ships": null,
+        "coastal_vertices": []
+      },
+      {
+        "seat": 2,
+        "vertices": [
+          "v048",
+          "v062"
+        ],
+        "minimum_additional_ships": null,
+        "coastal_vertices": []
+      },
+      {
+        "seat": 3,
+        "vertices": [
+          "v014",
+          "v021"
+        ],
+        "minimum_additional_ships": null,
+        "coastal_vertices": []
+      }
+    ],
+    "limitation": "Setup inferred from final building/route insertion order; all inferred actions legal and all 12 bot setup decisions match original seeded policy. Full live setup log was not retained.",
+    "placement_comparisons": [
+      {
+        "seat": 1,
+        "chosen": {
+          "type": "setup_settlement",
+          "vertex": "v032"
+        },
+        "chosen_score": 16.166666666666664,
+        "best_coastal": {
+          "type": "setup_settlement",
+          "vertex": "v033"
+        },
+        "best_coastal_score": 14.5
+      },
+      {
+        "seat": 2,
+        "chosen": {
+          "type": "setup_settlement",
+          "vertex": "v062"
+        },
+        "chosen_score": 16.166666666666664,
+        "best_coastal": {
+          "type": "setup_settlement",
+          "vertex": "v070"
+        },
+        "best_coastal_score": 14.5
+      },
+      {
+        "seat": 3,
+        "chosen": {
+          "type": "setup_settlement",
+          "vertex": "v014"
+        },
+        "chosen_score": 15.333333333333334,
+        "best_coastal": {
+          "type": "setup_settlement",
+          "vertex": "v049"
+        },
+        "best_coastal_score": 13.666666666666666
+      },
+      {
+        "seat": 3,
+        "chosen": {
+          "type": "setup_settlement",
+          "vertex": "v021"
+        },
+        "chosen_score": 14.833333333333334,
+        "best_coastal": {
+          "type": "setup_settlement",
+          "vertex": "v071"
+        },
+        "best_coastal_score": 12.466666666666667
+      },
+      {
+        "seat": 2,
+        "chosen": {
+          "type": "setup_settlement",
+          "vertex": "v048"
+        },
+        "chosen_score": 13.166666666666668,
+        "best_coastal": {
+          "type": "setup_settlement",
+          "vertex": "v049"
+        },
+        "best_coastal_score": 12.0
+      },
+      {
+        "seat": 1,
+        "chosen": {
+          "type": "setup_settlement",
+          "vertex": "v055"
+        },
+        "chosen_score": 12.333333333333332,
+        "best_coastal": {
+          "type": "setup_settlement",
+          "vertex": "v028"
+        },
+        "best_coastal_score": 11.642857142857142
+      }
+    ]
+  },
+  "bonus_witness": {
+    "seed": 96400000,
+    "seat": 1,
+    "action": {
+      "type": "build_settlement",
+      "vertex": "v088"
+    },
+    "original_heuristic_score": 10.019047619047619,
+    "corrected_heuristic_score": 16.01904761904762,
+    "actual_vp_gain": 3
+  },
+  "verification": {
+    "frozen_source_hashes_match": true,
+    "replayed_final_hashes": 160,
+    "paired_initial_positions_identical": true,
+    "script_sha256": "e6f27be079a32b32f6fa83762f5dc28ad12c90e28a6a746749e44c7ebf67d574"
+  },
+  "limitations": [
+    "Only four-player New Shores Seafarers and the existing A33 primary pool audited.",
+    "Live setup is reconstructed from insertion order, with all 12 bot choices matching original seeded policies; full live history was not retained.",
+    "Coastal access associations are descriptive, not a randomized placement experiment.",
+    "Corrected-label comparisons change candidate scoring only; no new win-rate claim, changed policy, or increased search budget.",
+    "The ship-distance bound ignores resource timing and future opponent actions. Route shortlist diagnostics do not count actual search invocations."
+  ]
+}

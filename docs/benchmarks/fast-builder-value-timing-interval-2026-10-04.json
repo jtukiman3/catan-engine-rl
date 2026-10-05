@@ -1,0 +1,8 @@
+{
+  "geometric_cpu_speedup": 1.0912306598300596,
+  "ci95": [
+    1.0789767965940211,
+    1.1039369565220492
+  ],
+  "note": "Bootstrap over nine development cases, keeping three repeats together; CPU-time timing estimate under this workload, not strength evidence."
+}

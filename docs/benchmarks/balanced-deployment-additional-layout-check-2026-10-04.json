@@ -1,0 +1,32 @@
+{
+  "checked_files": {
+    "work/online-rl-pilot-20261004/layouts.json": 22,
+    "work/online-rl-20261004/layouts.json": 894,
+    "work/critic-rl-pilot-20261004/layouts.json": 34,
+    "work/critic-rl-pilot2-20261004/layouts.json": 34,
+    "work/critic-rl-20261004/layouts.json": 894,
+    "work/critic-rl-v2-20261004/layouts.json": 894,
+    "work/value-search-pilot-20261004/layouts.json": 8,
+    "work/value-search-20261004/layouts.json": 94,
+    "work/parameter-rl-pilot-20261004/layouts.json": 58,
+    "work/parameter-rl-20261004/layouts.json": 1592,
+    "work/menu-rl-pilot-20261004/layouts.json": 34,
+    "work/menu-rl-pilot2-20261004/layouts.json": 34,
+    "work/menu-rl-20261004/layouts.json": 3168,
+    "work/balanced-probe-20261004/layouts.json": 3,
+    "work/balanced-rl-pilot-20261004/layouts.json": 34,
+    "work/balanced-rl-20261004/layouts.json": 3168,
+    "work/sequential-probe-20261004/layouts.json": 6,
+    "work/information-search-pilot-20261004/layouts.json": 5,
+    "work/planning-screen-20261004/layouts.json": 12,
+    "work/information-search-pilot3-20261004/layouts.json": 5,
+    "work/information-search-main-20261004/layouts.json": 33,
+    "work/deployment-rl-pilot-20261004/layouts.json": 7,
+    "work/planning-campaign-20261004/layouts.json": 36,
+    "work/deployment-rl-20261004/layouts.json": 93,
+    "work/planning-prior-ablation-20261004/layouts.json": 12,
+    "work/planning-paired-flat-20261004/layouts.json": 12,
+    "work/representation-pilot-20261004/layouts.json": 35
+  },
+  "overlaps": 0
+}

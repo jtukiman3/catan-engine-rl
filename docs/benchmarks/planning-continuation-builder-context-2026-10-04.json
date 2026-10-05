@@ -1,0 +1,169 @@
+{
+  "scope": "Exploratory controls registered AFTER inspecting first continuation-wave outcomes and BEFORE these Builder controls ran. No new planner or change to registered root/full contrasts.",
+  "panels": {
+    "primary": {
+      "games": 720,
+      "complete_boards": 40,
+      "expected_boards": 40,
+      "errors": 0,
+      "caps": 0,
+      "rates": {
+        "flat": {
+          "wins": 27,
+          "games": 120,
+          "rate": 0.225,
+          "mean_game_seconds": 10.036943328756994
+        },
+        "ismcts-full": {
+          "wins": 34,
+          "games": 120,
+          "rate": 0.2833333333333333,
+          "mean_game_seconds": 9.197232362395152
+        },
+        "ismcts-root": {
+          "wins": 27,
+          "games": 120,
+          "rate": 0.225,
+          "mean_game_seconds": 10.43824139481682
+        },
+        "rhea-full": {
+          "wins": 33,
+          "games": 120,
+          "rate": 0.275,
+          "mean_game_seconds": 10.234450911793585
+        },
+        "rhea-root": {
+          "wins": 44,
+          "games": 120,
+          "rate": 0.36666666666666664,
+          "mean_game_seconds": 10.173732323738902
+        },
+        "builder_context": {
+          "wins": 39,
+          "games": 120,
+          "rate": 0.325,
+          "mean_game_seconds": 0.6146174934818798
+        }
+      },
+      "comparisons": {
+        "flat_minus_builder": {
+          "difference": -0.1,
+          "ci95": [
+            -0.16666666666666666,
+            -0.03333333333333333
+          ]
+        },
+        "ismcts-full_minus_builder": {
+          "difference": -0.04166666666666667,
+          "ci95": [
+            -0.11666666666666665,
+            0.03333333333333334
+          ]
+        },
+        "ismcts-root_minus_builder": {
+          "difference": -0.1,
+          "ci95": [
+            -0.18333333333333332,
+            -0.016666666666666663
+          ]
+        },
+        "rhea-full_minus_builder": {
+          "difference": -0.05,
+          "ci95": [
+            -0.14166666666666666,
+            0.05
+          ]
+        },
+        "rhea-root_minus_builder": {
+          "difference": 0.041666666666666664,
+          "ci95": [
+            -0.05833333333333333,
+            0.14166666666666666
+          ]
+        }
+      }
+    },
+    "transfer": {
+      "games": 360,
+      "complete_boards": 20,
+      "expected_boards": 20,
+      "errors": 0,
+      "caps": 0,
+      "rates": {
+        "flat": {
+          "wins": 13,
+          "games": 60,
+          "rate": 0.21666666666666667,
+          "mean_game_seconds": 9.60846359076677
+        },
+        "ismcts-full": {
+          "wins": 16,
+          "games": 60,
+          "rate": 0.26666666666666666,
+          "mean_game_seconds": 8.886652250690775
+        },
+        "ismcts-root": {
+          "wins": 9,
+          "games": 60,
+          "rate": 0.15,
+          "mean_game_seconds": 10.093960421235533
+        },
+        "rhea-full": {
+          "wins": 16,
+          "games": 60,
+          "rate": 0.26666666666666666,
+          "mean_game_seconds": 9.454396863867684
+        },
+        "rhea-root": {
+          "wins": 14,
+          "games": 60,
+          "rate": 0.23333333333333334,
+          "mean_game_seconds": 11.074592645243198
+        },
+        "builder_context": {
+          "wins": 18,
+          "games": 60,
+          "rate": 0.3,
+          "mean_game_seconds": 0.8697144814728138
+        }
+      },
+      "comparisons": {
+        "flat_minus_builder": {
+          "difference": -0.08333333333333333,
+          "ci95": [
+            -0.18333333333333335,
+            0.016666666666666666
+          ]
+        },
+        "ismcts-full_minus_builder": {
+          "difference": -0.03333333333333334,
+          "ci95": [
+            -0.11666666666666667,
+            0.05000000000000001
+          ]
+        },
+        "ismcts-root_minus_builder": {
+          "difference": -0.15,
+          "ci95": [
+            -0.24999999999999994,
+            -0.05
+          ]
+        },
+        "rhea-full_minus_builder": {
+          "difference": -0.03333333333333333,
+          "ci95": [
+            -0.13333333333333333,
+            0.05
+          ]
+        },
+        "rhea-root_minus_builder": {
+          "difference": -0.06666666666666667,
+          "ci95": [
+            -0.15,
+            0.0
+          ]
+        }
+      }
+    }
+  }
+}

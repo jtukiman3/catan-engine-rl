@@ -49,7 +49,7 @@ def _new_shores(players: int, seed: int | None) -> Scenario:
     return _assemble_custom("new-shores", "Heading for New Shores", players, seed, _frame(), specs,
         _islands(specs, "new-shores"), start_regions=frozenset({"main"}), target_score=14,
         bonus_points=2, port_count=11, port_regions=frozenset({"main"}), pirate_position=(3,17),
-        frame_positions={(3,-1),(3,17)}, pointy=True, extra_port_resources=(Resource.WOOL,),
+        frame_positions={(3,-1),(3,17)}, pointy=True, extra_port_resources=(Resource.WOOL,), sea_ring=True,
         port_anchors=((0,8,4),(1,5,3),(1,11,4),(2,4,2),(2,12,5),(3,3,1),
                       (3,13,0),(5,5,1),(5,11,5),(6,8,1),(6,10,0)))
 
@@ -68,7 +68,7 @@ def _six_islands(players: int, seed: int | None) -> Scenario:
     scenario = _assemble_custom("four-islands", "The Six Islands", players, seed, _frame(), specs,
         regions, start_regions=frozenset(regions), target_score=13, bonus_points=2,
         port_count=11, port_regions=frozenset(regions), pirate_position=(3,-1),
-        frame_positions={(3,-1),(3,17)}, pointy=True, extra_port_resources=(Resource.WOOL,),
+        frame_positions={(3,-1),(3,17)}, pointy=True, extra_port_resources=(Resource.WOOL,), sea_ring=True,
         port_anchors=((0,4,3),(0,8,4),(0,14,4),(1,3,0),(2,2,1),(1,13,1),
                       (5,1,2),(6,4,4),(5,7,1),(6,12,1),(5,15,5)))
     scenario.board.robber_hex = "h_q0_r2"
@@ -93,7 +93,7 @@ def _fog_islands(players: int, seed: int | None) -> Scenario:
     scenario = _assemble_custom("fog-islands", "The Fog Islands", players, seed, _frame(), specs,
         regions, start_regions=frozenset(regions), target_score=12, bonus_points=0,
         port_count=11, port_regions=frozenset(regions), pirate_position=(7,9),
-        frame_positions={(3,-1),(3,17),(7,9)}, pointy=True, extra_port_resources=(Resource.WOOL,),
+        frame_positions={(3,-1),(3,17),(7,9)}, pointy=True, extra_port_resources=(Resource.WOOL,), sea_ring=True,
         fog_positions=fog, fog_terrains=(Terrain.SEA,)*3+(G,)*3+(H,)*2+(T,)*2+(P,)*2+(W,)*2+(M,)*3+(D,),
         fog_numbers=(2,2,3,3,4,5,5,6,8,9,10,11,11,12),
         port_anchors=((1,1,3),(2,2,5),(3,1,2),(5,1,2),(6,4,4),
@@ -121,7 +121,7 @@ def _through_desert(players: int, seed: int | None) -> Scenario:
     return _assemble_custom("through-the-desert", "Through the Desert", players, seed, _frame(True), specs,
         regions, start_regions=frozenset({"main"}), target_score=14, bonus_points=2,
         port_count=11, port_regions=frozenset({"main"}), pirate_position=(6,14),
-        frame_positions={(3,-1),(3,19)}, pointy=True, extra_port_resources=(Resource.WOOL,),
+        frame_positions={(3,-1),(3,19)}, pointy=True, extra_port_resources=(Resource.WOOL,), sea_ring=True,
         port_anchors=((3,1,3),(3,5,3),(2,12,5),(3,13,0),(4,12,1),(4,8,1),
                       (4,4,0),(5,3,0),(6,2,1),(5,1,2),(4,0,3)))
 

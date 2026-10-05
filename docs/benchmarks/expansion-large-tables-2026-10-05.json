@@ -1,0 +1,547 @@
+{
+  "source_protocol": "work/expansion-win-repair-20261005/protocol.json",
+  "runner_sha256": "a3fe40690ddb5bfb2b15e6ec461110e29097715b44a2bbcedb67385e3ee0bafe",
+  "scope": "One fresh board/chance seed per scenario/ruleset/player count; every seat. Coverage and exploratory transfer screen, not a strength estimate.",
+  "opponents": "All opponents are repaired untrained ExpansionBuilder; Builder control uses the same policy in all seats.",
+  "ppo": "All three four-player final checkpoints used unchanged, pooled equally. Five/six-player and other-map use are transfer, not trained five/six-player agents.",
+  "rules": "Engine default paired turns for five/six players, domestic trade disabled, 3000-action cap.",
+  "exclusions": "Oceania has no five/six-player map. Current construction-search simulator supports only three/four players. Plain Base uses ExpansionBuilder only, not original Base Builder.",
+  "training": "None",
+  "games": 407,
+  "replay_verified": 407,
+  "capped_games": 0,
+  "results": [
+    {
+      "players": 5,
+      "scenario": "base",
+      "cities_knights": false,
+      "method": "builder",
+      "games": 5,
+      "wins": 1,
+      "caps": 0,
+      "win_rate": 0.2,
+      "win_bounds": [
+        0.2,
+        0.2
+      ]
+    },
+    {
+      "players": 5,
+      "scenario": "base",
+      "cities_knights": true,
+      "method": "builder",
+      "games": 5,
+      "wins": 1,
+      "caps": 0,
+      "win_rate": 0.2,
+      "win_bounds": [
+        0.2,
+        0.2
+      ]
+    },
+    {
+      "players": 5,
+      "scenario": "base",
+      "cities_knights": true,
+      "method": "ppo",
+      "games": 15,
+      "wins": 2,
+      "caps": 0,
+      "win_rate": 0.13333333333333333,
+      "win_bounds": [
+        0.13333333333333333,
+        0.13333333333333333
+      ]
+    },
+    {
+      "players": 5,
+      "scenario": "fog-islands",
+      "cities_knights": false,
+      "method": "builder",
+      "games": 5,
+      "wins": 1,
+      "caps": 0,
+      "win_rate": 0.2,
+      "win_bounds": [
+        0.2,
+        0.2
+      ]
+    },
+    {
+      "players": 5,
+      "scenario": "fog-islands",
+      "cities_knights": false,
+      "method": "ppo",
+      "games": 15,
+      "wins": 0,
+      "caps": 0,
+      "win_rate": 0.0,
+      "win_bounds": [
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "players": 5,
+      "scenario": "fog-islands",
+      "cities_knights": true,
+      "method": "builder",
+      "games": 5,
+      "wins": 1,
+      "caps": 0,
+      "win_rate": 0.2,
+      "win_bounds": [
+        0.2,
+        0.2
+      ]
+    },
+    {
+      "players": 5,
+      "scenario": "fog-islands",
+      "cities_knights": true,
+      "method": "ppo",
+      "games": 15,
+      "wins": 1,
+      "caps": 0,
+      "win_rate": 0.06666666666666667,
+      "win_bounds": [
+        0.06666666666666667,
+        0.06666666666666667
+      ]
+    },
+    {
+      "players": 5,
+      "scenario": "four-islands",
+      "cities_knights": false,
+      "method": "builder",
+      "games": 5,
+      "wins": 1,
+      "caps": 0,
+      "win_rate": 0.2,
+      "win_bounds": [
+        0.2,
+        0.2
+      ]
+    },
+    {
+      "players": 5,
+      "scenario": "four-islands",
+      "cities_knights": false,
+      "method": "ppo",
+      "games": 15,
+      "wins": 2,
+      "caps": 0,
+      "win_rate": 0.13333333333333333,
+      "win_bounds": [
+        0.13333333333333333,
+        0.13333333333333333
+      ]
+    },
+    {
+      "players": 5,
+      "scenario": "four-islands",
+      "cities_knights": true,
+      "method": "builder",
+      "games": 5,
+      "wins": 1,
+      "caps": 0,
+      "win_rate": 0.2,
+      "win_bounds": [
+        0.2,
+        0.2
+      ]
+    },
+    {
+      "players": 5,
+      "scenario": "four-islands",
+      "cities_knights": true,
+      "method": "ppo",
+      "games": 15,
+      "wins": 0,
+      "caps": 0,
+      "win_rate": 0.0,
+      "win_bounds": [
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "players": 5,
+      "scenario": "new-shores",
+      "cities_knights": false,
+      "method": "builder",
+      "games": 5,
+      "wins": 1,
+      "caps": 0,
+      "win_rate": 0.2,
+      "win_bounds": [
+        0.2,
+        0.2
+      ]
+    },
+    {
+      "players": 5,
+      "scenario": "new-shores",
+      "cities_knights": false,
+      "method": "ppo",
+      "games": 15,
+      "wins": 1,
+      "caps": 0,
+      "win_rate": 0.06666666666666667,
+      "win_bounds": [
+        0.06666666666666667,
+        0.06666666666666667
+      ]
+    },
+    {
+      "players": 5,
+      "scenario": "new-shores",
+      "cities_knights": true,
+      "method": "builder",
+      "games": 5,
+      "wins": 1,
+      "caps": 0,
+      "win_rate": 0.2,
+      "win_bounds": [
+        0.2,
+        0.2
+      ]
+    },
+    {
+      "players": 5,
+      "scenario": "new-shores",
+      "cities_knights": true,
+      "method": "ppo",
+      "games": 15,
+      "wins": 0,
+      "caps": 0,
+      "win_rate": 0.0,
+      "win_bounds": [
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "players": 5,
+      "scenario": "through-the-desert",
+      "cities_knights": false,
+      "method": "builder",
+      "games": 5,
+      "wins": 1,
+      "caps": 0,
+      "win_rate": 0.2,
+      "win_bounds": [
+        0.2,
+        0.2
+      ]
+    },
+    {
+      "players": 5,
+      "scenario": "through-the-desert",
+      "cities_knights": false,
+      "method": "ppo",
+      "games": 15,
+      "wins": 3,
+      "caps": 0,
+      "win_rate": 0.2,
+      "win_bounds": [
+        0.2,
+        0.2
+      ]
+    },
+    {
+      "players": 5,
+      "scenario": "through-the-desert",
+      "cities_knights": true,
+      "method": "builder",
+      "games": 5,
+      "wins": 1,
+      "caps": 0,
+      "win_rate": 0.2,
+      "win_bounds": [
+        0.2,
+        0.2
+      ]
+    },
+    {
+      "players": 5,
+      "scenario": "through-the-desert",
+      "cities_knights": true,
+      "method": "ppo",
+      "games": 15,
+      "wins": 1,
+      "caps": 0,
+      "win_rate": 0.06666666666666667,
+      "win_bounds": [
+        0.06666666666666667,
+        0.06666666666666667
+      ]
+    },
+    {
+      "players": 6,
+      "scenario": "base",
+      "cities_knights": false,
+      "method": "builder",
+      "games": 6,
+      "wins": 1,
+      "caps": 0,
+      "win_rate": 0.16666666666666666,
+      "win_bounds": [
+        0.16666666666666666,
+        0.16666666666666666
+      ]
+    },
+    {
+      "players": 6,
+      "scenario": "base",
+      "cities_knights": true,
+      "method": "builder",
+      "games": 6,
+      "wins": 1,
+      "caps": 0,
+      "win_rate": 0.16666666666666666,
+      "win_bounds": [
+        0.16666666666666666,
+        0.16666666666666666
+      ]
+    },
+    {
+      "players": 6,
+      "scenario": "base",
+      "cities_knights": true,
+      "method": "ppo",
+      "games": 18,
+      "wins": 2,
+      "caps": 0,
+      "win_rate": 0.1111111111111111,
+      "win_bounds": [
+        0.1111111111111111,
+        0.1111111111111111
+      ]
+    },
+    {
+      "players": 6,
+      "scenario": "fog-islands",
+      "cities_knights": false,
+      "method": "builder",
+      "games": 6,
+      "wins": 1,
+      "caps": 0,
+      "win_rate": 0.16666666666666666,
+      "win_bounds": [
+        0.16666666666666666,
+        0.16666666666666666
+      ]
+    },
+    {
+      "players": 6,
+      "scenario": "fog-islands",
+      "cities_knights": false,
+      "method": "ppo",
+      "games": 18,
+      "wins": 1,
+      "caps": 0,
+      "win_rate": 0.05555555555555555,
+      "win_bounds": [
+        0.05555555555555555,
+        0.05555555555555555
+      ]
+    },
+    {
+      "players": 6,
+      "scenario": "fog-islands",
+      "cities_knights": true,
+      "method": "builder",
+      "games": 6,
+      "wins": 1,
+      "caps": 0,
+      "win_rate": 0.16666666666666666,
+      "win_bounds": [
+        0.16666666666666666,
+        0.16666666666666666
+      ]
+    },
+    {
+      "players": 6,
+      "scenario": "fog-islands",
+      "cities_knights": true,
+      "method": "ppo",
+      "games": 18,
+      "wins": 1,
+      "caps": 0,
+      "win_rate": 0.05555555555555555,
+      "win_bounds": [
+        0.05555555555555555,
+        0.05555555555555555
+      ]
+    },
+    {
+      "players": 6,
+      "scenario": "four-islands",
+      "cities_knights": false,
+      "method": "builder",
+      "games": 6,
+      "wins": 1,
+      "caps": 0,
+      "win_rate": 0.16666666666666666,
+      "win_bounds": [
+        0.16666666666666666,
+        0.16666666666666666
+      ]
+    },
+    {
+      "players": 6,
+      "scenario": "four-islands",
+      "cities_knights": false,
+      "method": "ppo",
+      "games": 18,
+      "wins": 1,
+      "caps": 0,
+      "win_rate": 0.05555555555555555,
+      "win_bounds": [
+        0.05555555555555555,
+        0.05555555555555555
+      ]
+    },
+    {
+      "players": 6,
+      "scenario": "four-islands",
+      "cities_knights": true,
+      "method": "builder",
+      "games": 6,
+      "wins": 1,
+      "caps": 0,
+      "win_rate": 0.16666666666666666,
+      "win_bounds": [
+        0.16666666666666666,
+        0.16666666666666666
+      ]
+    },
+    {
+      "players": 6,
+      "scenario": "four-islands",
+      "cities_knights": true,
+      "method": "ppo",
+      "games": 18,
+      "wins": 1,
+      "caps": 0,
+      "win_rate": 0.05555555555555555,
+      "win_bounds": [
+        0.05555555555555555,
+        0.05555555555555555
+      ]
+    },
+    {
+      "players": 6,
+      "scenario": "new-shores",
+      "cities_knights": false,
+      "method": "builder",
+      "games": 6,
+      "wins": 1,
+      "caps": 0,
+      "win_rate": 0.16666666666666666,
+      "win_bounds": [
+        0.16666666666666666,
+        0.16666666666666666
+      ]
+    },
+    {
+      "players": 6,
+      "scenario": "new-shores",
+      "cities_knights": false,
+      "method": "ppo",
+      "games": 18,
+      "wins": 1,
+      "caps": 0,
+      "win_rate": 0.05555555555555555,
+      "win_bounds": [
+        0.05555555555555555,
+        0.05555555555555555
+      ]
+    },
+    {
+      "players": 6,
+      "scenario": "new-shores",
+      "cities_knights": true,
+      "method": "builder",
+      "games": 6,
+      "wins": 1,
+      "caps": 0,
+      "win_rate": 0.16666666666666666,
+      "win_bounds": [
+        0.16666666666666666,
+        0.16666666666666666
+      ]
+    },
+    {
+      "players": 6,
+      "scenario": "new-shores",
+      "cities_knights": true,
+      "method": "ppo",
+      "games": 18,
+      "wins": 1,
+      "caps": 0,
+      "win_rate": 0.05555555555555555,
+      "win_bounds": [
+        0.05555555555555555,
+        0.05555555555555555
+      ]
+    },
+    {
+      "players": 6,
+      "scenario": "through-the-desert",
+      "cities_knights": false,
+      "method": "builder",
+      "games": 6,
+      "wins": 1,
+      "caps": 0,
+      "win_rate": 0.16666666666666666,
+      "win_bounds": [
+        0.16666666666666666,
+        0.16666666666666666
+      ]
+    },
+    {
+      "players": 6,
+      "scenario": "through-the-desert",
+      "cities_knights": false,
+      "method": "ppo",
+      "games": 18,
+      "wins": 1,
+      "caps": 0,
+      "win_rate": 0.05555555555555555,
+      "win_bounds": [
+        0.05555555555555555,
+        0.05555555555555555
+      ]
+    },
+    {
+      "players": 6,
+      "scenario": "through-the-desert",
+      "cities_knights": true,
+      "method": "builder",
+      "games": 6,
+      "wins": 1,
+      "caps": 0,
+      "win_rate": 0.16666666666666666,
+      "win_bounds": [
+        0.16666666666666666,
+        0.16666666666666666
+      ]
+    },
+    {
+      "players": 6,
+      "scenario": "through-the-desert",
+      "cities_knights": true,
+      "method": "ppo",
+      "games": 18,
+      "wins": 1,
+      "caps": 0,
+      "win_rate": 0.05555555555555555,
+      "win_bounds": [
+        0.05555555555555555,
+        0.05555555555555555
+      ]
+    }
+  ]
+}

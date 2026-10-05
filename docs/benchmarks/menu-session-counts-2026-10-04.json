@@ -1,0 +1,38 @@
+{
+  "A18": {
+    "evaluation_games": 3240,
+    "errors": 0,
+    "caps": 0,
+    "completed": 3240
+  },
+  "A19": {
+    "evaluation_games": 3780,
+    "errors": 0,
+    "caps": 0,
+    "completed": 3780
+  },
+  "A21b": {
+    "evaluation_games": 360,
+    "errors": 0,
+    "caps": 0,
+    "completed": 360
+  },
+  "A24": {
+    "evaluation_games": 4860,
+    "errors": 0,
+    "caps": 0,
+    "completed": 4860
+  },
+  "training_games": {
+    "A18": 9216,
+    "A19": 12288
+  },
+  "A19b": {
+    "evaluation_games": 1620,
+    "errors": 0,
+    "caps": 0,
+    "completed": 1620
+  },
+  "total_main_games": 35364,
+  "scope": "Main studies only; excludes smoke/pilots, short search simulations and the other session planning campaign."
+}

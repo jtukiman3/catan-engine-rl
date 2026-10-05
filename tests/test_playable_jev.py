@@ -176,6 +176,83 @@ def test_key_file_is_explicit_and_does_not_execute_shell(tmp_path, monkeypatch):
     assert os.environ['TYPESAFE_API_KEY'] == 'fake-test-key'
 
 
+def test_plain_text_catan_key_overrides_another_projects_environment(tmp_path, monkeypatch):
+    monkeypatch.setenv('TYPESAFE_API_KEY', 'other-project-key')
+    path = tmp_path / 'typesafe-api-key'
+    path.write_text('dedicated-catan-test-key\n')
+    load_jev_key(str(path))
+    import os
+    assert os.environ['TYPESAFE_API_KEY'] == 'dedicated-catan-test-key'
+
+
+@pytest.mark.parametrize('content', ['', '# comment', 'UNRELATED=value', 'not a key', 'TYPESAFE_API_KEY='])
+def test_invalid_key_file_never_falls_back_to_another_projects_environment(tmp_path, monkeypatch, content):
+    monkeypatch.setenv('TYPESAFE_API_KEY', 'other-project-key')
+    path = tmp_path / 'invalid-key'
+    path.write_text(content)
+    with pytest.raises(ValueError, match='plain-text key or TYPESAFE_API_KEY'):
+        load_jev_key(str(path))
+    import os
+    assert os.environ['TYPESAFE_API_KEY'] == 'other-project-key'
+
+
+def test_server_cli_loads_plain_text_key_before_starting(tmp_path, monkeypatch):
+    import os
+    from catan_engine import seafarers_server
+    monkeypatch.setenv('TYPESAFE_API_KEY', 'other-project-key')
+    path = tmp_path / 'catan-key'
+    path.write_text('dedicated-catan-test-key\n')
+    monkeypatch.setattr('sys.argv', ['server', '--host', '0.0.0.0', '--port', '8766', '--jev-key-file', str(path)])
+    calls = []
+    monkeypatch.setattr(seafarers_server, 'run', lambda host, port, **kw: calls.append(
+        (host, port, kw, os.environ['TYPESAFE_API_KEY'])))
+    seafarers_server.main()
+    assert calls == [('0.0.0.0', 8766, {'backend': 'python'}, 'dedicated-catan-test-key')]
+
+
+def test_server_cli_reports_invalid_key_without_traceback_or_key_value(tmp_path, monkeypatch, capsys):
+    from catan_engine import seafarers_server
+    path = tmp_path / 'bad-key'
+    path.write_text('TYPESAFE_API_KEY="unterminated-secret\n')
+    monkeypatch.setattr('sys.argv', ['server', '--jev-key-file', str(path)])
+    with pytest.raises(SystemExit) as error:
+        seafarers_server.main()
+    assert error.value.code == 2
+    output = capsys.readouterr().err
+    assert 'Cannot enable JEV:' in output
+    assert 'Traceback' not in output and 'unterminated-secret' not in output
+
+
+@pytest.mark.parametrize('scenario', ['base', 'new-shores'])
+@pytest.mark.parametrize('ck', [False, True])
+def test_two_humans_and_jev_opponent_complete_setup_and_keep_their_seats(scenario, ck):
+    transport = Transport()
+    app = RoomApplication(jev_available=True, jev_policy_factory=lambda seats, max_requests: {
+        seat: JevPolicy(transport, max_requests=max_requests) for seat in seats})
+    room, host = app.create({'scenario_id': scenario, 'player_count': 3,
+                             'expansions': ['cities_knights'] if ck else []})
+    guest, seat = room.join('Friend')
+    room.fill_bots(host, room.revision, policy='jev')
+    for token in (host, guest):
+        room.configure(token, {'revision': room.revision, 'ready': True})
+    room.start(host, room.revision)
+    while room.game.phase.startswith('setup_'):
+        wait_until(lambda: room._jev_job is None and room.game.acting_players[0] in (0, 1))
+        actor = room.game.acting_players[0]
+        token = (host, guest)[actor]
+        human_view = room.view(token)
+        assert human_view['game']['you']['id'] == actor
+        room.act(token, human_view['game']['legal_actions'][0], room.revision)
+        wait_until(lambda: room._jev_job is None and room.game.acting_players[0] in (0, 1))
+    assert room.game.phase == 'roll' and room.game.current_player == 0
+    assert seat == room.view(guest)['seat'] == 1
+    assert [s['bot'] for s in room.view(host)['seats']] == [False, False, True]
+    assert set(room._jev_policies) == {2}
+    assert transport.bodies and room.view(host)['jev']['requests'] == len(transport.bodies)
+    assert all(body['state']['you']['id'] == 2 for body in transport.bodies)
+    assert all('resources' not in player for body in transport.bodies for player in body['state']['players'])
+
+
 def test_request_limit_is_shared_across_opponents_including_failed_calls(monkeypatch):
     transport = HttpTransport('fake-test-key', max_requests=1)
     monkeypatch.setattr('catan_engine.seafarers_bots.HttpTransport', lambda **kwargs: transport)

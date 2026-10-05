@@ -1,0 +1,12 @@
+{
+  "scope": "Integration pilot only. No model selection or strength inference from these small samples.",
+  "audit": {
+    "games": 140,
+    "updates": 16,
+    "decisions": 1768,
+    "focal_actions": 12807,
+    "control_parity_actions": 777,
+    "initial_trace_pairs": 24
+  },
+  "conclusion": "Native collect-update-freeze-deploy-replay loop verified for all four feature configurations. No strength conclusion; a larger preregistered training and evaluation study is still required."
+}

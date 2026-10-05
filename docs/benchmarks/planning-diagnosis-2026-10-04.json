@@ -1,0 +1,1398 @@
+{
+  "summary": {
+    "scope": "Exploratory diagnosis on nine archived development states, not an arena. Twelve fresh common-world terminal Builder continuations per candidate; sampled-world win estimates are noisy, not true game outcomes.",
+    "cases": [
+      {
+        "case": 0,
+        "values": [
+          {
+            "cutoff": 0.3115779258122968,
+            "win": 1.0
+          },
+          {
+            "cutoff": 0.34843922871221356,
+            "win": 1.0
+          }
+        ],
+        "baseline": 0,
+        "cutoff_best": 1,
+        "cutoff_best_is_terminal_best": true,
+        "rank_agreements": 0,
+        "rank_pairs": 0,
+        "builder_first_in_menu": true,
+        "available_build_actions": 0,
+        "represented_build_actions": 0
+      },
+      {
+        "case": 1,
+        "values": [
+          {
+            "cutoff": 0.49194491064124174,
+            "win": 0.9166666666666666
+          },
+          {
+            "cutoff": 0.47398093022936233,
+            "win": 0.8333333333333334
+          },
+          {
+            "cutoff": 0.555642935309893,
+            "win": 1.0
+          },
+          {
+            "cutoff": 0.4954158994936571,
+            "win": 0.9166666666666666
+          },
+          {
+            "cutoff": 0.47398093022936233,
+            "win": 0.8333333333333334
+          },
+          {
+            "cutoff": 0.555308023007436,
+            "win": 1.0
+          },
+          {
+            "cutoff": 0.5574672084156139,
+            "win": 1.0
+          }
+        ],
+        "baseline": 2,
+        "cutoff_best": 6,
+        "cutoff_best_is_terminal_best": true,
+        "rank_agreements": 16,
+        "rank_pairs": 16,
+        "builder_first_in_menu": true,
+        "available_build_actions": 8,
+        "represented_build_actions": 5
+      },
+      {
+        "case": 2,
+        "values": [
+          {
+            "cutoff": 0.7584708421649003,
+            "win": 1.0
+          },
+          {
+            "cutoff": 0.7243058371646606,
+            "win": 0.9166666666666666
+          },
+          {
+            "cutoff": 0.724953968538523,
+            "win": 0.9166666666666666
+          },
+          {
+            "cutoff": 0.7243058371646606,
+            "win": 0.9166666666666666
+          },
+          {
+            "cutoff": 0.7246366384370438,
+            "win": 0.9166666666666666
+          },
+          {
+            "cutoff": 0.7243058371646606,
+            "win": 0.8333333333333334
+          }
+        ],
+        "baseline": 0,
+        "cutoff_best": 0,
+        "cutoff_best_is_terminal_best": true,
+        "rank_agreements": 7,
+        "rank_pairs": 7,
+        "builder_first_in_menu": true,
+        "available_build_actions": 11,
+        "represented_build_actions": 5
+      },
+      {
+        "case": 3,
+        "values": [
+          {
+            "cutoff": 0.2635799417632819,
+            "win": 0.08333333333333333
+          },
+          {
+            "cutoff": 0.2637788341252862,
+            "win": 0.08333333333333333
+          },
+          {
+            "cutoff": 0.26284877560220427,
+            "win": 0.0
+          },
+          {
+            "cutoff": 0.26284877560220427,
+            "win": 0.0
+          },
+          {
+            "cutoff": 0.26284877560220427,
+            "win": 0.08333333333333333
+          },
+          {
+            "cutoff": 0.2634688689678189,
+            "win": 0.3333333333333333
+          }
+        ],
+        "baseline": 0,
+        "cutoff_best": 1,
+        "cutoff_best_is_terminal_best": false,
+        "rank_agreements": 7,
+        "rank_pairs": 9,
+        "builder_first_in_menu": true,
+        "available_build_actions": 7,
+        "represented_build_actions": 5
+      },
+      {
+        "case": 4,
+        "values": [
+          {
+            "cutoff": 0.5116558380271976,
+            "win": 0.25
+          },
+          {
+            "cutoff": 0.47971454403646724,
+            "win": 0.25
+          }
+        ],
+        "baseline": 0,
+        "cutoff_best": 0,
+        "cutoff_best_is_terminal_best": true,
+        "rank_agreements": 0,
+        "rank_pairs": 0,
+        "builder_first_in_menu": true,
+        "available_build_actions": 0,
+        "represented_build_actions": 0
+      },
+      {
+        "case": 5,
+        "values": [
+          {
+            "cutoff": 0.7341213561912482,
+            "win": 1.0
+          },
+          {
+            "cutoff": 0.7444437371722993,
+            "win": 1.0
+          },
+          {
+            "cutoff": 0.7881561030264619,
+            "win": 1.0
+          },
+          {
+            "cutoff": 0.6821899261037662,
+            "win": 0.8333333333333334
+          },
+          {
+            "cutoff": 0.6824614029786907,
+            "win": 0.8333333333333334
+          },
+          {
+            "cutoff": 0.6821899261037662,
+            "win": 0.8333333333333334
+          }
+        ],
+        "baseline": 2,
+        "cutoff_best": 2,
+        "cutoff_best_is_terminal_best": true,
+        "rank_agreements": 9,
+        "rank_pairs": 9,
+        "builder_first_in_menu": true,
+        "available_build_actions": 10,
+        "represented_build_actions": 5
+      },
+      {
+        "case": 6,
+        "values": [
+          {
+            "cutoff": 0.26065524461964806,
+            "win": 0.25
+          },
+          {
+            "cutoff": 0.25871854112798115,
+            "win": 0.16666666666666666
+          },
+          {
+            "cutoff": 0.2597135140097981,
+            "win": 0.4166666666666667
+          },
+          {
+            "cutoff": 0.25871854112798115,
+            "win": 0.25
+          },
+          {
+            "cutoff": 0.25853192250705304,
+            "win": 0.4166666666666667
+          },
+          {
+            "cutoff": 0.2584074993707391,
+            "win": 0.4166666666666667
+          }
+        ],
+        "baseline": 0,
+        "cutoff_best": 0,
+        "cutoff_best_is_terminal_best": false,
+        "rank_agreements": 3,
+        "rank_pairs": 10,
+        "builder_first_in_menu": true,
+        "available_build_actions": 8,
+        "represented_build_actions": 5
+      },
+      {
+        "case": 7,
+        "values": [
+          {
+            "cutoff": 0.481643073646879,
+            "win": 0.16666666666666666
+          },
+          {
+            "cutoff": 0.4663685106558775,
+            "win": 0.16666666666666666
+          },
+          {
+            "cutoff": 0.4687892785142278,
+            "win": 0.16666666666666666
+          },
+          {
+            "cutoff": 0.468581316024478,
+            "win": 0.25
+          },
+          {
+            "cutoff": 0.4663163741795266,
+            "win": 0.16666666666666666
+          },
+          {
+            "cutoff": 0.4663163741795266,
+            "win": 0.25
+          },
+          {
+            "cutoff": 0.5304642961928879,
+            "win": 0.5833333333333334
+          }
+        ],
+        "baseline": 0,
+        "cutoff_best": 6,
+        "cutoff_best_is_terminal_best": true,
+        "rank_agreements": 8,
+        "rank_pairs": 13,
+        "builder_first_in_menu": true,
+        "available_build_actions": 8,
+        "represented_build_actions": 5
+      },
+      {
+        "case": 8,
+        "values": [
+          {
+            "cutoff": 0.6895429397323473,
+            "win": 0.5
+          },
+          {
+            "cutoff": 0.6776540225325797,
+            "win": 0.3333333333333333
+          },
+          {
+            "cutoff": 0.6823521049929799,
+            "win": 0.5833333333333334
+          },
+          {
+            "cutoff": 0.6778094773306997,
+            "win": 0.3333333333333333
+          },
+          {
+            "cutoff": 0.6979757702020817,
+            "win": 0.5833333333333334
+          },
+          {
+            "cutoff": 0.6982141959577394,
+            "win": 0.4166666666666667
+          }
+        ],
+        "baseline": 0,
+        "cutoff_best": 5,
+        "cutoff_best_is_terminal_best": false,
+        "rank_agreements": 9,
+        "rank_pairs": 13,
+        "builder_first_in_menu": true,
+        "available_build_actions": 9,
+        "represented_build_actions": 5
+      }
+    ],
+    "methods": {
+      "flat-8": {
+        "same_choice_across_two_seeds": 4,
+        "positions": 9,
+        "mean_seconds": 0.7749783553234819,
+        "heldout_builder_continuation_win_difference_vs_heuristic": 0.023148148148148143,
+        "heldout_cutoff_difference_vs_heuristic": -0.0028601763155355927,
+        "nonroot_revisits": 0,
+        "simulations": 144,
+        "caps": 0
+      },
+      "flat-64": {
+        "same_choice_across_two_seeds": 4,
+        "positions": 9,
+        "mean_seconds": 4.903705927685627,
+        "heldout_builder_continuation_win_difference_vs_heuristic": 0.055555555555555566,
+        "heldout_cutoff_difference_vs_heuristic": 0.003506607771492624,
+        "nonroot_revisits": 0,
+        "simulations": 1152,
+        "caps": 0
+      },
+      "ismcts-8": {
+        "same_choice_across_two_seeds": 2,
+        "positions": 9,
+        "mean_seconds": 0.7016157533378444,
+        "heldout_builder_continuation_win_difference_vs_heuristic": 0.04629629629629631,
+        "heldout_cutoff_difference_vs_heuristic": -0.0007460111618324765,
+        "nonroot_revisits": 7,
+        "simulations": 144,
+        "caps": 0
+      },
+      "ismcts-64": {
+        "same_choice_across_two_seeds": 4,
+        "positions": 9,
+        "mean_seconds": 4.627571890712716,
+        "heldout_builder_continuation_win_difference_vs_heuristic": 0.055555555555555566,
+        "heldout_cutoff_difference_vs_heuristic": -8.840255275020032e-05,
+        "nonroot_revisits": 139,
+        "simulations": 1152,
+        "caps": 0
+      },
+      "rhea-8": {
+        "same_choice_across_two_seeds": 4,
+        "positions": 9,
+        "mean_seconds": 0.8028284202898957,
+        "heldout_builder_continuation_win_difference_vs_heuristic": 0.00462962962962963,
+        "heldout_cutoff_difference_vs_heuristic": -0.004038163828732372,
+        "nonroot_revisits": 0,
+        "simulations": 144,
+        "caps": 0
+      },
+      "rhea-64": {
+        "same_choice_across_two_seeds": 4,
+        "positions": 9,
+        "mean_seconds": 4.902796146175307,
+        "heldout_builder_continuation_win_difference_vs_heuristic": 0.032407407407407406,
+        "heldout_cutoff_difference_vs_heuristic": 0.002730723819241637,
+        "nonroot_revisits": 0,
+        "simulations": 1152,
+        "caps": 0
+      }
+    },
+    "cutoff_best_also_terminal_best": 6,
+    "rank_agreements": 59,
+    "rank_pairs": 77,
+    "terminal_continuations": 576
+  },
+  "arena-diagnostics": {
+    "flat": {
+      "decisions": 632,
+      "terminal_fraction": 0.09147679324894514,
+      "mean_simulations": 9.375,
+      "mean_candidates": 5.2025316455696204,
+      "decisions_with_unvisited_root": 54,
+      "mean_samples_per_candidate": 2.2918964737793854,
+      "mean_visit_spread": 0.75
+    },
+    "ismcts": {
+      "decisions": 601,
+      "terminal_fraction": 0.064297490382854,
+      "mean_simulations": 9.083194675540765,
+      "mean_candidates": 4.966722129783694,
+      "decisions_with_unvisited_root": 57,
+      "mean_samples_per_candidate": 2.3804908485856906,
+      "mean_visit_spread": 0.8252911813643927
+    },
+    "rhea": {
+      "decisions": 654,
+      "terminal_fraction": 0.04978392394122731,
+      "mean_simulations": 8.845565749235474,
+      "mean_candidates": 5.2110091743119265,
+      "max_complete_comparisons_per_decision_mean": 1.856269113149847
+    }
+  },
+  "root-allocation": {
+    "decisions": 601,
+    "decisions_with_two_visited_candidates": 601,
+    "median_estimated_value_range": 0.04763379961995218,
+    "median_exploration_bonus": 1.5763586678760644,
+    "median_bonus_to_nonzero_value_range": 30.656909764333278,
+    "interpretation": "UCT allocation remains nearly uniform under this budget and utility scale. Ratios are diagnostics, not proof that reducing exploration improves wins."
+  },
+  "rhea-genes": {
+    "comparisons": 48,
+    "all_mutations_unused": 9,
+    "root_candidate_changed": 14,
+    "equal_fitness": 25,
+    "rows": [
+      {
+        "case": 0,
+        "changed_genes": [
+          0,
+          3
+        ],
+        "max_executed_genes": 3,
+        "all_mutations_unused": false,
+        "root_candidate_changed": false,
+        "equal_fitness": true
+      },
+      {
+        "case": 0,
+        "changed_genes": [
+          1,
+          2
+        ],
+        "max_executed_genes": 3,
+        "all_mutations_unused": false,
+        "root_candidate_changed": false,
+        "equal_fitness": false
+      },
+      {
+        "case": 0,
+        "changed_genes": [
+          0,
+          2
+        ],
+        "max_executed_genes": 3,
+        "all_mutations_unused": false,
+        "root_candidate_changed": false,
+        "equal_fitness": true
+      },
+      {
+        "case": 0,
+        "changed_genes": [
+          0
+        ],
+        "max_executed_genes": 3,
+        "all_mutations_unused": false,
+        "root_candidate_changed": true,
+        "equal_fitness": false
+      },
+      {
+        "case": 0,
+        "changed_genes": [
+          1,
+          2
+        ],
+        "max_executed_genes": 3,
+        "all_mutations_unused": false,
+        "root_candidate_changed": false,
+        "equal_fitness": false
+      },
+      {
+        "case": 0,
+        "changed_genes": [
+          0,
+          2
+        ],
+        "max_executed_genes": 2,
+        "all_mutations_unused": false,
+        "root_candidate_changed": false,
+        "equal_fitness": true
+      },
+      {
+        "case": 0,
+        "changed_genes": [
+          1,
+          2
+        ],
+        "max_executed_genes": 2,
+        "all_mutations_unused": false,
+        "root_candidate_changed": false,
+        "equal_fitness": false
+      },
+      {
+        "case": 0,
+        "changed_genes": [
+          0
+        ],
+        "max_executed_genes": 3,
+        "all_mutations_unused": false,
+        "root_candidate_changed": false,
+        "equal_fitness": true
+      },
+      {
+        "case": 0,
+        "changed_genes": [
+          1
+        ],
+        "max_executed_genes": 3,
+        "all_mutations_unused": false,
+        "root_candidate_changed": false,
+        "equal_fitness": true
+      },
+      {
+        "case": 0,
+        "changed_genes": [
+          3
+        ],
+        "max_executed_genes": 3,
+        "all_mutations_unused": true,
+        "root_candidate_changed": false,
+        "equal_fitness": true
+      },
+      {
+        "case": 0,
+        "changed_genes": [
+          0,
+          1
+        ],
+        "max_executed_genes": 3,
+        "all_mutations_unused": false,
+        "root_candidate_changed": true,
+        "equal_fitness": false
+      },
+      {
+        "case": 0,
+        "changed_genes": [
+          2
+        ],
+        "max_executed_genes": 3,
+        "all_mutations_unused": false,
+        "root_candidate_changed": false,
+        "equal_fitness": false
+      },
+      {
+        "case": 0,
+        "changed_genes": [
+          3
+        ],
+        "max_executed_genes": 3,
+        "all_mutations_unused": true,
+        "root_candidate_changed": false,
+        "equal_fitness": true
+      },
+      {
+        "case": 0,
+        "changed_genes": [
+          0,
+          2
+        ],
+        "max_executed_genes": 3,
+        "all_mutations_unused": false,
+        "root_candidate_changed": false,
+        "equal_fitness": false
+      },
+      {
+        "case": 0,
+        "changed_genes": [
+          1
+        ],
+        "max_executed_genes": 3,
+        "all_mutations_unused": false,
+        "root_candidate_changed": false,
+        "equal_fitness": true
+      },
+      {
+        "case": 0,
+        "changed_genes": [
+          0,
+          3
+        ],
+        "max_executed_genes": 3,
+        "all_mutations_unused": false,
+        "root_candidate_changed": false,
+        "equal_fitness": true
+      },
+      {
+        "case": 1,
+        "changed_genes": [
+          1,
+          3
+        ],
+        "max_executed_genes": 2,
+        "all_mutations_unused": false,
+        "root_candidate_changed": false,
+        "equal_fitness": true
+      },
+      {
+        "case": 1,
+        "changed_genes": [
+          0
+        ],
+        "max_executed_genes": 2,
+        "all_mutations_unused": false,
+        "root_candidate_changed": true,
+        "equal_fitness": false
+      },
+      {
+        "case": 1,
+        "changed_genes": [
+          1,
+          2
+        ],
+        "max_executed_genes": 3,
+        "all_mutations_unused": false,
+        "root_candidate_changed": false,
+        "equal_fitness": false
+      },
+      {
+        "case": 1,
+        "changed_genes": [
+          0,
+          3
+        ],
+        "max_executed_genes": 2,
+        "all_mutations_unused": false,
+        "root_candidate_changed": true,
+        "equal_fitness": false
+      },
+      {
+        "case": 1,
+        "changed_genes": [
+          2
+        ],
+        "max_executed_genes": 2,
+        "all_mutations_unused": true,
+        "root_candidate_changed": false,
+        "equal_fitness": true
+      },
+      {
+        "case": 1,
+        "changed_genes": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "max_executed_genes": 3,
+        "all_mutations_unused": false,
+        "root_candidate_changed": true,
+        "equal_fitness": false
+      },
+      {
+        "case": 1,
+        "changed_genes": [
+          2
+        ],
+        "max_executed_genes": 2,
+        "all_mutations_unused": true,
+        "root_candidate_changed": false,
+        "equal_fitness": true
+      },
+      {
+        "case": 1,
+        "changed_genes": [
+          0,
+          1,
+          2
+        ],
+        "max_executed_genes": 3,
+        "all_mutations_unused": false,
+        "root_candidate_changed": true,
+        "equal_fitness": false
+      },
+      {
+        "case": 1,
+        "changed_genes": [
+          1,
+          3
+        ],
+        "max_executed_genes": 3,
+        "all_mutations_unused": false,
+        "root_candidate_changed": false,
+        "equal_fitness": false
+      },
+      {
+        "case": 1,
+        "changed_genes": [
+          0,
+          1,
+          3
+        ],
+        "max_executed_genes": 3,
+        "all_mutations_unused": false,
+        "root_candidate_changed": true,
+        "equal_fitness": false
+      },
+      {
+        "case": 1,
+        "changed_genes": [
+          3
+        ],
+        "max_executed_genes": 3,
+        "all_mutations_unused": true,
+        "root_candidate_changed": false,
+        "equal_fitness": true
+      },
+      {
+        "case": 1,
+        "changed_genes": [
+          1,
+          2,
+          3
+        ],
+        "max_executed_genes": 2,
+        "all_mutations_unused": false,
+        "root_candidate_changed": false,
+        "equal_fitness": true
+      },
+      {
+        "case": 1,
+        "changed_genes": [
+          0
+        ],
+        "max_executed_genes": 3,
+        "all_mutations_unused": false,
+        "root_candidate_changed": false,
+        "equal_fitness": true
+      },
+      {
+        "case": 1,
+        "changed_genes": [
+          0,
+          2
+        ],
+        "max_executed_genes": 3,
+        "all_mutations_unused": false,
+        "root_candidate_changed": false,
+        "equal_fitness": true
+      },
+      {
+        "case": 1,
+        "changed_genes": [
+          0,
+          3
+        ],
+        "max_executed_genes": 3,
+        "all_mutations_unused": false,
+        "root_candidate_changed": true,
+        "equal_fitness": false
+      },
+      {
+        "case": 1,
+        "changed_genes": [
+          2
+        ],
+        "max_executed_genes": 2,
+        "all_mutations_unused": true,
+        "root_candidate_changed": false,
+        "equal_fitness": true
+      },
+      {
+        "case": 2,
+        "changed_genes": [
+          0,
+          2,
+          3
+        ],
+        "max_executed_genes": 2,
+        "all_mutations_unused": false,
+        "root_candidate_changed": true,
+        "equal_fitness": false
+      },
+      {
+        "case": 2,
+        "changed_genes": [
+          1
+        ],
+        "max_executed_genes": 2,
+        "all_mutations_unused": false,
+        "root_candidate_changed": false,
+        "equal_fitness": false
+      },
+      {
+        "case": 2,
+        "changed_genes": [
+          1,
+          3
+        ],
+        "max_executed_genes": 2,
+        "all_mutations_unused": false,
+        "root_candidate_changed": false,
+        "equal_fitness": false
+      },
+      {
+        "case": 2,
+        "changed_genes": [
+          3
+        ],
+        "max_executed_genes": 2,
+        "all_mutations_unused": true,
+        "root_candidate_changed": false,
+        "equal_fitness": true
+      },
+      {
+        "case": 2,
+        "changed_genes": [
+          0,
+          2
+        ],
+        "max_executed_genes": 2,
+        "all_mutations_unused": false,
+        "root_candidate_changed": false,
+        "equal_fitness": true
+      },
+      {
+        "case": 2,
+        "changed_genes": [
+          0
+        ],
+        "max_executed_genes": 2,
+        "all_mutations_unused": false,
+        "root_candidate_changed": false,
+        "equal_fitness": true
+      },
+      {
+        "case": 2,
+        "changed_genes": [
+          2,
+          3
+        ],
+        "max_executed_genes": 2,
+        "all_mutations_unused": true,
+        "root_candidate_changed": false,
+        "equal_fitness": true
+      },
+      {
+        "case": 2,
+        "changed_genes": [
+          0,
+          2
+        ],
+        "max_executed_genes": 2,
+        "all_mutations_unused": false,
+        "root_candidate_changed": true,
+        "equal_fitness": false
+      },
+      {
+        "case": 2,
+        "changed_genes": [
+          3
+        ],
+        "max_executed_genes": 2,
+        "all_mutations_unused": true,
+        "root_candidate_changed": false,
+        "equal_fitness": true
+      },
+      {
+        "case": 2,
+        "changed_genes": [
+          0,
+          1
+        ],
+        "max_executed_genes": 2,
+        "all_mutations_unused": false,
+        "root_candidate_changed": true,
+        "equal_fitness": false
+      },
+      {
+        "case": 2,
+        "changed_genes": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "max_executed_genes": 2,
+        "all_mutations_unused": false,
+        "root_candidate_changed": true,
+        "equal_fitness": false
+      },
+      {
+        "case": 2,
+        "changed_genes": [
+          1
+        ],
+        "max_executed_genes": 2,
+        "all_mutations_unused": false,
+        "root_candidate_changed": false,
+        "equal_fitness": true
+      },
+      {
+        "case": 2,
+        "changed_genes": [
+          0
+        ],
+        "max_executed_genes": 2,
+        "all_mutations_unused": false,
+        "root_candidate_changed": true,
+        "equal_fitness": false
+      },
+      {
+        "case": 2,
+        "changed_genes": [
+          1,
+          2,
+          3
+        ],
+        "max_executed_genes": 3,
+        "all_mutations_unused": false,
+        "root_candidate_changed": false,
+        "equal_fitness": true
+      },
+      {
+        "case": 2,
+        "changed_genes": [
+          1
+        ],
+        "max_executed_genes": 2,
+        "all_mutations_unused": false,
+        "root_candidate_changed": false,
+        "equal_fitness": true
+      },
+      {
+        "case": 2,
+        "changed_genes": [
+          0,
+          1,
+          2
+        ],
+        "max_executed_genes": 2,
+        "all_mutations_unused": false,
+        "root_candidate_changed": true,
+        "equal_fitness": false
+      }
+    ]
+  },
+  "elapsed": {
+    "seconds": 454.1328835459426
+  },
+  "end_turn_audit": {
+    "scope": "Original 144-game arena; public-state Builder continuation at each actual focal end-turn. These are available alternatives, not proven winning moves or causal losses.",
+    "totals": {
+      "flat": {
+        "end_turns": 1132,
+        "builder_would_continue": 172,
+        "builder_has_funded_card_buy": 94,
+        "builder_has_funded_build": 73,
+        "builder_would_play_card": 6
+      },
+      "heuristic": {
+        "end_turns": 1112,
+        "builder_would_continue": 337,
+        "builder_has_funded_card_buy": 323,
+        "builder_has_funded_build": 14
+      },
+      "ismcts": {
+        "end_turns": 1174,
+        "builder_would_continue": 80,
+        "builder_has_funded_card_buy": 56,
+        "builder_has_funded_build": 24
+      },
+      "rhea": {
+        "end_turns": 1018,
+        "builder_would_continue": 228,
+        "builder_has_funded_card_buy": 219,
+        "builder_has_funded_build": 9
+      }
+    },
+    "examples": [
+      {
+        "artifact": "/home/meta_arcuz/code/catan/work/planning-screen-20261004/primary/68100000-0-flat.json.gz",
+        "turn": 6,
+        "step": 31,
+        "arm": "flat",
+        "alternative_plan": [
+          {
+            "type": "buy_development"
+          }
+        ],
+        "own_hand": {
+          "BRICK": 1,
+          "LUMBER": 0,
+          "WOOL": 1,
+          "GRAIN": 3,
+          "ORE": 1
+        }
+      },
+      {
+        "artifact": "/home/meta_arcuz/code/catan/work/planning-screen-20261004/primary/68100000-0-flat.json.gz",
+        "turn": 63,
+        "step": 211,
+        "arm": "flat",
+        "alternative_plan": [
+          {
+            "type": "maritime_trade",
+            "give": "BRICK",
+            "get": "ORE",
+            "ratio": 4
+          },
+          {
+            "type": "buy_development"
+          }
+        ],
+        "own_hand": {
+          "BRICK": 4,
+          "LUMBER": 0,
+          "WOOL": 2,
+          "GRAIN": 1,
+          "ORE": 0
+        }
+      },
+      {
+        "artifact": "/home/meta_arcuz/code/catan/work/planning-screen-20261004/primary/68100000-0-heuristic.json.gz",
+        "turn": 0,
+        "step": 13,
+        "arm": "heuristic",
+        "alternative_plan": [
+          {
+            "type": "buy_development"
+          }
+        ],
+        "own_hand": {
+          "BRICK": 1,
+          "LUMBER": 0,
+          "WOOL": 1,
+          "GRAIN": 1,
+          "ORE": 1
+        }
+      },
+      {
+        "artifact": "/home/meta_arcuz/code/catan/work/planning-screen-20261004/primary/68100000-0-heuristic.json.gz",
+        "turn": 3,
+        "step": 19,
+        "arm": "heuristic",
+        "alternative_plan": [
+          {
+            "type": "buy_development"
+          }
+        ],
+        "own_hand": {
+          "BRICK": 2,
+          "LUMBER": 0,
+          "WOOL": 2,
+          "GRAIN": 2,
+          "ORE": 1
+        }
+      },
+      {
+        "artifact": "/home/meta_arcuz/code/catan/work/planning-screen-20261004/primary/68100000-0-heuristic.json.gz",
+        "turn": 6,
+        "step": 26,
+        "arm": "heuristic",
+        "alternative_plan": [
+          {
+            "type": "buy_development"
+          }
+        ],
+        "own_hand": {
+          "BRICK": 3,
+          "LUMBER": 0,
+          "WOOL": 2,
+          "GRAIN": 2,
+          "ORE": 2
+        }
+      },
+      {
+        "artifact": "/home/meta_arcuz/code/catan/work/planning-screen-20261004/primary/68100000-0-heuristic.json.gz",
+        "turn": 45,
+        "step": 159,
+        "arm": "heuristic",
+        "alternative_plan": [
+          {
+            "type": "maritime_trade",
+            "give": "GRAIN",
+            "get": "ORE",
+            "ratio": 4
+          },
+          {
+            "type": "buy_development"
+          }
+        ],
+        "own_hand": {
+          "BRICK": 1,
+          "LUMBER": 0,
+          "WOOL": 3,
+          "GRAIN": 5,
+          "ORE": 0
+        }
+      },
+      {
+        "artifact": "/home/meta_arcuz/code/catan/work/planning-screen-20261004/primary/68100000-0-heuristic.json.gz",
+        "turn": 54,
+        "step": 197,
+        "arm": "heuristic",
+        "alternative_plan": [
+          {
+            "type": "maritime_trade",
+            "give": "BRICK",
+            "get": "GRAIN",
+            "ratio": 4
+          },
+          {
+            "type": "buy_development"
+          }
+        ],
+        "own_hand": {
+          "BRICK": 4,
+          "LUMBER": 0,
+          "WOOL": 3,
+          "GRAIN": 0,
+          "ORE": 1
+        }
+      },
+      {
+        "artifact": "/home/meta_arcuz/code/catan/work/planning-screen-20261004/primary/68100000-0-heuristic.json.gz",
+        "turn": 57,
+        "step": 210,
+        "arm": "heuristic",
+        "alternative_plan": [
+          {
+            "type": "maritime_trade",
+            "give": "BRICK",
+            "get": "GRAIN",
+            "ratio": 4
+          },
+          {
+            "type": "buy_development"
+          }
+        ],
+        "own_hand": {
+          "BRICK": 4,
+          "LUMBER": 0,
+          "WOOL": 2,
+          "GRAIN": 0,
+          "ORE": 1
+        }
+      },
+      {
+        "artifact": "/home/meta_arcuz/code/catan/work/planning-screen-20261004/primary/68100000-0-ismcts.json.gz",
+        "turn": 6,
+        "step": 31,
+        "arm": "ismcts",
+        "alternative_plan": [
+          {
+            "type": "buy_development"
+          }
+        ],
+        "own_hand": {
+          "BRICK": 1,
+          "LUMBER": 0,
+          "WOOL": 1,
+          "GRAIN": 3,
+          "ORE": 1
+        }
+      },
+      {
+        "artifact": "/home/meta_arcuz/code/catan/work/planning-screen-20261004/primary/68100000-0-ismcts.json.gz",
+        "turn": 75,
+        "step": 252,
+        "arm": "ismcts",
+        "alternative_plan": [
+          {
+            "type": "maritime_trade",
+            "give": "BRICK",
+            "get": "ORE",
+            "ratio": 4
+          },
+          {
+            "type": "buy_development"
+          }
+        ],
+        "own_hand": {
+          "BRICK": 4,
+          "LUMBER": 0,
+          "WOOL": 1,
+          "GRAIN": 1,
+          "ORE": 0
+        }
+      },
+      {
+        "artifact": "/home/meta_arcuz/code/catan/work/planning-screen-20261004/primary/68100000-0-ismcts.json.gz",
+        "turn": 87,
+        "step": 307,
+        "arm": "ismcts",
+        "alternative_plan": [
+          {
+            "type": "buy_development"
+          }
+        ],
+        "own_hand": {
+          "BRICK": 1,
+          "LUMBER": 0,
+          "WOOL": 3,
+          "GRAIN": 1,
+          "ORE": 1
+        }
+      },
+      {
+        "artifact": "/home/meta_arcuz/code/catan/work/planning-screen-20261004/primary/68100000-0-ismcts.json.gz",
+        "turn": 90,
+        "step": 318,
+        "arm": "ismcts",
+        "alternative_plan": [
+          {
+            "type": "buy_development"
+          }
+        ],
+        "own_hand": {
+          "BRICK": 1,
+          "LUMBER": 0,
+          "WOOL": 3,
+          "GRAIN": 2,
+          "ORE": 1
+        }
+      },
+      {
+        "artifact": "/home/meta_arcuz/code/catan/work/planning-screen-20261004/primary/68100000-0-ismcts.json.gz",
+        "turn": 93,
+        "step": 327,
+        "arm": "ismcts",
+        "alternative_plan": [
+          {
+            "type": "buy_development"
+          }
+        ],
+        "own_hand": {
+          "BRICK": 1,
+          "LUMBER": 0,
+          "WOOL": 4,
+          "GRAIN": 2,
+          "ORE": 1
+        }
+      },
+      {
+        "artifact": "/home/meta_arcuz/code/catan/work/planning-screen-20261004/primary/68100000-0-rhea.json.gz",
+        "turn": 0,
+        "step": 13,
+        "arm": "rhea",
+        "alternative_plan": [
+          {
+            "type": "buy_development"
+          }
+        ],
+        "own_hand": {
+          "BRICK": 1,
+          "LUMBER": 0,
+          "WOOL": 1,
+          "GRAIN": 1,
+          "ORE": 1
+        }
+      },
+      {
+        "artifact": "/home/meta_arcuz/code/catan/work/planning-screen-20261004/primary/68100000-0-rhea.json.gz",
+        "turn": 6,
+        "step": 30,
+        "arm": "rhea",
+        "alternative_plan": [
+          {
+            "type": "buy_development"
+          }
+        ],
+        "own_hand": {
+          "BRICK": 4,
+          "LUMBER": 0,
+          "WOOL": 1,
+          "GRAIN": 1,
+          "ORE": 1
+        }
+      },
+      {
+        "artifact": "/home/meta_arcuz/code/catan/work/planning-screen-20261004/primary/68100000-0-rhea.json.gz",
+        "turn": 12,
+        "step": 48,
+        "arm": "rhea",
+        "alternative_plan": [
+          {
+            "type": "maritime_trade",
+            "give": "BRICK",
+            "get": "ORE",
+            "ratio": 4
+          },
+          {
+            "type": "buy_development"
+          }
+        ],
+        "own_hand": {
+          "BRICK": 4,
+          "LUMBER": 0,
+          "WOOL": 2,
+          "GRAIN": 1,
+          "ORE": 0
+        }
+      },
+      {
+        "artifact": "/home/meta_arcuz/code/catan/work/planning-screen-20261004/primary/68100000-0-rhea.json.gz",
+        "turn": 15,
+        "step": 61,
+        "arm": "rhea",
+        "alternative_plan": [
+          {
+            "type": "maritime_trade",
+            "give": "BRICK",
+            "get": "ORE",
+            "ratio": 4
+          },
+          {
+            "type": "buy_development"
+          }
+        ],
+        "own_hand": {
+          "BRICK": 4,
+          "LUMBER": 0,
+          "WOOL": 2,
+          "GRAIN": 1,
+          "ORE": 0
+        }
+      },
+      {
+        "artifact": "/home/meta_arcuz/code/catan/work/planning-screen-20261004/primary/68100000-0-rhea.json.gz",
+        "turn": 48,
+        "step": 166,
+        "arm": "rhea",
+        "alternative_plan": [
+          {
+            "type": "maritime_trade",
+            "give": "BRICK",
+            "get": "ORE",
+            "ratio": 4
+          },
+          {
+            "type": "buy_development"
+          }
+        ],
+        "own_hand": {
+          "BRICK": 4,
+          "LUMBER": 0,
+          "WOOL": 2,
+          "GRAIN": 3,
+          "ORE": 0
+        }
+      },
+      {
+        "artifact": "/home/meta_arcuz/code/catan/work/planning-screen-20261004/primary/68100000-0-rhea.json.gz",
+        "turn": 66,
+        "step": 234,
+        "arm": "rhea",
+        "alternative_plan": [
+          {
+            "type": "maritime_trade",
+            "give": "GRAIN",
+            "get": "ORE",
+            "ratio": 4
+          },
+          {
+            "type": "buy_development"
+          }
+        ],
+        "own_hand": {
+          "BRICK": 0,
+          "LUMBER": 0,
+          "WOOL": 3,
+          "GRAIN": 6,
+          "ORE": 0
+        }
+      },
+      {
+        "artifact": "/home/meta_arcuz/code/catan/work/planning-screen-20261004/primary/68100000-0-rhea.json.gz",
+        "turn": 72,
+        "step": 258,
+        "arm": "rhea",
+        "alternative_plan": [
+          {
+            "type": "maritime_trade",
+            "give": "GRAIN",
+            "get": "ORE",
+            "ratio": 4
+          },
+          {
+            "type": "buy_development"
+          }
+        ],
+        "own_hand": {
+          "BRICK": 0,
+          "LUMBER": 0,
+          "WOOL": 1,
+          "GRAIN": 5,
+          "ORE": 0
+        }
+      }
+    ]
+  }
+}

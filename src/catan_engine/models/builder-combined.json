@@ -1,0 +1,16 @@
+{
+  "version": 1,
+  "weights": {
+    "production": 0.7659501241042,
+    "settlement": 8.146260400707932,
+    "city": 10.964746087560581,
+    "route": 2.5745006757821383,
+    "defense": 5.4547059099737485,
+    "improvement": 7.032970731270553,
+    "card": 1.553935821117719,
+    "island": 3.3284857941245662
+  },
+  "training_seed": 7105,
+  "training_run": "expansion-builder-20261005",
+  "scope": "three-player fixed layouts; final training-selected checkpoint; held-out evaluation documented in docs/BUILDER.md"
+}

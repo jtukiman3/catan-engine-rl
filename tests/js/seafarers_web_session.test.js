@@ -57,7 +57,7 @@ function harness() {
   });
   const source = app.slice(lifecycleStart, lifecycleEnd) + app.slice(restoreStart, restoreEnd) + `
     globalThis.testSession = {
-      api, refresh, restoreSavedSession, terminalSession, abandonReconnect, showReconnect,
+      api, refresh, restoreSavedSession, restoreSeatLink, terminalSession, abandonReconnect, showReconnect,
       setState(state) {
         if ("room" in state) room=state.room;
         if ("token" in state) token=state.token;
@@ -97,6 +97,7 @@ function actionHarness() {
     $: basicElement,
     document: {getElementById: basicElement, querySelectorAll: selector => inputs.get(selector) || []},
     view: {seats:[{name:"Host"},{name:'<img src=x onerror="bad()"> & Mate'}], game:{you:{ports:[]}}},
+    room:"TEST",token:"host-token",actionDialog:null,
     selectedType: null,
     selectedSource: null,
     materialSymbols: {},
@@ -118,6 +119,96 @@ function actionHarness() {
     result:()=>({dialog,submitted,confirmed,toastText,closeCount}),
     reset:()=>{dialog=submitted=confirmed=toastText=null;closeCount=0;},
   };
+}
+
+function developmentCardHarness() {
+  const h=actionHarness(),c=h.context;
+  c.room="CARDS";c.token="human";c.actionDialog=null;
+  c.cardName=c.pretty;c.progressArt=()=>({color:"green",art:"progress artwork"});
+  c.view={room:"CARDS",revision:4,seat:0,seats:[{name:"Host"}],game:{
+    phase:"roll",current_player:0,winner:null,bank:{BRICK:19,LUMBER:19,WOOL:19,GRAIN:19,ORE:19},
+    you:{id:0,development_cards:["KNIGHT","ROAD_BUILDING","YEAR_OF_PLENTY","MONOPOLY","VICTORY_POINT"],new_development_cards:["KNIGHT","VICTORY_POINT"]},
+    legal_actions:[{type:"play_development",card:"KNIGHT"},{type:"play_development",card:"ROAD_BUILDING"},
+      {type:"play_development",card:"MONOPOLY",resource:"GRAIN"},{type:"play_development",card:"MONOPOLY",resource:"ORE"},
+      {type:"play_development",card:"YEAR_OF_PLENTY",resources:["BRICK","LUMBER"]}],
+  }};
+  vm.runInContext(app.slice(app.indexOf("const developmentArt="),app.indexOf("const progressIcons="))+
+    app.slice(app.indexOf("function heldCard("),app.indexOf("function renderBarbarianApproach(")),c);
+  return h;
+}
+
+function developmentCardsExplainEveryCardAndKeepFreshCopiesUnplayable() {
+  const h=developmentCardHarness(),c=h.context;
+  for(const card of c.view.game.you.development_cards){
+    c.showDevelopmentCard(card);
+    assert.match(h.result().dialog.html,/Development card/);
+    assert.match(h.result().dialog.html,/<svg/);
+    assert.match(h.result().dialog.html,card==="VICTORY_POINT"?/private score immediately/:/before or after rolling/);
+    assert.match(c.heldCard(card),/^<button type="button"/);
+    assert.match(c.heldCard(card),/data-fresh="false"/);
+  }
+  c.showDevelopmentCard("VICTORY_POINT",true);
+  assert.match(h.result().dialog.html,/disabled>Counted automatically/);
+  h.elements.get("playHeldDevelopment").onclick();
+  assert.equal(h.result().confirmed,null);
+  assert.equal(h.result().submitted,null);
+  assert.equal(c.developmentCardState("KNIGHT").actions.length,1);
+  assert.equal(c.developmentCardState("KNIGHT",true).actions.length,0,"an older legal copy never unlocks the freshly bought copy");
+  c.showDevelopmentCard("KNIGHT",true);
+  assert.match(h.result().dialog.html,/Bought this turn/);
+  assert.match(h.result().dialog.html,/disabled>Play this card/);
+  h.elements.get("playHeldDevelopment").onclick();
+  assert.equal(h.result().confirmed,null,"even a retained/programmatic click cannot play a fresh card");
+  assert.match(c.heldCard("KNIGHT","",false,true),/data-fresh="true"/);
+  assert.match(c.heldCard("KNIGHT","",false,true),/Next turn/);
+}
+
+function developmentCardPlayUsesOnlyCurrentLegalActionsAndConfirms() {
+  const h=developmentCardHarness(),c=h.context,g=c.view.game;
+  // Direct hand inspection never sends an action; Play still requires confirmation.
+  c.showDevelopmentCard("KNIGHT");
+  assert.equal(h.result().confirmed,null);assert.equal(h.result().submitted,null);
+  h.elements.get("playHeldDevelopment").onclick();
+  assert.equal(h.result().confirmed,g.legal_actions[0]);
+  assert.equal(h.result().submitted,null);
+  h.reset();c.showDevelopmentCard("MONOPOLY");
+  h.elements.get("playHeldDevelopment").onclick();
+  assert.match(h.result().dialog.html,/Grain/);assert.match(h.result().dialog.html,/Ore/);
+  assert.ok(!h.result().dialog.html.includes("Year Of Plenty"));
+  assert.equal(h.result().confirmed,null);assert.equal(h.result().submitted,null);
+  // A single available bank combination is preserved exactly.
+  c.showDevelopmentCard("YEAR_OF_PLENTY");h.elements.get("playHeldDevelopment").onclick();
+  assert.equal(h.result().confirmed,g.legal_actions[4]);
+  assert.equal(JSON.stringify(h.result().confirmed.resources),'["BRICK","LUMBER"]');
+  h.reset();g.legal_actions=[{type:"play_development",card:"KNIGHT"}];
+  c.renderActions(g);h.elements.get("actionTray").buttons[0].onclick();
+  assert.equal(h.result().dialog.title,"Knight","the action tray opens help even when there is just one card");
+  assert.equal(h.result().submitted,null,"a single Knight must not be consumed by the generic action shortcut");
+  c.chooseDevelopmentCards([{type:"play_development",card:"MONOPOLY",resource:"ORE"},{type:"play_development",card:"MONOPOLY",resource:"WOOL"},...g.legal_actions]);
+  assert.equal((h.result().dialog.html.match(/data-inspect-development=/g)||[]).length,2,"the card picker groups resource variants under one card");
+  assert.ok(!c.actionChoiceArt({type:"play_development",card:"ROAD_BUILDING"}).includes("progress artwork"),"base Road Building keeps its own artwork");
+}
+
+function developmentCardUnavailableReasonsAndStaleClicksAreSafe() {
+  const h=developmentCardHarness(),c=h.context,g=c.view.game;
+  for(const [key,value] of [["revision",5],["seat",1]]){
+    const previous=c.view[key];
+    h.reset();c.showDevelopmentCard("KNIGHT");const stale=h.elements.get("playHeldDevelopment").onclick;
+    c.view[key]=value;stale();
+    assert.equal(h.result().confirmed,null);assert.equal(h.result().submitted,null);
+    assert.match(h.result().toastText,/Game changed/);c.view[key]=previous;
+  }
+  h.reset();c.showDevelopmentCard("KNIGHT");const stale=h.elements.get("playHeldDevelopment").onclick;
+  c.token="different human";stale();assert.equal(h.result().confirmed,null);c.token="human";
+  c.showDevelopmentCard("KNIGHT");const recheck=h.elements.get("playHeldDevelopment").onclick;
+  g.legal_actions=[];recheck();assert.equal(h.result().confirmed,null);assert.match(h.result().dialog.html,/disabled>Play this card/);
+  assert.match(c.developmentCardState("KNIGHT").message,/Only one development card/);
+  g.current_player=1;assert.match(c.developmentCardState("KNIGHT").message,/Wait for your turn/);
+  g.current_player=0;g.special_build={is_special:true};assert.match(c.developmentCardState("KNIGHT").message,/classic special building/);
+  g.special_build=null;g.phase="discard";assert.match(c.developmentCardState("KNIGHT").message,/Finish the current choice/);
+  g.phase="action";g.bank={BRICK:0,ORE:0};assert.match(c.developmentCardState("YEAR_OF_PLENTY").message,/bank has no resource/);
+  g.winner=1;assert.match(c.developmentCardState("KNIGHT").message,/game is over/);
+  g.winner=null;g.you.development_cards=[];assert.match(c.developmentCardState("KNIGHT").message,/no longer in your hand/);
 }
 
 async function delayedPollCannotRollBackView() {
@@ -495,13 +586,19 @@ function tradeStepperAndEveryoneDefault() {
   assert.equal(h.result().submitted.to,1);
   h.elements.get("tradeClear").onclick();
   assert.ok(inputs.every(i=>i.value==="0"));assert.equal(h.elements.get("tradeConfirm").disabled,true);
+  press("give","BRICK",1);press("receive","WOOL",1);
+  const retainedConfirm=h.elements.get("tradeConfirm").onclick;
+  h.reset();c.view.revision=1;retainedConfirm();
+  assert.equal(h.result().submitted,null,"a player offer cannot reuse a stale revision");
+  assert.match(h.result().toastText,/Game changed/);
 }
 
 function escapeDismissesOneLayerWithoutSubmitting() {
   const dialog={hidden:false},table={classList:{contains:()=>true}};
   let closed=0,sidebarClosed=0,rendered=0,focused=0,prevented=0;
   const context=vm.createContext({
-    $:id=>id==="dialog"?dialog:["eventNotice","mapPreviewCaption"].includes(id)?{hidden:true}:table,
+    $:id=>id==="dialog"?dialog:["eventNotice","mapPreviewCaption","infoPopover"].includes(id)?{hidden:true}:table,
+    routeHighlight:{room:null,pinned:null,hover:null},
     document:{querySelector:()=>({focus(){focused++}})},
     closeDialog(){closed++;dialog.hidden=true},
     setTableSidebar(){sidebarClosed++;table.classList.contains=()=>false},
@@ -515,6 +612,26 @@ function escapeDismissesOneLayerWithoutSubmitting() {
   context.dismissTopLayer(event);assert.equal(sidebarClosed,1);assert.equal(rendered,0);
   context.dismissTopLayer(event);assert.equal(context.selectedType,null);assert.equal(context.selectedSource,null);assert.equal(rendered,1);assert.equal(focused,1);
   context.dismissTopLayer(event);assert.equal(prevented,3);
+}
+
+function escapeClosesSeatDetailsThenPinnedRoute() {
+  const popover={hidden:false},table={classList:{contains:()=>false}};
+  let closedPopover=0,cleared=0,prevented=0;
+  const context=vm.createContext({
+    $:id=>id==="infoPopover"?popover:["dialog","eventNotice","mapPreviewCaption"].includes(id)?{hidden:true}:table,
+    document:{querySelector:()=>null},view:{room:"ROOM",game:{}},selectedType:null,selectedSource:null,
+    routeHighlight:{room:"ROOM",pinned:2,hover:null},
+    closeInfoPopover(){closedPopover++;popover.hidden=true},
+    clearRouteHighlight(){cleared++;context.routeHighlight={room:"ROOM",pinned:null,hover:null}},
+  });
+  const start=app.indexOf("function dismissTopLayer"),end=app.indexOf('document.addEventListener("keydown",dismissTopLayer)',start);
+  vm.runInContext(app.slice(start,end),context);
+  const event={key:"Escape",preventDefault(){prevented++}};
+  context.dismissTopLayer(event);assert.equal(closedPopover,1);assert.equal(cleared,0,"details close before the board highlight");
+  context.dismissTopLayer(event);assert.equal(cleared,1);
+  context.dismissTopLayer(event);assert.equal(prevented,2,"nothing left to dismiss");
+  context.routeHighlight={room:"OTHER",pinned:1,hover:null};
+  context.dismissTopLayer(event);assert.equal(cleared,1,"a pin from another room is ignored");
 }
 
 function finalResultsRankTiesAndReopenWithoutPollingPopups() {
@@ -594,9 +711,47 @@ function topPlayerCardsShowOwnPrivateTotalAndPublicOpponentTotals() {
   assert.match(own,/id="yourPlayer"/);assert.match(own,/>You<\/small>/);assert.match(own,/player-score">6/);
   assert.match(own,/4 cards/);assert.match(own,/3 played knights/);assert.match(own,/Largest Army/);
   assert.match(other,/player-score">3/);assert.ok(!other.includes('id="yourPlayer"'));
+  // Icon chips replace the text lines; labels and tooltips keep the full wording.
+  assert.ok(!own.includes("player-cards")&&!own.includes("player-awards"),"old text rows are gone");
+  assert.match(own,/data-chip="hand"[^>]*aria-label="4 cards in hand"/);
+  assert.match(own,/data-chip="development"[^>]*aria-label="2 development cards"/);
+  assert.match(own,/class="pchip pchip-knights award" data-chip="knights"[^>]*aria-label="3 played knights · Largest Army \+2 VP"/);
+  assert.ok(!own.includes('data-road-player'),"no road chip without the engine's route length");
+  const road=c.playerCard({...p,id:1,longest_route:7,has_longest_route:true},{current_player:1},false,1);
+  assert.match(road,/<button type="button" class="pchip pchip-road award" data-chip="road" data-road-player="1" aria-pressed="true" aria-label="Longest road 7 · holds Longest Road \+2 VP · show on the board"/);
+  assert.match(road,/class="award-mark"[^>]*>\+2</);
+  assert.match(c.playerCard({...p,id:1,longest_route:0},{current_player:1},false,null),/data-road-player="1" aria-pressed="false"/);
+  assert.match(other,/role="group" tabindex="0" aria-label="Friend · 3 VP · taking a turn · press Enter for details"/);
+  c.hasCitiesKnights=()=>true;
+  const g={current_player:0,knights:{a:{owner:1,level:"STRONG",active:true},b:{owner:1,level:"BASIC",active:false},c:{owner:0,level:"MIGHTY",active:true}}};
+  const ck=c.playerCard({id:1,visible_score:5,public_hand_count:6,progress_count:2,played_knights:0,longest_route:3,improvements:{SCIENCE:2,TRADE:3,POLITICS:0},defender_points:1,walls:2},g,false);
+  assert.match(ck,/data-chip="progress"[^>]*aria-label="2 progress cards"/);
+  assert.ok(!ck.includes('data-chip="knights"')&&!ck.includes('data-chip="development"'),"C&K has no development cards or Largest Army");
+  assert.match(ck,/aria-label="City improvements: Science 2, Trade 3, Politics 0"/);
+  assert.equal((ck.match(/<i class="on"><\/i>/g)||[]).length,5,"one pip per improvement level");
+  assert.match(ck,/data-chip="defense"[^>]*aria-label="Defense 2 · 1 of 2 knights active"[^>]*>.*<b>2<\/b><small>1\/2<\/small>/);
+  assert.match(ck,/data-chip="defender"[^>]*aria-label="Defender of Catan · 1 VP"/);
+  assert.match(ck,/data-chip="walls"[^>]*aria-label="2 city walls"/);
+}
+
+async function privateSeatLinkRestoresAndRemovesCredential() {
+  const h=harness();
+  h.context.location.hash="#ABC234/private_test-token";
+  let replacement;
+  h.context.history.replaceState=(state,title,url)=>{replacement=url;};
+  h.setFetch(async(path,options)=>{
+    assert.equal(path,"/api/rooms/ABC234");
+    assert.equal(options.headers.Authorization,"Bearer private_test-token");
+    return response(200,{room:"ABC234",revision:1,seat:0});
+  });
+  await h.session.restoreSeatLink();
+  assert.equal(replacement,"/#ABC234");
+  assert.equal(h.storage.get("seafarers:ABC234"),"private_test-token");
+  assert.equal(h.session.state().view.seat,0);
 }
 
 (async () => {
+  await privateSeatLinkRestoresAndRemovesCredential();
   await delayedPollCannotRollBackView();
   await activeSessionDistinguishesTransientAndTerminalFailures();
   await restoreKeepsTokenAcrossTransientFailure();
@@ -608,9 +763,13 @@ function topPlayerCardsShowOwnPrivateTotalAndPublicOpponentTotals() {
   tradesStatsAndLogStayClearAndAccurate();
   tradeStepperAndEveryoneDefault();
   escapeDismissesOneLayerWithoutSubmitting();
+  escapeClosesSeatDetailsThenPinnedRoute();
   finalResultsRankTiesAndReopenWithoutPollingPopups();
   mapDefaultsAndExpansionTargetsStayAccurate();
   awardCardPopupsAndBotCuesRespectPrivacyAndCheckpoints();
   topPlayerCardsShowOwnPrivateTotalAndPublicOpponentTotals();
+  developmentCardsExplainEveryCardAndKeepFreshCopiesUnplayable();
+  developmentCardPlayUsesOnlyCurrentLegalActionsAndConfirms();
+  developmentCardUnavailableReasonsAndStaleClicksAreSafe();
   process.stdout.write("seafarers web session regression checks passed\n");
 })().catch(error => { console.error(error); process.exitCode = 1; });

@@ -1,0 +1,13 @@
+{
+  "scope": "Feasibility only: same candidate menu, 23-feature control/repair matrices; no training or strength estimate.",
+  "counts": {
+    "menus": 122,
+    "candidates": 570,
+    "unchanged_control_vectors": 570,
+    "commitment_pairs": 15,
+    "native_monopoly_effects": 5,
+    "hidden_state_swaps": 122,
+    "replayed_games": 6
+  },
+  "conclusion": "Both established gaps can be made distinguishable without adding, removing, reordering or ranking actions. Zero-weight probabilities remain identical. Native own/public Monopoly effects and commitment distinctions checked. A matched training study remains necessary."
+}

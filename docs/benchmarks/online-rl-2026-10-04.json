@@ -1,0 +1,238 @@
+{
+  "protocol_sha256": "67dc8259fa9f6dbb4891777c205ecdfa141f35fd9334cf9d558f0447a6812a8f",
+  "panels": {
+    "primary": {
+      "games": 1200,
+      "independent_boards": 80,
+      "errors": 0,
+      "caps": 0,
+      "arms": {
+        "initial": {
+          "wins": 74,
+          "games": 240,
+          "win_rate": 0.30833333333333335,
+          "mean_final_vp": 7.154166666666667,
+          "learned_choices": 2239,
+          "hand_disagreements": 1330
+        },
+        "hand": {
+          "wins": 89,
+          "games": 240,
+          "win_rate": 0.37083333333333335,
+          "mean_final_vp": 7.495833333333334,
+          "learned_choices": 0,
+          "hand_disagreements": 0
+        },
+        "final-17": {
+          "wins": 79,
+          "games": 240,
+          "win_rate": 0.32916666666666666,
+          "mean_final_vp": 7.225,
+          "learned_choices": 2285,
+          "hand_disagreements": 1228
+        },
+        "final-31": {
+          "wins": 69,
+          "games": 240,
+          "win_rate": 0.2875,
+          "mean_final_vp": 6.958333333333333,
+          "learned_choices": 2177,
+          "hand_disagreements": 1420
+        },
+        "final-53": {
+          "wins": 80,
+          "games": 240,
+          "win_rate": 0.3333333333333333,
+          "mean_final_vp": 7.1625,
+          "learned_choices": 2203,
+          "hand_disagreements": 1369
+        }
+      },
+      "comparisons": {
+        "final_mean_minus_initial": {
+          "difference": 0.008333333333333328,
+          "bounds": [
+            0.008333333333333328,
+            0.008333333333333328
+          ],
+          "ci95": [
+            -0.020833333333333336,
+            0.0375
+          ]
+        },
+        "final_mean_minus_hand": {
+          "difference": -0.054166666666666675,
+          "bounds": [
+            -0.054166666666666675,
+            -0.054166666666666675
+          ],
+          "ci95": [
+            -0.11527777777777778,
+            0.008333333333333326
+          ]
+        },
+        "initial_minus_hand": {
+          "difference": -0.0625,
+          "bounds": [
+            -0.0625,
+            -0.0625
+          ],
+          "ci95": [
+            -0.12916666666666665,
+            0.008333333333333331
+          ]
+        },
+        "final-17_minus_initial": {
+          "difference": 0.020833333333333332,
+          "bounds": [
+            0.020833333333333332,
+            0.020833333333333332
+          ],
+          "ci95": [
+            -0.02083333333333333,
+            0.0625
+          ]
+        },
+        "final-31_minus_initial": {
+          "difference": -0.020833333333333332,
+          "bounds": [
+            -0.020833333333333332,
+            -0.020833333333333332
+          ],
+          "ci95": [
+            -0.06666666666666665,
+            0.020833333333333336
+          ]
+        },
+        "final-53_minus_initial": {
+          "difference": 0.024999999999999998,
+          "bounds": [
+            0.024999999999999998,
+            0.024999999999999998
+          ],
+          "ci95": [
+            -0.0125,
+            0.0625
+          ]
+        }
+      }
+    },
+    "transfer": {
+      "games": 600,
+      "independent_boards": 40,
+      "errors": 0,
+      "caps": 0,
+      "arms": {
+        "initial": {
+          "wins": 26,
+          "games": 120,
+          "win_rate": 0.21666666666666667,
+          "mean_final_vp": 6.416666666666667,
+          "learned_choices": 1027,
+          "hand_disagreements": 619
+        },
+        "hand": {
+          "wins": 35,
+          "games": 120,
+          "win_rate": 0.2916666666666667,
+          "mean_final_vp": 6.85,
+          "learned_choices": 0,
+          "hand_disagreements": 0
+        },
+        "final-17": {
+          "wins": 29,
+          "games": 120,
+          "win_rate": 0.24166666666666667,
+          "mean_final_vp": 6.508333333333334,
+          "learned_choices": 1051,
+          "hand_disagreements": 584
+        },
+        "final-31": {
+          "wins": 29,
+          "games": 120,
+          "win_rate": 0.24166666666666667,
+          "mean_final_vp": 6.541666666666667,
+          "learned_choices": 990,
+          "hand_disagreements": 620
+        },
+        "final-53": {
+          "wins": 31,
+          "games": 120,
+          "win_rate": 0.25833333333333336,
+          "mean_final_vp": 6.583333333333333,
+          "learned_choices": 968,
+          "hand_disagreements": 600
+        }
+      },
+      "comparisons": {
+        "final_mean_minus_initial": {
+          "difference": 0.03055555555555555,
+          "bounds": [
+            0.03055555555555555,
+            0.03055555555555555
+          ],
+          "ci95": [
+            -0.008333333333333335,
+            0.06944444444444445
+          ]
+        },
+        "final_mean_minus_hand": {
+          "difference": -0.04444444444444445,
+          "bounds": [
+            -0.04444444444444445,
+            -0.04444444444444445
+          ],
+          "ci95": [
+            -0.11111111111111112,
+            0.025
+          ]
+        },
+        "initial_minus_hand": {
+          "difference": -0.075,
+          "bounds": [
+            -0.075,
+            -0.075
+          ],
+          "ci95": [
+            -0.15833333333333333,
+            0.008333333333333335
+          ]
+        },
+        "final-17_minus_initial": {
+          "difference": 0.025,
+          "bounds": [
+            0.025,
+            0.025
+          ],
+          "ci95": [
+            -0.03333333333333333,
+            0.08333333333333333
+          ]
+        },
+        "final-31_minus_initial": {
+          "difference": 0.025,
+          "bounds": [
+            0.025,
+            0.025
+          ],
+          "ci95": [
+            -0.025,
+            0.075
+          ]
+        },
+        "final-53_minus_initial": {
+          "difference": 0.041666666666666664,
+          "bounds": [
+            0.041666666666666664,
+            0.041666666666666664
+          ],
+          "ci95": [
+            0.0,
+            0.08333333333333333
+          ]
+        }
+      }
+    }
+  },
+  "training_games": 768
+}

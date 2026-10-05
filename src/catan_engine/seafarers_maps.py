@@ -35,6 +35,8 @@ class Scenario:
 
 
 _NEIGHBORS = ((1, 0), (1, -1), (0, -1), (-1, 0), (-1, 1), (0, 1))
+# In (column, half-row) coordinates, these are the six touching cells.
+_HALF_ROW_NEIGHBORS = ((-1, -1), (-1, 1), (0, -2), (0, 2), (1, -1), (1, 1))
 
 
 def _rectangle(width: int, height: int) -> set[tuple[int, int]]:
@@ -62,17 +64,25 @@ def _standard_42() -> set[tuple[int, int]]:
             {(6, k) for k in range(2, 11, 2)})
 
 
+def _sea_ring(positions: set[tuple[int, int]]) -> set[tuple[int, int]]:
+    """Open sea one cell beyond the printed map.
+
+    Without it, coasts on the map's edge touch no sea hex, so the pirate could
+    never block them. The ring is ordinary sailable sea. It contains the printed
+    frame sea areas where some scenarios start the pirate.
+    """
+    return {(q + dq, k + dk) for q, k in positions for dq, dk in _HALF_ROW_NEIGHBORS} - positions
+
+
 def _islands(specs: dict[tuple[int, int], tuple[Terrain, int | None]], scenario: str) -> dict[str, set[tuple[int, int]]]:
     remaining = set(specs)
     components: list[set[tuple[int, int]]] = []
-    # In (column, half-row) coordinates, these are the six touching cells.
-    neighbors = ((-1, -1), (-1, 1), (0, -2), (0, 2), (1, -1), (1, 1))
     while remaining:
         component = {remaining.pop()}
         todo = list(component)
         while todo:
             q, k = todo.pop()
-            for dq, dk in neighbors:
+            for dq, dk in _HALF_ROW_NEIGHBORS:
                 adjacent = (q + dq, k + dk)
                 if adjacent in remaining:
                     remaining.remove(adjacent)
@@ -145,7 +155,7 @@ def _new_shores(players: int) -> tuple[set[tuple[int, int]], dict[tuple[int, int
 
 def _assemble(scenario_id: str, players: int, seed: int | None) -> Scenario:
     positions, land_specs, islands = _new_shores(players) if scenario_id == "new-shores" else _four_islands(players)
-    frame_positions = {(3, -1), (3, 13) if players == 4 and scenario_id == "new-shores" else (3, 11)}
+    frame_positions = _sea_ring(positions)
     positions |= frame_positions
     size = 52.0
     raw: dict[tuple[int, int], tuple[str, Terrain, int | None, list[tuple[float, float]]]] = {}
@@ -312,7 +322,10 @@ def _assemble_custom(
     port_anchors: tuple[tuple[int, int, int], ...] = (),
     pointy: bool = False,
     extra_port_resources: tuple[Resource, ...] = (),
+    sea_ring: bool = False,
 ) -> Scenario:
+    if sea_ring:
+        frame_positions = set(frame_positions) | _sea_ring(set(positions))
     positions = set(positions) | set(frame_positions)
     rng = random.Random(seed)
     shuffled_terrain = list(fog_terrains); rng.shuffle(shuffled_terrain)
@@ -490,7 +503,7 @@ def _fog_islands(players: int, seed: int | None) -> Scenario:
                             port_count=port_count, port_regions=frozenset({"upper", "lower"}),
                             pirate_position=(3, -1), fog_positions=fog, fog_terrains=_FOG_TERRAINS,
                             fog_numbers=numbers, frame_positions={(3, -1), (3, 13)},
-                            port_anchors=port_anchors)
+                            port_anchors=port_anchors, sea_ring=True)
 
 
 def _oceania(players: int, seed: int | None) -> Scenario:
@@ -589,7 +602,7 @@ def _through_desert(players: int, seed: int | None) -> Scenario:
     return _assemble_custom("through-the-desert", "Through the Desert", players, seed, positions, specs, regions,
                             start_regions=frozenset({"main"}), target_score=14, bonus_points=2,
                             port_count=port_count, port_regions=frozenset({"main"}), pirate_position=pirate,
-                            frame_positions=frame, port_anchors=port_anchors)
+                            frame_positions=frame, port_anchors=port_anchors, sea_ring=True)
 
 
 def supports_random_desert(scenario_id: str, players: int) -> bool:

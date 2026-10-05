@@ -1,0 +1,22 @@
+{
+  "control": {
+    "decisions": 446,
+    "monopoly_menus": 1,
+    "varying_commitment_menus": 0
+  },
+  "monopoly": {
+    "decisions": 446,
+    "monopoly_menus": 1,
+    "varying_commitment_menus": 0
+  },
+  "commitment": {
+    "decisions": 433,
+    "monopoly_menus": 1,
+    "varying_commitment_menus": 214
+  },
+  "both": {
+    "decisions": 443,
+    "monopoly_menus": 1,
+    "varying_commitment_menus": 235
+  }
+}

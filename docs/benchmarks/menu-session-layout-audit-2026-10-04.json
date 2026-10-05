@@ -1,0 +1,106 @@
+{
+  "scope": "Independent native layout fingerprints across these main studies and the final integration pilot. A24 intentionally reuses A18 fitted models, but uses fresh evaluation layouts.",
+  "studies": {
+    "menu-rl-20261004": {
+      "unique_layouts": 3168,
+      "layout_file_sha256": "247ce24200b1a30bc1213ca6f5c1512690115d798dff6fa022ae3edc301275d3"
+    },
+    "balanced-rl-20261004": {
+      "unique_layouts": 3168,
+      "layout_file_sha256": "cc91490bee458033c1e9ea33b8c1df742ef62f8eea22ae2677048b53c7477c9a"
+    },
+    "information-search-main-20261004": {
+      "unique_layouts": 33,
+      "layout_file_sha256": "09fe0cf16d62f5dfcb0f779e085b7b981973cd6c3f09fa6932fd4674b6090cf2"
+    },
+    "deployment-rl-20261004": {
+      "unique_layouts": 93,
+      "layout_file_sha256": "f7b31411ef0bf7c4f2dbfed8cd3254355b95bbb737f7ee81997fa11a940e49ec"
+    },
+    "representation-pilot-20261004": {
+      "unique_layouts": 35,
+      "layout_file_sha256": "0f61436b8d471a8271fd537183648c7b48cdc60645a4b99cd09f944fa7926b1d"
+    },
+    "balanced-deployment-20261004": {
+      "unique_layouts": 93,
+      "layout_file_sha256": "10528fd5890d8f952c73e70bd5f38d1adf2e66f582d8a2ac5914959accc6aee0"
+    }
+  },
+  "pairs": [
+    {
+      "a": "menu-rl-20261004",
+      "b": "balanced-rl-20261004",
+      "shared_layouts": 0
+    },
+    {
+      "a": "menu-rl-20261004",
+      "b": "information-search-main-20261004",
+      "shared_layouts": 0
+    },
+    {
+      "a": "menu-rl-20261004",
+      "b": "deployment-rl-20261004",
+      "shared_layouts": 0
+    },
+    {
+      "a": "menu-rl-20261004",
+      "b": "representation-pilot-20261004",
+      "shared_layouts": 0
+    },
+    {
+      "a": "balanced-rl-20261004",
+      "b": "information-search-main-20261004",
+      "shared_layouts": 0
+    },
+    {
+      "a": "balanced-rl-20261004",
+      "b": "deployment-rl-20261004",
+      "shared_layouts": 0
+    },
+    {
+      "a": "balanced-rl-20261004",
+      "b": "representation-pilot-20261004",
+      "shared_layouts": 0
+    },
+    {
+      "a": "information-search-main-20261004",
+      "b": "deployment-rl-20261004",
+      "shared_layouts": 0
+    },
+    {
+      "a": "information-search-main-20261004",
+      "b": "representation-pilot-20261004",
+      "shared_layouts": 0
+    },
+    {
+      "a": "deployment-rl-20261004",
+      "b": "representation-pilot-20261004",
+      "shared_layouts": 0
+    },
+    {
+      "a": "menu-rl-20261004",
+      "b": "balanced-deployment-20261004",
+      "shared_layouts": 0
+    },
+    {
+      "a": "balanced-rl-20261004",
+      "b": "balanced-deployment-20261004",
+      "shared_layouts": 0
+    },
+    {
+      "a": "information-search-main-20261004",
+      "b": "balanced-deployment-20261004",
+      "shared_layouts": 0
+    },
+    {
+      "a": "deployment-rl-20261004",
+      "b": "balanced-deployment-20261004",
+      "shared_layouts": 0
+    },
+    {
+      "a": "representation-pilot-20261004",
+      "b": "balanced-deployment-20261004",
+      "shared_layouts": 0
+    }
+  ]
+}

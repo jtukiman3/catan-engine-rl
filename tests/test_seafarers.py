@@ -57,6 +57,22 @@ def test_pirate_blocks_ship_but_not_road() -> None:
         assert game._can_place_route(0, edge_id, RouteKind.ROAD, setup=True)
 
 
+def test_pirate_can_block_a_coast_on_the_printed_map_edge() -> None:
+    game = SeafarersGame("new-shores", 3, seed=2)
+    # The west side of this fields tile was the bare map edge before the sea ring.
+    land, sea = game.board.hexes["h_q0_r2"], game.board.hexes["h_q-1_r3"]
+    assert land.terrain is Terrain.FIELDS and sea.id in game.layout["frame_hex_ids"]
+    edge = next(e for e in game.board.edges.values() if {e.a, e.b} <= set(land.vertices) & set(sea.vertices))
+    game.phase, game.acting_players = "move_token", [0]
+    action = {"type": "move_token", "token": "pirate", "hex": sea.id}
+    assert action in game.view(0)["legal_actions"]
+    game.act(0, action)
+    assert edge.id in game.board.pirate_blocked_edges()
+    game.pending_setup_vertex = edge.a
+    assert not game._can_place_route(0, edge.id, RouteKind.SHIP, setup=True)
+    assert game._can_place_route(0, edge.id, RouteKind.ROAD, setup=True)
+
+
 def test_all_bot_match_finishes() -> None:
     game = SeafarersGame("four-islands", 3, seed=1)
     for player in game.players:

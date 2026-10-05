@@ -1,0 +1,982 @@
+{
+  "frozen_policy": "A32 MCTS v2 and repaired untrained ExpansionBuilder; no code, weight, search-budget or default changes.",
+  "primary": "20 fresh seeds per ruleset/player count, every focal seat, Builder/MCTS focal against repaired Builder rivals. 2160 games.",
+  "crossplay": "6 fresh seeds per ruleset, four players, every focal seat; Builder/MCTS against Navigator-only, MCTS-only, and mixed Navigator/PPO-31/MCTS rivals. 432 games.",
+  "mixed_assignment": "Rival seats cyclically after focal seat receive Navigator, four-player PPO replica 31, MCTS, so each opponent occupies every absolute seat equally.",
+  "navigator": "Existing observation-only RandomPolicy(seed,favor_building=True) used by playable Navigator. Weak randomized sanity baseline; not evidence of high absolute strength.",
+  "limitations": "MCTS and PPO share Builder setup/fallback code; crossplay is not an independent strong-opponent certification. No human or external strong expansion bot is available in this experiment.",
+  "inference": "Paired seed-cluster percentile bootstrap, 10000 resamples, fixed RNG seed. All seat rotations within a seed stay together. Intervals descriptive and unadjusted for multiple comparisons; six-seed crossplay remains exploratory.",
+  "stop": "3000-action caps retained as unknown; report win bounds. No tuning or reruns selected by outcomes. All traces replay to final-state hashes.",
+  "rules": "New Shores Seafarers; Base+C&K; New Shores combined; domestic trading disabled; default paired turns for five/six. MCTS 16 simulations/depth3.",
+  "games": 2592,
+  "replay_verified": 2592,
+  "caps": 0,
+  "results": [
+    {
+      "study": "crossplay",
+      "players": 4,
+      "mode": "cities_knights",
+      "pool": "mcts",
+      "seeds": 6,
+      "builder": {
+        "wins": 5,
+        "games": 24,
+        "caps": 0,
+        "win_rate": 0.20833333333333334,
+        "win_bounds": [
+          0.20833333333333334,
+          0.20833333333333334
+        ],
+        "seed_bootstrap_95": [
+          0.08333333333333333,
+          0.3333333333333333
+        ],
+        "mean_decision_ms": 0.2217613085637349
+      },
+      "mcts": {
+        "wins": 6,
+        "games": 24,
+        "caps": 0,
+        "win_rate": 0.25,
+        "win_bounds": [
+          0.25,
+          0.25
+        ],
+        "seed_bootstrap_95": [
+          0.25,
+          0.25
+        ],
+        "mean_decision_ms": 5.072050552968252
+      },
+      "delta_pp": 4.166666666666666,
+      "delta_seed_bootstrap_95_pp": [
+        -8.333333333333332,
+        16.666666666666664
+      ],
+      "delta_bounds_pp": [
+        4.166666666666666,
+        4.166666666666666
+      ]
+    },
+    {
+      "study": "crossplay",
+      "players": 4,
+      "mode": "cities_knights",
+      "pool": "mixed",
+      "seeds": 6,
+      "builder": {
+        "wins": 9,
+        "games": 24,
+        "caps": 0,
+        "win_rate": 0.375,
+        "win_bounds": [
+          0.375,
+          0.375
+        ],
+        "seed_bootstrap_95": [
+          0.125,
+          0.625
+        ],
+        "mean_decision_ms": 0.21756415966565315
+      },
+      "mcts": {
+        "wins": 9,
+        "games": 24,
+        "caps": 0,
+        "win_rate": 0.375,
+        "win_bounds": [
+          0.375,
+          0.375
+        ],
+        "seed_bootstrap_95": [
+          0.2916666666666667,
+          0.4583333333333333
+        ],
+        "mean_decision_ms": 5.197506986695027
+      },
+      "delta_pp": 0.0,
+      "delta_seed_bootstrap_95_pp": [
+        -16.666666666666664,
+        16.666666666666664
+      ],
+      "delta_bounds_pp": [
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "study": "crossplay",
+      "players": 4,
+      "mode": "cities_knights",
+      "pool": "navigator",
+      "seeds": 6,
+      "builder": {
+        "wins": 24,
+        "games": 24,
+        "caps": 0,
+        "win_rate": 1.0,
+        "win_bounds": [
+          1.0,
+          1.0
+        ],
+        "seed_bootstrap_95": [
+          1.0,
+          1.0
+        ],
+        "mean_decision_ms": 0.26095491685463623
+      },
+      "mcts": {
+        "wins": 24,
+        "games": 24,
+        "caps": 0,
+        "win_rate": 1.0,
+        "win_bounds": [
+          1.0,
+          1.0
+        ],
+        "seed_bootstrap_95": [
+          1.0,
+          1.0
+        ],
+        "mean_decision_ms": 6.327526727832722
+      },
+      "delta_pp": 0.0,
+      "delta_seed_bootstrap_95_pp": [
+        0.0,
+        0.0
+      ],
+      "delta_bounds_pp": [
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "study": "crossplay",
+      "players": 4,
+      "mode": "combined",
+      "pool": "mcts",
+      "seeds": 6,
+      "builder": {
+        "wins": 8,
+        "games": 24,
+        "caps": 0,
+        "win_rate": 0.3333333333333333,
+        "win_bounds": [
+          0.3333333333333333,
+          0.3333333333333333
+        ],
+        "seed_bootstrap_95": [
+          0.25,
+          0.4166666666666667
+        ],
+        "mean_decision_ms": 0.4645925496524873
+      },
+      "mcts": {
+        "wins": 6,
+        "games": 24,
+        "caps": 0,
+        "win_rate": 0.25,
+        "win_bounds": [
+          0.25,
+          0.25
+        ],
+        "seed_bootstrap_95": [
+          0.25,
+          0.25
+        ],
+        "mean_decision_ms": 10.072594491892772
+      },
+      "delta_pp": -8.333333333333332,
+      "delta_seed_bootstrap_95_pp": [
+        -16.666666666666664,
+        0.0
+      ],
+      "delta_bounds_pp": [
+        -8.333333333333332,
+        -8.333333333333332
+      ]
+    },
+    {
+      "study": "crossplay",
+      "players": 4,
+      "mode": "combined",
+      "pool": "mixed",
+      "seeds": 6,
+      "mcts": {
+        "wins": 12,
+        "games": 24,
+        "caps": 0,
+        "win_rate": 0.5,
+        "win_bounds": [
+          0.5,
+          0.5
+        ],
+        "seed_bootstrap_95": [
+          0.375,
+          0.625
+        ],
+        "mean_decision_ms": 10.843242398448364
+      },
+      "builder": {
+        "wins": 10,
+        "games": 24,
+        "caps": 0,
+        "win_rate": 0.4166666666666667,
+        "win_bounds": [
+          0.4166666666666667,
+          0.4166666666666667
+        ],
+        "seed_bootstrap_95": [
+          0.2916666666666667,
+          0.5833333333333334
+        ],
+        "mean_decision_ms": 0.4153508579471329
+      },
+      "delta_pp": 8.333333333333332,
+      "delta_seed_bootstrap_95_pp": [
+        0.0,
+        16.666666666666664
+      ],
+      "delta_bounds_pp": [
+        8.333333333333332,
+        8.333333333333332
+      ]
+    },
+    {
+      "study": "crossplay",
+      "players": 4,
+      "mode": "combined",
+      "pool": "navigator",
+      "seeds": 6,
+      "builder": {
+        "wins": 24,
+        "games": 24,
+        "caps": 0,
+        "win_rate": 1.0,
+        "win_bounds": [
+          1.0,
+          1.0
+        ],
+        "seed_bootstrap_95": [
+          1.0,
+          1.0
+        ],
+        "mean_decision_ms": 0.5177162766609508
+      },
+      "mcts": {
+        "wins": 24,
+        "games": 24,
+        "caps": 0,
+        "win_rate": 1.0,
+        "win_bounds": [
+          1.0,
+          1.0
+        ],
+        "seed_bootstrap_95": [
+          1.0,
+          1.0
+        ],
+        "mean_decision_ms": 11.451893187696886
+      },
+      "delta_pp": 0.0,
+      "delta_seed_bootstrap_95_pp": [
+        0.0,
+        0.0
+      ],
+      "delta_bounds_pp": [
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "study": "crossplay",
+      "players": 4,
+      "mode": "seafarers",
+      "pool": "mcts",
+      "seeds": 6,
+      "builder": {
+        "wins": 5,
+        "games": 24,
+        "caps": 0,
+        "win_rate": 0.20833333333333334,
+        "win_bounds": [
+          0.20833333333333334,
+          0.20833333333333334
+        ],
+        "seed_bootstrap_95": [
+          0.08333333333333333,
+          0.3333333333333333
+        ],
+        "mean_decision_ms": 0.4554932773188455
+      },
+      "mcts": {
+        "wins": 6,
+        "games": 24,
+        "caps": 0,
+        "win_rate": 0.25,
+        "win_bounds": [
+          0.25,
+          0.25
+        ],
+        "seed_bootstrap_95": [
+          0.25,
+          0.25
+        ],
+        "mean_decision_ms": 10.189036957070517
+      },
+      "delta_pp": 4.166666666666666,
+      "delta_seed_bootstrap_95_pp": [
+        -8.333333333333332,
+        16.666666666666664
+      ],
+      "delta_bounds_pp": [
+        4.166666666666666,
+        4.166666666666666
+      ]
+    },
+    {
+      "study": "crossplay",
+      "players": 4,
+      "mode": "seafarers",
+      "pool": "mixed",
+      "seeds": 6,
+      "builder": {
+        "wins": 8,
+        "games": 24,
+        "caps": 0,
+        "win_rate": 0.3333333333333333,
+        "win_bounds": [
+          0.3333333333333333,
+          0.3333333333333333
+        ],
+        "seed_bootstrap_95": [
+          0.16666666666666666,
+          0.5416666666666666
+        ],
+        "mean_decision_ms": 0.4213045907207114
+      },
+      "mcts": {
+        "wins": 14,
+        "games": 24,
+        "caps": 0,
+        "win_rate": 0.5833333333333334,
+        "win_bounds": [
+          0.5833333333333334,
+          0.5833333333333334
+        ],
+        "seed_bootstrap_95": [
+          0.4166666666666667,
+          0.7083333333333334
+        ],
+        "mean_decision_ms": 8.837908649456647
+      },
+      "delta_pp": 25.0,
+      "delta_seed_bootstrap_95_pp": [
+        0.0,
+        50.0
+      ],
+      "delta_bounds_pp": [
+        25.000000000000007,
+        25.000000000000007
+      ]
+    },
+    {
+      "study": "crossplay",
+      "players": 4,
+      "mode": "seafarers",
+      "pool": "navigator",
+      "seeds": 6,
+      "builder": {
+        "wins": 24,
+        "games": 24,
+        "caps": 0,
+        "win_rate": 1.0,
+        "win_bounds": [
+          1.0,
+          1.0
+        ],
+        "seed_bootstrap_95": [
+          1.0,
+          1.0
+        ],
+        "mean_decision_ms": 0.528463955231333
+      },
+      "mcts": {
+        "wins": 24,
+        "games": 24,
+        "caps": 0,
+        "win_rate": 1.0,
+        "win_bounds": [
+          1.0,
+          1.0
+        ],
+        "seed_bootstrap_95": [
+          1.0,
+          1.0
+        ],
+        "mean_decision_ms": 8.650502968889858
+      },
+      "delta_pp": 0.0,
+      "delta_seed_bootstrap_95_pp": [
+        0.0,
+        0.0
+      ],
+      "delta_bounds_pp": [
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "study": "primary",
+      "players": 3,
+      "mode": "cities_knights",
+      "pool": "builder",
+      "seeds": 20,
+      "builder": {
+        "wins": 20,
+        "games": 60,
+        "caps": 0,
+        "win_rate": 0.3333333333333333,
+        "win_bounds": [
+          0.3333333333333333,
+          0.3333333333333333
+        ],
+        "seed_bootstrap_95": [
+          0.33333333333333326,
+          0.33333333333333326
+        ],
+        "mean_decision_ms": 0.22037837372582245
+      },
+      "mcts": {
+        "wins": 27,
+        "games": 60,
+        "caps": 0,
+        "win_rate": 0.45,
+        "win_bounds": [
+          0.45,
+          0.45
+        ],
+        "seed_bootstrap_95": [
+          0.35,
+          0.55
+        ],
+        "mean_decision_ms": 4.479048791650571
+      },
+      "delta_pp": 11.666666666666666,
+      "delta_seed_bootstrap_95_pp": [
+        1.666666666666667,
+        21.666666666666664
+      ],
+      "delta_bounds_pp": [
+        11.66666666666667,
+        11.66666666666667
+      ]
+    },
+    {
+      "study": "primary",
+      "players": 3,
+      "mode": "combined",
+      "pool": "builder",
+      "seeds": 20,
+      "builder": {
+        "wins": 20,
+        "games": 60,
+        "caps": 0,
+        "win_rate": 0.3333333333333333,
+        "win_bounds": [
+          0.3333333333333333,
+          0.3333333333333333
+        ],
+        "seed_bootstrap_95": [
+          0.33333333333333326,
+          0.33333333333333326
+        ],
+        "mean_decision_ms": 0.3705017775011808
+      },
+      "mcts": {
+        "wins": 19,
+        "games": 60,
+        "caps": 0,
+        "win_rate": 0.31666666666666665,
+        "win_bounds": [
+          0.31666666666666665,
+          0.31666666666666665
+        ],
+        "seed_bootstrap_95": [
+          0.21666666666666665,
+          0.41666666666666663
+        ],
+        "mean_decision_ms": 8.841859218115433
+      },
+      "delta_pp": -1.6666666666666667,
+      "delta_seed_bootstrap_95_pp": [
+        -11.666666666666666,
+        8.333333333333332
+      ],
+      "delta_bounds_pp": [
+        -1.6666666666666663,
+        -1.6666666666666663
+      ]
+    },
+    {
+      "study": "primary",
+      "players": 3,
+      "mode": "seafarers",
+      "pool": "builder",
+      "seeds": 20,
+      "builder": {
+        "wins": 20,
+        "games": 60,
+        "caps": 0,
+        "win_rate": 0.3333333333333333,
+        "win_bounds": [
+          0.3333333333333333,
+          0.3333333333333333
+        ],
+        "seed_bootstrap_95": [
+          0.33333333333333326,
+          0.33333333333333326
+        ],
+        "mean_decision_ms": 0.3775009377672437
+      },
+      "mcts": {
+        "wins": 33,
+        "games": 60,
+        "caps": 0,
+        "win_rate": 0.55,
+        "win_bounds": [
+          0.55,
+          0.55
+        ],
+        "seed_bootstrap_95": [
+          0.4499999999999999,
+          0.65
+        ],
+        "mean_decision_ms": 7.4162754666446915
+      },
+      "delta_pp": 21.666666666666664,
+      "delta_seed_bootstrap_95_pp": [
+        11.666666666666666,
+        31.666666666666664
+      ],
+      "delta_bounds_pp": [
+        21.66666666666667,
+        21.66666666666667
+      ]
+    },
+    {
+      "study": "primary",
+      "players": 4,
+      "mode": "cities_knights",
+      "pool": "builder",
+      "seeds": 20,
+      "builder": {
+        "wins": 20,
+        "games": 80,
+        "caps": 0,
+        "win_rate": 0.25,
+        "win_bounds": [
+          0.25,
+          0.25
+        ],
+        "seed_bootstrap_95": [
+          0.25,
+          0.25
+        ],
+        "mean_decision_ms": 0.21635657468552527
+      },
+      "mcts": {
+        "wins": 24,
+        "games": 80,
+        "caps": 0,
+        "win_rate": 0.3,
+        "win_bounds": [
+          0.3,
+          0.3
+        ],
+        "seed_bootstrap_95": [
+          0.225,
+          0.3875
+        ],
+        "mean_decision_ms": 4.8549202933148035
+      },
+      "delta_pp": 5.0,
+      "delta_seed_bootstrap_95_pp": [
+        -2.5,
+        13.750000000000002
+      ],
+      "delta_bounds_pp": [
+        4.999999999999999,
+        4.999999999999999
+      ]
+    },
+    {
+      "study": "primary",
+      "players": 4,
+      "mode": "combined",
+      "pool": "builder",
+      "seeds": 20,
+      "builder": {
+        "wins": 20,
+        "games": 80,
+        "caps": 0,
+        "win_rate": 0.25,
+        "win_bounds": [
+          0.25,
+          0.25
+        ],
+        "seed_bootstrap_95": [
+          0.25,
+          0.25
+        ],
+        "mean_decision_ms": 0.4011038139897926
+      },
+      "mcts": {
+        "wins": 20,
+        "games": 80,
+        "caps": 0,
+        "win_rate": 0.25,
+        "win_bounds": [
+          0.25,
+          0.25
+        ],
+        "seed_bootstrap_95": [
+          0.175,
+          0.325
+        ],
+        "mean_decision_ms": 10.215209003984764
+      },
+      "delta_pp": 0.0,
+      "delta_seed_bootstrap_95_pp": [
+        -7.5,
+        7.5
+      ],
+      "delta_bounds_pp": [
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "study": "primary",
+      "players": 4,
+      "mode": "seafarers",
+      "pool": "builder",
+      "seeds": 20,
+      "builder": {
+        "wins": 20,
+        "games": 80,
+        "caps": 0,
+        "win_rate": 0.25,
+        "win_bounds": [
+          0.25,
+          0.25
+        ],
+        "seed_bootstrap_95": [
+          0.25,
+          0.25
+        ],
+        "mean_decision_ms": 0.4373882833221253
+      },
+      "mcts": {
+        "wins": 29,
+        "games": 80,
+        "caps": 0,
+        "win_rate": 0.3625,
+        "win_bounds": [
+          0.3625,
+          0.3625
+        ],
+        "seed_bootstrap_95": [
+          0.2375,
+          0.4875
+        ],
+        "mean_decision_ms": 10.288473413082897
+      },
+      "delta_pp": 11.25,
+      "delta_seed_bootstrap_95_pp": [
+        -1.25,
+        23.75
+      ],
+      "delta_bounds_pp": [
+        11.249999999999998,
+        11.249999999999998
+      ]
+    },
+    {
+      "study": "primary",
+      "players": 5,
+      "mode": "cities_knights",
+      "pool": "builder",
+      "seeds": 20,
+      "builder": {
+        "wins": 20,
+        "games": 100,
+        "caps": 0,
+        "win_rate": 0.2,
+        "win_bounds": [
+          0.2,
+          0.2
+        ],
+        "seed_bootstrap_95": [
+          0.20000000000000004,
+          0.20000000000000004
+        ],
+        "mean_decision_ms": 0.3027762554634018
+      },
+      "mcts": {
+        "wins": 21,
+        "games": 100,
+        "caps": 0,
+        "win_rate": 0.21,
+        "win_bounds": [
+          0.21,
+          0.21
+        ],
+        "seed_bootstrap_95": [
+          0.14000000000000004,
+          0.2800000000000001
+        ],
+        "mean_decision_ms": 7.422860039958601
+      },
+      "delta_pp": 0.9999999999999991,
+      "delta_seed_bootstrap_95_pp": [
+        -6.0,
+        7.999999999999999
+      ],
+      "delta_bounds_pp": [
+        0.9999999999999981,
+        0.9999999999999981
+      ]
+    },
+    {
+      "study": "primary",
+      "players": 5,
+      "mode": "combined",
+      "pool": "builder",
+      "seeds": 20,
+      "builder": {
+        "wins": 20,
+        "games": 100,
+        "caps": 0,
+        "win_rate": 0.2,
+        "win_bounds": [
+          0.2,
+          0.2
+        ],
+        "seed_bootstrap_95": [
+          0.20000000000000004,
+          0.20000000000000004
+        ],
+        "mean_decision_ms": 0.5237270601054979
+      },
+      "mcts": {
+        "wins": 23,
+        "games": 100,
+        "caps": 0,
+        "win_rate": 0.23,
+        "win_bounds": [
+          0.23,
+          0.23
+        ],
+        "seed_bootstrap_95": [
+          0.16000000000000003,
+          0.30000000000000004
+        ],
+        "mean_decision_ms": 14.470620602942056
+      },
+      "delta_pp": 3.0000000000000004,
+      "delta_seed_bootstrap_95_pp": [
+        -4.0,
+        10.0
+      ],
+      "delta_bounds_pp": [
+        3.0,
+        3.0
+      ]
+    },
+    {
+      "study": "primary",
+      "players": 5,
+      "mode": "seafarers",
+      "pool": "builder",
+      "seeds": 20,
+      "builder": {
+        "wins": 20,
+        "games": 100,
+        "caps": 0,
+        "win_rate": 0.2,
+        "win_bounds": [
+          0.2,
+          0.2
+        ],
+        "seed_bootstrap_95": [
+          0.20000000000000004,
+          0.20000000000000004
+        ],
+        "mean_decision_ms": 0.5369004884444342
+      },
+      "mcts": {
+        "wins": 33,
+        "games": 100,
+        "caps": 0,
+        "win_rate": 0.33,
+        "win_bounds": [
+          0.33,
+          0.33
+        ],
+        "seed_bootstrap_95": [
+          0.25000000000000006,
+          0.42000000000000004
+        ],
+        "mean_decision_ms": 12.350638872275448
+      },
+      "delta_pp": 13.0,
+      "delta_seed_bootstrap_95_pp": [
+        5.0,
+        22.000000000000004
+      ],
+      "delta_bounds_pp": [
+        13.0,
+        13.0
+      ]
+    },
+    {
+      "study": "primary",
+      "players": 6,
+      "mode": "cities_knights",
+      "pool": "builder",
+      "seeds": 20,
+      "builder": {
+        "wins": 20,
+        "games": 120,
+        "caps": 0,
+        "win_rate": 0.16666666666666666,
+        "win_bounds": [
+          0.16666666666666666,
+          0.16666666666666666
+        ],
+        "seed_bootstrap_95": [
+          0.16666666666666663,
+          0.16666666666666663
+        ],
+        "mean_decision_ms": 0.3072555696422988
+      },
+      "mcts": {
+        "wins": 23,
+        "games": 120,
+        "caps": 0,
+        "win_rate": 0.19166666666666668,
+        "win_bounds": [
+          0.19166666666666668,
+          0.19166666666666668
+        ],
+        "seed_bootstrap_95": [
+          0.14999999999999997,
+          0.23333333333333334
+        ],
+        "mean_decision_ms": 8.02605008995627
+      },
+      "delta_pp": 2.5,
+      "delta_seed_bootstrap_95_pp": [
+        -1.6666666666666667,
+        6.666666666666668
+      ],
+      "delta_bounds_pp": [
+        2.500000000000002,
+        2.500000000000002
+      ]
+    },
+    {
+      "study": "primary",
+      "players": 6,
+      "mode": "combined",
+      "pool": "builder",
+      "seeds": 20,
+      "builder": {
+        "wins": 20,
+        "games": 120,
+        "caps": 0,
+        "win_rate": 0.16666666666666666,
+        "win_bounds": [
+          0.16666666666666666,
+          0.16666666666666666
+        ],
+        "seed_bootstrap_95": [
+          0.16666666666666663,
+          0.16666666666666663
+        ],
+        "mean_decision_ms": 0.521150304160703
+      },
+      "mcts": {
+        "wins": 25,
+        "games": 120,
+        "caps": 0,
+        "win_rate": 0.20833333333333334,
+        "win_bounds": [
+          0.20833333333333334,
+          0.20833333333333334
+        ],
+        "seed_bootstrap_95": [
+          0.14166666666666666,
+          0.275
+        ],
+        "mean_decision_ms": 14.35420551984324
+      },
+      "delta_pp": 4.166666666666667,
+      "delta_seed_bootstrap_95_pp": [
+        -2.4999999999999987,
+        10.833333333333332
+      ],
+      "delta_bounds_pp": [
+        4.166666666666669,
+        4.166666666666669
+      ]
+    },
+    {
+      "study": "primary",
+      "players": 6,
+      "mode": "seafarers",
+      "pool": "builder",
+      "seeds": 20,
+      "builder": {
+        "wins": 20,
+        "games": 120,
+        "caps": 0,
+        "win_rate": 0.16666666666666666,
+        "win_bounds": [
+          0.16666666666666666,
+          0.16666666666666666
+        ],
+        "seed_bootstrap_95": [
+          0.16666666666666663,
+          0.16666666666666663
+        ],
+        "mean_decision_ms": 0.5360812254800785
+      },
+      "mcts": {
+        "wins": 33,
+        "games": 120,
+        "caps": 0,
+        "win_rate": 0.275,
+        "win_bounds": [
+          0.275,
+          0.275
+        ],
+        "seed_bootstrap_95": [
+          0.22499999999999995,
+          0.325
+        ],
+        "mean_decision_ms": 12.154975860080075
+      },
+      "delta_pp": 10.833333333333336,
+      "delta_seed_bootstrap_95_pp": [
+        5.833333333333333,
+        15.833333333333332
+      ],
+      "delta_bounds_pp": [
+        10.833333333333336,
+        10.833333333333336
+      ]
+    }
+  ]
+}

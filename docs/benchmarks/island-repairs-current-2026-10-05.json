@@ -1,0 +1,94 @@
+{
+  "scope": "128 fresh four-player Seafarers games on the current workspace engine/map. Eight seeds, every focal seat, both old/fixed policies; old Builder rivals. Diagnostic transfer check because current map adjacency differs from the original human-match engine. Domestic trades disabled.",
+  "repair": "Public island components use only land-hex boundary edges; route estimates respect road/ship terrain, owned-building transfers, enemy route/building/knight blockers and current pirate. No weight changes, training, explicit coastal-settlement setup reward or UCT budget changes.",
+  "control": "Identical current workspace rules engine for every arm, frozen before this diagnostic. Old A32 Builder preferences supplied to baseline/rival policies. Patched Builder module is overlaid only for fixed focal policies; all rival Builders/MCTS retain original A32 policy. MCTS remains 16 simulations, depth 3.",
+  "mixed": "Rival seats cyclically after focal: old Builder, Navigator, old MCTS. Navigator weak; no independent high-strength certification.",
+  "inference": "Matched board-seed bootstrap, 10000 resamples, all four seats kept together. Descriptive intervals unadjusted for multiple comparisons; six/eight-seed controls exploratory. Transfer contrast: fixed minus old MCTS on current-map Seafarers vs old Builder rivals; eight-seed exploratory screen.",
+  "stop": "Fixed complete manifest, no outcome-selected reruns or tuning. 3000 actions; caps retained as unknown. All traces replay to exact native state hashes.",
+  "games": 128,
+  "replayed": 128,
+  "caps": 0,
+  "results": [
+    {
+      "mode": "seafarers",
+      "pool": "builder",
+      "seeds": 8,
+      "arms": {
+        "old_builder": {
+          "wins": 8,
+          "games": 32,
+          "caps": 0,
+          "win_rate": 0.25,
+          "win_bounds": [
+            0.25,
+            0.25
+          ],
+          "island_games": 11,
+          "new_islands": 12,
+          "mean_decision_ms": 0.6331309260165445
+        },
+        "fixed_builder": {
+          "wins": 4,
+          "games": 32,
+          "caps": 0,
+          "win_rate": 0.125,
+          "win_bounds": [
+            0.125,
+            0.125
+          ],
+          "island_games": 11,
+          "new_islands": 14,
+          "mean_decision_ms": 1.3289231211562358
+        },
+        "old_mcts": {
+          "wins": 11,
+          "games": 32,
+          "caps": 0,
+          "win_rate": 0.34375,
+          "win_bounds": [
+            0.34375,
+            0.34375
+          ],
+          "island_games": 12,
+          "new_islands": 14,
+          "mean_decision_ms": 14.53636909771105
+        },
+        "fixed_mcts": {
+          "wins": 14,
+          "games": 32,
+          "caps": 0,
+          "win_rate": 0.4375,
+          "win_bounds": [
+            0.4375,
+            0.4375
+          ],
+          "island_games": 15,
+          "new_islands": 22,
+          "mean_decision_ms": 17.185443991808306
+        }
+      },
+      "contrasts": {
+        "builder": {
+          "win_delta_pp": -12.5,
+          "win_paired_seed_95_pp": [
+            -21.875,
+            -3.125
+          ],
+          "island_delta_pp": 0.0
+        },
+        "mcts": {
+          "win_delta_pp": 9.375,
+          "win_paired_seed_95_pp": [
+            -3.125,
+            21.875
+          ],
+          "island_delta_pp": 9.375
+        }
+      }
+    }
+  ],
+  "focused_validation": {
+    "passed": 67,
+    "new_regressions": 15
+  }
+}

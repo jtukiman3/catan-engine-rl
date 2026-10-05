@@ -1,0 +1,881 @@
+{
+  "scope": "Two fresh seed clusters per ruleset and player count, every focal seat; exploratory screening, not definitive strength ranking.",
+  "opponents": "Repaired untrained ExpansionBuilder in every rival seat.",
+  "ppo": "Three existing final replicas; three-player checkpoints for 3p, four-player checkpoints for 4/5/6p. Five/six-player results are transfer. No training.",
+  "search": "Old/new same-turn deterministic construction search, 16 simulations and depth 3; new macro actions can execute more primitive transitions. Record runtime and available transition counters.",
+  "games": 582,
+  "replay_verified": 582,
+  "capped_games": 0,
+  "results": [
+    {
+      "players": 3,
+      "mode": "cities_knights",
+      "arm": "builder",
+      "games": 6,
+      "wins": 2,
+      "caps": 0,
+      "win_rate": 0.3333333333333333,
+      "win_bounds": [
+        0.3333333333333333,
+        0.3333333333333333
+      ],
+      "mean_decision_ms": 0.4451222922483243,
+      "mean_turns": 85.5,
+      "counters": {}
+    },
+    {
+      "players": 3,
+      "mode": "cities_knights",
+      "arm": "mcts_old",
+      "games": 6,
+      "wins": 1,
+      "caps": 0,
+      "win_rate": 0.16666666666666666,
+      "win_bounds": [
+        0.16666666666666666,
+        0.16666666666666666
+      ],
+      "mean_decision_ms": 19.320724376988025,
+      "mean_turns": 89.0,
+      "counters": {
+        "iterations": 96,
+        "depth": 18,
+        "searches": 264,
+        "simulations": 4224
+      }
+    },
+    {
+      "players": 3,
+      "mode": "cities_knights",
+      "arm": "mcts_v2",
+      "games": 6,
+      "wins": 3,
+      "caps": 0,
+      "win_rate": 0.5,
+      "win_bounds": [
+        0.5,
+        0.5
+      ],
+      "mean_decision_ms": 8.060748279107472,
+      "mean_turns": 74.83333333333333,
+      "counters": {
+        "iterations": 96,
+        "macro_choices": 53,
+        "seed": 4002642027,
+        "simulations": 3120,
+        "transitions": 2221,
+        "max_macros": 18,
+        "macro_candidates": 148,
+        "simulator_builds": 320,
+        "max_trades": 18,
+        "depth": 18,
+        "searches": 195,
+        "observations": 1880,
+        "commitments": 72
+      }
+    },
+    {
+      "players": 3,
+      "mode": "cities_knights",
+      "arm": "ppo",
+      "games": 18,
+      "wins": 3,
+      "caps": 0,
+      "win_rate": 0.16666666666666666,
+      "win_bounds": [
+        0.16666666666666666,
+        0.16666666666666666
+      ],
+      "mean_decision_ms": 0.6654605098108188,
+      "mean_turns": 82.44444444444444,
+      "counters": {}
+    },
+    {
+      "players": 3,
+      "mode": "combined",
+      "arm": "builder",
+      "games": 6,
+      "wins": 2,
+      "caps": 0,
+      "win_rate": 0.3333333333333333,
+      "win_bounds": [
+        0.3333333333333333,
+        0.3333333333333333
+      ],
+      "mean_decision_ms": 0.6187812788780974,
+      "mean_turns": 115.5,
+      "counters": {}
+    },
+    {
+      "players": 3,
+      "mode": "combined",
+      "arm": "mcts_old",
+      "games": 6,
+      "wins": 1,
+      "caps": 0,
+      "win_rate": 0.16666666666666666,
+      "win_bounds": [
+        0.16666666666666666,
+        0.16666666666666666
+      ],
+      "mean_decision_ms": 26.397044727341726,
+      "mean_turns": 118.66666666666667,
+      "counters": {
+        "iterations": 96,
+        "depth": 18,
+        "searches": 366,
+        "simulations": 5856
+      }
+    },
+    {
+      "players": 3,
+      "mode": "combined",
+      "arm": "mcts_v2",
+      "games": 6,
+      "wins": 2,
+      "caps": 0,
+      "win_rate": 0.3333333333333333,
+      "win_bounds": [
+        0.3333333333333333,
+        0.3333333333333333
+      ],
+      "mean_decision_ms": 11.295879499351814,
+      "mean_turns": 108.66666666666667,
+      "counters": {
+        "iterations": 96,
+        "macro_choices": 70,
+        "seed": 4002684027,
+        "simulations": 4608,
+        "transitions": 3160,
+        "max_macros": 18,
+        "macro_candidates": 248,
+        "simulator_builds": 478,
+        "max_trades": 18,
+        "depth": 18,
+        "searches": 288,
+        "observations": 2728,
+        "commitments": 95
+      }
+    },
+    {
+      "players": 3,
+      "mode": "combined",
+      "arm": "ppo",
+      "games": 18,
+      "wins": 3,
+      "caps": 0,
+      "win_rate": 0.16666666666666666,
+      "win_bounds": [
+        0.16666666666666666,
+        0.16666666666666666
+      ],
+      "mean_decision_ms": 1.0620300195536327,
+      "mean_turns": 114.0,
+      "counters": {}
+    },
+    {
+      "players": 3,
+      "mode": "seafarers",
+      "arm": "builder",
+      "games": 6,
+      "wins": 2,
+      "caps": 0,
+      "win_rate": 0.3333333333333333,
+      "win_bounds": [
+        0.3333333333333333,
+        0.3333333333333333
+      ],
+      "mean_decision_ms": 0.6592808685643102,
+      "mean_turns": 117.5,
+      "counters": {}
+    },
+    {
+      "players": 3,
+      "mode": "seafarers",
+      "arm": "mcts_old",
+      "games": 6,
+      "wins": 0,
+      "caps": 0,
+      "win_rate": 0.0,
+      "win_bounds": [
+        0.0,
+        0.0
+      ],
+      "mean_decision_ms": 19.166116071767092,
+      "mean_turns": 135.5,
+      "counters": {
+        "iterations": 96,
+        "depth": 18,
+        "searches": 243,
+        "simulations": 3888
+      }
+    },
+    {
+      "players": 3,
+      "mode": "seafarers",
+      "arm": "mcts_v2",
+      "games": 6,
+      "wins": 4,
+      "caps": 0,
+      "win_rate": 0.6666666666666666,
+      "win_bounds": [
+        0.6666666666666666,
+        0.6666666666666666
+      ],
+      "mean_decision_ms": 20.034325896955725,
+      "mean_turns": 114.33333333333333,
+      "counters": {
+        "iterations": 96,
+        "macro_choices": 45,
+        "seed": 4002600027,
+        "simulations": 4032,
+        "transitions": 3555,
+        "max_macros": 18,
+        "macro_candidates": 148,
+        "simulator_builds": 414,
+        "max_trades": 18,
+        "depth": 18,
+        "searches": 252,
+        "observations": 2558,
+        "commitments": 55
+      }
+    },
+    {
+      "players": 3,
+      "mode": "seafarers",
+      "arm": "ppo",
+      "games": 18,
+      "wins": 3,
+      "caps": 0,
+      "win_rate": 0.16666666666666666,
+      "win_bounds": [
+        0.16666666666666666,
+        0.16666666666666666
+      ],
+      "mean_decision_ms": 0.9276396316678656,
+      "mean_turns": 145.38888888888889,
+      "counters": {}
+    },
+    {
+      "players": 4,
+      "mode": "cities_knights",
+      "arm": "builder",
+      "games": 8,
+      "wins": 2,
+      "caps": 0,
+      "win_rate": 0.25,
+      "win_bounds": [
+        0.25,
+        0.25
+      ],
+      "mean_decision_ms": 0.4888262329057739,
+      "mean_turns": 115.5,
+      "counters": {}
+    },
+    {
+      "players": 4,
+      "mode": "cities_knights",
+      "arm": "mcts_old",
+      "games": 8,
+      "wins": 2,
+      "caps": 0,
+      "win_rate": 0.25,
+      "win_bounds": [
+        0.25,
+        0.25
+      ],
+      "mean_decision_ms": 19.132296693924225,
+      "mean_turns": 108.75,
+      "counters": {
+        "iterations": 128,
+        "depth": 24,
+        "searches": 326,
+        "simulations": 5216
+      }
+    },
+    {
+      "players": 4,
+      "mode": "cities_knights",
+      "arm": "mcts_v2",
+      "games": 8,
+      "wins": 4,
+      "caps": 0,
+      "win_rate": 0.5,
+      "win_bounds": [
+        0.5,
+        0.5
+      ],
+      "mean_decision_ms": 7.6525036252741625,
+      "mean_turns": 99.125,
+      "counters": {
+        "iterations": 128,
+        "macro_choices": 57,
+        "seed": 5342456040,
+        "simulations": 4496,
+        "transitions": 2525,
+        "max_macros": 24,
+        "macro_candidates": 169,
+        "simulator_builds": 419,
+        "max_trades": 24,
+        "depth": 24,
+        "searches": 281,
+        "observations": 2280,
+        "commitments": 65
+      }
+    },
+    {
+      "players": 4,
+      "mode": "cities_knights",
+      "arm": "ppo",
+      "games": 24,
+      "wins": 5,
+      "caps": 0,
+      "win_rate": 0.20833333333333334,
+      "win_bounds": [
+        0.20833333333333334,
+        0.20833333333333334
+      ],
+      "mean_decision_ms": 0.6856893376570076,
+      "mean_turns": 89.16666666666667,
+      "counters": {}
+    },
+    {
+      "players": 4,
+      "mode": "combined",
+      "arm": "builder",
+      "games": 8,
+      "wins": 2,
+      "caps": 0,
+      "win_rate": 0.25,
+      "win_bounds": [
+        0.25,
+        0.25
+      ],
+      "mean_decision_ms": 0.7371863654668628,
+      "mean_turns": 96.0,
+      "counters": {}
+    },
+    {
+      "players": 4,
+      "mode": "combined",
+      "arm": "mcts_old",
+      "games": 8,
+      "wins": 1,
+      "caps": 0,
+      "win_rate": 0.125,
+      "win_bounds": [
+        0.125,
+        0.125
+      ],
+      "mean_decision_ms": 34.96163354184409,
+      "mean_turns": 101.875,
+      "counters": {
+        "iterations": 128,
+        "depth": 24,
+        "searches": 308,
+        "simulations": 4928
+      }
+    },
+    {
+      "players": 4,
+      "mode": "combined",
+      "arm": "mcts_v2",
+      "games": 8,
+      "wins": 1,
+      "caps": 0,
+      "win_rate": 0.125,
+      "win_bounds": [
+        0.125,
+        0.125
+      ],
+      "mean_decision_ms": 17.40578660059504,
+      "mean_turns": 105.125,
+      "counters": {
+        "iterations": 128,
+        "macro_choices": 39,
+        "seed": 5342512040,
+        "simulations": 5040,
+        "transitions": 3502,
+        "max_macros": 24,
+        "macro_candidates": 127,
+        "simulator_builds": 443,
+        "max_trades": 24,
+        "depth": 24,
+        "searches": 315,
+        "observations": 3021,
+        "commitments": 47
+      }
+    },
+    {
+      "players": 4,
+      "mode": "combined",
+      "arm": "ppo",
+      "games": 24,
+      "wins": 2,
+      "caps": 0,
+      "win_rate": 0.08333333333333333,
+      "win_bounds": [
+        0.08333333333333333,
+        0.08333333333333333
+      ],
+      "mean_decision_ms": 1.1239867723471912,
+      "mean_turns": 106.29166666666667,
+      "counters": {}
+    },
+    {
+      "players": 4,
+      "mode": "seafarers",
+      "arm": "builder",
+      "games": 8,
+      "wins": 2,
+      "caps": 0,
+      "win_rate": 0.25,
+      "win_bounds": [
+        0.25,
+        0.25
+      ],
+      "mean_decision_ms": 0.7359398453529286,
+      "mean_turns": 144.5,
+      "counters": {}
+    },
+    {
+      "players": 4,
+      "mode": "seafarers",
+      "arm": "mcts_old",
+      "games": 8,
+      "wins": 0,
+      "caps": 0,
+      "win_rate": 0.0,
+      "win_bounds": [
+        0.0,
+        0.0
+      ],
+      "mean_decision_ms": 26.443097387053992,
+      "mean_turns": 134.0,
+      "counters": {
+        "iterations": 128,
+        "depth": 24,
+        "searches": 254,
+        "simulations": 4064
+      }
+    },
+    {
+      "players": 4,
+      "mode": "seafarers",
+      "arm": "mcts_v2",
+      "games": 8,
+      "wins": 2,
+      "caps": 0,
+      "win_rate": 0.25,
+      "win_bounds": [
+        0.25,
+        0.25
+      ],
+      "mean_decision_ms": 15.430875601025775,
+      "mean_turns": 139.25,
+      "counters": {
+        "iterations": 128,
+        "macro_choices": 54,
+        "seed": 5342400040,
+        "simulations": 4528,
+        "transitions": 3221,
+        "max_macros": 24,
+        "macro_candidates": 150,
+        "simulator_builds": 480,
+        "max_trades": 24,
+        "depth": 24,
+        "searches": 283,
+        "observations": 2309,
+        "commitments": 69
+      }
+    },
+    {
+      "players": 4,
+      "mode": "seafarers",
+      "arm": "ppo",
+      "games": 24,
+      "wins": 0,
+      "caps": 0,
+      "win_rate": 0.0,
+      "win_bounds": [
+        0.0,
+        0.0
+      ],
+      "mean_decision_ms": 1.0442986662978404,
+      "mean_turns": 141.66666666666666,
+      "counters": {}
+    },
+    {
+      "players": 5,
+      "mode": "cities_knights",
+      "arm": "builder",
+      "games": 10,
+      "wins": 2,
+      "caps": 0,
+      "win_rate": 0.2,
+      "win_bounds": [
+        0.2,
+        0.2
+      ],
+      "mean_decision_ms": 0.5527869357997969,
+      "mean_turns": 186.0,
+      "counters": {}
+    },
+    {
+      "players": 5,
+      "mode": "cities_knights",
+      "arm": "mcts_v2",
+      "games": 10,
+      "wins": 3,
+      "caps": 0,
+      "win_rate": 0.3,
+      "win_bounds": [
+        0.3,
+        0.3
+      ],
+      "mean_decision_ms": 16.320223751953122,
+      "mean_turns": 178.4,
+      "counters": {
+        "iterations": 160,
+        "macro_choices": 70,
+        "seed": 6685070055,
+        "simulations": 6704,
+        "transitions": 4964,
+        "max_macros": 30,
+        "macro_candidates": 228,
+        "simulator_builds": 611,
+        "max_trades": 30,
+        "depth": 30,
+        "searches": 419,
+        "observations": 4302,
+        "commitments": 79
+      }
+    },
+    {
+      "players": 5,
+      "mode": "cities_knights",
+      "arm": "ppo",
+      "games": 30,
+      "wins": 1,
+      "caps": 0,
+      "win_rate": 0.03333333333333333,
+      "win_bounds": [
+        0.03333333333333333,
+        0.03333333333333333
+      ],
+      "mean_decision_ms": 1.0211949551888102,
+      "mean_turns": 165.93333333333334,
+      "counters": {}
+    },
+    {
+      "players": 5,
+      "mode": "combined",
+      "arm": "builder",
+      "games": 10,
+      "wins": 2,
+      "caps": 0,
+      "win_rate": 0.2,
+      "win_bounds": [
+        0.2,
+        0.2
+      ],
+      "mean_decision_ms": 1.0332616664380672,
+      "mean_turns": 179.5,
+      "counters": {}
+    },
+    {
+      "players": 5,
+      "mode": "combined",
+      "arm": "mcts_v2",
+      "games": 10,
+      "wins": 2,
+      "caps": 0,
+      "win_rate": 0.2,
+      "win_bounds": [
+        0.2,
+        0.2
+      ],
+      "mean_decision_ms": 23.496229542853182,
+      "mean_turns": 209.2,
+      "counters": {
+        "iterations": 160,
+        "macro_choices": 92,
+        "seed": 6685140055,
+        "simulations": 7808,
+        "transitions": 5276,
+        "max_macros": 30,
+        "macro_candidates": 353,
+        "simulator_builds": 728,
+        "max_trades": 30,
+        "depth": 30,
+        "searches": 488,
+        "observations": 4516,
+        "commitments": 114
+      }
+    },
+    {
+      "players": 5,
+      "mode": "combined",
+      "arm": "ppo",
+      "games": 30,
+      "wins": 0,
+      "caps": 0,
+      "win_rate": 0.0,
+      "win_bounds": [
+        0.0,
+        0.0
+      ],
+      "mean_decision_ms": 1.6737937363372608,
+      "mean_turns": 207.36666666666667,
+      "counters": {}
+    },
+    {
+      "players": 5,
+      "mode": "seafarers",
+      "arm": "builder",
+      "games": 10,
+      "wins": 2,
+      "caps": 0,
+      "win_rate": 0.2,
+      "win_bounds": [
+        0.2,
+        0.2
+      ],
+      "mean_decision_ms": 0.9730799326034065,
+      "mean_turns": 223.0,
+      "counters": {}
+    },
+    {
+      "players": 5,
+      "mode": "seafarers",
+      "arm": "mcts_v2",
+      "games": 10,
+      "wins": 6,
+      "caps": 0,
+      "win_rate": 0.6,
+      "win_bounds": [
+        0.6,
+        0.6
+      ],
+      "mean_decision_ms": 18.096637896836754,
+      "mean_turns": 203.6,
+      "counters": {
+        "iterations": 160,
+        "macro_choices": 57,
+        "seed": 6685000055,
+        "simulations": 5072,
+        "transitions": 2900,
+        "max_macros": 30,
+        "macro_candidates": 202,
+        "simulator_builds": 614,
+        "max_trades": 30,
+        "depth": 30,
+        "searches": 317,
+        "observations": 2061,
+        "commitments": 69
+      }
+    },
+    {
+      "players": 5,
+      "mode": "seafarers",
+      "arm": "ppo",
+      "games": 30,
+      "wins": 2,
+      "caps": 0,
+      "win_rate": 0.06666666666666667,
+      "win_bounds": [
+        0.06666666666666667,
+        0.06666666666666667
+      ],
+      "mean_decision_ms": 1.2253489069327228,
+      "mean_turns": 230.33333333333334,
+      "counters": {}
+    },
+    {
+      "players": 6,
+      "mode": "cities_knights",
+      "arm": "builder",
+      "games": 12,
+      "wins": 2,
+      "caps": 0,
+      "win_rate": 0.16666666666666666,
+      "win_bounds": [
+        0.16666666666666666,
+        0.16666666666666666
+      ],
+      "mean_decision_ms": 0.48743249870700556,
+      "mean_turns": 183.0,
+      "counters": {}
+    },
+    {
+      "players": 6,
+      "mode": "cities_knights",
+      "arm": "mcts_v2",
+      "games": 12,
+      "wins": 3,
+      "caps": 0,
+      "win_rate": 0.25,
+      "win_bounds": [
+        0.25,
+        0.25
+      ],
+      "mean_decision_ms": 14.857542621531964,
+      "mean_turns": 170.0,
+      "counters": {
+        "iterations": 192,
+        "macro_choices": 86,
+        "seed": 8030484072,
+        "simulations": 7808,
+        "transitions": 5212,
+        "max_macros": 36,
+        "macro_candidates": 254,
+        "simulator_builds": 677,
+        "max_trades": 36,
+        "depth": 36,
+        "searches": 488,
+        "observations": 4684,
+        "commitments": 108
+      }
+    },
+    {
+      "players": 6,
+      "mode": "cities_knights",
+      "arm": "ppo",
+      "games": 36,
+      "wins": 2,
+      "caps": 0,
+      "win_rate": 0.05555555555555555,
+      "win_bounds": [
+        0.05555555555555555,
+        0.05555555555555555
+      ],
+      "mean_decision_ms": 1.003400426490839,
+      "mean_turns": 178.88888888888889,
+      "counters": {}
+    },
+    {
+      "players": 6,
+      "mode": "combined",
+      "arm": "builder",
+      "games": 12,
+      "wins": 2,
+      "caps": 0,
+      "win_rate": 0.16666666666666666,
+      "win_bounds": [
+        0.16666666666666666,
+        0.16666666666666666
+      ],
+      "mean_decision_ms": 0.9482201784058422,
+      "mean_turns": 244.5,
+      "counters": {}
+    },
+    {
+      "players": 6,
+      "mode": "combined",
+      "arm": "mcts_v2",
+      "games": 12,
+      "wins": 3,
+      "caps": 0,
+      "win_rate": 0.25,
+      "win_bounds": [
+        0.25,
+        0.25
+      ],
+      "mean_decision_ms": 24.949078237379055,
+      "mean_turns": 230.08333333333334,
+      "counters": {
+        "iterations": 192,
+        "macro_choices": 105,
+        "seed": 8030568072,
+        "simulations": 9920,
+        "transitions": 7348,
+        "max_macros": 36,
+        "macro_candidates": 363,
+        "simulator_builds": 875,
+        "max_trades": 36,
+        "depth": 36,
+        "searches": 620,
+        "observations": 6368,
+        "commitments": 133
+      }
+    },
+    {
+      "players": 6,
+      "mode": "combined",
+      "arm": "ppo",
+      "games": 36,
+      "wins": 0,
+      "caps": 0,
+      "win_rate": 0.0,
+      "win_bounds": [
+        0.0,
+        0.0
+      ],
+      "mean_decision_ms": 1.5144927026623785,
+      "mean_turns": 251.47222222222223,
+      "counters": {}
+    },
+    {
+      "players": 6,
+      "mode": "seafarers",
+      "arm": "builder",
+      "games": 12,
+      "wins": 2,
+      "caps": 0,
+      "win_rate": 0.16666666666666666,
+      "win_bounds": [
+        0.16666666666666666,
+        0.16666666666666666
+      ],
+      "mean_decision_ms": 0.8995307258469242,
+      "mean_turns": 291.5,
+      "counters": {}
+    },
+    {
+      "players": 6,
+      "mode": "seafarers",
+      "arm": "mcts_v2",
+      "games": 12,
+      "wins": 6,
+      "caps": 0,
+      "win_rate": 0.5,
+      "win_bounds": [
+        0.5,
+        0.5
+      ],
+      "mean_decision_ms": 24.530887359498905,
+      "mean_turns": 207.66666666666666,
+      "counters": {
+        "iterations": 192,
+        "macro_choices": 68,
+        "seed": 8030400072,
+        "simulations": 6464,
+        "transitions": 5218,
+        "max_macros": 36,
+        "macro_candidates": 277,
+        "simulator_builds": 679,
+        "max_trades": 36,
+        "depth": 36,
+        "searches": 404,
+        "observations": 3640,
+        "commitments": 80
+      }
+    },
+    {
+      "players": 6,
+      "mode": "seafarers",
+      "arm": "ppo",
+      "games": 36,
+      "wins": 0,
+      "caps": 0,
+      "win_rate": 0.0,
+      "win_bounds": [
+        0.0,
+        0.0
+      ],
+      "mean_decision_ms": 1.1681433338515335,
+      "mean_turns": 251.44444444444446,
+      "counters": {}
+    }
+  ]
+}

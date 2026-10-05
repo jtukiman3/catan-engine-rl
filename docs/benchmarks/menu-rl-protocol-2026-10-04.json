@@ -1,0 +1,121 @@
+{
+  "version": 1,
+  "experiment": "A18",
+  "hypothesis": "Training with wider legal purchase menus and additional combinations improves fresh-game wins over the same PPO learner with the small menu.",
+  "scope": "Three-player base, fixed pip openings, two Builder opponents, 22-feature zero-initialized stochastic actor. Same scalar prior-return baseline, PPO update and terminal +1/-1 reward in every arm.",
+  "menus": {
+    "small": "Unchanged A15 six-plan menu plus card choices",
+    "wide": "Retain small menu and every canonical funded single purchase; expand first purchases toward depth2, at most64 expanded nodes/256 discovered states, retain up to128 candidates except mandatory first purchases and a discovered forced win",
+    "combo": "Wide plus depth3 purchases, up to4 funding alternatives per cost within64 funding states, all legal card parameter choices and Year of Plenty followed by purchases. No hidden draw or theft prediction"
+  },
+  "limits": "Expansion and retention remain bounded. More candidates changes initial sampling probabilities; each menu has its own untrained control. This tests menu packages, not solely training efficiency or unrestricted Catan learning.",
+  "training": {
+    "start": 8100000,
+    "replicate_stride": 10000,
+    "batches": 32,
+    "batch_size": 32,
+    "methods": [
+      "small",
+      "wide",
+      "combo"
+    ],
+    "replicates": [
+      17,
+      31,
+      53
+    ],
+    "selection": "Final scheduled batch only; same training worlds and seats across menus"
+  },
+  "ppo": {
+    "clip": 0.2,
+    "epochs": 4,
+    "learning_rate": 0.03,
+    "max_kl": 0.02,
+    "baseline": "Mean return from prior own-arm batches, initial -1/3"
+  },
+  "panels": {
+    "primary": {
+      "start": 8200000,
+      "boards": 60,
+      "opponent": "builder"
+    },
+    "transfer": {
+      "start": 8300000,
+      "boards": 30,
+      "opponent": "search"
+    }
+  },
+  "smoke_start": 8000000,
+  "primary": "Combo minus small mean trained win rate against Builder, paired whole-board bootstrap 10000 draws, all three fixed replicates and seats retained.",
+  "secondary": "Wide minus small, combo minus wide, and trained minus own untrained menu. Transfer exploratory. Intervals conditional on fitted policies; no model selection using results.",
+  "stop": "Stop training on error or cap; evaluation caps unknown with bounds. Record coverage and cap rates; do not claim complete enumeration.",
+  "source": {
+    "source/scripts/critic_rl.py": "26efbe42ecfae538ec8f39f32608fd992f1462ee5b802267f9d7c323e8cc2ff5",
+    "source/scripts/experiment_menu_rl.py": "fea851f956d6d922f98fc9f9b11fc717ca9bb9c9217ef9b190263086879a8822",
+    "source/scripts/experiment_online_rl.py": "53e59999bc6f2a226440c32b42260c8a9b868f2545f870d19f98861a3b703b4a",
+    "source/scripts/experiment_value_search.py": "bbb4089ab6e57efe884067dedeae77e5954403ced587bc88ab73dd9173b273bc",
+    "source/scripts/menu_rl.py": "225dc5baa14e60b572f5b3f56d9a642d8199c7d281c5c345cb7a4f0789b3dc4c",
+    "source/scripts/online_rl.py": "db5d11e5609847702ac2c2939ed0e8dc1f4c8a255a8cf269f84bf3428b064371",
+    "source/scripts/value_search_rl.py": "57c73b90997ba965b07e530c974e34c967a8468be84b0c60e9ebcaea7885f73b",
+    "source/src/catan_engine/__init__.py": "707e0e25bcbdce10100a858479c1fb6e3dc7cf8878c24f1b006ca20fe51633c5",
+    "source/src/catan_engine/_catan_native.cpython-314-x86_64-linux-gnu.so": "51faab1bca5d0d06ab29b217d99a7b6b0331d8c442b67601edeb1221008dd8f0",
+    "source/src/catan_engine/actions.py": "601ab08d9cfbba1265930505e12928d516e35f1ba8f56ef4ae4f8a60c9f70f75",
+    "source/src/catan_engine/agent.py": "5fea5d29bbe18fde6b4b4e99d48ba65ce06f12a1ac4846b2398bf4a7fb2ea7d5",
+    "source/src/catan_engine/benchmark.py": "731973006728dd846d8a2187c230152ab462e9b6838045b2bd291f09d4b1bb31",
+    "source/src/catan_engine/build_search.py": "8868317c8ded88f2640fdbc2568c21238ab919897f51cfc489a150930c39a67c",
+    "source/src/catan_engine/continuation_experiment.py": "6d67c53a4bc6d72d8029dd8d9ab4fde6b162b9393fc3794df1180a64e3d0849d",
+    "source/src/catan_engine/counterfactual_experiment.py": "b47e0736074f6e87e66182b2d4633fec3d2535394860fdcafbf79259cf90d689",
+    "source/src/catan_engine/dataset.py": "3ac5c699babea0c153e9f172b411130a40ef8d00f793bfc9ca58c4554b782936",
+    "source/src/catan_engine/engine.py": "0d17527e44b9014dccf649cedd79183ea6752b9f4483b5f7d362c5a6b1473b55",
+    "source/src/catan_engine/experiment_io.py": "987428f28ceca2a3e88875f71ee25d438e602151f9d54c1ee6cb797f37190d28",
+    "source/src/catan_engine/features.py": "d171bb26e032778463344e40d01f2e2b8e7e54094ece54b9ec3b1001f0a37eb7",
+    "source/src/catan_engine/gameplay_experiment.py": "72bf079668ecbbe830e4eed0e5558390720f9ae9f0cd0d57bcf732e972501df6",
+    "source/src/catan_engine/gameplay_value.py": "0185769a94f2fd4be40218d62d29a27b926d5ebea9d9a0f32fed7c4921086759",
+    "source/src/catan_engine/graph_experiment.py": "cd3787fe4e482b033c19bb64bbce7adf688066f0330c269c17249404b943a3c0",
+    "source/src/catan_engine/graph_representation.py": "6ec29162665bc6b436dd264c26cc1fe029b6061a24612f8df41aec7a1488d20f",
+    "source/src/catan_engine/headless.py": "e5de33b07835bf6c6c486a28e8db8ed46ccc27abe062b685994e21f5afb6d488",
+    "source/src/catan_engine/jev.py": "9f8cd1c9df1dc1e07340aecef2f900a5099ef7e65feec384c3dc1f4fd1f4e18b",
+    "source/src/catan_engine/jev_experiment.py": "f57bf5943ffe748b388fbc78ece7789648ee66349781cf4e1f56d1cfab805597",
+    "source/src/catan_engine/lookahead.py": "70c0eacba6a28fb5f2f54fe3afeef91e6afd357e1077b2d5ed03197ae4a58541",
+    "source/src/catan_engine/lookahead_experiment.py": "43057babb79234c3b8ff4777583f2edb416a8d653217c74bfaa98c07aef2a07c",
+    "source/src/catan_engine/matched_experiment.py": "293f87b60eb63436c027d4aafd37cc9a054f7ebae236802a0117fa51aac3f613",
+    "source/src/catan_engine/matched_plans.py": "5d7c6cfc6c11c91fd2dcdb30cb981c1098d158fb9e2732225a6084922de5956c",
+    "source/src/catan_engine/model.py": "67295af56d06ad90ad39355e54db12b861482d76066f24697621c90004b60a89",
+    "source/src/catan_engine/phi.py": "44a03b94b0eb38bf96cbd3874186e2ab543ec13d7a4ffe4f215264a6c9997806",
+    "source/src/catan_engine/phi_experiment.py": "4ce0e9d8061893a8906dd96dfa0e98672bd53435cceff7d2a90137088a2413ca",
+    "source/src/catan_engine/phi_model.json": "c003342e014f7d36ce6d7a1c903c7737d591f718f248b3bb4c3c8913f9e3b89d",
+    "source/src/catan_engine/placement_experiment.py": "170374b991e317480b17c8739ba401b75f7bb2aafbd4696dc817a9b0a32d32b6",
+    "source/src/catan_engine/recording.py": "62470c3685e96ea7593e3e2cc8531684a5254cf828afa52a85c6ef1744dc75e2",
+    "source/src/catan_engine/resource_analysis.py": "4bf18c5ed3ab0968c59b7669c583b8f7cda5a764746de9d460f3f9ff0f9f7105",
+    "source/src/catan_engine/resource_metrics.py": "4c0e22c2bd37f9028f217a9c1126a8bcbaaa27722de589ae89820a4d4283eb4f",
+    "source/src/catan_engine/rl.py": "6022ea065d0c9fb466bbc1ca015eaf8f35781aebf02504181a1971078aaba39e",
+    "source/src/catan_engine/rust_backend.py": "82f7e870039d817e7cae5e87037961ad5eac852ccce2a4be5871ee6a56278efd",
+    "source/src/catan_engine/sandbox.py": "611a927d740ab0277217bed22bb4c20069125322ec8225e7590034c875a42045",
+    "source/src/catan_engine/seafarers.py": "34598757a3973c95aeb547cf15e31f7a3fabe64e0e97dda680e2e112f377c87d",
+    "source/src/catan_engine/seafarers_bots.py": "8abfb7c00bd4482bd4b13138b2cb0f5f541f165ee7f52eb46112f961b525384e",
+    "source/src/catan_engine/seafarers_extended_maps.py": "e19d7b865edba3984945ae443e2a2f96a405a071506d42e53b1d529f2f5ed628",
+    "source/src/catan_engine/seafarers_logging.py": "d1c126fbb09c71fd02d8e1fefe3811e3fd2905f7c766005c04848d065119cc9a",
+    "source/src/catan_engine/seafarers_maps.py": "954fbd61a984b8251fad82373f1914260bcf8b36d16541f3ee69e794cda072b2",
+    "source/src/catan_engine/seafarers_server.py": "42f539ab7235b93b4a29217559dbf2f02d101eabd8c5417b5acea290352abd62",
+    "source/src/catan_engine/seafarers_snapshot.py": "484ebcb8343e3d9efc504d9a0d4ec2d160e30846fc92462f7899b14ba8d765bc",
+    "source/src/catan_engine/seafarers_testing.py": "15fdf2e993113307188d88dafd98cf2cef81bcea6c4bfcdb848817551980dd3c",
+    "source/src/catan_engine/tactical.py": "0cb941c0043e9e57efc9aa0928d714dcd804e1b1d3cfd2e2ac04f73d27572831",
+    "source/src/catan_engine/turn_search.py": "493abd99f922e4f7e8e250ee684493a8f811b1a327fc73278371b02870f4df60",
+    "source/src/catan_engine/value_experiment.py": "aabba8aca36d91b3a0470ef1a18d74645028de90c042fe999a481b0d7c665c1b",
+    "source/src/catan_engine/verification.py": "381a55bc6a73deadb120b597ef3071ac93333e25a2241b68716902c02eb18b7c",
+    "source/src/catan_engine/visibility.py": "81330c18853606ebdbbe9fced53a867b69724f3fc8d8f74991ea380f7a489ed5",
+    "source/src/catan_engine/vp_experiment.py": "f331f8f63062196e1cc70221abd35f3ccab7c01a638011ed8f3670070d3e0cdf"
+  },
+  "references": [
+    "https://arxiv.org/abs/1707.06347"
+  ],
+  "excluded_layouts": {
+    "work/online-rl-20261004/layouts.json": "59dcb1c95e3b8b80da61333088d95ef936e6f5d328ad6df009f7cc1c53412029",
+    "work/critic-rl-v2-20261004/layouts.json": "953bb9d55222d3e68361dfce76192e8858ab41cb79abd3352e0733e9be4ee788",
+    "work/value-search-20261004/layouts.json": "588312eca1b9e6937c1092d42df5e3ad4f0bb8fc2795cd57339fd7cf0f559819",
+    "work/parameter-rl-20261004/layouts.json": "1132b264bae3c767670612f21c1055b88c4bfbacff00a24beb0536ec3abd269f",
+    "work/menu-rl-pilot-20261004/layouts.json": "a128f0bddf61305baeaa9cfdc98e43b6139ea31fabce8ba3ec7360fe74d00af8",
+    "work/menu-rl-pilot2-20261004/layouts.json": "91c27e0c4eec5249a820e71296b3ad0c690000f863e3a46cb4a67c34107cb6c4"
+  },
+  "layouts_hash": "247ce24200b1a30bc1213ca6f5c1512690115d798dff6fa022ae3edc301275d3"
+}

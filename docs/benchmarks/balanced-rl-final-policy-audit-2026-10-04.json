@@ -1,0 +1,9 @@
+{
+  "games": 26,
+  "focal_actions": 2685,
+  "rival_actions": 1277,
+  "training_decisions": 221,
+  "frozen_rival_games": 6,
+  "final_models": 12,
+  "initial_controls": 2
+}

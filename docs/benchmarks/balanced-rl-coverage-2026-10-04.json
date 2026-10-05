@@ -1,0 +1,81 @@
+{
+  "note": "Descriptive training coverage only; learned choices exclude forced wins/singletons. Added means outside the original menu prefix. Caps flag any bounded search/retention incompleteness, not necessarily a missed good move. Source may be partially trained.",
+  "methods": {
+    "balanced_builder": {
+      "games": 3072,
+      "decisions": 46919,
+      "expanded_decisions": 46919,
+      "capped": 2484,
+      "funding_capped": 3,
+      "added_chosen": 9020,
+      "added_available": 30776,
+      "triple_available": 785,
+      "seconds": 3103.942877380119,
+      "wins": 174,
+      "candidate_count_quantiles": {
+        "mean": 14.780344849634476,
+        "median": 9.0,
+        "p90": 38.0,
+        "max": 128.0
+      },
+      "mean_game_seconds": 1.0103980720638408
+    },
+    "balanced_selfplay": {
+      "games": 3072,
+      "decisions": 61665,
+      "expanded_decisions": 61665,
+      "capped": 2362,
+      "funding_capped": 24,
+      "added_chosen": 11503,
+      "added_available": 36404,
+      "triple_available": 957,
+      "seconds": 5160.26127597189,
+      "wins": 1039,
+      "candidate_count_quantiles": {
+        "mean": 12.91114894997162,
+        "median": 8.0,
+        "p90": 25.0,
+        "max": 128.0
+      },
+      "mean_game_seconds": 1.6797725507720997
+    },
+    "flat_builder": {
+      "games": 3072,
+      "decisions": 41682,
+      "expanded_decisions": 41682,
+      "capped": 1238,
+      "funding_capped": 2,
+      "added_chosen": 10954,
+      "added_available": 24764,
+      "triple_available": 213,
+      "seconds": 3433.9314803386224,
+      "wins": 132,
+      "candidate_count_quantiles": {
+        "mean": 11.187634950338275,
+        "median": 8.0,
+        "p90": 15.0,
+        "max": 128.0
+      },
+      "mean_game_seconds": 1.1178162370893954
+    },
+    "flat_selfplay": {
+      "games": 3072,
+      "decisions": 63623,
+      "expanded_decisions": 63623,
+      "capped": 1640,
+      "funding_capped": 31,
+      "added_chosen": 14224,
+      "added_available": 33382,
+      "triple_available": 494,
+      "seconds": 4426.087740414368,
+      "wins": 1068,
+      "candidate_count_quantiles": {
+        "mean": 10.624711189349764,
+        "median": 7.0,
+        "p90": 16.0,
+        "max": 128.0
+      },
+      "mean_game_seconds": 1.4407837696661356
+    }
+  }
+}

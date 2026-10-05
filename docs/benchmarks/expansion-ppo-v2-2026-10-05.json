@@ -1,0 +1,952 @@
+{
+  "protocol": "work/expansion-ppo-v2-20261005/protocol.json",
+  "audit": {
+    "replayed_games": 2880,
+    "reproduced_updates": 36,
+    "verified_behavior_distributions": 60178,
+    "source_hashes_match": true
+  },
+  "results": [
+    {
+      "mode": "seafarers",
+      "pool": "builder",
+      "arms": {
+        "builder": {
+          "wins": 8,
+          "games": 32,
+          "caps": 0,
+          "win_rate": 0.25,
+          "win_bounds": [
+            0.25,
+            0.25
+          ]
+        },
+        "mcts": {
+          "wins": 9,
+          "games": 32,
+          "caps": 0,
+          "win_rate": 0.28125,
+          "win_bounds": [
+            0.28125,
+            0.28125
+          ]
+        },
+        "initial": {
+          "wins": 9,
+          "games": 32,
+          "caps": 0,
+          "win_rate": 0.28125,
+          "win_bounds": [
+            0.28125,
+            0.28125
+          ]
+        },
+        "old-17": {
+          "wins": 4,
+          "games": 32,
+          "caps": 0,
+          "win_rate": 0.125,
+          "win_bounds": [
+            0.125,
+            0.125
+          ]
+        },
+        "old-31": {
+          "wins": 3,
+          "games": 32,
+          "caps": 0,
+          "win_rate": 0.09375,
+          "win_bounds": [
+            0.09375,
+            0.09375
+          ]
+        },
+        "old-53": {
+          "wins": 0,
+          "games": 32,
+          "caps": 0,
+          "win_rate": 0.0,
+          "win_bounds": [
+            0.0,
+            0.0
+          ]
+        },
+        "ppo-17": {
+          "wins": 12,
+          "games": 32,
+          "caps": 0,
+          "win_rate": 0.375,
+          "win_bounds": [
+            0.375,
+            0.375
+          ]
+        },
+        "ppo-31": {
+          "wins": 11,
+          "games": 32,
+          "caps": 0,
+          "win_rate": 0.34375,
+          "win_bounds": [
+            0.34375,
+            0.34375
+          ]
+        },
+        "ppo-53": {
+          "wins": 8,
+          "games": 32,
+          "caps": 0,
+          "win_rate": 0.25,
+          "win_bounds": [
+            0.25,
+            0.25
+          ]
+        },
+        "old": {
+          "wins": 7,
+          "games": 96,
+          "caps": 0,
+          "win_rate": 0.07291666666666667,
+          "win_bounds": [
+            0.07291666666666667,
+            0.07291666666666667
+          ]
+        },
+        "ppo": {
+          "wins": 31,
+          "games": 96,
+          "caps": 0,
+          "win_rate": 0.3229166666666667,
+          "win_bounds": [
+            0.3229166666666667,
+            0.3229166666666667
+          ]
+        }
+      },
+      "ppo_minus": {
+        "initial": {
+          "delta_pp": 4.166666666666666,
+          "paired_seed_95_pp": [
+            -7.291666666666669,
+            16.666666666666668
+          ]
+        },
+        "old": {
+          "delta_pp": 25.0,
+          "paired_seed_95_pp": [
+            11.458333333333334,
+            38.54166666666667
+          ]
+        },
+        "builder": {
+          "delta_pp": 7.291666666666667,
+          "paired_seed_95_pp": [
+            -1.0416666666666672,
+            16.666666666666668
+          ]
+        },
+        "mcts": {
+          "delta_pp": 4.166666666666666,
+          "paired_seed_95_pp": [
+            -12.5,
+            18.75
+          ]
+        }
+      }
+    },
+    {
+      "mode": "seafarers",
+      "pool": "mixed",
+      "arms": {
+        "builder": {
+          "wins": 9,
+          "games": 32,
+          "caps": 0,
+          "win_rate": 0.28125,
+          "win_bounds": [
+            0.28125,
+            0.28125
+          ]
+        },
+        "mcts": {
+          "wins": 15,
+          "games": 32,
+          "caps": 0,
+          "win_rate": 0.46875,
+          "win_bounds": [
+            0.46875,
+            0.46875
+          ]
+        },
+        "initial": {
+          "wins": 11,
+          "games": 32,
+          "caps": 0,
+          "win_rate": 0.34375,
+          "win_bounds": [
+            0.34375,
+            0.34375
+          ]
+        },
+        "old-17": {
+          "wins": 3,
+          "games": 32,
+          "caps": 0,
+          "win_rate": 0.09375,
+          "win_bounds": [
+            0.09375,
+            0.09375
+          ]
+        },
+        "old-31": {
+          "wins": 1,
+          "games": 32,
+          "caps": 0,
+          "win_rate": 0.03125,
+          "win_bounds": [
+            0.03125,
+            0.03125
+          ]
+        },
+        "old-53": {
+          "wins": 0,
+          "games": 32,
+          "caps": 0,
+          "win_rate": 0.0,
+          "win_bounds": [
+            0.0,
+            0.0
+          ]
+        },
+        "ppo-17": {
+          "wins": 8,
+          "games": 32,
+          "caps": 0,
+          "win_rate": 0.25,
+          "win_bounds": [
+            0.25,
+            0.25
+          ]
+        },
+        "ppo-31": {
+          "wins": 14,
+          "games": 32,
+          "caps": 0,
+          "win_rate": 0.4375,
+          "win_bounds": [
+            0.4375,
+            0.4375
+          ]
+        },
+        "ppo-53": {
+          "wins": 11,
+          "games": 32,
+          "caps": 0,
+          "win_rate": 0.34375,
+          "win_bounds": [
+            0.34375,
+            0.34375
+          ]
+        },
+        "old": {
+          "wins": 4,
+          "games": 96,
+          "caps": 0,
+          "win_rate": 0.041666666666666664,
+          "win_bounds": [
+            0.041666666666666664,
+            0.041666666666666664
+          ]
+        },
+        "ppo": {
+          "wins": 33,
+          "games": 96,
+          "caps": 0,
+          "win_rate": 0.34375,
+          "win_bounds": [
+            0.34375,
+            0.34375
+          ]
+        }
+      },
+      "ppo_minus": {
+        "initial": {
+          "delta_pp": -6.938893903907228e-16,
+          "paired_seed_95_pp": [
+            -9.375,
+            9.374999999999998
+          ]
+        },
+        "old": {
+          "delta_pp": 30.208333333333332,
+          "paired_seed_95_pp": [
+            17.708333333333336,
+            42.70833333333333
+          ]
+        },
+        "builder": {
+          "delta_pp": 6.249999999999998,
+          "paired_seed_95_pp": [
+            -5.208333333333334,
+            19.791666666666664
+          ]
+        },
+        "mcts": {
+          "delta_pp": -12.5,
+          "paired_seed_95_pp": [
+            -36.458333333333336,
+            8.333333333333332
+          ]
+        }
+      }
+    },
+    {
+      "mode": "cities_knights",
+      "pool": "builder",
+      "arms": {
+        "builder": {
+          "wins": 8,
+          "games": 32,
+          "caps": 0,
+          "win_rate": 0.25,
+          "win_bounds": [
+            0.25,
+            0.25
+          ]
+        },
+        "mcts": {
+          "wins": 5,
+          "games": 32,
+          "caps": 0,
+          "win_rate": 0.15625,
+          "win_bounds": [
+            0.15625,
+            0.15625
+          ]
+        },
+        "initial": {
+          "wins": 13,
+          "games": 32,
+          "caps": 0,
+          "win_rate": 0.40625,
+          "win_bounds": [
+            0.40625,
+            0.40625
+          ]
+        },
+        "old-17": {
+          "wins": 4,
+          "games": 32,
+          "caps": 0,
+          "win_rate": 0.125,
+          "win_bounds": [
+            0.125,
+            0.125
+          ]
+        },
+        "old-31": {
+          "wins": 5,
+          "games": 32,
+          "caps": 0,
+          "win_rate": 0.15625,
+          "win_bounds": [
+            0.15625,
+            0.15625
+          ]
+        },
+        "old-53": {
+          "wins": 1,
+          "games": 32,
+          "caps": 0,
+          "win_rate": 0.03125,
+          "win_bounds": [
+            0.03125,
+            0.03125
+          ]
+        },
+        "ppo-17": {
+          "wins": 12,
+          "games": 32,
+          "caps": 0,
+          "win_rate": 0.375,
+          "win_bounds": [
+            0.375,
+            0.375
+          ]
+        },
+        "ppo-31": {
+          "wins": 3,
+          "games": 32,
+          "caps": 0,
+          "win_rate": 0.09375,
+          "win_bounds": [
+            0.09375,
+            0.09375
+          ]
+        },
+        "ppo-53": {
+          "wins": 4,
+          "games": 32,
+          "caps": 0,
+          "win_rate": 0.125,
+          "win_bounds": [
+            0.125,
+            0.125
+          ]
+        },
+        "old": {
+          "wins": 10,
+          "games": 96,
+          "caps": 0,
+          "win_rate": 0.10416666666666667,
+          "win_bounds": [
+            0.10416666666666667,
+            0.10416666666666667
+          ]
+        },
+        "ppo": {
+          "wins": 19,
+          "games": 96,
+          "caps": 0,
+          "win_rate": 0.19791666666666666,
+          "win_bounds": [
+            0.19791666666666666,
+            0.19791666666666666
+          ]
+        }
+      },
+      "ppo_minus": {
+        "initial": {
+          "delta_pp": -20.833333333333336,
+          "paired_seed_95_pp": [
+            -35.41666666666667,
+            -6.250000000000002
+          ]
+        },
+        "old": {
+          "delta_pp": 9.375,
+          "paired_seed_95_pp": [
+            3.125,
+            17.708333333333332
+          ]
+        },
+        "builder": {
+          "delta_pp": -5.208333333333334,
+          "paired_seed_95_pp": [
+            -8.333333333333334,
+            -1.0416666666666674
+          ]
+        },
+        "mcts": {
+          "delta_pp": 4.166666666666666,
+          "paired_seed_95_pp": [
+            -3.1250000000000013,
+            11.458333333333332
+          ]
+        }
+      }
+    },
+    {
+      "mode": "cities_knights",
+      "pool": "mixed",
+      "arms": {
+        "builder": {
+          "wins": 11,
+          "games": 32,
+          "caps": 0,
+          "win_rate": 0.34375,
+          "win_bounds": [
+            0.34375,
+            0.34375
+          ]
+        },
+        "mcts": {
+          "wins": 11,
+          "games": 32,
+          "caps": 0,
+          "win_rate": 0.34375,
+          "win_bounds": [
+            0.34375,
+            0.34375
+          ]
+        },
+        "initial": {
+          "wins": 8,
+          "games": 32,
+          "caps": 0,
+          "win_rate": 0.25,
+          "win_bounds": [
+            0.25,
+            0.25
+          ]
+        },
+        "old-17": {
+          "wins": 5,
+          "games": 32,
+          "caps": 0,
+          "win_rate": 0.15625,
+          "win_bounds": [
+            0.15625,
+            0.15625
+          ]
+        },
+        "old-31": {
+          "wins": 4,
+          "games": 32,
+          "caps": 0,
+          "win_rate": 0.125,
+          "win_bounds": [
+            0.125,
+            0.125
+          ]
+        },
+        "old-53": {
+          "wins": 3,
+          "games": 32,
+          "caps": 0,
+          "win_rate": 0.09375,
+          "win_bounds": [
+            0.09375,
+            0.09375
+          ]
+        },
+        "ppo-17": {
+          "wins": 13,
+          "games": 32,
+          "caps": 0,
+          "win_rate": 0.40625,
+          "win_bounds": [
+            0.40625,
+            0.40625
+          ]
+        },
+        "ppo-31": {
+          "wins": 6,
+          "games": 32,
+          "caps": 0,
+          "win_rate": 0.1875,
+          "win_bounds": [
+            0.1875,
+            0.1875
+          ]
+        },
+        "ppo-53": {
+          "wins": 6,
+          "games": 32,
+          "caps": 0,
+          "win_rate": 0.1875,
+          "win_bounds": [
+            0.1875,
+            0.1875
+          ]
+        },
+        "old": {
+          "wins": 12,
+          "games": 96,
+          "caps": 0,
+          "win_rate": 0.125,
+          "win_bounds": [
+            0.125,
+            0.125
+          ]
+        },
+        "ppo": {
+          "wins": 25,
+          "games": 96,
+          "caps": 0,
+          "win_rate": 0.2604166666666667,
+          "win_bounds": [
+            0.2604166666666667,
+            0.2604166666666667
+          ]
+        }
+      },
+      "ppo_minus": {
+        "initial": {
+          "delta_pp": 1.0416666666666656,
+          "paired_seed_95_pp": [
+            -11.458333333333334,
+            14.583333333333332
+          ]
+        },
+        "old": {
+          "delta_pp": 13.541666666666668,
+          "paired_seed_95_pp": [
+            2.083333333333334,
+            23.958333333333336
+          ]
+        },
+        "builder": {
+          "delta_pp": -8.333333333333334,
+          "paired_seed_95_pp": [
+            -20.833333333333336,
+            6.25
+          ]
+        },
+        "mcts": {
+          "delta_pp": -8.333333333333334,
+          "paired_seed_95_pp": [
+            -26.041666666666668,
+            8.333333333333332
+          ]
+        }
+      }
+    },
+    {
+      "mode": "combined",
+      "pool": "builder",
+      "arms": {
+        "builder": {
+          "wins": 8,
+          "games": 32,
+          "caps": 0,
+          "win_rate": 0.25,
+          "win_bounds": [
+            0.25,
+            0.25
+          ]
+        },
+        "mcts": {
+          "wins": 6,
+          "games": 32,
+          "caps": 0,
+          "win_rate": 0.1875,
+          "win_bounds": [
+            0.1875,
+            0.1875
+          ]
+        },
+        "initial": {
+          "wins": 10,
+          "games": 32,
+          "caps": 0,
+          "win_rate": 0.3125,
+          "win_bounds": [
+            0.3125,
+            0.3125
+          ]
+        },
+        "old-17": {
+          "wins": 5,
+          "games": 32,
+          "caps": 0,
+          "win_rate": 0.15625,
+          "win_bounds": [
+            0.15625,
+            0.15625
+          ]
+        },
+        "old-31": {
+          "wins": 2,
+          "games": 32,
+          "caps": 0,
+          "win_rate": 0.0625,
+          "win_bounds": [
+            0.0625,
+            0.0625
+          ]
+        },
+        "old-53": {
+          "wins": 1,
+          "games": 32,
+          "caps": 0,
+          "win_rate": 0.03125,
+          "win_bounds": [
+            0.03125,
+            0.03125
+          ]
+        },
+        "ppo-17": {
+          "wins": 9,
+          "games": 32,
+          "caps": 0,
+          "win_rate": 0.28125,
+          "win_bounds": [
+            0.28125,
+            0.28125
+          ]
+        },
+        "ppo-31": {
+          "wins": 5,
+          "games": 32,
+          "caps": 0,
+          "win_rate": 0.15625,
+          "win_bounds": [
+            0.15625,
+            0.15625
+          ]
+        },
+        "ppo-53": {
+          "wins": 4,
+          "games": 32,
+          "caps": 0,
+          "win_rate": 0.125,
+          "win_bounds": [
+            0.125,
+            0.125
+          ]
+        },
+        "old": {
+          "wins": 8,
+          "games": 96,
+          "caps": 0,
+          "win_rate": 0.08333333333333333,
+          "win_bounds": [
+            0.08333333333333333,
+            0.08333333333333333
+          ]
+        },
+        "ppo": {
+          "wins": 18,
+          "games": 96,
+          "caps": 0,
+          "win_rate": 0.1875,
+          "win_bounds": [
+            0.1875,
+            0.1875
+          ]
+        }
+      },
+      "ppo_minus": {
+        "initial": {
+          "delta_pp": -12.5,
+          "paired_seed_95_pp": [
+            -17.708333333333336,
+            -7.291666666666667
+          ]
+        },
+        "old": {
+          "delta_pp": 10.416666666666666,
+          "paired_seed_95_pp": [
+            4.166666666666666,
+            16.666666666666664
+          ]
+        },
+        "builder": {
+          "delta_pp": -6.250000000000002,
+          "paired_seed_95_pp": [
+            -11.458333333333334,
+            -1.0416666666666672
+          ]
+        },
+        "mcts": {
+          "delta_pp": -1.3877787807814457e-15,
+          "paired_seed_95_pp": [
+            -13.541666666666668,
+            12.5
+          ]
+        }
+      }
+    },
+    {
+      "mode": "combined",
+      "pool": "mixed",
+      "arms": {
+        "builder": {
+          "wins": 12,
+          "games": 32,
+          "caps": 0,
+          "win_rate": 0.375,
+          "win_bounds": [
+            0.375,
+            0.375
+          ]
+        },
+        "mcts": {
+          "wins": 14,
+          "games": 32,
+          "caps": 0,
+          "win_rate": 0.4375,
+          "win_bounds": [
+            0.4375,
+            0.4375
+          ]
+        },
+        "initial": {
+          "wins": 13,
+          "games": 32,
+          "caps": 0,
+          "win_rate": 0.40625,
+          "win_bounds": [
+            0.40625,
+            0.40625
+          ]
+        },
+        "old-17": {
+          "wins": 8,
+          "games": 32,
+          "caps": 0,
+          "win_rate": 0.25,
+          "win_bounds": [
+            0.25,
+            0.25
+          ]
+        },
+        "old-31": {
+          "wins": 2,
+          "games": 32,
+          "caps": 0,
+          "win_rate": 0.0625,
+          "win_bounds": [
+            0.0625,
+            0.0625
+          ]
+        },
+        "old-53": {
+          "wins": 3,
+          "games": 32,
+          "caps": 0,
+          "win_rate": 0.09375,
+          "win_bounds": [
+            0.09375,
+            0.09375
+          ]
+        },
+        "ppo-17": {
+          "wins": 8,
+          "games": 32,
+          "caps": 0,
+          "win_rate": 0.25,
+          "win_bounds": [
+            0.25,
+            0.25
+          ]
+        },
+        "ppo-31": {
+          "wins": 8,
+          "games": 32,
+          "caps": 0,
+          "win_rate": 0.25,
+          "win_bounds": [
+            0.25,
+            0.25
+          ]
+        },
+        "ppo-53": {
+          "wins": 7,
+          "games": 32,
+          "caps": 0,
+          "win_rate": 0.21875,
+          "win_bounds": [
+            0.21875,
+            0.21875
+          ]
+        },
+        "old": {
+          "wins": 13,
+          "games": 96,
+          "caps": 0,
+          "win_rate": 0.13541666666666666,
+          "win_bounds": [
+            0.13541666666666666,
+            0.13541666666666666
+          ]
+        },
+        "ppo": {
+          "wins": 23,
+          "games": 96,
+          "caps": 0,
+          "win_rate": 0.23958333333333334,
+          "win_bounds": [
+            0.23958333333333334,
+            0.23958333333333334
+          ]
+        }
+      },
+      "ppo_minus": {
+        "initial": {
+          "delta_pp": -16.666666666666664,
+          "paired_seed_95_pp": [
+            -31.25,
+            -1.0416666666666672
+          ]
+        },
+        "old": {
+          "delta_pp": 10.416666666666668,
+          "paired_seed_95_pp": [
+            1.0416666666666672,
+            19.791666666666668
+          ]
+        },
+        "builder": {
+          "delta_pp": -13.541666666666666,
+          "paired_seed_95_pp": [
+            -27.083333333333336,
+            -1.3877787807814457e-15
+          ]
+        },
+        "mcts": {
+          "delta_pp": -19.791666666666664,
+          "paired_seed_95_pp": [
+            -33.333333333333336,
+            -4.166666666666668
+          ]
+        }
+      }
+    }
+  ],
+  "design": {
+    "version": 2,
+    "players": 4,
+    "modes": {
+      "seafarers": [
+        "new-shores",
+        false
+      ],
+      "cities_knights": [
+        "base",
+        true
+      ],
+      "combined": [
+        "new-shores",
+        true
+      ]
+    },
+    "replicas": [
+      17,
+      31,
+      53
+    ],
+    "pools": [
+      "builder",
+      "mixed"
+    ],
+    "arms": [
+      "builder",
+      "mcts",
+      "initial",
+      "old-17",
+      "old-31",
+      "old-53",
+      "ppo-17",
+      "ppo-31",
+      "ppo-53"
+    ],
+    "batches": 4,
+    "batch_size": 32,
+    "evaluation_boards": 8,
+    "training_start": 101000000,
+    "evaluation_start": 102000000,
+    "hypothesis": "Actual public action effects and funded plans improve the PPO package; training improves it beyond its fixed initial prior.",
+    "primary": "Per ruleset and opponent pool: equal-replica final PPO minus its own untrained initial; old trained PPO, Builder and MCTS are package controls.",
+    "training": "128 games per replica/ruleset, 4 frozen-policy batches of 32. Equal Builder-only and Builder/Navigator/MCTS rival games; all four focal seats balanced in each pool. Terminal +1/-1, cumulative earlier-batch mean baseline separately by opponent pool, initial -0.5. Existing clipped Monte Carlo PPO without critic: four epochs, lr .03, clip .2, KL cap .02. Final checkpoints only.",
+    "deployment": "Greedy raw learned logits without the family-count sampling offset. Training uses family-balanced sampling. Shared Builder setup, mandatory phases and immediate-win guard. Unsupported card/move effects not simulated; semantic features remain approximate. No hidden-state sampling or full-game MCTS in PPO.",
+    "inference": "Paired seed-cluster percentile bootstrap, 10000 resamples; all four seats and three fixed fit replicas kept together. Eight board seeds, three fits: exploratory descriptive intervals, not corrected for multiple comparisons and not full training-seed uncertainty.",
+    "mixed_assignment": "Relative rival seats after focal receive Builder, Navigator (RandomPolicy favor_building=True), MCTS v2 (16 simulations/depth3). Navigator is weak; no independent strong-opponent certification.",
+    "scope": "Four players only. New Shores Seafarers, Base C&K, New Shores combined. Domestic trading disabled. Training seeds disjoint by replica/ruleset; held-out seeds shared across arms and pools. No further training budget increases or automatic UI promotion.",
+    "stop": "Training caps/errors stop before update; evaluation caps retained as unknown win bounds. Replay every game, recompute every PPO update and recorded behavior distribution. Fixed final checkpoints; no outcome-selected reruns."
+  },
+  "manifest_audit": {
+    "training_games": 1152,
+    "evaluation_games": 1728,
+    "caps": 0,
+    "registered_tasks_match": true,
+    "protocol_sha256": "9c4c905e779a41f0b16475fb6f5ce7c249570a5f1fd2a90c440f880595e7e71f",
+    "interruption": "Runner exited with SIGTERM during evaluation. Resumed unchanged frozen runner; completed files reused, unfinished group regenerated on identical seeds. No outcome-based selection or additional training."
+  },
+  "validation": {
+    "focused_tests_passed": 45,
+    "new_ppo_tests": 8,
+    "mixed_pool_smoke_replays": 3
+  },
+  "interpretation": "New trained PPO exceeds old trained PPO point estimates in every tested cell. No trained-minus-new-initial comparison establishes a positive gain. The nominal paired seed intervals are negative for C&K vs Builders and both combined pools. These eight-seed, three-fit exploratory intervals are unadjusted for multiple comparisons; training-replica uncertainty is not fully quantified. No strongest-fit selection or PPO UI promotion. Keep the improved initial policy as the reference; test state-value credit assignment next before increasing the game budget."
+}

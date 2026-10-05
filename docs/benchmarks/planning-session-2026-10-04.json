@@ -1,0 +1,139 @@
+{
+  "started_utc": "2026-10-04T11:54:01+00:00",
+  "deadline_utc": "2026-10-04T14:54:01+00:00",
+  "studies": {
+    "planning-campaign-20261004": {
+      "games": 1299,
+      "smoke_games": 12,
+      "by_directory": {
+        "smoke": 12,
+        "development": 477,
+        "primary": 540,
+        "transfer": 270
+      },
+      "outcomes": {
+        "completed": 1299
+      },
+      "recorded_actions": 419471,
+      "search_simulations": 238638,
+      "rollout_caps": 0
+    },
+    "planning-prior-ablation-20261004": {
+      "games": 216,
+      "smoke_games": 0,
+      "by_directory": {
+        "primary": 96,
+        "transfer": 48,
+        "greedy_primary": 48,
+        "greedy_transfer": 24
+      },
+      "outcomes": {
+        "completed": 216
+      },
+      "recorded_actions": 61493,
+      "search_simulations": 12552,
+      "rollout_caps": 0
+    },
+    "planning-paired-flat-20261004": {
+      "games": 72,
+      "smoke_games": 0,
+      "by_directory": {
+        "primary": 48,
+        "transfer": 24
+      },
+      "outcomes": {
+        "completed": 72
+      },
+      "recorded_actions": 24973,
+      "search_simulations": 7019,
+      "rollout_caps": 0
+    },
+    "planning-continuation-20261004": {
+      "games": 545,
+      "smoke_games": 5,
+      "by_directory": {
+        "smoke": 5,
+        "primary": 300,
+        "transfer": 150,
+        "builder_primary": 60,
+        "builder_transfer": 30
+      },
+      "outcomes": {
+        "completed": 545
+      },
+      "recorded_actions": 175263,
+      "search_simulations": 102090,
+      "rollout_caps": 0
+    },
+    "planning-continuation-repeat-20261004": {
+      "games": 540,
+      "smoke_games": 0,
+      "by_directory": {
+        "primary": 300,
+        "transfer": 150,
+        "builder_primary": 60,
+        "builder_transfer": 30
+      },
+      "outcomes": {
+        "completed": 540
+      },
+      "recorded_actions": 172923,
+      "search_simulations": 101424,
+      "rollout_caps": 0
+    }
+  },
+  "source_integrity": {
+    "planning-campaign-20261004": {
+      "manifest_files_verified": 61,
+      "protocol_sha256": "72e7c9aeec80c06c0ff42cde63915b6e05977958421aedbd9a56af3ab9621abb"
+    },
+    "planning-prior-ablation-20261004": {
+      "manifest_files_verified": 83,
+      "protocol_sha256": "f9841c8275123afb1037a9dc980d3df25cc61f37fe5409f4d05e7448d87102a5"
+    },
+    "planning-paired-flat-20261004": {
+      "manifest_files_verified": 85,
+      "protocol_sha256": "abb8ecc10d40e4a93d4f1dd551dd2441bb6e2cd03e8fe9a1ac76f0d0a9643149"
+    },
+    "planning-continuation-20261004": {
+      "manifest_files_verified": 84,
+      "protocol_sha256": "9b0548a3e3822bd89793d86ce2c0ec23c9d44933d99153c33ea97f59398855c4"
+    },
+    "planning-continuation-repeat-20261004": {
+      "manifest_files_verified": 84,
+      "protocol_sha256": "5323395ca87ff9f8f53a6badf43624d5d929a6b1018b3b9ee356c05bbb16acf8"
+    },
+    "planning-budget-diagnosis-20261004": {
+      "manifest_files_verified": 62,
+      "protocol_sha256": "c92a1fc8a4c34c665d200b61d30b756f20b79a081ab3542d57a35c72b2b03edc"
+    }
+  },
+  "total_games": 2672,
+  "smoke_games": 17,
+  "competitive_games": 2655,
+  "recorded_actions": 854123,
+  "arena_search_simulations": 461723,
+  "arena_rollout_caps": 0,
+  "exact_native_replays": 2672,
+  "fixed_budget_searches": 540,
+  "fixed_budget_simulations": 91800,
+  "terminal_reference_continuations": 6144,
+  "validation_finished_utc": "2026-10-04T14:29:36.313536+00:00",
+  "minutes_since_request": 155.58855911666666,
+  "replay_components": {
+    "work/planning-campaign-20261004/replays.json": 1299,
+    "work/planning-prior-ablation-20261004/replays.json": 144,
+    "work/planning-prior-ablation-20261004/greedy-control-summary.json": 72,
+    "work/planning-paired-flat-20261004/replays.json": 72,
+    "work/planning-continuation-20261004/replays.json": 450,
+    "work/planning-continuation-20261004/smoke-audit.json": 5,
+    "work/planning-continuation-repeat-20261004/replays.json": 450,
+    "work/planning-continuation-builder-controls-20261004/replays.json": 180
+  },
+  "launcher_exit_followup": {
+    "observation": "First continuation launcher reported exit 143 when its session was collected, although its log ended with successful study/replay completion.",
+    "verification": "Frozen first-wave replay command rerun successfully with exit 0; all 450 replay states/winners matched again. No game or policy changes."
+  },
+  "completed_utc": "2026-10-04T14:34:01.253319+00:00",
+  "elapsed_minutes": 160.00422211666668
+}
