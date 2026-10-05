@@ -671,3 +671,34 @@ def test_cli_reports_status_counts_and_writes_json(tmp_path):
     limited = subprocess.run([sys.executable, "-m", "catan_engine.game_stats", str(out), "--limit", "1",
                               "--workers", "1"], env=env, capture_output=True, text=True)
     assert "1 games" in limited.stdout
+
+
+def test_vp_checkpoints_follow_complete_rounds():
+    game = position()
+    decisions = []
+    for index in range(16):  # 5 complete rounds of 3 seats, then the first roll of round 6
+        seat = index % 3
+        decisions.append(roll(seat, 2))
+        if index < 15:
+            decisions.append(act(seat, type="end_turn"))
+    game.board.buildings[next(iter(sorted(game.board.vertices)))] = Building(1, SETTLEMENT)
+    box = assert_exact(gs.analyze_position(game, decisions))
+    assert box["seats"][1]["outcome"]["vp_after_round"] == {"5": 1}
+    assert gs.analyze_position(game, decisions[:-1])["seats"][1]["outcome"]["vp_after_round"] == {}
+
+
+def test_each_metropolis_track_is_its_own_award():
+    game = position(ck=True, phase="action")
+    first, second = sorted(game.board.vertices)[0], sorted(game.board.vertices)[20]
+    game.board.buildings.update({first: Building(0, CITY), second: Building(0, CITY)})
+    player = game.players[0]
+    player.improvements.update({"SCIENCE": 3, "TRADE": 3})
+    player.commodities.update({Commodity.PAPER: 4, Commodity.CLOTH: 4})
+    decisions = [act(0, type="improve_city", track="SCIENCE", vertex=first),
+                 act(0, type="improve_city", track="TRADE", vertex=second)]
+    box = assert_exact(gs.analyze_position(game, decisions))
+    seat = box["seats"][0]
+    assert seat["awards"] == {"metropolis_science": {"gained": 1, "lost": 0},
+                              "metropolis_trade": {"gained": 1, "lost": 0}}
+    assert seat["vp_sources"]["metropolises"] == 8 and seat["vp_sources"]["cities"] == 0
+    assert {(e["material"], e["count"]) for e in entries(box, cause="improve_city")} == {("PAPER", 4), ("CLOTH", 4)}

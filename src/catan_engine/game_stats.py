@@ -94,7 +94,7 @@ VP_SOURCES = ("settlements", "cities", "metropolises", "longest_road", "largest_
 BREAKDOWN_KEYS = {"Buildings": "buildings", "New island bonus": "new_islands", "Longest Road": "longest_road",
                   "Largest Army": "largest_army", "Defender of Catan": "defender",
                   "Progress cards": "progress", "Merchant": "merchant"}
-AWARDS = ("longest_road", "largest_army", "merchant", "metropolis")
+AWARDS = ("longest_road", "largest_army", "merchant") + tuple(f"metropolis_{t.lower()}" for t in ("SCIENCE", "TRADE", "POLITICS"))
 ROUND_CHECKPOINTS = (5, 10, 15, 20, 25, 30, 40)
 TRACKS = ("SCIENCE", "TRADE", "POLITICS")
 
@@ -524,7 +524,7 @@ class _Analysis:
         self.building_vp = [0] * n
         self.vp_level_turn: list[dict[int, int]] = [{} for _ in range(n)]
         self.vp_source_first: list[dict[str, int]] = [{} for _ in range(n)]
-        self.vp_at_round: list[dict[int, int]] = [{} for _ in range(n)]
+        self.vp_after_round: list[dict[int, int]] = [{} for _ in range(n)]
         self.award_owners = self._award_owners()
         self.award_changes = [{award: {"gained": 0, "lost": 0} for award in AWARDS} for _ in range(n)]
         # building and cards
@@ -601,7 +601,7 @@ class _Analysis:
         done = len(self.rolls)
         if done and done % self.n == 0 and done // self.n in ROUND_CHECKPOINTS:
             for seat in range(self.n):
-                self.vp_at_round[seat][done // self.n] = self.vp[seat]
+                self.vp_after_round[seat][done // self.n] = self.vp[seat]  # r complete rounds
         robber = g.board.hexes.get(g.board.robber_hex) if g.board.robber_hex else None
         if robber is not None and pips(robber.number):
             for seat in {b.owner for v in robber.vertices if (b := g.board.buildings.get(v))}:
@@ -1134,8 +1134,10 @@ class _Analysis:
         return {"longest_road": {g.longest_route_owner} - {None},
                 "largest_army": {g.largest_army_owner} - {None},
                 "merchant": {merchant["owner"]} if merchant else set(),
-                "metropolis": {g.board.buildings[v].owner for v in getattr(g, "metropolis_tracks", {})
-                               if v in g.board.buildings}}
+                **{f"metropolis_{track.lower()}": {g.board.buildings[v].owner for v, held in
+                                                   getattr(g, "metropolis_tracks", {}).items()
+                                                   if held == track and v in g.board.buildings}
+                   for track in TRACKS}}
 
     def _vp_parts(self, seat: int) -> dict[str, int]:
         g = self.game
@@ -1262,7 +1264,7 @@ class _Analysis:
                     "own_turns": own_turns, "special_turns": self.special_turns[seat],
                     "idle_turns": sum(turn not in self.active_turns[seat] for turn in self.own_turn_ids[seat]),
                     "vp_level_turn": {str(k): v for k, v in sorted(self.vp_level_turn[seat].items())},
-                    "vp_at_round": {str(k): v for k, v in sorted(self.vp_at_round[seat].items())},
+                    "vp_after_round": {str(k): v for k, v in sorted(self.vp_after_round[seat].items())},
                 },
                 "vp_sources": self._vp_sources(seat),
                 "vp_source_first_turn": dict(sorted(self.vp_source_first[seat].items())),

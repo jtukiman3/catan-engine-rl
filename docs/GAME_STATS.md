@@ -195,8 +195,9 @@ in the box score JSON.
    - `own_turns`: normal turns, counted by rolls (Alchemist and injected rolls
      included); `special_turns`: paired or classic special-build turns; game
      `turns` and `rolls` [game]
-   - `vp_level_turn`: first game turn at each VP total; `vp_at_round`: VP at
-     the start of rounds 5, 10, 15, 20, 25, 30, 40 (a round = one roll per seat)
+   - `vp_level_turn`: first game turn at each VP total; `vp_after_round`: VP
+     after 5, 10, 15, 20, 25, 30 and 40 complete rounds (a round = one roll per
+     seat), taken just before the next round's first roll
    - `idle_turns`: own normal turns with no build, purchase, trade (bank, player
      or harbor) or card play
 2. **VP sources at the end** (`vp_sources`, mutually exclusive)
@@ -204,7 +205,8 @@ in the box score JSON.
      VP development cards, new-island bonus, Defender of Catan, progress VP,
      Merchant. They add up to the engine's true score (checked).
    - `vp_source_first_turn`: first-ever acquisition turn of each source
-   - `awards`: gains and losses of Longest Road, Largest Army, Merchant and metropolises
+   - `awards`: gains and losses of Longest Road, Largest Army, Merchant and
+     each metropolis track separately
 3. **Dice and luck** (`dice`)
    - dice-sum histogram [game]; `own_roll_histogram`; `chosen_rolls`
    - `start` (at the first roll): building count, total pips, distinct resource
