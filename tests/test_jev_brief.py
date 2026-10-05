@@ -405,3 +405,71 @@ def test_runner_resumes_without_requests_and_blocks_interrupted_sessions(tmp_pat
         X.main(args + ["--resume"])
     with pytest.raises(SystemExit, match="configuration differs"):
         X.main(args[:-3] + ["--max-requests", "4", "--repeats", "2", "--dry-run", "--resume"])
+
+
+def test_stale_commitment_is_dropped_when_a_new_game_starts():
+    env = action_phase_env({"ORE": 1, "GRAIN": 2, "WOOL": 8})
+    policy = BriefJevPolicy(FakeTransport(pick_label("Bank trade 4 wool for 1 ore; Bank trade")))
+    policy.choose_action(env.observe(0))
+    assert policy.commitment
+    fresh = SeafarersEnv("base", 3, domestic_trade=False)
+    fresh.reset(seed=1)
+    policy.choose_action(fresh.observe())
+    assert policy.macros[0]["status"] == "aborted" and policy.macros[0]["reason"] == "new game"
+
+
+def test_games_mode_never_starts_a_game_the_remaining_budget_cannot_finish(tmp_path):
+    X = _runner()
+    with pytest.raises(SystemExit, match="cannot cover"):
+        X.main(["games", "--output", str(tmp_path / "g"), "--boards", "1", "--max-requests", "50",
+                "--max-requests-per-game", "60", "--dry-run"])
+    assert not (tmp_path / "g" / "sessions").exists()
+
+
+def test_can_pay_now_is_exact_where_rounds_to_afford_is_approximate():
+    # One ore short of a city; surplus 2 brick + 2 grain cannot make a whole 4:1 trade.
+    env = action_phase_env({"BRICK": 2, "GRAIN": 4, "ORE": 2})
+    state = brief_state(env.observe(0), Counter())
+    if min(state["trade_rate"].values()) < 4:
+        pytest.skip("seat has a port in this layout")
+    assert state["rounds_to_afford"]["city"] == 0
+    assert "city" not in state["can_pay_now"] and "road" in state["can_pay_now"]
+
+
+def test_state_has_margins_turn_order_and_flags_dead_builds_without_a_sentinel():
+    env = action_phase_env({"ORE": 3, "GRAIN": 2})
+    for p in env.game.players:
+        p.played_knights = 0
+    state = brief_state(env.observe(0), Counter())
+    assert state["vp_margin"] == state["vp_incl_hidden"] - max(o["visible_vp"] for o in state["opponents"])
+    assert state["income_margin_cards_per_roll"] == pytest.approx(
+        state["income_total_cards_per_roll"] - max(o["income_total_cards_per_roll"] for o in state["opponents"]),
+        abs=0.011)
+    assert state["turn_order_position"] == 0
+    assert [o["acts_after_you"] for o in state["opponents"]] == [1, 2]
+    env.game.development_deck = []
+    state = brief_state(env.observe(0), Counter())
+    assert "dev_card" in state["cannot_build"] and state["rounds_to_afford"]["dev_card"] is None
+    assert 50 not in [v for k, v in state["rounds_to_afford"].items() if k in state["cannot_build"]]
+
+
+def test_runner_rejects_non_finite_dollar_caps(tmp_path):
+    X = _runner()
+    for cap in ("nan", "inf", "-1"):
+        with pytest.raises(SystemExit):
+            X.main(["positions", "--output", str(tmp_path / cap), "--max-requests", "3", "--max-usd", cap,
+                    "--key-file", str(tmp_path / "missing-key")])
+        assert not (tmp_path / cap).exists()
+
+
+def test_partial_case_preparation_is_never_reused_as_complete(tmp_path):
+    X = _runner()
+    args = ["positions", "--output", str(tmp_path / "p"), "--no-prior", "--fresh", "1", "--repeats", "1",
+            "--max-requests", "3", "--dry-run"]
+    X.main(args)
+    manifest = json.loads((tmp_path / "p" / "cases.json").read_text())
+    assert len(manifest["cases"]) == 1
+    case = next((tmp_path / "p" / "cases").glob("*.json"))
+    case.write_text(case.read_text().replace('"split"', '"Split"'))
+    with pytest.raises(SystemExit, match="missing or changed"):
+        X.main(args + ["--resume"])

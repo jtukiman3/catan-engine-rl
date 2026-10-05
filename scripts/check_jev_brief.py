@@ -86,8 +86,7 @@ def brief_value(state: dict, effects: dict) -> float:
     income = {r: v + change.get(r, 0) for r, v in state["income_cards_per_roll"].items()}
     sites = effects.get("open_sites_top3_after", state["open_sites_top3"])
     quality = sum(site["pips"] / (site["roads"] + 1) for site in sites)
-    hand = (sum(effects["hand_after"].values()) if "hand_after" in effects
-            else state["hand_cards"] + effects.get("hand_cards_change", 0))
+    hand = sum(effects["hand_after"].values()) if "hand_after" in effects else state["hand_cards"]
     lost = state["cards_lost_if_seven_now"] + effects.get("cards_lost_if_seven_change", 0)
     rounds = {**state["rounds_to_afford"], **effects.get("rounds_to_afford_after", {})}
     dead = effects.get("cannot_build_after", state["cannot_build"])
@@ -98,8 +97,8 @@ def brief_value(state: dict, effects: dict) -> float:
             + w["knights"] * min(effects.get("knights_after", state["largest_army"]["knights"]), 3)
             + w["development_cards"] * effects.get("dev_cards_held_after", sum(state["dev_cards_held"].values()))
             + w["hand_size"] * hand + w["discard_risk"] * lost / 6
-            + w["afford_city"] * rounds["city"] * ("city" not in dead)
-            + w["afford_settlement"] * rounds["settlement"] * ("settlement" not in dead))
+            + w["afford_city"] * (rounds["city"] or 0) * ("city" not in dead)
+            + w["afford_settlement"] * (rounds["settlement"] or 0) * ("settlement" not in dead))
 
 
 WAIT = ("End turn", "Roll dice", "Finish road building")
@@ -178,10 +177,11 @@ def sufficiency(agree: Counter, per_type: dict, misses: Counter) -> dict:
 def collect_positions(boards: list[dict]) -> tuple[list[dict], list[dict]]:
     positions, games = [], []
     for layout in boards:
-        def visit(obs, seat, known, recent, action, continuing):
+        def visit(obs, seat, known, recent, action, continuing, plan):
             if len(obs["action_templates"]) >= 2:
                 positions.append({"board": layout["board"], "seat": seat, "obs": deepcopy(obs), "known": known,
                                   "recent": deepcopy(recent), "builder_action": deepcopy(action),
+                                  "builder_sequence": [deepcopy(action)] + plan,
                                   "builder_continuing": continuing})
             return False
         games.append(X.run_builder_game(layout["board"], visit))
@@ -235,8 +235,15 @@ def measure_positions(positions: list[dict]) -> dict:
             for scorer, tally, types, misses in ((brief_scorer, agree, per_type, disagreements),
                                                  (procedure_scorer, agree_procedure, per_type_procedure,
                                                   disagreements_procedure)):
-                pick = choices[scorer(c)].steps[0]
-                hit = pick == row["builder_action"]
+                steps = choices[scorer(c)].steps
+                pick, sequence = steps[0], row["builder_sequence"]
+                # A trade sequence must match in full (same trades and final
+                # build); other plans (Year of Plenty, then a build) are re-asked
+                # by the brief policy, so their first step is the comparison.
+                if len(steps) > 1 or (len(sequence) > 1 and sequence[0]["type"] == "maritime_trade"):
+                    hit = steps == sequence
+                else:
+                    hit = pick == row["builder_action"]
                 tally[hit] += 1
                 types[kind][hit] += 1
                 if not hit:

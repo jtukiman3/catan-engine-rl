@@ -25,6 +25,7 @@ import fcntl
 import gzip
 import hashlib
 import json
+import math
 import os
 from pathlib import Path
 import random
@@ -48,6 +49,7 @@ PRICE_PER_MILLION = 0.042          # USD per input token million, jev-1.13.0 (ou
 CALIBRATED_BYTES_PER_TOKEN = 1.7   # 96 journaled live calls, 2026-10-02
 CAP_BYTES_PER_TOKEN = 1.0          # dollar-cap reservations deliberately overestimate tokens
 SECONDS_PER_REQUEST = 0.4
+GAME_RESERVE_BYTES = 40_000        # per request when reserving a whole game (raw p95 is ~31 KB)
 PRIOR_CASES = ROOT / "work/jev-lookahead-20261002/tree/work/short-lookahead/prepared-v1/cases"
 FRESH_POSITION_START, GAME_BOARD_START = 721_000_000, 722_000_000
 
@@ -321,9 +323,10 @@ def builder_seed(board: int, seat: int) -> int:
 def run_builder_game(board: int, visit=None, *, max_steps: int = 3000) -> dict:
     """Three Builders on a fresh layout.
 
-    visit(obs, seat, known, recent, action, continuing) sees each decision
-    after Builder chose `action`; `continuing` marks a committed plan step.
-    A true return value stops the game.
+    visit(obs, seat, known, recent, action, continuing, plan) sees each
+    decision after Builder chose `action`; `continuing` marks a committed plan
+    step and `plan` lists the further steps Builder just committed to. A true
+    return value stops the game.
     """
     env = FreshBaseEnv(3, max_steps)
     env.reset(seed=board)
@@ -336,7 +339,8 @@ def run_builder_game(board: int, visit=None, *, max_steps: int = 3000) -> dict:
         continuing = (bool(policy.plan) and policy.plan_turn == obs["view"]["turn"]
                       and policy.plan[0] in obs["action_templates"])
         action = policy.choose_action(deepcopy(obs))
-        if visit and visit(obs, seat, known, recent[seat], action, continuing):
+        plan = deepcopy(policy.plan) if not continuing and policy.plan_turn == obs["view"]["turn"] else []
+        if visit and visit(obs, seat, known, recent[seat], action, continuing, plan):
             break
         recent[seat] = (recent[seat] + [{"turn": obs["view"]["turn"], "action": deepcopy(action)}])[-12:]
         env.step(seat, action)
@@ -382,7 +386,7 @@ def select_fresh_positions(count: int, exclude: set[str]) -> tuple[list[dict], l
                 break
             found = []
 
-            def visit(obs, seat, known, recent, action, continuing):
+            def visit(obs, seat, known, recent, action, continuing, plan):
                 view = obs["view"]
                 if seat != focal or view["phase"] != "action" or view["turn"] <= 24:
                     return False
@@ -401,9 +405,17 @@ def select_fresh_positions(count: int, exclude: set[str]) -> tuple[list[dict], l
 
 
 def load_cases(output: Path, fresh: int, use_prior: bool) -> list[dict]:
-    directory = output / "cases"
-    if directory.exists():
-        return [json.loads(p.read_text()) for p in sorted(directory.glob("*.json"))]
+    """Deterministic preparation before any request; reused only via a complete manifest."""
+    directory, manifest = output / "cases", output / "cases.json"
+    if manifest.exists():
+        listed = json.loads(manifest.read_text())["cases"]
+        for name, digest in listed.items():
+            path = directory / f"{name}.json"
+            if not path.is_file() or file_hash(path) != digest:
+                raise SystemExit(f"prepared case missing or changed: {path}")
+        return [json.loads((directory / f"{name}.json").read_text()) for name in listed]
+    if (output / "sessions").exists():
+        raise SystemExit("sessions exist without a complete case manifest; use a new --output")
     cases = []
     if use_prior:
         for path in sorted(PRIOR_CASES.glob("*.json")):
@@ -417,9 +429,12 @@ def load_cases(output: Path, fresh: int, use_prior: bool) -> list[dict]:
     for case in fresh_cases:
         case["raw_request"] = raw_request(case["observation"], case.pop("recent_own_actions"))
     cases += fresh_cases
+    if len(cases) != fresh + (len(list(PRIOR_CASES.glob("*.json"))) if use_prior else 0):
+        raise SystemExit("case preparation produced an unexpected number of cases")
     for case in cases:
         atomic_json(directory / f"{case['id']}.json", case)
     atomic_json(output / "layouts.json", boards)
+    atomic_json(manifest, {"cases": {c["id"]: file_hash(directory / f"{c['id']}.json") for c in cases}})
     return cases
 
 
@@ -551,12 +566,18 @@ def play_jev_game(board: int, seat: int, arm: str, transport, *, max_requests: i
             if actor == seat and action["type"] == "discard":
                 discarded += sum(action["resources"].values())
             env.step(actor, action)
-    except Exception as exc:  # preserved, never converted to a loss
+    except JevError as exc:
         error = f"{type(exc).__name__}: {exc}"
+        capped = "request budget exhausted" in str(exc)
+    except Exception as exc:  # preserved, never converted to a loss
+        error, capped = f"{type(exc).__name__}: {exc}", False
+    else:
+        capped = False
     view = env.observe(seat)["view"]
     macros = getattr(jev, "macros", [])
     return {"board": board, "seat": seat, "arm": arm, "fingerprint": env.layout_fingerprint,
-            "outcome": "error" if error else "completed" if env.terminated else "truncated", "error": error,
+            "outcome": ("request_cap" if capped else "error" if error else
+                        "completed" if env.terminated else "truncated"), "error": error,
             "winner": env.game.winner, "won": env.game.winner == seat, "steps": env.steps,
             "final_scores": [p["score"] for p in view["players"]], "requests": jev.request_count,
             "request_bytes": sum(sent),
@@ -580,6 +601,13 @@ def run_games(args, store: RunStore, transport) -> list[dict]:
             continue
         session = args.output / "sessions" / key
         guard_session(session)
+        # Start a game only if its own cap fits the global caps, so a paid game
+        # is never cut off by the experiment budget part way through.
+        reserve = usd(args.max_requests_per_game * GAME_RESERVE_BYTES / CAP_BYTES_PER_TOKEN)
+        if (transport.used_requests + args.max_requests_per_game > transport.max_requests
+                or transport.spent_usd + reserve > transport.max_usd):
+            raise SystemExit(f"stopping before {key}: remaining budget cannot cover --max-requests-per-game "
+                             f"({args.max_requests_per_game} requests, ${reserve:.3f} reserved)")
         recorder = SessionRecorder(session)
         recorder.context = {"board": board, "seat": seat, "arm": arm}
         try:
@@ -589,7 +617,7 @@ def run_games(args, store: RunStore, transport) -> list[dict]:
             recorder.finalize()
         row["usage"] = recorder.usage_summary()
         recorder.write_json("result.json", row)
-        if row["outcome"] == "error" and "cap" in (row["error"] or ""):
+        if row["outcome"] == "error" and "experiment" in (row["error"] or ""):
             raise SystemExit(f"{key}: {row['error']}; the session journal is kept and blocks a silent rerun")
         store.commit(key, row, session)
         rows.append(row)
@@ -604,6 +632,7 @@ def summarize_games(rows: list[dict]) -> dict:
         if subset:
             out[arm] = {"games": len(subset), "wins": sum(r["won"] for r in subset),
                         "completed": sum(r["outcome"] == "completed" for r in subset),
+                        "request_capped": sum(r["outcome"] == "request_cap" for r in subset),
                         "errors": sum(r["outcome"] == "error" for r in subset),
                         "requests": sum(r["requests"] for r in subset),
                         "requests_per_game": round(sum(r["requests"] for r in subset) / len(subset), 1),
@@ -644,7 +673,7 @@ def main(argv=None) -> int:
     parser.add_argument("--fresh", type=int, default=16, help="fresh 3-seat positions added to the prior cases")
     parser.add_argument("--no-prior", action="store_true")
     parser.add_argument("--boards", type=int, default=8)
-    parser.add_argument("--max-requests-per-game", type=int, default=600)
+    parser.add_argument("--max-requests-per-game", type=int, default=200)
     parser.add_argument("--seed", type=int, default=20261005)
     args = parser.parse_args(argv)
     if args.max_requests < 1 or args.repeats < 1 or args.boards < 1 or args.fresh < 0:
@@ -652,8 +681,12 @@ def main(argv=None) -> int:
     if not args.dry_run:
         if args.key_file is None:
             parser.error("--key-file is required for a paid run (or use --dry-run)")
-        if args.max_usd is None or args.max_usd <= 0:
+        if args.max_usd is None:
             parser.error("--max-usd is required for a paid run")
+    if args.max_usd is not None and not (math.isfinite(args.max_usd) and args.max_usd > 0):
+        parser.error("--max-usd must be a positive finite number")
+    if args.max_requests_per_game < 1:
+        parser.error("--max-requests-per-game must be positive")
     max_usd = args.max_usd if args.max_usd is not None else float("inf")
     config = {"kind": "jev-brief-v1", "mode": args.mode, "dry_run": args.dry_run, "arms": list(ARMS),
               "repeats": args.repeats, "fresh": args.fresh, "prior": not args.no_prior, "boards": args.boards,
