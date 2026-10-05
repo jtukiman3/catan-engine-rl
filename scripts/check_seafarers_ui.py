@@ -313,6 +313,7 @@ def check(url):
         supported = page.request.get(url.rstrip("/") + "/api/scenarios").json()["scenarios"]
         page.goto(url)
         page.wait_for_function("!document.querySelector('#createRoomBtn').disabled")
+        page.locator("#expansionMode").select_option("seafarers")
         offered = page.locator("#scenario option").evaluate_all("nodes => nodes.map(n => n.value)")
         supported_ids = {item["id"] for item in supported}
         assert set(offered) == supported_ids - {"base"}, (offered, supported_ids)
