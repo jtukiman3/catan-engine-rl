@@ -1339,11 +1339,12 @@ function showGameSummary(g){
 let boxScoreCache=null;
 function resultKey(g){return JSON.stringify([room,g.winner,g.turn,(g.players||[]).map(p=>[p.id,p.score])])}
 async function loadBoxScore(g,standings){
-  const key=resultKey(g),section=$("boxScore");if(!section)return;section.dataset.key=key;
-  let data=boxScoreCache?.key===key?boxScoreCache.data:null;
+  // The revision separates histories that end alike, e.g. after a checkpoint restore.
+  const key=resultKey(g),cacheKey=JSON.stringify([key,view?.revision]),section=$("boxScore");if(!section)return;section.dataset.key=key;
+  let data=boxScoreCache?.key===cacheKey?boxScoreCache.data:null;
   if(!data){
     try{data=await api(`/rooms/${room}/stats`,{},token,60000)}catch(error){data={status:"error",reason:error?.message||"The server did not answer."}}
-    if(data?.status==="ok"||data?.status==="unavailable")boxScoreCache={key,data};
+    if(data?.status==="ok"||data?.status==="unavailable")boxScoreCache={key:cacheKey,data};
   }
   const target=$("boxScore");if(!target||target.dataset.key!==key)return;
   target.innerHTML=`<h3 id="boxScoreTitle">Box score</h3>${boxScoreHtml(data,standings)}`;target.setAttribute?.("aria-busy","false");
@@ -1391,8 +1392,8 @@ function boxScoreHtml(data,standings){
       ["Unspent at end","Cards still in hand when the game ended.",s=>priv(s,"final_hand","In hand")],
     ]],
     ["Building & cards",[
-      ["Settlements","Settlements built, including setup.",s=>num((get(s,"building.counts.settlement")||0)+(get(s,"building.counts.setup_settlement")||0))],
-      ["Cities","Cities built.",s=>num(get(s,"building.counts.city")||0)],
+      ["Settlements built","Settlements built after setup.",s=>num(get(s,"building.counts.settlement")||0)],
+      ["Cities built","Cities built after setup (Medicine included).",s=>num(get(s,"building.counts.city")||0)],
       ["Roads","Roads on the board at the end.",s=>num(get(s,"building.roads_on_board"))],
       ...(sea?[["Ships","Ships on the board at the end.",s=>num(get(s,"building.ships_on_board"))],
         ["New islands","Islands you settled beyond your start, with the turn of the first one.",s=>{const n=get(s,"building.new_islands")||0,t=get(s,"building.first_island_turn");return n?`${n} (turn ${t})`:"0"}]]:[]),

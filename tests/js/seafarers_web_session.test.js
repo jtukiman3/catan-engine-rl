@@ -698,8 +698,11 @@ async function boxScoreShowsFullOwnStatsRedactedOthersAndReasons() {
   assert.match(box,/card types stay private/);assert.match(box,/1 roll was chosen in test mode/);
   assert.match(box,/<div class="box-score-scroll" role="region"/);
   assert.ok(!box.includes("Progress drawn")&&box.includes("Dev cards bought"),"base cards without Cities & Knights");
+  assert.match(row("Settlements built"),/>2</,"setup placements (a city in C&K) are not counted as settlements");assert.match(row("Cities built"),/>5</);
   c.$("summaryBack").onclick();c.renderActions=h.actions.renderActions;h.actions.renderActions(g);c.$("showGameSummary").onclick();await tick();
   assert.equal(calls.length,1,"reopening uses the cached box score");
+  c.view.revision=(c.view.revision||0)+1;c.showGameSummary(g);await tick();
+  assert.equal(calls.length,2,"a new room revision (e.g. a restored checkpoint) fetches again");
   // Unavailable and failed requests explain themselves; a failure can be retried.
   c.boxScoreCache=null;vm.runInContext("boxScoreCache=null",c);
   reply={status:"unavailable",reason:"The position was edited in test mode."};
