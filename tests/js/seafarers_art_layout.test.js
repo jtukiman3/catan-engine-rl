@@ -50,3 +50,30 @@ for(const kind of ['SETTLEMENT','CITY','METROPOLIS','KNIGHT'])for(let direction=
  }
 }
 console.log('Crowded C&K junctions: roads remain visible beside adjacent knights in every direction');
+
+// Model geometry: square roofs follow their walls, and painted doors/windows
+// stay attached to their wall in the painter's order from any camera angle.
+{
+ const city=A.model('city','#e9785c'),apex=Math.max(...city.flatMap(f=>f.v.map(p=>p[2])));
+ const roof=city.filter(f=>f.v.length===3&&f.v.some(p=>p[2]===apex));
+ assert.equal(roof.length,4,'the tower has a four-sided roof');
+ const corners=[...new Set(roof.flatMap(f=>f.v.filter(p=>p[2]<apex).map(p=>`${p[0].toFixed(3)},${p[1].toFixed(3)}`)))].sort();
+ assert.deepEqual(corners,['-1.000,-12.000','-1.000,6.000','-19.000,-12.000','-19.000,6.000'],'roof corners sit on the square eave corners, not on its edge midpoints');
+ for(const [kind,panels] of [['settlement',1],['city',3]]){
+  const faces=A.model(kind,'#55a9d1');assert.equal(faces.filter(f=>f.over).length,panels,`${kind} doors and windows are wall panels`);
+  for(let yaw=-3;yaw<=3;yaw+=.25){
+   const drawn=A.projected(faces,yaw,.65);
+   for(const [i,d] of drawn.entries())if(d.layer===1){
+    const before=drawn[i-1];
+    assert.ok(before&&Math.abs(before.depth-d.depth)<1e-9,`${kind} panel is painted directly after its wall (or a sibling panel) at yaw ${yaw}`);
+   }
+  }
+ }
+ const hills=A.model('hills',undefined,false),parts=new Map();for(const f of hills){if(!parts.has(f.part))parts.set(f.part,[]);parts.get(f.part).push(...f.v)}
+ const cones=[[-18,-5,23],[16,9,24],[2,-22,17]];
+ for(const points of parts.values()){
+  if(points.some(p=>p[2]>7))continue; // the hills themselves
+  for(const [x,y,r] of cones)assert.ok(points.every(p=>Math.hypot(p[0]-x,p[1]-y)>r-2),'bricks stand clear of the hills');
+ }
+ console.log('Model geometry: aligned tower roof, attached door and window panels, clear brick row passed');
+}

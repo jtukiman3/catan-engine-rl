@@ -10,23 +10,25 @@ function shade(color,amount){const parts=color.match(/\w\w/g).map(h=>Math.round(
 function model(kind,color='#e9785c',tile=true){
  if(pieces.includes(kind)||['wall','knight'].includes(kind))color=pieceColor(color);
  const faces=[];let part=0;
- const face=(v,c)=>faces.push({v,c,part});
+ const face=(v,c,over)=>{const f={v,c,part};if(over)f.over=over;faces.push(f);return f;};
+ // A flat door or window drawn just after the wall it sits on, at every camera angle.
+ function panel(wall,cx,y,z,w,h,c){const s=Math.sign(y-wall.v[0][1])||1,xs=s>0?[cx+w/2,cx-w/2]:[cx-w/2,cx+w/2];face([[xs[0],y,z],[xs[1],y,z],[xs[1],y,z+h],[xs[0],y,z+h]],c,wall);}
  function prism(x,y,z,r,h,n,c,phase=0){const a=Array.from({length:n},(_,i)=>[x+r*Math.cos(i*2*Math.PI/n+phase),y+r*Math.sin(i*2*Math.PI/n+phase),z]);const b=a.map(p=>[p[0],p[1],z+h]);face([...a].reverse(),c);face(b,c);a.forEach((p,i)=>face([p,a[(i+1)%n],b[(i+1)%n],b[i]],c));}
- function box(x,y,z,w,d,h,c){const a=[[x-w/2,y-d/2,z],[x+w/2,y-d/2,z],[x+w/2,y+d/2,z],[x-w/2,y+d/2,z]];const b=a.map(p=>[p[0],p[1],z+h]);face([...a].reverse(),c);face(b,c);a.forEach((p,i)=>face([p,a[(i+1)%4],b[(i+1)%4],b[i]],c));}
- function cone(x,y,z,r,h,n,c){const a=Array.from({length:n},(_,i)=>[x+r*Math.cos(i*2*Math.PI/n),y+r*Math.sin(i*2*Math.PI/n),z]);a.forEach((p,i)=>face([p,a[(i+1)%n],[x,y,z+h]],c));face([...a].reverse(),c);}
- function house(x,y,s){box(x,y,-.8*s,21*s,18*s,2*s,'#2c454b');box(x,y,0,19*s,16*s,16*s,'#eee1bd');box(x,y,15*s,24*s,20*s,1.6*s,'#fff3ce');face([[x-12*s,y-10*s,16.6*s],[x+12*s,y-10*s,16.6*s],[x,y-10*s,29*s]],shade(color,1.12));face([[x-12*s,y+10*s,16.6*s],[x,y+10*s,29*s],[x+12*s,y+10*s,16.6*s]],color);face([[x-12*s,y-10*s,16.6*s],[x,y-10*s,29*s],[x,y+10*s,29*s],[x-12*s,y+10*s,16.6*s]],shade(color,.72));face([[x,y-10*s,29*s],[x+12*s,y-10*s,16.6*s],[x+12*s,y+10*s,16.6*s],[x,y+10*s,29*s]],color);box(x,y-8.2*s,0,5*s,.5,10*s,color);box(x-9.6*s,y,0,.7*s,16*s,15*s,'#52615a');box(x+9.6*s,y,0,.7*s,16*s,15*s,'#52615a');}
+ function box(x,y,z,w,d,h,c){const a=[[x-w/2,y-d/2,z],[x+w/2,y-d/2,z],[x+w/2,y+d/2,z],[x-w/2,y+d/2,z]];const b=a.map(p=>[p[0],p[1],z+h]);return [face([...a].reverse(),c),face(b,c),...a.map((p,i)=>face([p,a[(i+1)%4],b[(i+1)%4],b[i]],c))];}
+ function cone(x,y,z,r,h,n,c,phase=0){const a=Array.from({length:n},(_,i)=>[x+r*Math.cos(i*2*Math.PI/n+phase),y+r*Math.sin(i*2*Math.PI/n+phase),z]);a.forEach((p,i)=>face([p,a[(i+1)%n],[x,y,z+h]],c));face([...a].reverse(),c);}
+ function house(x,y,s){box(x,y,-.8*s,21*s,18*s,2*s,'#2c454b');const walls=box(x,y,0,19*s,16*s,16*s,'#eee1bd');box(x,y,15*s,24*s,20*s,1.6*s,'#fff3ce');face([[x-12*s,y-10*s,16.6*s],[x+12*s,y-10*s,16.6*s],[x,y-10*s,29*s]],shade(color,1.12));face([[x-12*s,y+10*s,16.6*s],[x,y+10*s,29*s],[x+12*s,y+10*s,16.6*s]],color);face([[x-12*s,y-10*s,16.6*s],[x,y-10*s,29*s],[x,y+10*s,29*s],[x-12*s,y+10*s,16.6*s]],shade(color,.72));face([[x,y-10*s,29*s],[x+12*s,y-10*s,16.6*s],[x+12*s,y+10*s,16.6*s],[x,y+10*s,29*s]],color);panel(walls[4],x,y+8*s+.25,0,5*s,10*s,color);for(const dx of [-9.6,9.6])for(const dy of [-8.1,8.1])box(x+dx*s,y+dy*s,0,.9*s,.9*s,15*s,'#52615a');}
  if(terrains[kind]){
   if(tile){prism(0,0,-7,50,7,6,'#284c50');prism(0,0,0,50,1,6,terrains[kind][1]);}
   if(kind==='forest')for(const [x,y,s] of [[-22,-12,1],[3,-22,.8],[24,0,.85],[-13,18,.8],[12,20,.65]]){part++;prism(x,y,1,2,10,5,'#66503b');cone(x,y,7,12*s,25*s,5,'#205847');cone(x,y,18,9*s,20*s,5,'#4a9870');}
   if(kind==='mountains'){part=1;cone(-15,0,1,25,40,5,'#687d89');part=2;cone(16,9,1,23,31,5,'#92a4ac');part=1;cone(-15,0,29,7.5,12,5,'#f4f3db');part=2;cone(16,9,25,5,7,5,'#f4f3db');}
-  if(kind==='hills'){for(const [x,y,r,h] of [[-18,-5,23,19],[16,9,24,24],[2,-22,17,13]]){part++;cone(x,y,1,r,h,6,'#c68161');}for(let i=0;i<5;i++){part++;box(-22+i*9,17,1,8,7,5,'#e6a07a');}}
+  if(kind==='hills'){for(const [x,y,r,h] of [[-18,-5,23,19],[16,9,24,24],[2,-22,17,13]]){part++;cone(x,y,1,r,h,6,'#c68161');}for(let i=0;i<5;i++){part++;box(-22+i*9,34.5,1,8,7,5,'#e6a07a');}}
   if(kind==='fields'){for(let row=-2;row<=2;row++)for(let j=-2;j<=2;j++){let x=j*12,y=row*10;if(Math.abs(x)<14&&Math.abs(y)<14)continue;part++;box(x,y,1,8,7,2,'#b8873b');prism(x,y,3,1,9,4,'#fae39b');cone(x,y,9,3,7,4,'#f5d476');}}
   if(kind==='pasture'){for(const [x,y] of [[-20,-12],[17,-3],[-3,22]]){part++;prism(x,y,1,9,7,7,'#f5efd9');box(x+8,y,3,6,5,5,'#555655');for(let i of [-4,4])box(x+i,y-3,1,2,2,3,'#555655');}for(let i=0;i<8;i++){part++;cone(Math.cos(i*2)*32,Math.sin(i*2)*30,1,3,6,4,'#537e4d');}}
   if(kind==='desert'){part=1;cone(-14,4,1,28,12,6,'#edce96');part=2;cone(19,-8,1,23,10,6,'#cba36f');part=3;prism(12,19,1,3,15,5,'#548775');box(17,19,8,10,4,3,'#548775');}
   if(kind==='gold'){part=1;cone(0,0,1,30,16,6,'#7d8274');for(const [x,y,h] of [[-13,0,21],[4,8,28],[17,-8,18]]){part++;prism(x,y,7,5,h,5,'#f2c64e');cone(x,y,7+h,5,6,5,'#ffe9a0');}}
   if(kind==='sea')for(let row=-1;row<=1;row++)for(let j=-1;j<=1;j++){part++;box(j*22+row*3,row*19,1,12,1.5,.5,'#79c7c7');}
  }else if(kind==='settlement')house(0,0,1);
- else if(kind==='city'){box(0,1,-1,36,26,2,'#2c454b');box(0,1,0,34,24,19,'#d8d4b6');box(0,1,18,36,26,2,'#fff0ce');box(0,1,20,32,22,1.5,color);box(-10,-3,19,14,15,17,'#eee1bd');box(-10,-3,35,17,18,1.5,'#fff3ce');cone(-10,-3,36.5,12,12,4,color);house(12,7,.65);box(-10,-10.7,23,5,.5,8,color);box(-8,13.3,0,7,.5,12,color);box(10,13.3,7,5,.5,6,color);}
+ else if(kind==='city'){box(0,1,-1,36,26,2,'#2c454b');const hall=box(0,1,0,34,24,19,'#d8d4b6');box(0,1,18,36,26,2,'#fff0ce');box(0,1,20,32,22,1.5,color);const tower=box(-10,-3,19,14,15,17,'#eee1bd');box(-10,-3,35,18,18,1.5,'#fff3ce');cone(-10,-3,36.5,9*Math.SQRT2,12,4,color,Math.PI/4);panel(tower[2],-10,-10.75,23,5,8,color);panel(hall[4],-8,13.25,0,7,12,color);panel(hall[4],10,13.25,7,5,6,color);}
  else if(kind==='wall'){for(const y of [-19,19]){box(0,y,0,46,5,13,color);for(let x=-20;x<=20;x+=10)box(x,y,13,6,5,5,color);}for(const x of [-21,21])box(x,0,0,5,38,13,color);}
  else if(kind==='knight'){prism(0,0,0,13,4,12,color);cone(0,0,4,10,21,6,color);prism(0,0,24,6,8,8,'#e7dbc1');cone(0,0,31,8,9,6,color);}
  else if(kind==='road'){box(0,0,0,31,11,1.5,'#29444c');box(0,0,1.5,30,10,1,'#fff0ce');box(0,0,2.5,28,8,4.5,color);box(0,0,7,24,3,1,shade(color,1.18));}
@@ -34,7 +36,11 @@ function model(kind,color='#e9785c',tile=true){
  else if(kind==='robber'){prism(0,0,0,12,4,8,'#253a46');cone(0,0,4,11,27,8,'#394c59');prism(0,0,23,6,8,8,'#d4ab80');cone(0,0,29,10,10,8,'#253a46');}
  return kind==='ship'?faces.map(f=>({v:f.v.map(p=>p.map(n=>n*.78)),c:f.c})):faces;
 }
-function projected(faces,yaw=-.45,tilt=.65){const cy=Math.cos(yaw),sy=Math.sin(yaw),ct=Math.cos(tilt),st=Math.sin(tilt);const rotate=p=>{let x=p[0]*cy-p[1]*sy,y=p[0]*sy+p[1]*cy;return [x,y*st-p[2]*ct,y*ct+p[2]*st]};return faces.map(f=>{const v=f.v.map(rotate),a=v[0],b=v[1],c=v[2],u=b.map((n,i)=>n-a[i]),w=c.map((n,i)=>n-a[i]),normal=[u[1]*w[2]-u[2]*w[1],u[2]*w[0]-u[0]*w[2],u[0]*w[1]-u[1]*w[0]],len=Math.hypot(...normal)||1;let light=.72+.28*Math.abs((normal[0]*-.4+normal[1]*-.7+normal[2]*.6)/len);const rgb=f.c.match(/\w\w/g).map(h=>Math.min(255,Math.round(parseInt(h,16)*light)));return {v,c:`rgb(${rgb.join(',')})`,part:f.part,depth:v.reduce((s,p)=>s+p[2],0)/v.length};}).sort((a,b)=>a.depth-b.depth);}
+function projected(faces,yaw=-.45,tilt=.65){const cy=Math.cos(yaw),sy=Math.sin(yaw),ct=Math.cos(tilt),st=Math.sin(tilt);const rotate=p=>{let x=p[0]*cy-p[1]*sy,y=p[0]*sy+p[1]*cy;return [x,y*st-p[2]*ct,y*ct+p[2]*st]};const out=faces.map(f=>{const v=f.v.map(rotate),a=v[0],b=v[1],c=v[2],u=b.map((n,i)=>n-a[i]),w=c.map((n,i)=>n-a[i]),normal=[u[1]*w[2]-u[2]*w[1],u[2]*w[0]-u[0]*w[2],u[0]*w[1]-u[1]*w[0]],len=Math.hypot(...normal)||1;let light=.72+.28*Math.abs((normal[0]*-.4+normal[1]*-.7+normal[2]*.6)/len);const rgb=f.c.match(/\w\w/g).map(h=>Math.min(255,Math.round(parseInt(h,16)*light)));return {v,c:`rgb(${rgb.join(',')})`,part:f.part,depth:v.reduce((s,p)=>s+p[2],0)/v.length};});const index=new Map(faces.map((f,i)=>[f,i]));out.forEach((o,i)=>{const wall=index.get(faces[i].over);if(wall!==undefined){o.depth=out[wall].depth;o.layer=1;}});// Terrain props (part>0) stand on the tile (part 0): order whole props by their mean depth,
+ // so a large dune face cannot paint over a cactus that stands in front of it.
+ const parts=new Map();for(const o of out)if(o.part){const g=parts.get(o.part)||{sum:0,n:0};g.sum+=o.depth;g.n++;parts.set(o.part,g);}
+ const group=o=>o.part?parts.get(o.part).sum/parts.get(o.part).n:-Infinity;
+ return out.sort((a,b)=>group(a)-group(b)||a.depth-b.depth||(a.layer||0)-(b.layer||0));}
 function paths(faces,yaw=-.45,tilt=.65){return projected(faces,yaw,tilt).map(f=>`<polygon points="${f.v.map(p=>`${p[0].toFixed(2)},${p[1].toFixed(2)}`).join(' ')}" fill="${f.c}" stroke="${f.c}" stroke-width=".35" stroke-linejoin="round"/>`).join('');}
 function svg(kind,color){return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="-65 -65 130 115" role="img" aria-label="${kind}">${paths(model(kind,color))}</svg>`;}
 // Normal-board illustration layout. Visual clearance is independent of game
@@ -141,12 +147,13 @@ function terrainParts(kind){
  if(terrainPartCache.has(kind))return terrainPartCache.get(kind);
  const groups=new Map();
  for(const f of model(kind,undefined,false)){if(!groups.has(f.part))groups.set(f.part,[]);groups.get(f.part).push(f);}
- const result=[...groups.values()].map(faces=>{const points=projected(faces,0,1.05).flatMap(f=>f.v.map(p=>[p[0]*boardSizes.terrain,p[1]*boardSizes.terrain]));return {svg:paths(faces,0,1.05),bounds:boundsOf(points)};});
+ // Paint far props first; index stays the prop's identity for clearing and markup.
+ const result=[...groups.values()].map((faces,index)=>{const shown=projected(faces,0,1.05),points=shown.flatMap(f=>f.v.map(p=>[p[0]*boardSizes.terrain,p[1]*boardSizes.terrain]));return {index,svg:paths(faces,0,1.05),bounds:boundsOf(points),depth:shown.reduce((n,f)=>n+f.depth,0)/shown.length};}).sort((a,b)=>a.depth-b.depth);
  terrainPartCache.set(kind,result);return result;
 }
 function boardTerrain(h,layout){
  const kept=[],cleared=[];
- for(const [index,part] of terrainParts(h.terrain).entries()){
+ for(const part of terrainParts(h.terrain)){const index=part.index;
   const bounds=translatedBounds(part.bounds,h.x,h.y);
   const number=h.number&&Math.hypot(Math.max(bounds.left-h.x,h.x-bounds.right,0),Math.max(bounds.top-h.y,h.y-bounds.bottom,0))<boardSizes.number+2;
   const piece=layout.obstacles.some(b=>intersects(bounds,b,2));
