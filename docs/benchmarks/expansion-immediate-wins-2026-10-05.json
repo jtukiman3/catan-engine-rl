@@ -1,0 +1,403 @@
+{
+  "scope": "Saved first missed-win witness per four-player evaluation arm; regression replay, not fresh win rates.",
+  "witnesses": 12,
+  "policy_checks": 60,
+  "receipts": [
+    {
+      "source": "cities_knights/builder",
+      "seed": 92010000,
+      "seat": 3,
+      "step": 561,
+      "verified_actions": [
+        {
+          "edge": "e023",
+          "kind": "ROAD",
+          "type": "build_route"
+        },
+        {
+          "edge": "e023",
+          "kind": "ROAD",
+          "type": "build_route"
+        },
+        {
+          "edge": "e023",
+          "kind": "ROAD",
+          "type": "build_route"
+        },
+        {
+          "edge": "e023",
+          "kind": "ROAD",
+          "type": "build_route"
+        },
+        {
+          "edge": "e023",
+          "kind": "ROAD",
+          "type": "build_route"
+        }
+      ]
+    },
+    {
+      "source": "cities_knights/flat",
+      "seed": 92010001,
+      "seat": 3,
+      "step": 422,
+      "verified_actions": [
+        {
+          "edge": "e018",
+          "kind": "ROAD",
+          "type": "build_route"
+        },
+        {
+          "edge": "e018",
+          "kind": "ROAD",
+          "type": "build_route"
+        },
+        {
+          "edge": "e018",
+          "kind": "ROAD",
+          "type": "build_route"
+        },
+        {
+          "edge": "e018",
+          "kind": "ROAD",
+          "type": "build_route"
+        },
+        {
+          "edge": "e018",
+          "kind": "ROAD",
+          "type": "build_route"
+        }
+      ]
+    },
+    {
+      "source": "cities_knights/mcts",
+      "seed": 92010000,
+      "seat": 3,
+      "step": 347,
+      "verified_actions": [
+        {
+          "edge": "e011",
+          "kind": "ROAD",
+          "type": "build_route"
+        },
+        {
+          "edge": "e011",
+          "kind": "ROAD",
+          "type": "build_route"
+        },
+        {
+          "edge": "e011",
+          "kind": "ROAD",
+          "type": "build_route"
+        },
+        {
+          "edge": "e011",
+          "kind": "ROAD",
+          "type": "build_route"
+        },
+        {
+          "edge": "e011",
+          "kind": "ROAD",
+          "type": "build_route"
+        }
+      ]
+    },
+    {
+      "source": "cities_knights/ppo-17",
+      "seed": 92010000,
+      "seat": 3,
+      "step": 483,
+      "verified_actions": [
+        {
+          "track": "SCIENCE",
+          "type": "improve_city",
+          "vertex": "v013"
+        },
+        {
+          "track": "SCIENCE",
+          "type": "improve_city",
+          "vertex": "v013"
+        },
+        {
+          "track": "SCIENCE",
+          "type": "improve_city",
+          "vertex": "v013"
+        },
+        {
+          "track": "SCIENCE",
+          "type": "improve_city",
+          "vertex": "v013"
+        },
+        {
+          "track": "SCIENCE",
+          "type": "improve_city",
+          "vertex": "v013"
+        }
+      ]
+    },
+    {
+      "source": "cities_knights/ppo-31",
+      "seed": 92010001,
+      "seat": 2,
+      "step": 452,
+      "verified_actions": [
+        {
+          "edge": "e021",
+          "kind": "ROAD",
+          "type": "build_route"
+        },
+        {
+          "edge": "e021",
+          "kind": "ROAD",
+          "type": "build_route"
+        },
+        {
+          "edge": "e021",
+          "kind": "ROAD",
+          "type": "build_route"
+        },
+        {
+          "edge": "e021",
+          "kind": "ROAD",
+          "type": "build_route"
+        },
+        {
+          "edge": "e021",
+          "kind": "ROAD",
+          "type": "build_route"
+        }
+      ]
+    },
+    {
+      "source": "combined/builder",
+      "seed": 92020004,
+      "seat": 2,
+      "step": 392,
+      "verified_actions": [
+        {
+          "track": "SCIENCE",
+          "type": "improve_city",
+          "vertex": "v032"
+        },
+        {
+          "track": "SCIENCE",
+          "type": "improve_city",
+          "vertex": "v032"
+        },
+        {
+          "track": "SCIENCE",
+          "type": "improve_city",
+          "vertex": "v032"
+        },
+        {
+          "track": "SCIENCE",
+          "type": "improve_city",
+          "vertex": "v032"
+        },
+        {
+          "track": "SCIENCE",
+          "type": "improve_city",
+          "vertex": "v032"
+        }
+      ]
+    },
+    {
+      "source": "combined/flat",
+      "seed": 92020005,
+      "seat": 2,
+      "step": 694,
+      "verified_actions": [
+        {
+          "track": "TRADE",
+          "type": "improve_city",
+          "vertex": "v016"
+        },
+        {
+          "track": "TRADE",
+          "type": "improve_city",
+          "vertex": "v016"
+        },
+        {
+          "track": "TRADE",
+          "type": "improve_city",
+          "vertex": "v016"
+        },
+        {
+          "track": "TRADE",
+          "type": "improve_city",
+          "vertex": "v016"
+        },
+        {
+          "track": "TRADE",
+          "type": "improve_city",
+          "vertex": "v016"
+        }
+      ]
+    },
+    {
+      "source": "combined/initial",
+      "seed": 92020005,
+      "seat": 2,
+      "step": 519,
+      "verified_actions": [
+        {
+          "edge": "e059",
+          "kind": "ROAD",
+          "type": "build_route"
+        },
+        {
+          "edge": "e059",
+          "kind": "ROAD",
+          "type": "build_route"
+        },
+        {
+          "edge": "e059",
+          "kind": "ROAD",
+          "type": "build_route"
+        },
+        {
+          "edge": "e059",
+          "kind": "ROAD",
+          "type": "build_route"
+        },
+        {
+          "edge": "e059",
+          "kind": "ROAD",
+          "type": "build_route"
+        }
+      ]
+    },
+    {
+      "source": "combined/mcts",
+      "seed": 92020004,
+      "seat": 2,
+      "step": 537,
+      "verified_actions": [
+        {
+          "edge": "e059",
+          "kind": "ROAD",
+          "type": "build_route"
+        },
+        {
+          "edge": "e059",
+          "kind": "ROAD",
+          "type": "build_route"
+        },
+        {
+          "edge": "e059",
+          "kind": "ROAD",
+          "type": "build_route"
+        },
+        {
+          "edge": "e059",
+          "kind": "ROAD",
+          "type": "build_route"
+        },
+        {
+          "edge": "e059",
+          "kind": "ROAD",
+          "type": "build_route"
+        }
+      ]
+    },
+    {
+      "source": "combined/ppo-17",
+      "seed": 92020005,
+      "seat": 2,
+      "step": 679,
+      "verified_actions": [
+        {
+          "edge": "e059",
+          "kind": "ROAD",
+          "type": "build_route"
+        },
+        {
+          "edge": "e059",
+          "kind": "ROAD",
+          "type": "build_route"
+        },
+        {
+          "edge": "e059",
+          "kind": "ROAD",
+          "type": "build_route"
+        },
+        {
+          "edge": "e059",
+          "kind": "ROAD",
+          "type": "build_route"
+        },
+        {
+          "edge": "e059",
+          "kind": "ROAD",
+          "type": "build_route"
+        }
+      ]
+    },
+    {
+      "source": "seafarers/builder",
+      "seed": 92000003,
+      "seat": 3,
+      "step": 403,
+      "verified_actions": [
+        {
+          "edge": "e010",
+          "kind": "ROAD",
+          "type": "build_route"
+        },
+        {
+          "edge": "e010",
+          "kind": "ROAD",
+          "type": "build_route"
+        },
+        {
+          "edge": "e010",
+          "kind": "ROAD",
+          "type": "build_route"
+        },
+        {
+          "edge": "e010",
+          "kind": "ROAD",
+          "type": "build_route"
+        },
+        {
+          "edge": "e010",
+          "kind": "ROAD",
+          "type": "build_route"
+        }
+      ]
+    },
+    {
+      "source": "seafarers/flat",
+      "seed": 92000001,
+      "seat": 3,
+      "step": 441,
+      "verified_actions": [
+        {
+          "edge": "e031",
+          "kind": "ROAD",
+          "type": "build_route"
+        },
+        {
+          "edge": "e031",
+          "kind": "ROAD",
+          "type": "build_route"
+        },
+        {
+          "edge": "e031",
+          "kind": "ROAD",
+          "type": "build_route"
+        },
+        {
+          "edge": "e031",
+          "kind": "ROAD",
+          "type": "build_route"
+        },
+        {
+          "edge": "e031",
+          "kind": "ROAD",
+          "type": "build_route"
+        }
+      ]
+    }
+  ]
+}

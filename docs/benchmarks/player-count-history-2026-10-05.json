@@ -1,0 +1,83 @@
+[
+  {
+    "study": "Original controlled Phi placement",
+    "players": [
+      4
+    ],
+    "evidence": "work/matched-plans-20261003/tree/docs/PHI_RESULTS.md:144"
+  },
+  {
+    "study": "A05 matched opening",
+    "players": [
+      3,
+      4
+    ],
+    "evidence": "methodology.md:A05; 120 three-player /160 four-player games per actor"
+  },
+  {
+    "study": "A06 two-purchase BuildSearch",
+    "players": [
+      3,
+      4
+    ],
+    "evidence": "work/matched-plans-20261003/tree/docs/PHI_RESULTS.md:1104; 120/160 per arm"
+  },
+  {
+    "study": "Later supervised gameplay/ranking",
+    "players": [
+      3,
+      4
+    ],
+    "evidence": "work/matched-plans-20261003/tree/docs/PHI_RESULTS.md:1689,2425"
+  },
+  {
+    "study": "Recent online RL / balanced self-play",
+    "players": [
+      3
+    ],
+    "evidence": "scripts/experiment_online_rl.py:133; experiment_balanced_rl uses that game_job"
+  },
+  {
+    "study": "MCTS/RHEA campaign",
+    "players": [
+      3
+    ],
+    "evidence": "scripts/experiment_planning_campaign.py:48"
+  },
+  {
+    "study": "A26 common arena / RL repairs",
+    "players": [
+      3
+    ],
+    "evidence": "scripts/experiment_research_followup.py:100"
+  },
+  {
+    "study": "Expansion Builder training and expansion PPO/MCTS A27",
+    "players": [
+      3
+    ],
+    "evidence": "scripts/train_expansion_builder.py:71; scripts/experiment_expansion_methods.py:46"
+  },
+  {
+    "study": "Previous external Catanatron benchmark",
+    "players": [
+      3
+    ],
+    "evidence": "docs/benchmarks/external-catanatron-2026-10-05.json:protocol.players"
+  },
+  {
+    "study": "Playable Builder room verification",
+    "players": [
+      3,
+      4
+    ],
+    "evidence": "tests/test_playable_builder.py; functional verification, not comparative strength"
+  },
+  {
+    "study": "A28 expansion PPO/MCTS four-player follow-up (completed concurrently)",
+    "players": [
+      4
+    ],
+    "evidence": "methodology.md:A28; docs/benchmarks/expansion-methods-4p-2026-10-05.json; 1656 training/evaluation games, 504 evaluation trajectories"
+  }
+]

@@ -1,0 +1,415 @@
+{
+  "panels": {
+    "primary": {
+      "games": 96,
+      "expected_games": 96,
+      "complete_boards": 8,
+      "errors": 0,
+      "caps": 0,
+      "rates": {
+        "heuristic": {
+          "wins": 4,
+          "games": 24,
+          "rate": 0.16666666666666666
+        },
+        "flat": {
+          "wins": 5,
+          "games": 24,
+          "rate": 0.20833333333333334
+        },
+        "ismcts": {
+          "wins": 5,
+          "games": 24,
+          "rate": 0.20833333333333334
+        },
+        "rhea": {
+          "wins": 7,
+          "games": 24,
+          "rate": 0.2916666666666667
+        }
+      },
+      "comparisons": {
+        "ismcts_minus_flat": {
+          "difference": 0.0,
+          "bounds": [
+            0.0,
+            0.0
+          ],
+          "ci95": [
+            -0.16666666666666666,
+            0.16666666666666666
+          ]
+        },
+        "rhea_minus_flat": {
+          "difference": 0.08333333333333333,
+          "bounds": [
+            0.08333333333333333,
+            0.08333333333333333
+          ],
+          "ci95": [
+            0.0,
+            0.20833333333333331
+          ]
+        },
+        "flat_minus_heuristic": {
+          "difference": 0.041666666666666664,
+          "bounds": [
+            0.041666666666666664,
+            0.041666666666666664
+          ],
+          "ci95": [
+            -0.125,
+            0.20833333333333331
+          ]
+        },
+        "ismcts_minus_heuristic": {
+          "difference": 0.041666666666666664,
+          "bounds": [
+            0.041666666666666664,
+            0.041666666666666664
+          ],
+          "ci95": [
+            -0.16666666666666666,
+            0.25
+          ]
+        },
+        "rhea_minus_heuristic": {
+          "difference": 0.125,
+          "bounds": [
+            0.125,
+            0.125
+          ],
+          "ci95": [
+            0.041666666666666664,
+            0.25
+          ]
+        }
+      },
+      "diagnostics": {
+        "heuristic": {
+          "mean_game_seconds": 1.0290683669688103,
+          "searched_decisions": 0,
+          "simulations": 0,
+          "rollout_caps": 0,
+          "nonroot_revisits": 0,
+          "generations": 0,
+          "accepted": 0,
+          "mean_decision_seconds": null,
+          "p95_decision_seconds": null
+        },
+        "flat": {
+          "mean_game_seconds": 10.531836015361478,
+          "searched_decisions": 436,
+          "simulations": 4206,
+          "rollout_caps": 0,
+          "nonroot_revisits": 0,
+          "generations": 0,
+          "accepted": 0,
+          "mean_decision_seconds": 0.5328127921934329,
+          "p95_decision_seconds": 0.5857910219929181
+        },
+        "ismcts": {
+          "mean_game_seconds": 9.944365725871952,
+          "searched_decisions": 403,
+          "simulations": 3723,
+          "rollout_caps": 0,
+          "nonroot_revisits": 275,
+          "generations": 0,
+          "accepted": 0,
+          "mean_decision_seconds": 0.5332753156772849,
+          "p95_decision_seconds": 0.5788473403430544
+        },
+        "rhea": {
+          "mean_game_seconds": 9.601900317672213,
+          "searched_decisions": 399,
+          "simulations": 3622,
+          "rollout_caps": 0,
+          "nonroot_revisits": 0,
+          "generations": 1056,
+          "accepted": 198,
+          "mean_decision_seconds": 0.5321683356556505,
+          "p95_decision_seconds": 0.5802550747524946
+        }
+      }
+    },
+    "transfer": {
+      "games": 48,
+      "expected_games": 48,
+      "complete_boards": 4,
+      "errors": 0,
+      "caps": 0,
+      "rates": {
+        "heuristic": {
+          "wins": 0,
+          "games": 12,
+          "rate": 0.0
+        },
+        "flat": {
+          "wins": 1,
+          "games": 12,
+          "rate": 0.08333333333333333
+        },
+        "ismcts": {
+          "wins": 4,
+          "games": 12,
+          "rate": 0.3333333333333333
+        },
+        "rhea": {
+          "wins": 3,
+          "games": 12,
+          "rate": 0.25
+        }
+      },
+      "comparisons": {
+        "ismcts_minus_flat": {
+          "difference": 0.25,
+          "bounds": [
+            0.25,
+            0.25
+          ],
+          "ci95": [
+            0.0,
+            0.5
+          ]
+        },
+        "rhea_minus_flat": {
+          "difference": 0.16666666666666666,
+          "bounds": [
+            0.16666666666666666,
+            0.16666666666666666
+          ],
+          "ci95": [
+            -0.16666666666666666,
+            0.3333333333333333
+          ]
+        },
+        "flat_minus_heuristic": {
+          "difference": 0.08333333333333333,
+          "bounds": [
+            0.08333333333333333,
+            0.08333333333333333
+          ],
+          "ci95": [
+            0.0,
+            0.25
+          ]
+        },
+        "ismcts_minus_heuristic": {
+          "difference": 0.3333333333333333,
+          "bounds": [
+            0.3333333333333333,
+            0.3333333333333333
+          ],
+          "ci95": [
+            0.08333333333333333,
+            0.5833333333333333
+          ]
+        },
+        "rhea_minus_heuristic": {
+          "difference": 0.25,
+          "bounds": [
+            0.25,
+            0.25
+          ],
+          "ci95": [
+            0.08333333333333333,
+            0.3333333333333333
+          ]
+        }
+      },
+      "diagnostics": {
+        "heuristic": {
+          "mean_game_seconds": 2.0839780005044304,
+          "searched_decisions": 0,
+          "simulations": 0,
+          "rollout_caps": 0,
+          "nonroot_revisits": 0,
+          "generations": 0,
+          "accepted": 0,
+          "mean_decision_seconds": null,
+          "p95_decision_seconds": null
+        },
+        "flat": {
+          "mean_game_seconds": 10.408755847272309,
+          "searched_decisions": 196,
+          "simulations": 1719,
+          "rollout_caps": 0,
+          "nonroot_revisits": 0,
+          "generations": 0,
+          "accepted": 0,
+          "mean_decision_seconds": 0.5378300366811549,
+          "p95_decision_seconds": 0.5973429259611294
+        },
+        "ismcts": {
+          "mean_game_seconds": 10.478464818928236,
+          "searched_decisions": 198,
+          "simulations": 1736,
+          "rollout_caps": 0,
+          "nonroot_revisits": 140,
+          "generations": 0,
+          "accepted": 0,
+          "mean_decision_seconds": 0.5377851087574123,
+          "p95_decision_seconds": 0.594128730363445
+        },
+        "rhea": {
+          "mean_game_seconds": 12.689001637346033,
+          "searched_decisions": 255,
+          "simulations": 2163,
+          "rollout_caps": 0,
+          "nonroot_revisits": 0,
+          "generations": 639,
+          "accepted": 96,
+          "mean_decision_seconds": 0.5346479883869453,
+          "p95_decision_seconds": 0.5862423975020647
+        }
+      }
+    }
+  },
+  "latency_gate": [
+    {
+      "method": "flat",
+      "budget": 0.1,
+      "positions": 9,
+      "mean_simulations": 2.111111111111111,
+      "mean_seconds": 0.11804501944506127,
+      "nonroot_revisits": 0,
+      "rollout_caps": 0
+    },
+    {
+      "method": "ismcts",
+      "budget": 0.1,
+      "positions": 9,
+      "mean_simulations": 2.3333333333333335,
+      "mean_seconds": 0.12438072466627798,
+      "nonroot_revisits": 0,
+      "rollout_caps": 0
+    },
+    {
+      "method": "rhea",
+      "budget": 0.1,
+      "positions": 9,
+      "mean_simulations": 2.111111111111111,
+      "mean_seconds": 0.12628455589421922,
+      "nonroot_revisits": 0,
+      "rollout_caps": 0
+    },
+    {
+      "method": "flat",
+      "budget": 0.5,
+      "positions": 9,
+      "mean_simulations": 10.666666666666666,
+      "mean_seconds": 0.521855570220699,
+      "nonroot_revisits": 0,
+      "rollout_caps": 0
+    },
+    {
+      "method": "ismcts",
+      "budget": 0.5,
+      "positions": 9,
+      "mean_simulations": 11.666666666666666,
+      "mean_seconds": 0.5291456750063743,
+      "nonroot_revisits": 5,
+      "rollout_caps": 0
+    },
+    {
+      "method": "rhea",
+      "budget": 0.5,
+      "positions": 9,
+      "mean_simulations": 10.444444444444445,
+      "mean_seconds": 0.5210119062426707,
+      "nonroot_revisits": 0,
+      "rollout_caps": 0
+    },
+    {
+      "method": "flat",
+      "budget": 2.0,
+      "positions": 9,
+      "mean_simulations": 37.22222222222222,
+      "mean_seconds": 2.018539793343128,
+      "nonroot_revisits": 0,
+      "rollout_caps": 0
+    },
+    {
+      "method": "ismcts",
+      "budget": 2.0,
+      "positions": 9,
+      "mean_simulations": 41.888888888888886,
+      "mean_seconds": 2.0287515389952913,
+      "nonroot_revisits": 37,
+      "rollout_caps": 0
+    },
+    {
+      "method": "rhea",
+      "budget": 2.0,
+      "positions": 9,
+      "mean_simulations": 36.111111111111114,
+      "mean_seconds": 2.028042152426982,
+      "nonroot_revisits": 0,
+      "rollout_caps": 0
+    }
+  ],
+  "protocol_sha256": "671dce1537756d1e4dbe268ffb79a016e18969a95894f246e89a9df1710eae1b",
+  "elapsed_seconds": 456.41465829499066,
+  "checks": {
+    "deterministic_searches": 27,
+    "independent_world_plan_executions": 81,
+    "actual_hidden_state_swaps": 9,
+    "cap_checks": 3,
+    "unit_tests": 4,
+    "exact_native_replays": 144,
+    "recorded_plan_menu_checks": 4838
+  },
+  "limitations": [
+    "8 primary and 4 transfer boards; exploratory secondary intervals, no multiplicity adjustment.",
+    "Heuristic cutoff and fixed Builder rollout model; approximate hidden-state sampler, no human/Seafarers evidence.",
+    "RHEA starts from heuristic, whereas flat/ISMCTS start from root exploration; result includes this prior.",
+    "Soft wall budgets are load-dependent; recorded game replays reproduce rules, not wall-budget policy resampling."
+  ],
+  "source_drift": "After games completed, final controller verification detected an added Base3 guard in search_rollout.rollout; arena uses world/clone/observe, not rollout. Frozen script report/replay verification passed. Original snapshot preserved.",
+  "game_audit": {
+    "script_sha256": "36790b55f934e69b8c8880848d5bed40d37c3d25d55f94bc4568d15869cc74a5",
+    "exact_native_replays": 144,
+    "plan_checks": {
+      "primary/flat": {
+        "decisions": 846,
+        "nontrivial": 441,
+        "different_from_heuristic": 282
+      },
+      "primary/heuristic": {
+        "decisions": 714,
+        "nontrivial": 476,
+        "different_from_heuristic": 0
+      },
+      "primary/ismcts": {
+        "decisions": 923,
+        "nontrivial": 407,
+        "different_from_heuristic": 286
+      },
+      "primary/rhea": {
+        "decisions": 701,
+        "nontrivial": 406,
+        "different_from_heuristic": 95
+      },
+      "transfer/flat": {
+        "decisions": 429,
+        "nontrivial": 197,
+        "different_from_heuristic": 131
+      },
+      "transfer/heuristic": {
+        "decisions": 402,
+        "nontrivial": 277,
+        "different_from_heuristic": 0
+      },
+      "transfer/ismcts": {
+        "decisions": 437,
+        "nontrivial": 201,
+        "different_from_heuristic": 147
+      },
+      "transfer/rhea": {
+        "decisions": 386,
+        "nontrivial": 258,
+        "different_from_heuristic": 49
+      }
+    }
+  }
+}

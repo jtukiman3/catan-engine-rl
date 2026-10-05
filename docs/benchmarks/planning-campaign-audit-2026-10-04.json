@@ -1,0 +1,496 @@
+{
+  "gate": {
+    "parity_checks": [
+      {
+        "case": 0,
+        "method": "flat",
+        "baseline_and_fast_parity": true
+      },
+      {
+        "case": 0,
+        "method": "ismcts",
+        "baseline_and_fast_parity": true
+      },
+      {
+        "case": 0,
+        "method": "rhea",
+        "baseline_and_fast_parity": true
+      },
+      {
+        "case": 1,
+        "method": "flat",
+        "baseline_and_fast_parity": true
+      },
+      {
+        "case": 1,
+        "method": "ismcts",
+        "baseline_and_fast_parity": true
+      },
+      {
+        "case": 1,
+        "method": "rhea",
+        "baseline_and_fast_parity": true
+      },
+      {
+        "case": 2,
+        "method": "flat",
+        "baseline_and_fast_parity": true
+      },
+      {
+        "case": 2,
+        "method": "ismcts",
+        "baseline_and_fast_parity": true
+      },
+      {
+        "case": 2,
+        "method": "rhea",
+        "baseline_and_fast_parity": true
+      }
+    ],
+    "legal_candidate_plans": 97,
+    "tuned_searches": 27
+  },
+  "replays": {
+    "games": 1299,
+    "actions": 419471
+  },
+  "development-factor-summary": {
+    "scope": "Descriptive development screen only; three boards, shared seats; no confirmatory factor claims.",
+    "factor_rates": {
+      "method": {
+        "flat": {
+          "wins": 26,
+          "games": 144,
+          "mean_vp_margin": -2.888888888888889
+        },
+        "ismcts": {
+          "wins": 22,
+          "games": 144,
+          "mean_vp_margin": -3.0208333333333335
+        },
+        "rhea": {
+          "wins": 39,
+          "games": 144,
+          "mean_vp_margin": -1.9305555555555556
+        }
+      },
+      "menu": {
+        "builder": {
+          "wins": 52,
+          "games": 216,
+          "mean_vp_margin": -2.2731481481481484
+        },
+        "small": {
+          "wins": 35,
+          "games": 216,
+          "mean_vp_margin": -2.9537037037037037
+        }
+      },
+      "objective": {
+        "own": {
+          "wins": 47,
+          "games": 216,
+          "mean_vp_margin": -2.439814814814815
+        },
+        "relative": {
+          "wins": 40,
+          "games": 216,
+          "mean_vp_margin": -2.787037037037037
+        }
+      },
+      "horizon": {
+        "2": {
+          "wins": 50,
+          "games": 216,
+          "mean_vp_margin": -2.212962962962963
+        },
+        "4": {
+          "wins": 37,
+          "games": 216,
+          "mean_vp_margin": -3.013888888888889
+        }
+      },
+      "seconds": {
+        "0.5": {
+          "wins": 43,
+          "games": 216,
+          "mean_vp_margin": -2.865740740740741
+        },
+        "2.0": {
+          "wins": 44,
+          "games": 216,
+          "mean_vp_margin": -2.361111111111111
+        }
+      }
+    },
+    "controls": {
+      "builder": {
+        "wins": 4,
+        "games": 9,
+        "mean_vp_margin": -1.5555555555555556,
+        "mean_seconds": 2.0885930694510333
+      },
+      "heuristic": {
+        "wins": 2,
+        "games": 9,
+        "mean_vp_margin": -2.3333333333333335,
+        "mean_seconds": 1.917527184006758
+      },
+      "heuristic_builder": {
+        "wins": 5,
+        "games": 9,
+        "mean_vp_margin": -0.8888888888888888,
+        "mean_seconds": 2.575973268779409
+      },
+      "original_mcts": {
+        "wins": 2,
+        "games": 9,
+        "mean_vp_margin": -2.2222222222222223,
+        "mean_seconds": 12.2848138805841
+      },
+      "original_rhea": {
+        "wins": 1,
+        "games": 9,
+        "mean_vp_margin": -2.888888888888889,
+        "mean_seconds": 14.460348069680752
+      }
+    }
+  },
+  "search-diagnostics": {
+    "quantiles": {
+      "simulations": [
+        0.1,
+        0.5,
+        0.9
+      ],
+      "decision_seconds": [
+        0.5,
+        0.95,
+        0.99
+      ]
+    },
+    "panels": {
+      "primary": {
+        "original_flat": {
+          "all_decisions": 2229,
+          "searched_decisions": 1159,
+          "simulations": 11061,
+          "mean_simulations": 9.543572044866265,
+          "simulation_quantiles": [
+            4.0,
+            9.0,
+            16.0
+          ],
+          "decision_seconds_quantiles": [
+            0.5285528060048819,
+            0.6138269609189592,
+            0.6929553508246322
+          ],
+          "rollout_caps": 0,
+          "no_completed_simulation_fallbacks": 0,
+          "terminal_fraction": 0.07829310188952174,
+          "mean_candidates": 5.267471958584987,
+          "mean_samples_per_candidate": 2.2729364394593037,
+          "decisions_with_unvisited_root": 178,
+          "mean_visit_spread": 0.7696289905090595,
+          "deeper_tree_decisions": 0,
+          "nonroot_revisits": 0,
+          "deeper_revisit_fraction": null
+        },
+        "original_ismcts": {
+          "all_decisions": 2165,
+          "searched_decisions": 997,
+          "simulations": 38742,
+          "mean_simulations": 38.858575727181545,
+          "simulation_quantiles": [
+            18.0,
+            36.0,
+            62.0
+          ],
+          "decision_seconds_quantiles": [
+            2.027057494968176,
+            2.110203009680845,
+            2.192812214526347
+          ],
+          "rollout_caps": 0,
+          "no_completed_simulation_fallbacks": 0,
+          "terminal_fraction": 0.08701151205410149,
+          "mean_candidates": 5.234704112337011,
+          "mean_samples_per_candidate": 9.354489659454556,
+          "decisions_with_unvisited_root": 0,
+          "mean_visit_spread": 2.1634904714142427,
+          "deeper_tree_decisions": 41171,
+          "nonroot_revisits": 4629,
+          "deeper_revisit_fraction": 0.11243350902334168
+        },
+        "original_rhea": {
+          "all_decisions": 1804,
+          "searched_decisions": 1087,
+          "simulations": 9796,
+          "mean_simulations": 9.011959521619135,
+          "simulation_quantiles": [
+            4.0,
+            8.0,
+            15.0
+          ],
+          "decision_seconds_quantiles": [
+            0.5273003960028291,
+            0.6194682921050116,
+            0.688231077687816
+          ],
+          "rollout_caps": 0,
+          "no_completed_simulation_fallbacks": 0,
+          "terminal_fraction": 0.06563903634136382,
+          "mean_candidates": 5.581416743330267,
+          "complete_comparisons_upper_bound_mean": 1.8785648574057037,
+          "accepted_challengers": 454,
+          "mean_max_executed_genes": 2.4167433302667893
+        },
+        "selected_flat": {
+          "all_decisions": 2181,
+          "searched_decisions": 1089,
+          "simulations": 10234,
+          "mean_simulations": 9.39761248852158,
+          "simulation_quantiles": [
+            4.0,
+            9.0,
+            15.0
+          ],
+          "decision_seconds_quantiles": [
+            0.5292470289859921,
+            0.6019210639409721,
+            0.6592503444850444
+          ],
+          "rollout_caps": 0,
+          "no_completed_simulation_fallbacks": 0,
+          "terminal_fraction": 0.06312292358803986,
+          "mean_candidates": 5.342516069788797,
+          "mean_samples_per_candidate": 2.2750644977917704,
+          "decisions_with_unvisited_root": 203,
+          "mean_visit_spread": 0.7777777777777778,
+          "deeper_tree_decisions": 0,
+          "nonroot_revisits": 0,
+          "deeper_revisit_fraction": null
+        },
+        "selected_ismcts": {
+          "all_decisions": 2180,
+          "searched_decisions": 1044,
+          "simulations": 20363,
+          "mean_simulations": 19.504789272030653,
+          "simulation_quantiles": [
+            9.0,
+            18.0,
+            30.0
+          ],
+          "decision_seconds_quantiles": [
+            2.053920406033285,
+            2.2030323978513477,
+            2.3351660213840653
+          ],
+          "rollout_caps": 0,
+          "no_completed_simulation_fallbacks": 0,
+          "terminal_fraction": 0.16431763492609144,
+          "mean_candidates": 5.1369731800766285,
+          "mean_samples_per_candidate": 4.9844633734719945,
+          "decisions_with_unvisited_root": 21,
+          "mean_visit_spread": 6.436781609195402,
+          "deeper_tree_decisions": 21989,
+          "nonroot_revisits": 2911,
+          "deeper_revisit_fraction": 0.1323843740051844
+        },
+        "selected_rhea": {
+          "all_decisions": 1978,
+          "searched_decisions": 1128,
+          "simulations": 8632,
+          "mean_simulations": 7.652482269503546,
+          "simulation_quantiles": [
+            3.0,
+            7.0,
+            13.0
+          ],
+          "decision_seconds_quantiles": [
+            0.5329861904028803,
+            0.634595515410183,
+            0.7392835607484449
+          ],
+          "rollout_caps": 0,
+          "no_completed_simulation_fallbacks": 0,
+          "terminal_fraction": 0.06545412418906395,
+          "mean_candidates": 5.553191489361702,
+          "complete_comparisons_upper_bound_mean": 1.5469858156028369,
+          "accepted_challengers": 563,
+          "mean_max_executed_genes": 2.50354609929078
+        }
+      },
+      "transfer": {
+        "original_flat": {
+          "all_decisions": 965,
+          "searched_decisions": 482,
+          "simulations": 5930,
+          "mean_simulations": 12.302904564315353,
+          "simulation_quantiles": [
+            8.0,
+            12.0,
+            18.0
+          ],
+          "decision_seconds_quantiles": [
+            0.5240357710281387,
+            0.5648860052868259,
+            0.599745646128431
+          ],
+          "rollout_caps": 0,
+          "no_completed_simulation_fallbacks": 0,
+          "terminal_fraction": 0.07133220910623946,
+          "mean_candidates": 5.04356846473029,
+          "mean_samples_per_candidate": 3.240387275242047,
+          "decisions_with_unvisited_root": 18,
+          "mean_visit_spread": 0.7655601659751037,
+          "deeper_tree_decisions": 0,
+          "nonroot_revisits": 0,
+          "deeper_revisit_fraction": null
+        },
+        "original_ismcts": {
+          "all_decisions": 992,
+          "searched_decisions": 450,
+          "simulations": 20336,
+          "mean_simulations": 45.19111111111111,
+          "simulation_quantiles": [
+            26.0,
+            46.0,
+            64.0
+          ],
+          "decision_seconds_quantiles": [
+            2.0228596829692833,
+            2.0718050154624508,
+            2.117544655825477
+          ],
+          "rollout_caps": 0,
+          "no_completed_simulation_fallbacks": 0,
+          "terminal_fraction": 0.040371754523996856,
+          "mean_candidates": 5.273333333333333,
+          "mean_samples_per_candidate": 10.942304232804231,
+          "decisions_with_unvisited_root": 0,
+          "mean_visit_spread": 2.06,
+          "deeper_tree_decisions": 22596,
+          "nonroot_revisits": 2600,
+          "deeper_revisit_fraction": 0.11506461320587714
+        },
+        "original_rhea": {
+          "all_decisions": 858,
+          "searched_decisions": 498,
+          "simulations": 5486,
+          "mean_simulations": 11.016064257028113,
+          "simulation_quantiles": [
+            6.0,
+            11.0,
+            16.0
+          ],
+          "decision_seconds_quantiles": [
+            0.5227106784586795,
+            0.5658387247065547,
+            0.6040491215605288
+          ],
+          "rollout_caps": 0,
+          "no_completed_simulation_fallbacks": 0,
+          "terminal_fraction": 0.05705432008749544,
+          "mean_candidates": 5.437751004016064,
+          "complete_comparisons_upper_bound_mean": 2.3815261044176705,
+          "accepted_challengers": 263,
+          "mean_max_executed_genes": 2.6204819277108435
+        },
+        "selected_flat": {
+          "all_decisions": 1035,
+          "searched_decisions": 532,
+          "simulations": 6036,
+          "mean_simulations": 11.345864661654135,
+          "simulation_quantiles": [
+            6.0,
+            11.0,
+            17.0
+          ],
+          "decision_seconds_quantiles": [
+            0.5256117639946751,
+            0.5674272051954177,
+            0.6059557826293163
+          ],
+          "rollout_caps": 0,
+          "no_completed_simulation_fallbacks": 0,
+          "terminal_fraction": 0.06709741550695825,
+          "mean_candidates": 5.093984962406015,
+          "mean_samples_per_candidate": 2.982802989616899,
+          "decisions_with_unvisited_root": 34,
+          "mean_visit_spread": 0.7255639097744361,
+          "deeper_tree_decisions": 0,
+          "nonroot_revisits": 0,
+          "deeper_revisit_fraction": null
+        },
+        "selected_ismcts": {
+          "all_decisions": 992,
+          "searched_decisions": 449,
+          "simulations": 10776,
+          "mean_simulations": 24.0,
+          "simulation_quantiles": [
+            13.0,
+            22.0,
+            33.0
+          ],
+          "decision_seconds_quantiles": [
+            2.044849682948552,
+            2.133507012180053,
+            2.210471185804345
+          ],
+          "rollout_caps": 0,
+          "no_completed_simulation_fallbacks": 0,
+          "terminal_fraction": 0.15738678544914625,
+          "mean_candidates": 5.026726057906459,
+          "mean_samples_per_candidate": 6.271428571428571,
+          "decisions_with_unvisited_root": 2,
+          "mean_visit_spread": 7.363028953229398,
+          "deeper_tree_decisions": 11506,
+          "nonroot_revisits": 1545,
+          "deeper_revisit_fraction": 0.13427776812098036
+        },
+        "selected_rhea": {
+          "all_decisions": 878,
+          "searched_decisions": 461,
+          "simulations": 4656,
+          "mean_simulations": 10.099783080260304,
+          "simulation_quantiles": [
+            6.0,
+            10.0,
+            15.0
+          ],
+          "decision_seconds_quantiles": [
+            0.5222319889580831,
+            0.5703977230004966,
+            0.5891068934230134
+          ],
+          "rollout_caps": 0,
+          "no_completed_simulation_fallbacks": 0,
+          "terminal_fraction": 0.06099656357388316,
+          "mean_candidates": 5.325379609544469,
+          "complete_comparisons_upper_bound_mean": 2.140997830802603,
+          "accepted_challengers": 325,
+          "mean_max_executed_genes": 2.6616052060737525
+        }
+      }
+    }
+  },
+  "selection_sha256": "8ad583fc9663d9b2dfc2c3844740e9cf0752a48c9e4562528ede4ee8101c17fc",
+  "development_games": 477,
+  "finished_utc": "2026-10-04T13:37:29.447088+00:00",
+  "unit_tests": {
+    "command": "python -m pytest -q tests/test_rhea_search.py tests/test_planning_lab.py",
+    "passed": 7
+  },
+  "host_conditions": {
+    "scope": "Sampled late-development/held-out period; system load is context, not a CPU utilization measurement. Other user experiments ran concurrently.",
+    "logical_cpus": 8,
+    "samples": 56,
+    "one_minute_load_min_mean_max": [
+      10.525390625,
+      15.254804338727679,
+      23.99072265625
+    ]
+  }
+}

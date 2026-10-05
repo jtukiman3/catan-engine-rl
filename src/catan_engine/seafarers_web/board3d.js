@@ -118,6 +118,7 @@ class Mesh{
   for(let i=0;i<points.length;i++){const a=points[i],b=points[(i+1)%points.length];this.face([[a.x,a.y,bottom],[b.x,b.y,bottom],[b.x,b.y,top],[a.x,a.y,top]],side);}
  }
  line(a,b,width,z,color){const d=Math.hypot(b.x-a.x,b.y-a.y)||1,x=-(b.y-a.y)/d*width/2,y=(b.x-a.x)/d*width/2;this.face([[a.x+x,a.y+y,z],[b.x+x,b.y+y,z],[b.x-x,b.y-y,z],[a.x-x,a.y-y,z]],color,false);}
+ ellipse(x,y,z,rx,ry,color){this.face(Array.from({length:16},(_,i)=>[x+Math.cos(i*TAU/16)*rx,y+Math.sin(i*TAU/16)*ry,z]),color,false);}
  disc(x,y,z,r,color,n=12){this.face(Array.from({length:n},(_,i)=>[x+Math.cos(i*TAU/n)*r,y+Math.sin(i*TAU/n)*r,z]),color,false);}
  model(faces,x,y,z,scale=1,angle=0){const c=Math.cos(angle),s=Math.sin(angle);for(const f of faces)this.face(f.v.map(p=>[x+(p[0]*c-p[1]*s)*scale,y+(p[0]*s+p[1]*c)*scale,z+p[2]*scale]),f.c);}
  box(x,y,z,w,d,h,color){this.prism([{x:x-w/2,y:y-d/2},{x:x+w/2,y:y-d/2},{x:x+w/2,y:y+d/2},{x:x-w/2,y:y+d/2}],z,z+h,color);}
@@ -129,9 +130,21 @@ function program(gl,vertex,fragment){
  const vs=shader(gl.VERTEX_SHADER,vertex),fs=shader(gl.FRAGMENT_SHADER,fragment),p=gl.createProgram();gl.attachShader(p,vs);gl.attachShader(p,fs);gl.linkProgram(p);gl.deleteShader(vs);gl.deleteShader(fs);if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(p));
  return {program:p,view:gl.getUniformLocation(p,'u_view'),camera:gl.getUniformLocation(p,'u_camera'),size:gl.getUniformLocation(p,'u_size')};
 }
+// A soft ellipse centered on the same world anchor as the sprite's opaque feet.
+// Build from visible sprites only, so cleared props cannot leave orphan shadows.
+function contactShadows(sprites,atlas){
+ const data=[];
+ for(const sprite of sprites){
+  if(!sprite.foot||sprite.key.includes('crown')||sprite.key.includes('wall'))continue;
+  const art=atlas.get(sprite.key);if(!art)continue;
+  const rx=art.w*.30*(sprite.scale||1),ry=Math.max(2,rx*.28),z=sprite.z-.05;
+  for(let i=0;i<24;i++)for(const [x,y,a] of [[0,0,.24],[Math.cos(i*TAU/24)*rx,Math.sin(i*TAU/24)*ry,0],[Math.cos((i+1)*TAU/24)*rx,Math.sin((i+1)*TAU/24)*ry,0]])data.push(sprite.x+x,sprite.y+y,z,.12,.16,.13,a);
+ }
+ return data;
+}
 class Board3D{
  constructor(canvas,onUnavailable){
-  this.canvas=canvas;this.gl=canvas.getContext('webgl',{alpha:true,antialias:true,powerPreference:'low-power'});
+  this.hd=!!global.CatanHDArt;this.canvas=canvas;this.gl=canvas.getContext('webgl',{alpha:true,antialias:true,powerPreference:'low-power'});
   if(!this.gl)throw Error('3D is unavailable in this browser');
   this.onUnavailable=onUnavailable;this.lost=false;this.metrics={draws:0,terrainUploads:0,pieceUploads:0};this.models=new Map();this.terrainKey=null;this.drawKey=null;this.dirty=true;
   canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();this.lost=true;this.onUnavailable();});
@@ -141,32 +154,48 @@ class Board3D{
  init(){
   const gl=this.gl;
   this.solid=program(gl,`attribute vec3 a_position;attribute vec3 a_color;varying vec3 v_color;${cameraShader}void main(){gl_Position=camera(a_position);v_color=a_color;}`,`precision mediump float;varying vec3 v_color;void main(){gl_FragColor=vec4(v_color,1.0);}`);
-  this.sprite=program(gl,`attribute vec3 a_position;attribute vec2 a_offset;attribute vec2 a_uv;varying vec2 v_uv;${cameraShader}void main(){gl_Position=camera(a_position);gl_Position.xy+=a_offset*u_view.z*2.0/u_size;v_uv=a_uv;}`,`precision mediump float;uniform sampler2D u_atlas;varying vec2 v_uv;void main(){vec4 c=texture2D(u_atlas,v_uv);if(c.a<.01)discard;gl_FragColor=c;}`);
-  for(const p of [this.solid,this.sprite]){p.position=gl.getAttribLocation(p.program,'a_position');p.color=gl.getAttribLocation(p.program,'a_color');p.offset=gl.getAttribLocation(p.program,'a_offset');p.uv=gl.getAttribLocation(p.program,'a_uv');}
-  this.buffers={terrain:gl.createBuffer(),pieces:gl.createBuffer(),labels:gl.createBuffer()};this.counts={terrain:0,pieces:0,labels:0};this.makeAtlas();
+  this.shadow=program(gl,`attribute vec3 a_position;attribute vec4 a_color;varying vec4 v_color;${cameraShader}void main(){gl_Position=camera(a_position);v_color=a_color;}`,`precision mediump float;varying vec4 v_color;void main(){gl_FragColor=v_color;}`);
+  this.ground=program(gl,`attribute vec3 a_position;attribute vec2 a_uv;varying vec2 v_uv;${cameraShader}void main(){gl_Position=camera(a_position);v_uv=a_uv;}`,`precision mediump float;uniform sampler2D u_atlas;varying vec2 v_uv;void main(){vec4 c=texture2D(u_atlas,v_uv);gl_FragColor=vec4(c.rgb*vec3(1.06,1.02,.93),1.0);}`);
+  this.sprite=program(gl,`attribute vec3 a_position;attribute vec2 a_offset;attribute vec2 a_uv;varying vec2 v_uv;${cameraShader}void main(){gl_Position=camera(a_position);gl_Position.xy+=a_offset*u_view.z*2.0/u_size;v_uv=a_uv;}`,`precision mediump float;uniform sampler2D u_atlas;varying vec2 v_uv;void main(){vec4 c=texture2D(u_atlas,v_uv);if(c.a<.01)discard;gl_FragColor=vec4(c.rgb*vec3(1.04,1.01,.94),c.a);}`);
+  for(const p of [this.solid,this.sprite,this.ground,this.shadow]){p.position=gl.getAttribLocation(p.program,'a_position');p.color=gl.getAttribLocation(p.program,'a_color');p.offset=gl.getAttribLocation(p.program,'a_offset');p.uv=gl.getAttribLocation(p.program,'a_uv');}
+  this.buffers={terrain:gl.createBuffer(),pieces:gl.createBuffer(),labels:gl.createBuffer(),scenery:gl.createBuffer(),sprites:gl.createBuffer(),ground:gl.createBuffer(),shadows:gl.createBuffer()};this.counts={terrain:0,pieces:0,labels:0};this.makeAtlas();
  }
  makeAtlas(){
-  const canvas=document.createElement('canvas');canvas.width=1024;canvas.height=1024;const ctx=canvas.getContext('2d');this.atlasItems=new Map();let index=0;
-  const item=(key,draw,w=42,h=42)=>{const column=index%8,row=Math.floor(index/8),x=column*128,y=row*128;ctx.save();ctx.translate(x,y);draw(ctx);ctx.restore();this.atlasItems.set(key,{u:x/canvas.width,v:y/canvas.height,du:128/canvas.width,dv:128/canvas.height,w,h});index++;};
-  for(let n=2;n<=12;n++)item('n'+n,c=>{const hot=n===6||n===8;c.fillStyle='#193c4440';c.beginPath();c.arc(64,68,57,0,TAU);c.fill();c.fillStyle='#fff5d8';c.strokeStyle=hot?'#b5322d':'#927348';c.lineWidth=4;c.beginPath();c.arc(64,62,54,0,TAU);c.fill();c.stroke();c.fillStyle=hot?'#b5322d':'#293d40';c.font='800 57px system-ui,sans-serif';c.textAlign='center';c.fillText(n,64,76);c.font='bold 20px sans-serif';c.fillText('•'.repeat(6-Math.abs(7-n)),64,102);});
+  const canvas=document.createElement('canvas');canvas.width=2048;canvas.height=2048;const ctx=canvas.getContext('2d');this.atlasItems=new Map();let index=0;
+  const item=(key,draw,w=42,h=42)=>{const column=index%16,row=Math.floor(index/16),x=column*128,y=row*128;ctx.save();ctx.translate(x,y);draw(ctx);ctx.restore();this.atlasItems.set(key,{u:x/canvas.width,v:y/canvas.height,du:128/canvas.width,dv:128/canvas.height,w,h});index++;};
+  for(let n=2;n<=12;n++)item('n'+n,c=>{const hot=n===6||n===8;if(this.hd){c.fillStyle='#544a34';c.beginPath();c.arc(64,66,55,0,TAU);c.fill();c.fillStyle='#c9b782';c.beginPath();c.arc(64,61,51,0,TAU);c.fill();c.fillStyle='#f0dfab';c.beginPath();c.arc(62,58,45,0,TAU);c.fill();c.fillStyle=hot?'#9a4931':'#394737';c.font='bold 56px Georgia';c.textAlign='center';c.fillText(n,64,74);c.font='bold 21px Georgia';c.fillText('•'.repeat(6-Math.abs(7-n)),64,101);return;}c.fillStyle='#193c4440';c.beginPath();c.arc(64,68,57,0,TAU);c.fill();c.fillStyle='#fff5d8';c.strokeStyle=hot?'#b5322d':'#927348';c.lineWidth=4;c.beginPath();c.arc(64,62,54,0,TAU);c.fill();c.stroke();c.fillStyle=hot?'#b5322d':'#293d40';c.font='800 57px system-ui,sans-serif';c.textAlign='center';c.fillText(n,64,76);c.font='bold 20px sans-serif';c.fillText('•'.repeat(6-Math.abs(7-n)),64,102);});
   const names={BRICK:'Brick',LUMBER:'Lumber',WOOL:'Wool',GRAIN:'Grain',ORE:'Ore',ANY:'Any'};
-  for(const [resource,name] of Object.entries(names))item('port'+resource,c=>{c.fillStyle='#fff1cd';c.strokeStyle='#856749';c.lineWidth=4;c.beginPath();c.roundRect(3,20,122,87,12);c.fill();c.stroke();c.fillStyle='#29494b';c.textAlign='center';c.font='bold 30px sans-serif';c.fillText(resource==='ANY'?'3:1':'2:1',64,58);c.font='bold 22px sans-serif';c.fillText(name,64,88);},47,47);
+  for(const [resource,name] of Object.entries(names))item('port'+resource,c=>{if(this.hd){c.drawImage(CatanHDArt.harborArt(resource),0,0);return;}c.fillStyle='#fff1cd';c.strokeStyle='#29424b';c.lineWidth=5;c.beginPath();c.roundRect(3,20,122,87,12);c.fill();c.stroke();c.fillStyle=CatanArt.harborColor(resource);c.fillRect(12,21,104,7);c.fillStyle='#29494b';c.textAlign='center';c.font='bold 30px sans-serif';c.fillText(resource==='ANY'?'3:1':'2:1',64,58);c.font='bold 22px sans-serif';c.fillText(name,64,88);},this.hd?48:47,this.hd?54:47);
   for(const text of ['?','1','2','3','S','T','P'])item('badge'+text,c=>{c.fillStyle='#fff5d9';c.strokeStyle='#4a6768';c.lineWidth=5;c.beginPath();c.arc(64,64,46,0,TAU);c.fill();c.stroke();c.fillStyle='#234349';c.font='bold 62px sans-serif';c.textAlign='center';c.fillText(text,64,86);},22,22);
   for(const kind of ['robber','pirate'])item('token'+kind,c=>{c.fillStyle='#fff4d5';c.strokeStyle='#a54735';c.lineWidth=6;c.beginPath();c.roundRect(3,39,122,50,14);c.fill();c.stroke();c.fillStyle='#713524';c.font='bold 25px sans-serif';c.textAlign='center';c.fillText(kind.toUpperCase(),64,74);},46,46);
   for(let owner=0;owner<(this.knightColors||[]).length;owner++)for(const active of [false,true])for(let level=1;level<=3;level++)item(`knight-${owner}-${active}-${level}`,c=>{c.translate(17,9);c.scale(2,2);CatanArt.paintKnightBadge(c,this.knightColors[owner],active,level)},48,48);
-  const gl=this.gl;this.texture=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,this.texture);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,canvas);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
+  if(this.hd){
+   for(const kind of ['forest','pasture','fields','hills','mountains','desert','gold','sea','hidden'])item('ground-'+kind,c=>{c.imageSmoothingEnabled=false;c.drawImage(CatanHDArt.groundArt(kind),0,0,128,128)});
+   const sprite=(key,kind,color,w,h)=>{const art=CatanHDArt.spriteArt(kind,color);item(key,c=>{c.imageSmoothingEnabled=false;c.drawImage(art.canvas,0,0,128,128)},w,h);this.atlasItems.get(key).footInset=(64-art.foot)/64*h;};
+   for(const [kind,w,h] of [['tree',35,43],['wheat',29,30],['harvest',32,30],['sheep',25,25],['rock',40,40],['kiln',33,33],['gold',30,30]])sprite('hd-'+kind,kind,undefined,w,h);
+   for(let owner=0;owner<(this.knightColors||[]).length;owner++){
+    const color=CatanArt.pieceColor(this.knightColors[owner]);
+    item(`owner-${owner}`,c=>{c.fillStyle='#253b39';c.fillRect(28,10,8,106);c.fillStyle='#fff2d0';c.fillRect(31,12,3,102);c.fillStyle='#fff2d0';c.fillRect(35,11,76,69);c.fillStyle=this.knightColors[owner];c.fillRect(39,15,68,61);c.fillStyle='#213b3d';c.font='bold 42px sans-serif';c.textAlign='center';c.fillText(owner+1,73,62);},16,18);
+
+    for(const [kind,w,h] of [['house',34,38],['city',43,47],['ship',38,38],['merchant',26,31],['wall',45,30],['crown',28,25]])sprite(`hd-${kind}-${owner}`,kind,color,w,h);
+    for(const active of [false,true])for(let level=1;level<=3;level++)sprite(`hd-knight-${owner}-${active}-${level}`,`knight-${level}-${active?'active':'inactive'}`,color,32,37);
+   }
+   for(const kind of ['robber','pirate'])sprite('hd-'+kind,kind,undefined,kind==='robber'?30:42,kind==='robber'?40:42);
+  }
+  const gl=this.gl;this.texture=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,this.texture);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,canvas);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,this.hd?gl.NEAREST:gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
  }
  model(kind,color){const key=kind+color;if(!this.models.has(key))this.models.set(key,CatanArt.model(kind,color,false));return this.models.get(key);}
- upload(name,data){const gl=this.gl;gl.bindBuffer(gl.ARRAY_BUFFER,this.buffers[name]);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(data),name==='terrain'?gl.STATIC_DRAW:gl.DYNAMIC_DRAW);this.counts[name]=data.length/(name==='labels'?7:6);}
+ upload(name,data){const gl=this.gl;gl.bindBuffer(gl.ARRAY_BUFFER,this.buffers[name]);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(data),name==='terrain'?gl.STATIC_DRAW:gl.DYNAMIC_DRAW);this.counts[name]=data.length/(name==='ground'?5:['labels','scenery','sprites','shadows'].includes(name)?7:6);}
  setGame(g,targets,colors,selected){
   if(this.lost)throw Error('3D context unavailable');
   this.dirty=true;this.game=g;this.targets=targets;this.colors=colors;this.layout=g.layout;const l=g.layout,hexes=l.hexes,vertices=l.vertices,surface=boardSurface(l);
   if(JSON.stringify(this.knightColors)!==JSON.stringify(colors)){this.knightColors=colors.slice();this.gl.deleteTexture(this.texture);this.makeAtlas();}
   const terrainKey=JSON.stringify(l);
   if(terrainKey!==this.terrainKey){
-   this.terrainKey=terrainKey;const mesh=new Mesh();this.staticLabels=[];
+   this.terrainKey=terrainKey;const mesh=new Mesh();this.staticLabels=[];this.scenery=[];const groundData=[];
    const frame=boardFrame(l);
-   if(frame){
+   if(frame&&this.hd){mesh.face(frame.base.map(p=>[p.x,p.y,-3.3]),'#326b75',false);}
+   if(frame&&!this.hd){
     mesh.prism(frame.base,-12,-3.3,'#318f9e','#132c39');
     for(let i=1;i<frame.layers.length;i++){
      const inner=frame.layers[i-1],outer=frame.layers[i];
@@ -175,48 +204,72 @@ class Board3D{
     for(const [paths,color,width] of [[frame.seams,'#123e50',1],[frame.marks,'#4a7e8b',.7]])for(const ps of paths)for(let i=1;i<ps.length;i++)mesh.line(ps[i-1],ps[i],width,2.1,color);
    }
    for(const [id,h] of Object.entries(hexes)){
-    const kind=h.terrain,points=polygonPoints(h,l),land=!['sea','hidden'].includes(kind),color=CatanArt.terrains[kind]?.[1]||'#79999b';
+    const kind=h.terrain,points=polygonPoints(h,l),land=!['sea','hidden'].includes(kind),color=this.hd?(CatanHDArt.palettes[kind==='fields'?'grain':kind]?.[1]||'#326b75'):(CatanArt.terrains[kind]?.[1]||'#79999b');
     if(land)mesh.prism(points,0,8,color,'#9b815c');
     else mesh.prism(points,-3,0,color,'#276977');
-    if(kind!=='hidden')mesh.model(this.model(kind),h.x,h.y,land?8:0,.79);
+    if(this.hd){
+     const atlas=this.atlasItems.get('ground-'+kind),xs=points.map(p=>p.x),ys=points.map(p=>p.y),minX=Math.min(...xs),minY=Math.min(...ys),w=Math.max(...xs)-minX,hgt=Math.max(...ys)-minY;
+     for(let i=1;i<points.length-1;i++)for(const p of [points[0],points[i],points[i+1]])groundData.push(p.x,p.y,(land?8:0)+.03,atlas.u+(.01+.98*(p.x-minX)/w)*atlas.du,atlas.v+(.01+.98*(p.y-minY)/hgt)*atlas.dv);
+    }
+    if(kind!=='hidden'){
+     if(!this.hd)mesh.model(this.model(kind),h.x,h.y,land?8:0,.79);
+     else {
+      const prop={forest:'tree',fields:'wheat',pasture:'sheep',mountains:'rock',hills:'kiln',gold:'gold'}[kind];
+      if(prop)for(const [dx,dy] of (kind==='forest'?[[-24,-16],[24,-12],[-23,26]]:[[-24,-16],[24,26]])){
+       this.scenery.push({key:'hd-'+prop,x:h.x+dx,y:h.y+dy,z:8.3,foot:true});
+      }
+     }
+    }
     else this.staticLabels.push({key:'badge?',x:h.x,y:h.y,z:6});
     if(h.number)this.staticLabels.push({key:'n'+h.number,x:h.x,y:h.y,z:10});
    }
-   for(const e of surface.groups.sea)mesh.line(e.a,e.b,.85,.1,'#4998a3');
+   for(const e of this.hd?[]:surface.groups.sea)mesh.line(e.a,e.b,.85,.1,'#4998a3');
    for(const e of surface.groups.fog){const length=Math.hypot(e.b.x-e.a.x,e.b.y-e.a.y),z=e.terrains.some(t=>!['sea','hidden'].includes(t))?8.1:.1;for(let d=0;d<length;d+=7){const a={x:e.a.x+(e.b.x-e.a.x)*d/length,y:e.a.y+(e.b.y-e.a.y)*d/length},end=Math.min(d+3.5,length),b={x:e.a.x+(e.b.x-e.a.x)*end/length,y:e.a.y+(e.b.y-e.a.y)*end/length};mesh.line(a,b,.8,z,'#9ab6b7');}}
-   for(const e of surface.groups.land){mesh.line(e.a,e.b,2.1,8.05,'#6f7158');mesh.line(e.a,e.b,.8,8.1,'#c4c09a');}
-   for(const e of surface.groups.coast){mesh.line(e.a,e.b,7,.4,'#60a9ab');mesh.line(e.a,e.b,3.8,8.05,'#647861');mesh.line(e.a,e.b,2.2,8.1,'#e1cfa0');}
-   for(const port of l.ports||[]){const p=portPosition(port,l);for(const a of [p.a,p.b]){mesh.line(a,p,6,4,'#806246');mesh.line(a,p,2,4.2,'#d4b783');}mesh.box(p.x,p.y,2,25,16,4,'#c49d69');mesh.box(p.x-10,p.y,0,3,3,22,'#795e40');mesh.box(p.x+10,p.y,0,3,3,22,'#795e40');this.staticLabels.push({key:'port'+String(port.resource||'ANY').toUpperCase(),x:p.x,y:p.y,z:31});}
-   this.upload('terrain',mesh.data);this.metrics.terrainUploads++;
+   for(const e of this.hd?[]:surface.groups.land){mesh.line(e.a,e.b,2.1,8.05,'#6f7158');mesh.line(e.a,e.b,.8,8.1,'#c4c09a');}
+   for(const e of surface.groups.coast){mesh.line(e.a,e.b,7,.4,this.hd?'#7fa69c':'#60a9ab');mesh.line(e.a,e.b,3.8,8.05,'#647861');mesh.line(e.a,e.b,2.2,8.1,'#e1cfa0');}
+   for(const port of l.ports||[]){const p=portPosition(port,l);for(const a of [p.a,p.b]){mesh.line(a,p,8,3.9,this.hd?'#4d4b38':'#fff1cc');mesh.line(a,p,5,4,this.hd?'#ae9061':'#394a4c');mesh.line(a,p,2.5,4.2,'#d4b783');}if(!this.hd)mesh.box(p.x,p.y,2,28,19,2,'#2c454c');mesh.box(p.x,p.y,4,26,17,2,'#e2c48d');mesh.box(p.x-10,p.y,0,3,3,22,'#795e40');mesh.box(p.x+10,p.y,0,3,3,22,'#795e40');this.staticLabels.push({key:'port'+String(port.resource||'ANY').toUpperCase(),x:p.x,y:p.y,z:this.hd?6:31,foot:this.hd});}
+   this.upload('ground',groundData);this.upload('terrain',mesh.data);this.metrics.terrainUploads++;
   }
-  const mesh=new Mesh(),labels=this.staticLabels.slice();
+  const mesh=new Mesh(),labels=this.staticLabels.slice();this.pieceSprites=[];
+  const occupied=Object.keys({...g.buildings,...g.knights}).map(id=>vertices[id]).filter(Boolean);
+  this.activeScenery=this.scenery.filter(p=>!occupied.some(v=>Math.hypot(v.x-p.x,v.y-p.y)<28));
   for(const [id,e] of Object.entries(l.edges)){
    const a=vertices[e.a],b=vertices[e.b],piece=g.routes?.[id],legal=targets.legalE.has(id);
    if(legal)mesh.line(a,b,piece?18:id===selected?12:9,9.2,id===selected?'#fff8c4':'#ffe36c');
-   if(piece){const angle=Math.atan2(b.y-a.y,b.x-a.x),ship=piece.kind==='SHIP';if(!ship){const x=(a.x+b.x)/2,y=(a.y+b.y)/2,dx=Math.cos(angle)*21,dy=Math.sin(angle)*21;mesh.line({x:x-dx,y:y-dy},{x:x+dx,y:y+dy},12,9.1,'#fff0d1');}mesh.model(this.model(ship?'ship':'road',colors[piece.owner]),(a.x+b.x)/2,(a.y+b.y)/2,ship?5:9.3,ship?.67:.94,angle);}
+   if(piece){const angle=Math.atan2(b.y-a.y,b.x-a.x),ship=piece.kind==='SHIP',x=(a.x+b.x)/2,y=(a.y+b.y)/2;
+    if(this.hd&&ship){this.pieceSprites.push({key:`hd-ship-${piece.owner}`,x,y,z:5,foot:true});labels.push({key:`owner-${piece.owner}`,x,y,z:5,offsetX:15,offsetY:28});}
+    else if(this.hd){const color=CatanArt.pieceColor(colors[piece.owner]),dx=Math.cos(angle)*18,dy=Math.sin(angle)*18,a={x:x-dx,y:y-dy},b={x:x+dx,y:y+dy};mesh.line(a,b,10,9.1,'#4b4433');mesh.line(a,b,8,9.2,'#ebd4a0');mesh.line(a,b,6,9.3,color);mesh.line(a,b,1.4,9.4,'#eedbb0');}
+    else {if(!ship){const dx=Math.cos(angle)*16,dy=Math.sin(angle)*16;mesh.line({x:x-dx,y:y-dy},{x:x+dx,y:y+dy},12,9.1,'#fff0d1');}mesh.model(this.model(ship?'ship':'road',colors[piece.owner]),x,y,ship?5:9.3,ship?.67:.94,angle);}
+   }
   }
   const walls=new Set(Array.isArray(g.walls)?g.walls:Object.keys(g.walls||{}));
   for(const [id,v] of Object.entries(vertices)){
    const piece=g.buildings?.[id],knight=g.knights?.[id],legal=targets.legalV.has(id);
    if(legal||surface.landVertices.has(id))mesh.disc(v.x,v.y,9,legal?9:1.7,legal?'#ffe36c':'#65795f');
-   if(piece){const color=colors[piece.owner];mesh.disc(v.x,v.y,9.2,15,'#fff1cc');mesh.disc(v.x,v.y,9.3,12,color);if(walls.has(id))mesh.model(this.model('wall',color),v.x,v.y,10,.85);mesh.model(this.model(piece.kind==='SETTLEMENT'?'settlement':'city',color),v.x,v.y,10,.8);
-    if(piece.kind==='METROPOLIS'){const track=g.metropolis_tracks?.[id]||'';labels.push({key:'badge'+(track[0]||'S'),x:v.x,y:v.y,z:52});}
-   }else if(knight){const color=colors[knight.owner];mesh.disc(v.x,v.y,9.2,13,'#fff1cc');mesh.disc(v.x,v.y,9.3,11,color);if(legal)mesh.disc(v.x,v.y,9.4,16,'#ffe36c');labels.push({key:`knight-${knight.owner}-${!!knight.active}-${CatanArt.knightStrength(knight.level)}`,x:v.x,y:v.y,z:22});}
+   if(piece){const color=CatanArt.pieceColor(colors[piece.owner]);if(this.hd){mesh.ellipse(v.x,v.y,9.3,9,4,color);}else{mesh.disc(v.x,v.y,9.2,15,'#fff1cc');mesh.disc(v.x,v.y,9.3,12,color);}if(walls.has(id)){if(this.hd)this.pieceSprites.push({key:`hd-wall-${piece.owner}`,x:v.x,y:v.y,z:10,foot:true});else mesh.model(this.model('wall',color),v.x,v.y,10,.85);}if(this.hd)this.pieceSprites.push({key:`hd-${piece.kind==='SETTLEMENT'?'house':'city'}-${piece.owner}`,x:v.x,y:v.y,z:10,foot:true});else mesh.model(this.model(piece.kind==='SETTLEMENT'?'settlement':'city',color),v.x,v.y,10,.8);
+    if(this.hd)labels.push({key:`owner-${piece.owner}`,x:v.x,y:v.y,z:10,offsetX:16,offsetY:piece.kind==='SETTLEMENT'?32:40});
+    if(piece.kind==='METROPOLIS'){const track=g.metropolis_tracks?.[id]||'';if(this.hd){this.pieceSprites.push({key:`hd-crown-${piece.owner}`,x:v.x,y:v.y,z:40,foot:true});labels.push({key:'badge'+(track[0]||'S'),x:v.x,y:v.y,z:40,offsetX:15,scale:.6});}else labels.push({key:'badge'+(track[0]||'S'),x:v.x,y:v.y,z:52});}
+   }else if(knight){const color=CatanArt.pieceColor(colors[knight.owner]);if(this.hd){mesh.ellipse(v.x,v.y,9.3,7,3,color);}else{mesh.disc(v.x,v.y,9.2,13,'#fff1cc');mesh.disc(v.x,v.y,9.3,11,color);}if(legal)mesh.disc(v.x,v.y,9.4,16,'#ffe36c');if(this.hd){labels.push({key:`owner-${knight.owner}`,x:v.x,y:v.y,z:10,offsetX:-16,offsetY:25});this.pieceSprites.push({key:`hd-knight-${knight.owner}-${!!knight.active}-${CatanArt.knightStrength(knight.level)}`,x:v.x,y:v.y,z:10,foot:true});labels.push({key:'badge'+CatanArt.knightStrength(knight.level),x:v.x,y:v.y,z:10,offsetX:12,offsetY:-4,scale:.65});}else labels.push({key:`knight-${knight.owner}-${!!knight.active}-${CatanArt.knightStrength(knight.level)}`,x:v.x,y:v.y,z:22});}
   }
   for(const id of targets.legalH){const h=hexes[id];if(!h)continue;const ps=polygonPoints(h,l);for(let i=0;i<ps.length;i++)mesh.line(ps[i],ps[(i+1)%ps.length],4,10,'#ffe36c');}
   for(const [id,kind] of [[g.robber_hex,'robber'],[g.pirate_hex,'pirate']])if(hexes[id]){
    const h=hexes[id],x=h.x+(kind==='robber'?18:0),y=h.y+5,z=kind==='robber'?10:2;
-   mesh.disc(x,y,z,14,'#a54735');mesh.disc(x,y,z+.2,11,'#fff4d5');
-   mesh.model(this.model(kind,kind==='robber'?'#364853':undefined),x,y,z+.3,.8);
+   if(this.hd){mesh.ellipse(x,y,z+.2,8,4,'#b49c6a');}else{mesh.disc(x,y,z,14,'#a54735');mesh.disc(x,y,z+.2,11,'#fff4d5');}
+   if(this.hd)this.pieceSprites.push({key:'hd-'+kind,x,y,z:z+.3,foot:true});else mesh.model(this.model(kind,kind==='robber'?'#364853':undefined),x,y,z+.3,.8);
    // Billboard captions stay readable above the depth-tested ships/terrain,
    // including when camera rotation puts another piece in front of a blocker.
    labels.push({key:'token'+kind,x:h.x,y:h.y,z:10,offsetY:-26});
   }
-  if(g.merchant){const h=hexes[g.merchant.hex];if(h){mesh.disc(h.x-24,h.y+20,10,9,colors[g.merchant.owner]);mesh.box(h.x-24,h.y+20,10,10,10,16,colors[g.merchant.owner]);}}
+  if(g.merchant){const h=hexes[g.merchant.hex];if(h){if(this.hd)mesh.ellipse(h.x-24,h.y+20,10,7,3,colors[g.merchant.owner]);else mesh.disc(h.x-24,h.y+20,10,9,colors[g.merchant.owner]);if(this.hd)this.pieceSprites.push({key:`hd-merchant-${g.merchant.owner}`,x:h.x-24,y:h.y+20,z:10,foot:true});else mesh.box(h.x-24,h.y+20,10,10,10,16,colors[g.merchant.owner]);}}
+  if(this.hd)this.upload('shadows',contactShadows([...this.activeScenery,...this.pieceSprites],this.atlasItems));
   this.upload('pieces',mesh.data);this.metrics.pieceUploads++;
-  const data=[];for(const label of labels){const a=this.atlasItems.get(label.key);if(!a)continue;for(const [x,y,u,v] of [[-1,-1,0,1],[1,-1,1,1],[1,1,1,0],[-1,-1,0,1],[1,1,1,0],[-1,1,0,0]])data.push(label.x,label.y,label.z,x*a.w/2+(label.offsetX||0),y*a.h/2+(label.offsetY||0),a.u+u*a.du,a.v+v*a.dv);}
-  this.upload('labels',data);
+  this.uploadSprites('labels',labels);
  }
+ uploadSprites(name,labels){
+  const data=[];for(const label of labels){const a=this.atlasItems.get(label.key);if(!a)continue;const scale=label.scale||1;for(const [x,y,u,v] of [[-1,-1,0,1],[1,-1,1,1],[1,1,1,0],[-1,-1,0,1],[1,1,1,0],[-1,1,0,0]])data.push(label.x,label.y,label.z,x*a.w*scale/2+(label.offsetX||0),(y+(label.foot?1:0))*a.h*scale/2+(label.offsetY||0)-(label.foot?(a.footInset||0):0),a.u+u*a.du,a.v+v*a.dv);}
+  this.upload(name,data);
+ }
+
  // Paint the entire projected board, including areas currently outside the
  // viewport. Orthographic panning then needs only a compositor translation;
  // exposing an edge at high zoom never reveals an unpainted strip.
@@ -243,8 +296,11 @@ class Board3D{
   this.drawKey=key;this.dirty=false;this.resize(camera,r);
   const gl=this.gl;gl.viewport(0,0,this.canvas.width,this.canvas.height);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.LEQUAL);gl.disable(gl.BLEND);
   const uniforms=p=>{gl.useProgram(p.program);gl.uniform4f(p.view,camera.vb.x+camera.vb.width/2-(camera.interactive?camera.pan.x:0),camera.vb.y+camera.vb.height/2-(camera.interactive?camera.pan.y:0),scale,0);gl.uniform4f(p.camera,camera.yaw,camera.tilt,0,0);gl.uniform2f(p.size,this.paintSize.width,this.paintSize.height);};
-  const p=this.solid;uniforms(p);for(const name of ['terrain','pieces']){gl.bindBuffer(gl.ARRAY_BUFFER,this.buffers[name]);gl.enableVertexAttribArray(p.position);gl.vertexAttribPointer(p.position,3,gl.FLOAT,false,24,0);gl.enableVertexAttribArray(p.color);gl.vertexAttribPointer(p.color,3,gl.FLOAT,false,24,12);gl.drawArrays(gl.TRIANGLES,0,this.counts[name]);}gl.disableVertexAttribArray(p.position);gl.disableVertexAttribArray(p.color);
-  const s=this.sprite;uniforms(s);gl.disable(gl.DEPTH_TEST);gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);gl.bindTexture(gl.TEXTURE_2D,this.texture);gl.bindBuffer(gl.ARRAY_BUFFER,this.buffers.labels);for(const [attribute,n,offset] of [[s.position,3,0],[s.offset,2,12],[s.uv,2,20]]){gl.enableVertexAttribArray(attribute);gl.vertexAttribPointer(attribute,n,gl.FLOAT,false,28,offset);}gl.drawArrays(gl.TRIANGLES,0,this.counts.labels);for(const attribute of [s.position,s.offset,s.uv])gl.disableVertexAttribArray(attribute);this.metrics.draws++;
+  const solid=name=>{const p=this.solid;uniforms(p);gl.enable(gl.DEPTH_TEST);gl.disable(gl.BLEND);gl.bindBuffer(gl.ARRAY_BUFFER,this.buffers[name]);gl.enableVertexAttribArray(p.position);gl.vertexAttribPointer(p.position,3,gl.FLOAT,false,24,0);gl.enableVertexAttribArray(p.color);gl.vertexAttribPointer(p.color,3,gl.FLOAT,false,24,12);gl.drawArrays(gl.TRIANGLES,0,this.counts[name]);gl.disableVertexAttribArray(p.position);gl.disableVertexAttribArray(p.color);};
+  const sprites=name=>{const s=this.sprite;uniforms(s);gl.disable(gl.DEPTH_TEST);gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);gl.bindTexture(gl.TEXTURE_2D,this.texture);gl.bindBuffer(gl.ARRAY_BUFFER,this.buffers[name]);for(const [attribute,n,offset] of [[s.position,3,0],[s.offset,2,12],[s.uv,2,20]]){gl.enableVertexAttribArray(attribute);gl.vertexAttribPointer(attribute,n,gl.FLOAT,false,28,offset);}gl.drawArrays(gl.TRIANGLES,0,this.counts[name]);for(const attribute of [s.position,s.offset,s.uv])gl.disableVertexAttribArray(attribute);};
+  if(this.hd){const order=(a,b)=>project(a,camera,r).y-project(b,camera,r).y;this.uploadSprites('scenery',this.activeScenery.slice().sort(order));this.uploadSprites('sprites',this.pieceSprites.slice().sort(order));}
+  solid('terrain');if(this.hd){const p=this.ground;uniforms(p);gl.enable(gl.DEPTH_TEST);gl.disable(gl.BLEND);gl.bindTexture(gl.TEXTURE_2D,this.texture);gl.bindBuffer(gl.ARRAY_BUFFER,this.buffers.ground);gl.enableVertexAttribArray(p.position);gl.vertexAttribPointer(p.position,3,gl.FLOAT,false,20,0);gl.enableVertexAttribArray(p.uv);gl.vertexAttribPointer(p.uv,2,gl.FLOAT,false,20,12);gl.drawArrays(gl.TRIANGLES,0,this.counts.ground);gl.disableVertexAttribArray(p.position);gl.disableVertexAttribArray(p.uv);const shadow=this.shadow;uniforms(shadow);gl.disable(gl.DEPTH_TEST);gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);gl.bindBuffer(gl.ARRAY_BUFFER,this.buffers.shadows);gl.enableVertexAttribArray(shadow.position);gl.vertexAttribPointer(shadow.position,3,gl.FLOAT,false,28,0);gl.enableVertexAttribArray(shadow.color);gl.vertexAttribPointer(shadow.color,4,gl.FLOAT,false,28,12);gl.drawArrays(gl.TRIANGLES,0,this.counts.shadows);gl.disableVertexAttribArray(shadow.position);gl.disableVertexAttribArray(shadow.color);sprites('scenery');}solid('pieces');if(this.hd)sprites('sprites');sprites('labels');this.metrics.draws++;
+
  }
  pick(p,camera=this.camera){
   if(!this.game)return null;const l=this.layout,scale=boardScale(camera,this.rect),projected=p=>project(p,camera,this.rect);
@@ -257,5 +313,5 @@ class Board3D{
   return null;
  }
 }
-global.CatanBoard3D={Board3D,project,unproject,boardScale,coastEdges,portPosition,polygonPoints,boardFrame,boardSurface};
+global.CatanBoard3D={Board3D,contactShadows,project,unproject,boardScale,coastEdges,portPosition,polygonPoints,boardFrame,boardSurface};
 })(globalThis);

@@ -1,0 +1,51 @@
+{
+  "games": 7328,
+  "complete": 7328,
+  "capped": 0,
+  "replayed_actions": 2708944,
+  "source_hashes_match": true,
+  "training_selection_recomputed": true,
+  "all_training_and_confirmation_seats_verified": true,
+  "traces_match_hashes": true,
+  "no_layout_overlap_with_previous_external_benchmarks": true,
+  "selected_policy_reruns": {
+    "2": {
+      "decisions": 253,
+      "matched": true,
+      "original": "eval-2-builder-trained-0-0",
+      "original_trace_sha256": "d346ea69786b9adaa0c0d9b47c340724c2b781b73954747bb995c64968a8753a",
+      "rerun_trace_sha256": "db0bf372f4b16b6648de94e45cbd1f506685376a9eb7fae8df21aef27662cd72"
+    },
+    "3": {
+      "decisions": 324,
+      "matched": true,
+      "original": "eval-3-builder-trained-0-0",
+      "original_trace_sha256": "86d8d29d37ccc97919367dd667c25fa3a133426d5d70028e7101b5bb2c16f876",
+      "rerun_trace_sha256": "4166eec7468c42bcfc2e80c46c5b9bba485ac021abd0c0e7a913e81a8732ed4f"
+    },
+    "4": {
+      "decisions": 342,
+      "matched": true,
+      "original": "eval-4-builder-trained-0-0",
+      "original_trace_sha256": "ec362b925a3e6dfe87513f11dbc8fdea8e5f63a861d86cb6d1c45a070b71908a",
+      "rerun_trace_sha256": "27059baa331baf76ac8bb40cce0a7826921e8e4c45fa4f94d7b7dd1de085e205"
+    },
+    "5": {
+      "decisions": 529,
+      "matched": true,
+      "original": "eval-5-builder-trained-0-0",
+      "original_trace_sha256": "cd3683246a4637da03a8e1b32723930b95a02d9d7ca1522fd4692fa097c720d7",
+      "rerun_trace_sha256": "53908ee9fc646b7eb2757949aeaf99238e8fad6977c2426a7e1271223f8cf929"
+    },
+    "6": {
+      "decisions": 579,
+      "matched": true,
+      "original": "eval-6-builder-trained-0-0",
+      "original_trace_sha256": "d2d971ff29ee89eb44a6a4d3073c2420a9c7f11230bb081e9af85eb66154c8eb",
+      "rerun_trace_sha256": "cd9259b1d2d00236b278d9b45d5f8f6efd1a1c645f2daacd7b9bcf18b84a402f"
+    }
+  },
+  "audit_source_sha256": "de1f8a8df8783f601a9aa3afbdbfd369ce78547696a08e2024ba353623fd4dd8",
+  "focused_tests_passed": 11,
+  "test_command": "PYTHONHASHSEED=0 work/external-benchmark-20261005/venv/bin/python -m pytest tests/test_external_catan.py tests/test_player_counts.py tests/test_player_count_tuning.py -q"
+}

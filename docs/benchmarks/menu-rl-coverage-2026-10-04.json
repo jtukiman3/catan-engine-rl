@@ -1,0 +1,62 @@
+{
+  "note": "Descriptive training coverage only; learned choices exclude forced wins/singletons. Added means outside the original menu prefix. Caps flag any bounded search/retention incompleteness, not necessarily a missed good move. Source may be partially trained.",
+  "methods": {
+    "combo": {
+      "games": 3072,
+      "decisions": 41829,
+      "expanded_decisions": 41829,
+      "capped": 1307,
+      "funding_capped": 4,
+      "added_chosen": 11476,
+      "added_available": 24880,
+      "triple_available": 253,
+      "seconds": 2956.0871464888332,
+      "wins": 130,
+      "candidate_count_quantiles": {
+        "mean": 11.432953214277177,
+        "median": 9.0,
+        "p90": 16.0,
+        "max": 128.0
+      },
+      "mean_game_seconds": 0.9622679513310004
+    },
+    "small": {
+      "games": 3072,
+      "decisions": 43419,
+      "expanded_decisions": 0,
+      "capped": 0,
+      "funding_capped": 0,
+      "added_chosen": 0,
+      "added_available": 0,
+      "triple_available": 0,
+      "seconds": 2462.5910175391473,
+      "wins": 200,
+      "candidate_count_quantiles": {
+        "mean": 4.850019576683019,
+        "median": 6.0,
+        "p90": 7.0,
+        "max": 9.0
+      },
+      "mean_game_seconds": 0.8016246801885245
+    },
+    "wide": {
+      "games": 3072,
+      "decisions": 41746,
+      "expanded_decisions": 41746,
+      "capped": 84,
+      "funding_capped": 0,
+      "added_chosen": 11256,
+      "added_available": 24576,
+      "triple_available": 0,
+      "seconds": 2560.883309361292,
+      "wins": 173,
+      "candidate_count_quantiles": {
+        "mean": 10.712619173094428,
+        "median": 8.0,
+        "p90": 15.0,
+        "max": 128.0
+      },
+      "mean_game_seconds": 0.8336208689327123
+    }
+  }
+}

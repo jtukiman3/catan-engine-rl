@@ -18,6 +18,8 @@ from .seafarers_maps import SCENARIO_METADATA, supports_random_desert
 from .seafarers_logging import action_description
 from .seafarers_testing import edit_position, prepare_play, integer
 from .seafarers_snapshot import export_snapshot, import_snapshot
+from .builder import BuildPolicy
+from .builder_models import playable_builder
 from .seafarers_bots import bot_observation, jev_policies, load_jev_key
 from .model import EventDie
 
@@ -97,6 +99,9 @@ class Room:
         self.jev_available = bool(os.environ.get("TYPESAFE_API_KEY")) if jev_available is None else jev_available
         self._jev_policy_factory = jev_policy_factory or jev_policies
         self._jev_policies = {}
+        self._builder_policies = {}
+        self._mcts_policies = {}
+        self._builder_events = []
         self._jev_job = None
         self.jev_max_requests = 1000
         self.bot_error = None
@@ -114,6 +119,8 @@ class Room:
 
     def _action_event(self, message: str, player: int, before: dict[str, Any],
                       action: dict[str, Any] | None, after: dict[str, Any], *, chosen_dice: bool = False) -> None:
+        if action and action.get("type") == "play_development":
+            self._builder_events.append({"step": self.revision, "action": dict(action)})
         description = action_description(before, action, after)
         if chosen_dice:
             description["details"].insert(0, "Dice chosen in test mode.")
@@ -176,6 +183,18 @@ class Room:
             if target is not None:
                 self._event(f"Host set the victory target to {target} VP")
 
+    @property
+    def builder_available(self) -> bool:
+        return self.player_count in (3, 4)
+
+    @property
+    def mcts_available(self) -> bool:
+        from importlib.util import find_spec
+        return (self.scenario_id in ("base", "new-shores")
+                and 3 <= self.player_count <= 6
+                and self.options.get("turn_rule", "paired") == "paired"
+                and find_spec("catan_engine._catan_native") is not None)
+
     def fill_bots(self, token: str, expected: object, *, policy: str = "local", max_requests: int = 1000) -> None:
         with self.lock:
             if token != self.host_token:
@@ -183,8 +202,12 @@ class Room:
             self._check_revision(expected)
             if self.started:
                 raise ValueError("game has already started")
-            if policy not in ("local", "jev"):
-                raise ValueError("bot policy must be local or jev")
+            if policy not in ("local", "jev", "builder", "mcts"):
+                raise ValueError("bot policy must be local, builder, mcts, or jev")
+            if policy == "builder" and not self.builder_available:
+                raise ValueError("Builder supports games with 3–4 players")
+            if policy == "mcts" and not self.mcts_available:
+                raise ValueError("MCTS requires the native engine, Base or New Shores, 3–6 players, and paired turns")
             max_requests = integer(max_requests, 1, 10000, "JEV request limit")
             if policy == "jev" and not self.jev_available:
                 raise ValueError("JEV needs TYPESAFE_API_KEY on the server")
@@ -192,13 +215,13 @@ class Room:
             policies = self._jev_policy_factory(open_seats, max_requests) if policy == "jev" and open_seats else {}
             for seat, value in enumerate(self.seats):
                 if value is None:
-                    self._claim(seat, f"JEV {seat + 1}" if policy == "jev" else f"Navigator {seat + 1}", bot=True)
+                    self._claim(seat, f"{dict(jev='JEV', builder='Builder', mcts='MCTS', local='Navigator')[policy]} {seat + 1}", bot=True)
                     self.seats[seat]["bot_policy"] = policy
             self._jev_policies.update(policies)
             if policies:
                 self.jev_max_requests = max_requests
             self.revision += 1
-            self._event(f"Open seats were filled with {'JEV' if policy == 'jev' else 'local'} bots")
+            self._event(f"Open seats were filled with {dict(jev='JEV', builder='Builder', mcts='MCTS', local='local')[policy]} bots")
 
     def preferences(self, token: str, payload: dict[str, Any]) -> None:
         with self.lock:
@@ -229,6 +252,8 @@ class Room:
                         del self.tokens[old_token]
                     self.seats[seat] = None
                     self._jev_policies.pop(seat, None)
+                    self._builder_policies.pop(seat, None)
+                    self._mcts_policies.pop(seat, None)
                     removed += 1
             if removed:
                 self.revision += 1
@@ -316,7 +341,35 @@ class Room:
                 self._start_jev(player, single_step=not chain)
                 break
             before = self.game.view(player)
-            action = self.game.bot_step(player)
+            policy_name = self.seats[player].get("bot_policy")
+            if policy_name in ("builder", "mcts"):
+                policies = self._mcts_policies if policy_name == "mcts" else self._builder_policies
+                policy = policies.get(player)
+                observation = bot_observation(self.game, player)
+                observation["step"] = self.revision
+                observation["view"]["visible_events"] = self._builder_events
+                try:
+                    if policy is None:
+                        if policy_name == "mcts":
+                            from .expansion_mcts import SearchPolicy
+                            policy = SearchPolicy(self.seed + player)
+                        else:
+                            policy = playable_builder(self.scenario_id, self.expansions, self.seed + player)
+                        policies[player] = policy
+                    action = policy.choose_action(observation)
+                    candidate = deepcopy(self.game)
+                    candidate.act(player, action)
+                except Exception:
+                    policies.pop(player, None)
+                    label = "MCTS" if policy_name == "mcts" else "Builder"
+                    self.bot_error = f"{label} could not choose a legal move. Resume to retry, or use local bots."
+                    self.bots_paused = True
+                    self.revision += 1
+                    self._event(self.bot_error)
+                    break
+                self.game = candidate
+            else:
+                action = self.game.bot_step(player)
             after = self.game.view(player)
             if after == before:
                 self._event(f"{self.seats[player]['name']} could not move")
@@ -595,6 +648,10 @@ class Room:
             if command == "roll":
                 self._action_event("Host chose dice", self.test_seat, before_roll,
                                    {"type": "roll"}, self.game.view(self.test_seat), chosen_dice=True)
+            if command in {"restore", "apply", "import"}:
+                self._builder_policies.clear()
+                self._mcts_policies.clear()
+                self._builder_events.clear()
             marker = ({"summary": "Imported an exact test case." if command == "import" else "Restored the saved checkpoint." if command == "restore" else "Applied a test position; a fresh turn begins.",
                        "details": [], "category": "checkpoint", "phase": "checkpoint", "turn": self.game.turn}
                       if command in {"restore", "apply", "import"} else {})
@@ -643,7 +700,7 @@ class Room:
                 "bot_animation": self.bot_animation,
                 "bot_error": self.bot_error,
                 "bot_thinking": self._jev_job["player"] if self._jev_job is not None else None,
-                "bot_policies": ["local"] + (["jev"] if self.jev_available else []),
+                "bot_policies": ["local"] + (["builder"] if self.builder_available else []) + (["mcts"] if self.mcts_available else []) + (["jev"] if self.jev_available else []),
                 "jev": {"requests": self._jev_request_count(),
                         "max_requests": self.jev_max_requests},
                 "test": test_view,
@@ -766,7 +823,10 @@ def make_handler(app: RoomApplication) -> type[BaseHTTPRequestHandler]:
             return query.get("token", [""])[0]
 
         def _file(self, name: str, mime: str) -> None:
-            body = (WEB_DIR / name).read_bytes()
+            self._file_path(WEB_DIR / name, mime)
+
+        def _file_path(self, path: Path, mime: str) -> None:
+            body = path.read_bytes()
             self.send_response(200)
             self.send_header("Content-Type", mime)
             self.send_header("Content-Length", str(len(body)))
@@ -781,7 +841,19 @@ def make_handler(app: RoomApplication) -> type[BaseHTTPRequestHandler]:
                     return self._file("index.html", "text/html; charset=utf-8")
                 if parts == ["graphics"]:
                     return self._file("studio.html", "text/html; charset=utf-8")
-                if len(parts) == 2 and parts[0] == "assets" and parts[1] in {"app.js", "style.css", "fixes.css", "art.js", "studio.js", "studio.css", "refresh.css"}:
+                if parts == ["graphics", "study"]:
+                    return self._file("study.html", "text/html; charset=utf-8")
+                if parts[:2] == ["graphics", "hd2d"]:
+                    # Read-only mount of the existing local visual study. Only
+                    # these public assets are exposed; artwork stays in place.
+                    name = "/".join(parts[2:])
+                    allowed = {"index.html", "style.css", "playground.js", "combined-sample.js", "vendor/three.module.min.js", "vendor/three.core.min.js"}
+                    path = Path(__file__).resolve().parents[2] / "work" / "hd2d-exploration-20261002" / name
+                    if name in allowed and path.is_file():
+                        mime = "text/html; charset=utf-8" if name.endswith("html") else "text/css; charset=utf-8" if name.endswith("css") else "text/javascript; charset=utf-8"
+                        return self._file_path(path, mime)
+                    return self._json(404, {"error": "HD-2D visual study is unavailable"})
+                if len(parts) == 2 and parts[0] == "assets" and parts[1] in {"app.js", "style.css", "fixes.css", "art.js", "board3d.js", "studio.js", "studio.css", "refresh.css", "study.js", "study.css"}:
                     return self._file(parts[1], "text/javascript; charset=utf-8" if parts[1].endswith("js") else "text/css; charset=utf-8")
                 if parts == ["api", "scenarios"]:
                     return self._json(200, {"scenarios": [{"id": k, **v, "random_desert_players": [p for p in v["players"] if supports_random_desert(k, p)]} for k, v in SCENARIOS.items()], "expansions": ["seafarers", "cities_knights"], "game_options": ["random_desert", "friendly_robber", "random_start", "seed", "turn_rule", "domestic_trade"]})
@@ -848,10 +920,13 @@ def main() -> None:
     parser.add_argument("--backend", choices=("python", "rust"), default="python", help="rules engine (Rust requires scripts/build_native.py)")
     parser.add_argument("--host", default="127.0.0.1")
     parser.add_argument("--port", type=int, default=8766)
-    parser.add_argument("--jev-key-file", help="env file containing TYPESAFE_API_KEY (kept on the server)")
+    parser.add_argument("--jev-key-file", metavar="PATH", help="plain-text key or env file containing TYPESAFE_API_KEY (kept on the server)")
     args = parser.parse_args()
     if args.jev_key_file:
-        load_jev_key(args.jev_key_file)
+        try:
+            load_jev_key(args.jev_key_file)
+        except (OSError, ValueError) as error:
+            parser.error(f"Cannot enable JEV: {error}")
     run(args.host, args.port, backend=args.backend)
 
 

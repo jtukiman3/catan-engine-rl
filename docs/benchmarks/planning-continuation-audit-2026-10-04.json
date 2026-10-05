@@ -1,0 +1,1797 @@
+{
+  "waves": {
+    "planning-continuation-20261004": {
+      "protocol": {
+        "scope": "Exploratory mechanistic continuation ablation; cannot change main selection.",
+        "hypothesis": "Under a tiny budget, unlearned future own choices can be worse than fixed Builder continuation.",
+        "configs": {
+          "flat": {
+            "method": "flat",
+            "menu": "small",
+            "objective": "own",
+            "horizon": 2,
+            "seconds": 0.5,
+            "exploration": 1.4142135623730951,
+            "active_mutation": false,
+            "root_only": false
+          },
+          "ismcts-full": {
+            "method": "ismcts",
+            "menu": "small",
+            "objective": "own",
+            "horizon": 2,
+            "seconds": 0.5,
+            "exploration": 1.4142135623730951,
+            "active_mutation": false,
+            "root_only": false
+          },
+          "ismcts-root": {
+            "method": "ismcts",
+            "menu": "small",
+            "objective": "own",
+            "horizon": 2,
+            "seconds": 0.5,
+            "exploration": 1.4142135623730951,
+            "active_mutation": false,
+            "root_only": true
+          },
+          "rhea-full": {
+            "method": "rhea",
+            "menu": "small",
+            "objective": "own",
+            "horizon": 2,
+            "seconds": 0.5,
+            "exploration": 1.4142135623730951,
+            "active_mutation": false,
+            "root_only": false
+          },
+          "rhea-root": {
+            "method": "rhea",
+            "menu": "small",
+            "objective": "own",
+            "horizon": 2,
+            "seconds": 0.5,
+            "exploration": 1.4142135623730951,
+            "active_mutation": false,
+            "root_only": true
+          }
+        },
+        "panels": {
+          "primary": {
+            "start": 431000000,
+            "boards": 20,
+            "opponent": "builder"
+          },
+          "transfer": {
+            "start": 432000000,
+            "boards": 10,
+            "opponent": "search"
+          }
+        },
+        "budget": "All arms .5 soft seconds, original small menu, own cutoff, two-cycle horizon. Original UCT exploration and original RHEA mutation. Root-only MCTS disables deeper tree decisions; root-only RHEA has one gene. All later choices use Builder.",
+        "contrasts": [
+          "ismcts-root minus ismcts-full",
+          "rhea-root minus rhea-full"
+        ],
+        "uncertainty": "10000 paired whole-board bootstrap draws. Complete boards only; retain missing games, caps and errors. Exploratory, no multiple-comparison significance claims.",
+        "scheduling": "Queued until main campaign native replay finishes, at most two workers, dispatch stops 14:40 UTC. Finish in-flight games. Interleave primary and transfer full boards.",
+        "deadline": "2026-10-04T14:40:00+00:00",
+        "source": {
+          "source/scripts/__pycache__/experiment_planning_campaign.cpython-314.pyc": "fd8a7f5e003777ab5e9be16b2d2f26adba01f67b95e0e82dc51302eea22f4061",
+          "source/scripts/critic_rl.py": "26efbe42ecfae538ec8f39f32608fd992f1462ee5b802267f9d7c323e8cc2ff5",
+          "source/scripts/diagnose_planning.py": "ef10d55858e59269fcc9041dd8d372faef674d89a87eafac0c650f4ee013048c",
+          "source/scripts/experiment_online_rl.py": "53e59999bc6f2a226440c32b42260c8a9b868f2545f870d19f98861a3b703b4a",
+          "source/scripts/experiment_planning.py": "b31ea3af60c232d43dc6a82cccb8f50833c7560adbc15e25eb47519929e238f4",
+          "source/scripts/experiment_planning_campaign.py": "2046c91098e9b111345e2aacdfb11b1b1be83d078f4a072755de37f867177c6b",
+          "source/scripts/experiment_planning_continuation.py": "e40e52882c1946f069656ba9965015d77674d99b5511d6c672b86debeb9d1132",
+          "source/scripts/fast_builder_value.py": "b2cb4c356fddb7161e947e3e674995b64694a230d88b575c036b69b80ed7851c",
+          "source/scripts/information_search.py": "1299c1e28a3055b1d2cb3991d61143c7645cbc3bbc7ea4aa7938ed274397c8d4",
+          "source/scripts/online_rl.py": "db5d11e5609847702ac2c2939ed0e8dc1f4c8a255a8cf269f84bf3428b064371",
+          "source/scripts/planning_continuation_tree.py": "8a47ac9b5c62c89da187e3df4202d1d1d56617207eab48a3827ed577c17eeeff",
+          "source/scripts/planning_lab.py": "4b5e5abe0e8b083d1fd6c6736f2807f602153d1e3cde335a3d4f6977f2c803aa",
+          "source/scripts/planning_lab_rhea.py": "8df7cc5317a09a10ea2e9ec87ee0fd8f1d49c404ac922e1324beef0d58785f72",
+          "source/scripts/planning_lab_tree.py": "d2bcd196cc3908a51c644d3db0692e9eb6e55108ab2e3203d71b04c29d249569",
+          "source/scripts/rhea_search.py": "dc13f95a8910ad725bc5f1ceb4f4651357b87b9951cb6a6a2d25c84a972fe21c",
+          "source/scripts/search_rollout.py": "c3f26ce81a12baebadfa59c47447af26fbb34ef5dab20a62e2222a53581d0c3d",
+          "source/src/catan_engine/__init__.py": "707e0e25bcbdce10100a858479c1fb6e3dc7cf8878c24f1b006ca20fe51633c5",
+          "source/src/catan_engine/__pycache__/__init__.cpython-314.pyc": "f0ec5da1551d4221e1283d8d21f8bec0a74060c954cf5402ba2e8b0b4b06af8b",
+          "source/src/catan_engine/__pycache__/actions.cpython-314.pyc": "8999fba168638b1754d00695b39aaf00a57e65fed41d2e3be2507cc83c888463",
+          "source/src/catan_engine/__pycache__/benchmark.cpython-314.pyc": "26e6add21f40101d751686857c5ecf19c8cfd5d4b277eb7c4655b88c62fbf55d",
+          "source/src/catan_engine/__pycache__/engine.cpython-314.pyc": "588ff0a27b1b8091091f59cd0e104ae8f169ece47421b25bff95d2bd62f45f6d",
+          "source/src/catan_engine/__pycache__/experiment_io.cpython-314.pyc": "55ae08cd2c5999df73cf89be04657d86682a00e3ad47d38f8e3b9b193bd30a17",
+          "source/src/catan_engine/__pycache__/features.cpython-314.pyc": "c9096a862905cbdb6129b1173a68a709c2c10cec717ff79676d792623d3eff43",
+          "source/src/catan_engine/__pycache__/graph_experiment.cpython-314.pyc": "e49c50b500fc54a1db818e0d41fa045b2c8215f9a81b1cd689e02baaab7f84ed",
+          "source/src/catan_engine/__pycache__/graph_representation.cpython-314.pyc": "b47ae571532866541f06cfca9203a4bac0a5305451da6bf8b219a4bb0cf39c71",
+          "source/src/catan_engine/__pycache__/headless.cpython-314.pyc": "02efdb4fced76508b3f8312a4b6fdbd327d05e1639127b5d2525621199ec3b79",
+          "source/src/catan_engine/__pycache__/model.cpython-314.pyc": "b63c89d0f74ec65d64525a79395ab02e94667f1f024c135dd03cb2a5247761d9",
+          "source/src/catan_engine/__pycache__/phi.cpython-314.pyc": "7896edf27c3400fd78e620599ec4933b09e9204748a960b9d9169947ec4c025f",
+          "source/src/catan_engine/__pycache__/phi_experiment.cpython-314.pyc": "c325680a683925757e72c369b0d371ad39526ae20dac22a61af67cd7f3646e1a",
+          "source/src/catan_engine/__pycache__/placement_experiment.cpython-314.pyc": "3eb778cbce9dbeecb22534487dc708de8a61330983c9c7fad6959628ecc25e43",
+          "source/src/catan_engine/__pycache__/recording.cpython-314.pyc": "c171b4011b970d00ce92ffc0591591dbd31bb5261221ccc015e2cd9e80b9cd3a",
+          "source/src/catan_engine/__pycache__/rl.cpython-314.pyc": "7ca33b2bee5859501fa63c3b05f319ea3645444a7bac930194d1d324ba32451d",
+          "source/src/catan_engine/__pycache__/rust_backend.cpython-314.pyc": "3f2809548684c281415f45bb22e00a265c4f6a5914d95383ab6949b5c5a6f40f",
+          "source/src/catan_engine/__pycache__/seafarers.cpython-314.pyc": "f9659d56c779b7b1ce14c05aa60896b1a2280d2994170912afdbda3d63e18f61",
+          "source/src/catan_engine/__pycache__/seafarers_maps.cpython-314.pyc": "fb02032ae5acae21ad60fa853d4ff81cda4d2d52da205ccf4968452c7d18d064",
+          "source/src/catan_engine/__pycache__/tactical.cpython-314.pyc": "fa03481c8d9cc0915fcef7d3879f9163deed438f6cf5426d821a4f9483b6a82d",
+          "source/src/catan_engine/__pycache__/visibility.cpython-314.pyc": "663324617d7bc508742257bb957dc68454fa4456a5d5a05754f7d8298259e29a",
+          "source/src/catan_engine/_catan_native.cpython-314-x86_64-linux-gnu.so": "51faab1bca5d0d06ab29b217d99a7b6b0331d8c442b67601edeb1221008dd8f0",
+          "source/src/catan_engine/actions.py": "601ab08d9cfbba1265930505e12928d516e35f1ba8f56ef4ae4f8a60c9f70f75",
+          "source/src/catan_engine/agent.py": "5fea5d29bbe18fde6b4b4e99d48ba65ce06f12a1ac4846b2398bf4a7fb2ea7d5",
+          "source/src/catan_engine/benchmark.py": "731973006728dd846d8a2187c230152ab462e9b6838045b2bd291f09d4b1bb31",
+          "source/src/catan_engine/build_search.py": "8868317c8ded88f2640fdbc2568c21238ab919897f51cfc489a150930c39a67c",
+          "source/src/catan_engine/continuation_experiment.py": "6d67c53a4bc6d72d8029dd8d9ab4fde6b162b9393fc3794df1180a64e3d0849d",
+          "source/src/catan_engine/counterfactual_experiment.py": "b47e0736074f6e87e66182b2d4633fec3d2535394860fdcafbf79259cf90d689",
+          "source/src/catan_engine/dataset.py": "3ac5c699babea0c153e9f172b411130a40ef8d00f793bfc9ca58c4554b782936",
+          "source/src/catan_engine/engine.py": "0d17527e44b9014dccf649cedd79183ea6752b9f4483b5f7d362c5a6b1473b55",
+          "source/src/catan_engine/experiment_io.py": "987428f28ceca2a3e88875f71ee25d438e602151f9d54c1ee6cb797f37190d28",
+          "source/src/catan_engine/features.py": "d171bb26e032778463344e40d01f2e2b8e7e54094ece54b9ec3b1001f0a37eb7",
+          "source/src/catan_engine/gameplay_experiment.py": "72bf079668ecbbe830e4eed0e5558390720f9ae9f0cd0d57bcf732e972501df6",
+          "source/src/catan_engine/gameplay_value.py": "0185769a94f2fd4be40218d62d29a27b926d5ebea9d9a0f32fed7c4921086759",
+          "source/src/catan_engine/graph_experiment.py": "cd3787fe4e482b033c19bb64bbce7adf688066f0330c269c17249404b943a3c0",
+          "source/src/catan_engine/graph_representation.py": "6ec29162665bc6b436dd264c26cc1fe029b6061a24612f8df41aec7a1488d20f",
+          "source/src/catan_engine/headless.py": "e5de33b07835bf6c6c486a28e8db8ed46ccc27abe062b685994e21f5afb6d488",
+          "source/src/catan_engine/jev.py": "9f8cd1c9df1dc1e07340aecef2f900a5099ef7e65feec384c3dc1f4fd1f4e18b",
+          "source/src/catan_engine/jev_experiment.py": "f57bf5943ffe748b388fbc78ece7789648ee66349781cf4e1f56d1cfab805597",
+          "source/src/catan_engine/lookahead.py": "70c0eacba6a28fb5f2f54fe3afeef91e6afd357e1077b2d5ed03197ae4a58541",
+          "source/src/catan_engine/lookahead_experiment.py": "43057babb79234c3b8ff4777583f2edb416a8d653217c74bfaa98c07aef2a07c",
+          "source/src/catan_engine/matched_experiment.py": "293f87b60eb63436c027d4aafd37cc9a054f7ebae236802a0117fa51aac3f613",
+          "source/src/catan_engine/matched_plans.py": "5d7c6cfc6c11c91fd2dcdb30cb981c1098d158fb9e2732225a6084922de5956c",
+          "source/src/catan_engine/model.py": "67295af56d06ad90ad39355e54db12b861482d76066f24697621c90004b60a89",
+          "source/src/catan_engine/phi.py": "44a03b94b0eb38bf96cbd3874186e2ab543ec13d7a4ffe4f215264a6c9997806",
+          "source/src/catan_engine/phi_experiment.py": "4ce0e9d8061893a8906dd96dfa0e98672bd53435cceff7d2a90137088a2413ca",
+          "source/src/catan_engine/phi_model.json": "c003342e014f7d36ce6d7a1c903c7737d591f718f248b3bb4c3c8913f9e3b89d",
+          "source/src/catan_engine/placement_experiment.py": "170374b991e317480b17c8739ba401b75f7bb2aafbd4696dc817a9b0a32d32b6",
+          "source/src/catan_engine/recording.py": "62470c3685e96ea7593e3e2cc8531684a5254cf828afa52a85c6ef1744dc75e2",
+          "source/src/catan_engine/resource_analysis.py": "4bf18c5ed3ab0968c59b7669c583b8f7cda5a764746de9d460f3f9ff0f9f7105",
+          "source/src/catan_engine/resource_metrics.py": "4c0e22c2bd37f9028f217a9c1126a8bcbaaa27722de589ae89820a4d4283eb4f",
+          "source/src/catan_engine/rl.py": "6022ea065d0c9fb466bbc1ca015eaf8f35781aebf02504181a1971078aaba39e",
+          "source/src/catan_engine/rust_backend.py": "82f7e870039d817e7cae5e87037961ad5eac852ccce2a4be5871ee6a56278efd",
+          "source/src/catan_engine/sandbox.py": "611a927d740ab0277217bed22bb4c20069125322ec8225e7590034c875a42045",
+          "source/src/catan_engine/seafarers.py": "34598757a3973c95aeb547cf15e31f7a3fabe64e0e97dda680e2e112f377c87d",
+          "source/src/catan_engine/seafarers_bots.py": "8abfb7c00bd4482bd4b13138b2cb0f5f541f165ee7f52eb46112f961b525384e",
+          "source/src/catan_engine/seafarers_extended_maps.py": "e19d7b865edba3984945ae443e2a2f96a405a071506d42e53b1d529f2f5ed628",
+          "source/src/catan_engine/seafarers_logging.py": "d1c126fbb09c71fd02d8e1fefe3811e3fd2905f7c766005c04848d065119cc9a",
+          "source/src/catan_engine/seafarers_maps.py": "954fbd61a984b8251fad82373f1914260bcf8b36d16541f3ee69e794cda072b2",
+          "source/src/catan_engine/seafarers_server.py": "42f539ab7235b93b4a29217559dbf2f02d101eabd8c5417b5acea290352abd62",
+          "source/src/catan_engine/seafarers_snapshot.py": "484ebcb8343e3d9efc504d9a0d4ec2d160e30846fc92462f7899b14ba8d765bc",
+          "source/src/catan_engine/seafarers_testing.py": "15fdf2e993113307188d88dafd98cf2cef81bcea6c4bfcdb848817551980dd3c",
+          "source/src/catan_engine/tactical.py": "0cb941c0043e9e57efc9aa0928d714dcd804e1b1d3cfd2e2ac04f73d27572831",
+          "source/src/catan_engine/turn_search.py": "493abd99f922e4f7e8e250ee684493a8f811b1a327fc73278371b02870f4df60",
+          "source/src/catan_engine/value_experiment.py": "aabba8aca36d91b3a0470ef1a18d74645028de90c042fe999a481b0d7c665c1b",
+          "source/src/catan_engine/verification.py": "381a55bc6a73deadb120b597ef3071ac93333e25a2241b68716902c02eb18b7c",
+          "source/src/catan_engine/visibility.py": "81330c18853606ebdbbe9fced53a867b69724f3fc8d8f74991ea380f7a489ed5",
+          "source/src/catan_engine/vp_experiment.py": "f331f8f63062196e1cc70221abd35f3ccab7c01a638011ed8f3670070d3e0cdf"
+        },
+        "cases_sha256": "32a6e539703a40174aa5fe7cf9251c02b944007fc7b6ee38337e3fb18b296aea",
+        "layouts_sha256": "5b804a490c0ebd9f3dc258fa312a5d1e8adc12ee696b5736329052b594448585"
+      },
+      "gate": {
+        "checks": [
+          {
+            "case": 0,
+            "original_parity": true,
+            "root_only_depth": 1
+          },
+          {
+            "case": 1,
+            "original_parity": true,
+            "root_only_depth": 1
+          },
+          {
+            "case": 2,
+            "original_parity": true,
+            "root_only_depth": 1
+          },
+          {
+            "case": 3,
+            "original_parity": true,
+            "root_only_depth": 1
+          },
+          {
+            "case": 4,
+            "original_parity": true,
+            "root_only_depth": 1
+          },
+          {
+            "case": 5,
+            "original_parity": true,
+            "root_only_depth": 1
+          },
+          {
+            "case": 6,
+            "original_parity": true,
+            "root_only_depth": 1
+          },
+          {
+            "case": 7,
+            "original_parity": true,
+            "root_only_depth": 1
+          },
+          {
+            "case": 8,
+            "original_parity": true,
+            "root_only_depth": 1
+          }
+        ]
+      },
+      "summary": {
+        "primary": {
+          "games": 300,
+          "expected_games": 300,
+          "complete_boards": 20,
+          "errors": 0,
+          "caps": 0,
+          "rates": {
+            "flat": {
+              "wins": 12,
+              "games": 60,
+              "rate": 0.2,
+              "mean_simulations": 13.372369624885636,
+              "mean_decision_seconds": 0.5234988475815296,
+              "rollout_caps": 0
+            },
+            "ismcts-full": {
+              "wins": 19,
+              "games": 60,
+              "rate": 0.31666666666666665,
+              "mean_simulations": 13.191767068273093,
+              "mean_decision_seconds": 0.5225147795671762,
+              "rollout_caps": 0
+            },
+            "ismcts-root": {
+              "wins": 14,
+              "games": 60,
+              "rate": 0.23333333333333334,
+              "mean_simulations": 12.895495495495496,
+              "mean_decision_seconds": 0.5237446558670149,
+              "rollout_caps": 0
+            },
+            "rhea-full": {
+              "wins": 18,
+              "games": 60,
+              "rate": 0.3,
+              "mean_simulations": 12.05350553505535,
+              "mean_decision_seconds": 0.5242220076330254,
+              "rollout_caps": 0
+            },
+            "rhea-root": {
+              "wins": 27,
+              "games": 60,
+              "rate": 0.45,
+              "mean_simulations": 12.149226569608736,
+              "mean_decision_seconds": 0.5226137216332783,
+              "rollout_caps": 0
+            }
+          },
+          "comparisons": {
+            "ismcts-root_minus_ismcts-full": {
+              "difference": -0.08333333333333333,
+              "ci95": [
+                -0.21666666666666665,
+                0.05000000000000001
+              ]
+            },
+            "rhea-root_minus_rhea-full": {
+              "difference": 0.14999999999999997,
+              "ci95": [
+                0.03333333333333334,
+                0.25
+              ]
+            }
+          }
+        },
+        "transfer": {
+          "games": 150,
+          "expected_games": 150,
+          "complete_boards": 10,
+          "errors": 0,
+          "caps": 0,
+          "rates": {
+            "flat": {
+              "wins": 7,
+              "games": 30,
+              "rate": 0.23333333333333334,
+              "mean_simulations": 13.709939148073023,
+              "mean_decision_seconds": 0.5230457454907536,
+              "rollout_caps": 0
+            },
+            "ismcts-full": {
+              "wins": 9,
+              "games": 30,
+              "rate": 0.3,
+              "mean_simulations": 13.958810068649885,
+              "mean_decision_seconds": 0.5222238936579788,
+              "rollout_caps": 0
+            },
+            "ismcts-root": {
+              "wins": 5,
+              "games": 30,
+              "rate": 0.16666666666666666,
+              "mean_simulations": 13.739837398373984,
+              "mean_decision_seconds": 0.5219564560880767,
+              "rollout_caps": 0
+            },
+            "rhea-full": {
+              "wins": 11,
+              "games": 30,
+              "rate": 0.36666666666666664,
+              "mean_simulations": 13.229787234042552,
+              "mean_decision_seconds": 0.5222306134575542,
+              "rollout_caps": 0
+            },
+            "rhea-root": {
+              "wins": 9,
+              "games": 30,
+              "rate": 0.3,
+              "mean_simulations": 12.429368029739777,
+              "mean_decision_seconds": 0.5229516916695833,
+              "rollout_caps": 0
+            }
+          },
+          "comparisons": {
+            "ismcts-root_minus_ismcts-full": {
+              "difference": -0.13333333333333333,
+              "ci95": [
+                -0.3,
+                0.03333333333333333
+              ]
+            },
+            "rhea-root_minus_rhea-full": {
+              "difference": -0.06666666666666667,
+              "ci95": [
+                -0.19999999999999998,
+                0.06666666666666667
+              ]
+            }
+          }
+        }
+      },
+      "replays": {
+        "exact_native_replays": 450
+      },
+      "search-diagnostics": {
+        "quantiles": {
+          "simulations": [
+            0.1,
+            0.5,
+            0.9
+          ],
+          "decision_seconds": [
+            0.5,
+            0.95,
+            0.99
+          ]
+        },
+        "panels": {
+          "primary": {
+            "flat": {
+              "all_decisions": 2215,
+              "searched_decisions": 1093,
+              "simulations": 14616,
+              "mean_simulations": 13.372369624885636,
+              "simulation_quantiles": [
+                9.0,
+                13.0,
+                19.0
+              ],
+              "decision_seconds_quantiles": [
+                0.5206904030637816,
+                0.554826293559745,
+                0.5797590556973591
+              ],
+              "rollout_caps": 0,
+              "no_completed_simulation_fallbacks": 0,
+              "terminal_fraction": 0.056239737274220034,
+              "mean_candidates": 5.138151875571821,
+              "mean_samples_per_candidate": 3.3464187687883937,
+              "decisions_with_unvisited_root": 9,
+              "mean_visit_spread": 0.757548032936871,
+              "deeper_tree_decisions": 0,
+              "nonroot_revisits": 0,
+              "deeper_revisit_fraction": null
+            },
+            "ismcts-full": {
+              "all_decisions": 2232,
+              "searched_decisions": 996,
+              "simulations": 13139,
+              "mean_simulations": 13.191767068273093,
+              "simulation_quantiles": [
+                8.0,
+                12.0,
+                19.0
+              ],
+              "decision_seconds_quantiles": [
+                0.5196364779840223,
+                0.5541013261827175,
+                0.5711012729210777
+              ],
+              "rollout_caps": 0,
+              "no_completed_simulation_fallbacks": 0,
+              "terminal_fraction": 0.057919171930892764,
+              "mean_candidates": 5.086345381526105,
+              "mean_samples_per_candidate": 3.3549160929432014,
+              "decisions_with_unvisited_root": 5,
+              "mean_visit_spread": 0.9608433734939759,
+              "deeper_tree_decisions": 13896,
+              "nonroot_revisits": 1150,
+              "deeper_revisit_fraction": 0.08275762809441566
+            },
+            "ismcts-root": {
+              "all_decisions": 2171,
+              "searched_decisions": 1110,
+              "simulations": 14314,
+              "mean_simulations": 12.895495495495496,
+              "simulation_quantiles": [
+                8.0,
+                12.0,
+                18.100000000000023
+              ],
+              "decision_seconds_quantiles": [
+                0.519896058482118,
+                0.5605094335332979,
+                0.5783289302384949
+              ],
+              "rollout_caps": 0,
+              "no_completed_simulation_fallbacks": 0,
+              "terminal_fraction": 0.05428252060919379,
+              "mean_candidates": 5.178378378378379,
+              "mean_samples_per_candidate": 3.2603196053196055,
+              "decisions_with_unvisited_root": 6,
+              "mean_visit_spread": 0.8810810810810811,
+              "deeper_tree_decisions": 0,
+              "nonroot_revisits": 0,
+              "deeper_revisit_fraction": null
+            },
+            "rhea-full": {
+              "all_decisions": 1790,
+              "searched_decisions": 1084,
+              "simulations": 13066,
+              "mean_simulations": 12.05350553505535,
+              "simulation_quantiles": [
+                6.300000000000011,
+                11.0,
+                19.0
+              ],
+              "decision_seconds_quantiles": [
+                0.5196070210076869,
+                0.5618078164581675,
+                0.5990463261445984
+              ],
+              "rollout_caps": 0,
+              "no_completed_simulation_fallbacks": 0,
+              "terminal_fraction": 0.07186591152609827,
+              "mean_candidates": 5.506457564575646,
+              "complete_comparisons_upper_bound_mean": 2.6337638376383765,
+              "accepted_challengers": 585,
+              "mean_max_executed_genes": 2.53690036900369
+            },
+            "rhea-root": {
+              "all_decisions": 1923,
+              "searched_decisions": 1099,
+              "simulations": 13352,
+              "mean_simulations": 12.149226569608736,
+              "simulation_quantiles": [
+                7.0,
+                12.0,
+                18.0
+              ],
+              "decision_seconds_quantiles": [
+                0.518030036939308,
+                0.5608212650986388,
+                0.5932211870583706
+              ],
+              "rollout_caps": 0,
+              "no_completed_simulation_fallbacks": 0,
+              "terminal_fraction": 0.06485919712402637,
+              "mean_candidates": 5.425841674249318,
+              "complete_comparisons_upper_bound_mean": 2.6578707916287536,
+              "accepted_challengers": 584,
+              "mean_max_executed_genes": 1.0
+            }
+          },
+          "transfer": {
+            "flat": {
+              "all_decisions": 1004,
+              "searched_decisions": 493,
+              "simulations": 6759,
+              "mean_simulations": 13.709939148073023,
+              "simulation_quantiles": [
+                8.0,
+                13.0,
+                19.0
+              ],
+              "decision_seconds_quantiles": [
+                0.5196213440503925,
+                0.5544234227854759,
+                0.5809835499990732
+              ],
+              "rollout_caps": 0,
+              "no_completed_simulation_fallbacks": 0,
+              "terminal_fraction": 0.07930167184494748,
+              "mean_candidates": 5.379310344827586,
+              "mean_samples_per_candidate": 3.2233869409832896,
+              "decisions_with_unvisited_root": 8,
+              "mean_visit_spread": 0.7342799188640974,
+              "deeper_tree_decisions": 0,
+              "nonroot_revisits": 0,
+              "deeper_revisit_fraction": null
+            },
+            "ismcts-full": {
+              "all_decisions": 1003,
+              "searched_decisions": 437,
+              "simulations": 6100,
+              "mean_simulations": 13.958810068649885,
+              "simulation_quantiles": [
+                8.0,
+                13.0,
+                20.0
+              ],
+              "decision_seconds_quantiles": [
+                0.5194590270984918,
+                0.5607043611584231,
+                0.5753601272637024
+              ],
+              "rollout_caps": 0,
+              "no_completed_simulation_fallbacks": 0,
+              "terminal_fraction": 0.08081967213114755,
+              "mean_candidates": 5.2929061784897025,
+              "mean_samples_per_candidate": 3.2586738585594417,
+              "decisions_with_unvisited_root": 5,
+              "mean_visit_spread": 1.0091533180778032,
+              "deeper_tree_decisions": 6204,
+              "nonroot_revisits": 423,
+              "deeper_revisit_fraction": 0.06818181818181818
+            },
+            "ismcts-root": {
+              "all_decisions": 1009,
+              "searched_decisions": 492,
+              "simulations": 6760,
+              "mean_simulations": 13.739837398373984,
+              "simulation_quantiles": [
+                8.0,
+                13.5,
+                19.0
+              ],
+              "decision_seconds_quantiles": [
+                0.5179959660163149,
+                0.5510277244902682,
+                0.5730677773326169
+              ],
+              "rollout_caps": 0,
+              "no_completed_simulation_fallbacks": 0,
+              "terminal_fraction": 0.04659763313609468,
+              "mean_candidates": 5.34349593495935,
+              "mean_samples_per_candidate": 3.232820363917925,
+              "decisions_with_unvisited_root": 7,
+              "mean_visit_spread": 0.9349593495934959,
+              "deeper_tree_decisions": 0,
+              "nonroot_revisits": 0,
+              "deeper_revisit_fraction": null
+            },
+            "rhea-full": {
+              "all_decisions": 877,
+              "searched_decisions": 470,
+              "simulations": 6218,
+              "mean_simulations": 13.229787234042552,
+              "simulation_quantiles": [
+                8.0,
+                13.0,
+                19.0
+              ],
+              "decision_seconds_quantiles": [
+                0.518360115471296,
+                0.5601851467567031,
+                0.5915196503454354
+              ],
+              "rollout_caps": 0,
+              "no_completed_simulation_fallbacks": 0,
+              "terminal_fraction": 0.05821807655194596,
+              "mean_candidates": 5.461702127659574,
+              "complete_comparisons_upper_bound_mean": 2.9382978723404256,
+              "accepted_challengers": 277,
+              "mean_max_executed_genes": 2.595744680851064
+            },
+            "rhea-root": {
+              "all_decisions": 957,
+              "searched_decisions": 538,
+              "simulations": 6687,
+              "mean_simulations": 12.429368029739777,
+              "simulation_quantiles": [
+                7.0,
+                12.0,
+                18.0
+              ],
+              "decision_seconds_quantiles": [
+                0.5197184454882517,
+                0.5565504496742506,
+                0.5742208509286866
+              ],
+              "rollout_caps": 0,
+              "no_completed_simulation_fallbacks": 0,
+              "terminal_fraction": 0.08718408852998355,
+              "mean_candidates": 5.550185873605948,
+              "complete_comparisons_upper_bound_mean": 2.7397769516728623,
+              "accepted_challengers": 271,
+              "mean_max_executed_genes": 1.0
+            }
+          }
+        }
+      },
+      "smoke-audit": {
+        "completed_games": 5,
+        "exact_native_replays": 5
+      }
+    },
+    "planning-continuation-repeat-20261004": {
+      "protocol": {
+        "scope": "Pre-outcome fresh-board replication of the continuation ablation. Same configurations; no additional tuning.",
+        "hypothesis": "Under a tiny budget, unlearned future own choices can be worse than fixed Builder continuation.",
+        "configs": {
+          "flat": {
+            "method": "flat",
+            "menu": "small",
+            "objective": "own",
+            "horizon": 2,
+            "seconds": 0.5,
+            "exploration": 1.4142135623730951,
+            "active_mutation": false,
+            "root_only": false
+          },
+          "ismcts-full": {
+            "method": "ismcts",
+            "menu": "small",
+            "objective": "own",
+            "horizon": 2,
+            "seconds": 0.5,
+            "exploration": 1.4142135623730951,
+            "active_mutation": false,
+            "root_only": false
+          },
+          "ismcts-root": {
+            "method": "ismcts",
+            "menu": "small",
+            "objective": "own",
+            "horizon": 2,
+            "seconds": 0.5,
+            "exploration": 1.4142135623730951,
+            "active_mutation": false,
+            "root_only": true
+          },
+          "rhea-full": {
+            "method": "rhea",
+            "menu": "small",
+            "objective": "own",
+            "horizon": 2,
+            "seconds": 0.5,
+            "exploration": 1.4142135623730951,
+            "active_mutation": false,
+            "root_only": false
+          },
+          "rhea-root": {
+            "method": "rhea",
+            "menu": "small",
+            "objective": "own",
+            "horizon": 2,
+            "seconds": 0.5,
+            "exploration": 1.4142135623730951,
+            "active_mutation": false,
+            "root_only": true
+          }
+        },
+        "panels": {
+          "primary": {
+            "start": 441000000,
+            "boards": 20,
+            "opponent": "builder"
+          },
+          "transfer": {
+            "start": 442000000,
+            "boards": 10,
+            "opponent": "search"
+          }
+        },
+        "budget": "All arms .5 soft seconds, original small menu, own cutoff, two-cycle horizon. Original UCT exploration and original RHEA mutation. Root-only MCTS disables deeper tree decisions; root-only RHEA has one gene. All later choices use Builder.",
+        "contrasts": [
+          "ismcts-root minus ismcts-full",
+          "rhea-root minus rhea-full"
+        ],
+        "uncertainty": "10000 paired whole-board bootstrap draws. Complete boards only; retain missing games, caps and errors. Exploratory, no multiple-comparison significance claims.",
+        "scheduling": "Queued until fixed-budget diagnosis finishes; at most two workers, dispatch stops 14:40 UTC, finish in-flight games.",
+        "deadline": "2026-10-04T14:40:00+00:00",
+        "source": {
+          "source/scripts/__pycache__/experiment_planning_campaign.cpython-314.pyc": "fd8a7f5e003777ab5e9be16b2d2f26adba01f67b95e0e82dc51302eea22f4061",
+          "source/scripts/critic_rl.py": "26efbe42ecfae538ec8f39f32608fd992f1462ee5b802267f9d7c323e8cc2ff5",
+          "source/scripts/diagnose_planning.py": "ef10d55858e59269fcc9041dd8d372faef674d89a87eafac0c650f4ee013048c",
+          "source/scripts/experiment_online_rl.py": "53e59999bc6f2a226440c32b42260c8a9b868f2545f870d19f98861a3b703b4a",
+          "source/scripts/experiment_planning.py": "b31ea3af60c232d43dc6a82cccb8f50833c7560adbc15e25eb47519929e238f4",
+          "source/scripts/experiment_planning_campaign.py": "2046c91098e9b111345e2aacdfb11b1b1be83d078f4a072755de37f867177c6b",
+          "source/scripts/experiment_planning_continuation.py": "e40e52882c1946f069656ba9965015d77674d99b5511d6c672b86debeb9d1132",
+          "source/scripts/fast_builder_value.py": "b2cb4c356fddb7161e947e3e674995b64694a230d88b575c036b69b80ed7851c",
+          "source/scripts/information_search.py": "1299c1e28a3055b1d2cb3991d61143c7645cbc3bbc7ea4aa7938ed274397c8d4",
+          "source/scripts/online_rl.py": "db5d11e5609847702ac2c2939ed0e8dc1f4c8a255a8cf269f84bf3428b064371",
+          "source/scripts/planning_continuation_tree.py": "8a47ac9b5c62c89da187e3df4202d1d1d56617207eab48a3827ed577c17eeeff",
+          "source/scripts/planning_lab.py": "4b5e5abe0e8b083d1fd6c6736f2807f602153d1e3cde335a3d4f6977f2c803aa",
+          "source/scripts/planning_lab_rhea.py": "8df7cc5317a09a10ea2e9ec87ee0fd8f1d49c404ac922e1324beef0d58785f72",
+          "source/scripts/planning_lab_tree.py": "d2bcd196cc3908a51c644d3db0692e9eb6e55108ab2e3203d71b04c29d249569",
+          "source/scripts/rhea_search.py": "dc13f95a8910ad725bc5f1ceb4f4651357b87b9951cb6a6a2d25c84a972fe21c",
+          "source/scripts/search_rollout.py": "c3f26ce81a12baebadfa59c47447af26fbb34ef5dab20a62e2222a53581d0c3d",
+          "source/src/catan_engine/__init__.py": "707e0e25bcbdce10100a858479c1fb6e3dc7cf8878c24f1b006ca20fe51633c5",
+          "source/src/catan_engine/__pycache__/__init__.cpython-314.pyc": "f0ec5da1551d4221e1283d8d21f8bec0a74060c954cf5402ba2e8b0b4b06af8b",
+          "source/src/catan_engine/__pycache__/actions.cpython-314.pyc": "8999fba168638b1754d00695b39aaf00a57e65fed41d2e3be2507cc83c888463",
+          "source/src/catan_engine/__pycache__/benchmark.cpython-314.pyc": "26e6add21f40101d751686857c5ecf19c8cfd5d4b277eb7c4655b88c62fbf55d",
+          "source/src/catan_engine/__pycache__/engine.cpython-314.pyc": "588ff0a27b1b8091091f59cd0e104ae8f169ece47421b25bff95d2bd62f45f6d",
+          "source/src/catan_engine/__pycache__/experiment_io.cpython-314.pyc": "55ae08cd2c5999df73cf89be04657d86682a00e3ad47d38f8e3b9b193bd30a17",
+          "source/src/catan_engine/__pycache__/features.cpython-314.pyc": "c9096a862905cbdb6129b1173a68a709c2c10cec717ff79676d792623d3eff43",
+          "source/src/catan_engine/__pycache__/graph_experiment.cpython-314.pyc": "e49c50b500fc54a1db818e0d41fa045b2c8215f9a81b1cd689e02baaab7f84ed",
+          "source/src/catan_engine/__pycache__/graph_representation.cpython-314.pyc": "b47ae571532866541f06cfca9203a4bac0a5305451da6bf8b219a4bb0cf39c71",
+          "source/src/catan_engine/__pycache__/headless.cpython-314.pyc": "02efdb4fced76508b3f8312a4b6fdbd327d05e1639127b5d2525621199ec3b79",
+          "source/src/catan_engine/__pycache__/model.cpython-314.pyc": "b63c89d0f74ec65d64525a79395ab02e94667f1f024c135dd03cb2a5247761d9",
+          "source/src/catan_engine/__pycache__/phi.cpython-314.pyc": "7896edf27c3400fd78e620599ec4933b09e9204748a960b9d9169947ec4c025f",
+          "source/src/catan_engine/__pycache__/phi_experiment.cpython-314.pyc": "c325680a683925757e72c369b0d371ad39526ae20dac22a61af67cd7f3646e1a",
+          "source/src/catan_engine/__pycache__/placement_experiment.cpython-314.pyc": "3eb778cbce9dbeecb22534487dc708de8a61330983c9c7fad6959628ecc25e43",
+          "source/src/catan_engine/__pycache__/recording.cpython-314.pyc": "c171b4011b970d00ce92ffc0591591dbd31bb5261221ccc015e2cd9e80b9cd3a",
+          "source/src/catan_engine/__pycache__/rl.cpython-314.pyc": "7ca33b2bee5859501fa63c3b05f319ea3645444a7bac930194d1d324ba32451d",
+          "source/src/catan_engine/__pycache__/rust_backend.cpython-314.pyc": "3f2809548684c281415f45bb22e00a265c4f6a5914d95383ab6949b5c5a6f40f",
+          "source/src/catan_engine/__pycache__/seafarers.cpython-314.pyc": "f9659d56c779b7b1ce14c05aa60896b1a2280d2994170912afdbda3d63e18f61",
+          "source/src/catan_engine/__pycache__/seafarers_maps.cpython-314.pyc": "fb02032ae5acae21ad60fa853d4ff81cda4d2d52da205ccf4968452c7d18d064",
+          "source/src/catan_engine/__pycache__/tactical.cpython-314.pyc": "fa03481c8d9cc0915fcef7d3879f9163deed438f6cf5426d821a4f9483b6a82d",
+          "source/src/catan_engine/__pycache__/visibility.cpython-314.pyc": "663324617d7bc508742257bb957dc68454fa4456a5d5a05754f7d8298259e29a",
+          "source/src/catan_engine/_catan_native.cpython-314-x86_64-linux-gnu.so": "51faab1bca5d0d06ab29b217d99a7b6b0331d8c442b67601edeb1221008dd8f0",
+          "source/src/catan_engine/actions.py": "601ab08d9cfbba1265930505e12928d516e35f1ba8f56ef4ae4f8a60c9f70f75",
+          "source/src/catan_engine/agent.py": "5fea5d29bbe18fde6b4b4e99d48ba65ce06f12a1ac4846b2398bf4a7fb2ea7d5",
+          "source/src/catan_engine/benchmark.py": "731973006728dd846d8a2187c230152ab462e9b6838045b2bd291f09d4b1bb31",
+          "source/src/catan_engine/build_search.py": "8868317c8ded88f2640fdbc2568c21238ab919897f51cfc489a150930c39a67c",
+          "source/src/catan_engine/continuation_experiment.py": "6d67c53a4bc6d72d8029dd8d9ab4fde6b162b9393fc3794df1180a64e3d0849d",
+          "source/src/catan_engine/counterfactual_experiment.py": "b47e0736074f6e87e66182b2d4633fec3d2535394860fdcafbf79259cf90d689",
+          "source/src/catan_engine/dataset.py": "3ac5c699babea0c153e9f172b411130a40ef8d00f793bfc9ca58c4554b782936",
+          "source/src/catan_engine/engine.py": "0d17527e44b9014dccf649cedd79183ea6752b9f4483b5f7d362c5a6b1473b55",
+          "source/src/catan_engine/experiment_io.py": "987428f28ceca2a3e88875f71ee25d438e602151f9d54c1ee6cb797f37190d28",
+          "source/src/catan_engine/features.py": "d171bb26e032778463344e40d01f2e2b8e7e54094ece54b9ec3b1001f0a37eb7",
+          "source/src/catan_engine/gameplay_experiment.py": "72bf079668ecbbe830e4eed0e5558390720f9ae9f0cd0d57bcf732e972501df6",
+          "source/src/catan_engine/gameplay_value.py": "0185769a94f2fd4be40218d62d29a27b926d5ebea9d9a0f32fed7c4921086759",
+          "source/src/catan_engine/graph_experiment.py": "cd3787fe4e482b033c19bb64bbce7adf688066f0330c269c17249404b943a3c0",
+          "source/src/catan_engine/graph_representation.py": "6ec29162665bc6b436dd264c26cc1fe029b6061a24612f8df41aec7a1488d20f",
+          "source/src/catan_engine/headless.py": "e5de33b07835bf6c6c486a28e8db8ed46ccc27abe062b685994e21f5afb6d488",
+          "source/src/catan_engine/jev.py": "9f8cd1c9df1dc1e07340aecef2f900a5099ef7e65feec384c3dc1f4fd1f4e18b",
+          "source/src/catan_engine/jev_experiment.py": "f57bf5943ffe748b388fbc78ece7789648ee66349781cf4e1f56d1cfab805597",
+          "source/src/catan_engine/lookahead.py": "70c0eacba6a28fb5f2f54fe3afeef91e6afd357e1077b2d5ed03197ae4a58541",
+          "source/src/catan_engine/lookahead_experiment.py": "43057babb79234c3b8ff4777583f2edb416a8d653217c74bfaa98c07aef2a07c",
+          "source/src/catan_engine/matched_experiment.py": "293f87b60eb63436c027d4aafd37cc9a054f7ebae236802a0117fa51aac3f613",
+          "source/src/catan_engine/matched_plans.py": "5d7c6cfc6c11c91fd2dcdb30cb981c1098d158fb9e2732225a6084922de5956c",
+          "source/src/catan_engine/model.py": "67295af56d06ad90ad39355e54db12b861482d76066f24697621c90004b60a89",
+          "source/src/catan_engine/phi.py": "44a03b94b0eb38bf96cbd3874186e2ab543ec13d7a4ffe4f215264a6c9997806",
+          "source/src/catan_engine/phi_experiment.py": "4ce0e9d8061893a8906dd96dfa0e98672bd53435cceff7d2a90137088a2413ca",
+          "source/src/catan_engine/phi_model.json": "c003342e014f7d36ce6d7a1c903c7737d591f718f248b3bb4c3c8913f9e3b89d",
+          "source/src/catan_engine/placement_experiment.py": "170374b991e317480b17c8739ba401b75f7bb2aafbd4696dc817a9b0a32d32b6",
+          "source/src/catan_engine/recording.py": "62470c3685e96ea7593e3e2cc8531684a5254cf828afa52a85c6ef1744dc75e2",
+          "source/src/catan_engine/resource_analysis.py": "4bf18c5ed3ab0968c59b7669c583b8f7cda5a764746de9d460f3f9ff0f9f7105",
+          "source/src/catan_engine/resource_metrics.py": "4c0e22c2bd37f9028f217a9c1126a8bcbaaa27722de589ae89820a4d4283eb4f",
+          "source/src/catan_engine/rl.py": "6022ea065d0c9fb466bbc1ca015eaf8f35781aebf02504181a1971078aaba39e",
+          "source/src/catan_engine/rust_backend.py": "82f7e870039d817e7cae5e87037961ad5eac852ccce2a4be5871ee6a56278efd",
+          "source/src/catan_engine/sandbox.py": "611a927d740ab0277217bed22bb4c20069125322ec8225e7590034c875a42045",
+          "source/src/catan_engine/seafarers.py": "34598757a3973c95aeb547cf15e31f7a3fabe64e0e97dda680e2e112f377c87d",
+          "source/src/catan_engine/seafarers_bots.py": "8abfb7c00bd4482bd4b13138b2cb0f5f541f165ee7f52eb46112f961b525384e",
+          "source/src/catan_engine/seafarers_extended_maps.py": "e19d7b865edba3984945ae443e2a2f96a405a071506d42e53b1d529f2f5ed628",
+          "source/src/catan_engine/seafarers_logging.py": "d1c126fbb09c71fd02d8e1fefe3811e3fd2905f7c766005c04848d065119cc9a",
+          "source/src/catan_engine/seafarers_maps.py": "954fbd61a984b8251fad82373f1914260bcf8b36d16541f3ee69e794cda072b2",
+          "source/src/catan_engine/seafarers_server.py": "42f539ab7235b93b4a29217559dbf2f02d101eabd8c5417b5acea290352abd62",
+          "source/src/catan_engine/seafarers_snapshot.py": "484ebcb8343e3d9efc504d9a0d4ec2d160e30846fc92462f7899b14ba8d765bc",
+          "source/src/catan_engine/seafarers_testing.py": "15fdf2e993113307188d88dafd98cf2cef81bcea6c4bfcdb848817551980dd3c",
+          "source/src/catan_engine/tactical.py": "0cb941c0043e9e57efc9aa0928d714dcd804e1b1d3cfd2e2ac04f73d27572831",
+          "source/src/catan_engine/turn_search.py": "493abd99f922e4f7e8e250ee684493a8f811b1a327fc73278371b02870f4df60",
+          "source/src/catan_engine/value_experiment.py": "aabba8aca36d91b3a0470ef1a18d74645028de90c042fe999a481b0d7c665c1b",
+          "source/src/catan_engine/verification.py": "381a55bc6a73deadb120b597ef3071ac93333e25a2241b68716902c02eb18b7c",
+          "source/src/catan_engine/visibility.py": "81330c18853606ebdbbe9fced53a867b69724f3fc8d8f74991ea380f7a489ed5",
+          "source/src/catan_engine/vp_experiment.py": "f331f8f63062196e1cc70221abd35f3ccab7c01a638011ed8f3670070d3e0cdf"
+        },
+        "cases_sha256": "32a6e539703a40174aa5fe7cf9251c02b944007fc7b6ee38337e3fb18b296aea",
+        "layouts_sha256": "1c3fc6407b7cff107f21d691d46b449c53e2f07a5157fae657b90b481283f540",
+        "registration_utc": "2026-10-04T13:13:58.959918+00:00",
+        "parent_protocol_sha256": "9b0548a3e3822bd89793d86ce2c0ec23c9d44933d99153c33ea97f59398855c4",
+        "validation": "Reused gate from bit-identical frozen source; original wave additionally passed five full-game smoke tests and exact replays.",
+        "pooling": "Report each wave separately and pooled over all complete board clusters, primary and transfer kept separate. Both waves registered before any continuation-arena outcomes were available."
+      },
+      "gate": {
+        "checks": [
+          {
+            "case": 0,
+            "original_parity": true,
+            "root_only_depth": 1
+          },
+          {
+            "case": 1,
+            "original_parity": true,
+            "root_only_depth": 1
+          },
+          {
+            "case": 2,
+            "original_parity": true,
+            "root_only_depth": 1
+          },
+          {
+            "case": 3,
+            "original_parity": true,
+            "root_only_depth": 1
+          },
+          {
+            "case": 4,
+            "original_parity": true,
+            "root_only_depth": 1
+          },
+          {
+            "case": 5,
+            "original_parity": true,
+            "root_only_depth": 1
+          },
+          {
+            "case": 6,
+            "original_parity": true,
+            "root_only_depth": 1
+          },
+          {
+            "case": 7,
+            "original_parity": true,
+            "root_only_depth": 1
+          },
+          {
+            "case": 8,
+            "original_parity": true,
+            "root_only_depth": 1
+          }
+        ]
+      },
+      "summary": {
+        "primary": {
+          "games": 300,
+          "expected_games": 300,
+          "complete_boards": 20,
+          "errors": 0,
+          "caps": 0,
+          "rates": {
+            "flat": {
+              "wins": 15,
+              "games": 60,
+              "rate": 0.25,
+              "mean_simulations": 12.825023518344308,
+              "mean_decision_seconds": 0.5240411280614069,
+              "rollout_caps": 0
+            },
+            "ismcts-full": {
+              "wins": 15,
+              "games": 60,
+              "rate": 0.25,
+              "mean_simulations": 13.12551440329218,
+              "mean_decision_seconds": 0.5242366983586157,
+              "rollout_caps": 0
+            },
+            "ismcts-root": {
+              "wins": 13,
+              "games": 60,
+              "rate": 0.21666666666666667,
+              "mean_simulations": 12.928697183098592,
+              "mean_decision_seconds": 0.5245312038249734,
+              "rollout_caps": 0
+            },
+            "rhea-full": {
+              "wins": 15,
+              "games": 60,
+              "rate": 0.25,
+              "mean_simulations": 11.966401414677277,
+              "mean_decision_seconds": 0.5245367801881203,
+              "rollout_caps": 0
+            },
+            "rhea-root": {
+              "wins": 17,
+              "games": 60,
+              "rate": 0.2833333333333333,
+              "mean_simulations": 12.242560865644725,
+              "mean_decision_seconds": 0.5228714677176629,
+              "rollout_caps": 0
+            }
+          },
+          "comparisons": {
+            "ismcts-root_minus_ismcts-full": {
+              "difference": -0.03333333333333334,
+              "ci95": [
+                -0.1833333333333333,
+                0.11666666666666665
+              ]
+            },
+            "rhea-root_minus_rhea-full": {
+              "difference": 0.03333333333333333,
+              "ci95": [
+                -0.13333333333333333,
+                0.18333333333333332
+              ]
+            }
+          }
+        },
+        "transfer": {
+          "games": 150,
+          "expected_games": 150,
+          "complete_boards": 10,
+          "errors": 0,
+          "caps": 0,
+          "rates": {
+            "flat": {
+              "wins": 6,
+              "games": 30,
+              "rate": 0.2,
+              "mean_simulations": 12.813725490196079,
+              "mean_decision_seconds": 0.525309599773027,
+              "rollout_caps": 0
+            },
+            "ismcts-full": {
+              "wins": 7,
+              "games": 30,
+              "rate": 0.23333333333333334,
+              "mean_simulations": 12.636743215031315,
+              "mean_decision_seconds": 0.5240747292381701,
+              "rollout_caps": 0
+            },
+            "ismcts-root": {
+              "wins": 4,
+              "games": 30,
+              "rate": 0.13333333333333333,
+              "mean_simulations": 12.634103019538188,
+              "mean_decision_seconds": 0.5246207646826666,
+              "rollout_caps": 0
+            },
+            "rhea-full": {
+              "wins": 5,
+              "games": 30,
+              "rate": 0.16666666666666666,
+              "mean_simulations": 11.833648393194707,
+              "mean_decision_seconds": 0.5252305625848532,
+              "rollout_caps": 0
+            },
+            "rhea-root": {
+              "wins": 5,
+              "games": 30,
+              "rate": 0.16666666666666666,
+              "mean_simulations": 11.509493670886076,
+              "mean_decision_seconds": 0.5240059845581285,
+              "rollout_caps": 0
+            }
+          },
+          "comparisons": {
+            "ismcts-root_minus_ismcts-full": {
+              "difference": -0.1,
+              "ci95": [
+                -0.19999999999999998,
+                0.0
+              ]
+            },
+            "rhea-root_minus_rhea-full": {
+              "difference": 0.0,
+              "ci95": [
+                -0.1,
+                0.1
+              ]
+            }
+          }
+        }
+      },
+      "replays": {
+        "exact_native_replays": 450
+      },
+      "search-diagnostics": {
+        "quantiles": {
+          "simulations": [
+            0.1,
+            0.5,
+            0.9
+          ],
+          "decision_seconds": [
+            0.5,
+            0.95,
+            0.99
+          ]
+        },
+        "panels": {
+          "primary": {
+            "flat": {
+              "all_decisions": 2109,
+              "searched_decisions": 1063,
+              "simulations": 13633,
+              "mean_simulations": 12.825023518344308,
+              "simulation_quantiles": [
+                8.0,
+                12.0,
+                18.0
+              ],
+              "decision_seconds_quantiles": [
+                0.520482457941398,
+                0.5570265307440423,
+                0.5798911189986392
+              ],
+              "rollout_caps": 0,
+              "no_completed_simulation_fallbacks": 0,
+              "terminal_fraction": 0.07745910657962297,
+              "mean_candidates": 5.132643461900282,
+              "mean_samples_per_candidate": 3.2624188057160772,
+              "decisions_with_unvisited_root": 16,
+              "mean_visit_spread": 0.7525870178739417,
+              "deeper_tree_decisions": 0,
+              "nonroot_revisits": 0,
+              "deeper_revisit_fraction": null
+            },
+            "ismcts-full": {
+              "all_decisions": 2134,
+              "searched_decisions": 972,
+              "simulations": 12758,
+              "mean_simulations": 13.12551440329218,
+              "simulation_quantiles": [
+                8.0,
+                12.0,
+                19.0
+              ],
+              "decision_seconds_quantiles": [
+                0.5212199164670892,
+                0.5568695396941621,
+                0.5862679754255805
+              ],
+              "rollout_caps": 0,
+              "no_completed_simulation_fallbacks": 0,
+              "terminal_fraction": 0.0628625176359931,
+              "mean_candidates": 5.0699588477366255,
+              "mean_samples_per_candidate": 3.3567252106603958,
+              "decisions_with_unvisited_root": 12,
+              "mean_visit_spread": 0.9783950617283951,
+              "deeper_tree_decisions": 13424,
+              "nonroot_revisits": 1110,
+              "deeper_revisit_fraction": 0.08268772348033374
+            },
+            "ismcts-root": {
+              "all_decisions": 2129,
+              "searched_decisions": 1136,
+              "simulations": 14687,
+              "mean_simulations": 12.928697183098592,
+              "simulation_quantiles": [
+                8.0,
+                12.0,
+                18.0
+              ],
+              "decision_seconds_quantiles": [
+                0.5212521869689226,
+                0.5593885222042445,
+                0.5873280825908297
+              ],
+              "rollout_caps": 0,
+              "no_completed_simulation_fallbacks": 0,
+              "terminal_fraction": 0.08885408864982637,
+              "mean_candidates": 5.148767605633803,
+              "mean_samples_per_candidate": 3.2479935166554883,
+              "decisions_with_unvisited_root": 15,
+              "mean_visit_spread": 1.0325704225352113,
+              "deeper_tree_decisions": 0,
+              "nonroot_revisits": 0,
+              "deeper_revisit_fraction": null
+            },
+            "rhea-full": {
+              "all_decisions": 1871,
+              "searched_decisions": 1131,
+              "simulations": 13534,
+              "mean_simulations": 11.966401414677277,
+              "simulation_quantiles": [
+                7.0,
+                11.0,
+                18.0
+              ],
+              "decision_seconds_quantiles": [
+                0.5203269090270624,
+                0.5628209999995306,
+                0.5830136785632931
+              ],
+              "rollout_caps": 0,
+              "no_completed_simulation_fallbacks": 0,
+              "terminal_fraction": 0.061992020097532144,
+              "mean_candidates": 5.333333333333333,
+              "complete_comparisons_upper_bound_mean": 2.6242263483642794,
+              "accepted_challengers": 608,
+              "mean_max_executed_genes": 2.5517241379310347
+            },
+            "rhea-root": {
+              "all_decisions": 1939,
+              "searched_decisions": 1109,
+              "simulations": 13577,
+              "mean_simulations": 12.242560865644725,
+              "simulation_quantiles": [
+                7.0,
+                11.0,
+                18.0
+              ],
+              "decision_seconds_quantiles": [
+                0.5193032629322261,
+                0.556834255438298,
+                0.5859852893417702
+              ],
+              "rollout_caps": 0,
+              "no_completed_simulation_fallbacks": 0,
+              "terminal_fraction": 0.06223760771893644,
+              "mean_candidates": 5.351668169522092,
+              "complete_comparisons_upper_bound_mean": 2.6952209197475203,
+              "accepted_challengers": 580,
+              "mean_max_executed_genes": 1.0
+            }
+          },
+          "transfer": {
+            "flat": {
+              "all_decisions": 1006,
+              "searched_decisions": 510,
+              "simulations": 6535,
+              "mean_simulations": 12.813725490196079,
+              "simulation_quantiles": [
+                8.0,
+                12.0,
+                18.0
+              ],
+              "decision_seconds_quantiles": [
+                0.5215958320186473,
+                0.5596767206327058,
+                0.5786474968923722
+              ],
+              "rollout_caps": 0,
+              "no_completed_simulation_fallbacks": 0,
+              "terminal_fraction": 0.0685539403213466,
+              "mean_candidates": 5.264705882352941,
+              "mean_samples_per_candidate": 3.212243230625584,
+              "decisions_with_unvisited_root": 9,
+              "mean_visit_spread": 0.7647058823529411,
+              "deeper_tree_decisions": 0,
+              "nonroot_revisits": 0,
+              "deeper_revisit_fraction": null
+            },
+            "ismcts-full": {
+              "all_decisions": 1079,
+              "searched_decisions": 479,
+              "simulations": 6053,
+              "mean_simulations": 12.636743215031315,
+              "simulation_quantiles": [
+                7.0,
+                12.0,
+                18.0
+              ],
+              "decision_seconds_quantiles": [
+                0.5198755629826337,
+                0.5623913134797476,
+                0.5770402263873257
+              ],
+              "rollout_caps": 0,
+              "no_completed_simulation_fallbacks": 0,
+              "terminal_fraction": 0.05864860399801751,
+              "mean_candidates": 5.27348643006263,
+              "mean_samples_per_candidate": 3.082371508102197,
+              "decisions_with_unvisited_root": 14,
+              "mean_visit_spread": 0.9290187891440501,
+              "deeper_tree_decisions": 6312,
+              "nonroot_revisits": 462,
+              "deeper_revisit_fraction": 0.07319391634980989
+            },
+            "ismcts-root": {
+              "all_decisions": 1079,
+              "searched_decisions": 563,
+              "simulations": 7113,
+              "mean_simulations": 12.634103019538188,
+              "simulation_quantiles": [
+                8.0,
+                12.0,
+                18.0
+              ],
+              "decision_seconds_quantiles": [
+                0.5200715560931712,
+                0.5622453161049633,
+                0.5933870652178302
+              ],
+              "rollout_caps": 0,
+              "no_completed_simulation_fallbacks": 0,
+              "terminal_fraction": 0.0784479122733024,
+              "mean_candidates": 5.1332149200710475,
+              "mean_samples_per_candidate": 3.1839317432123826,
+              "decisions_with_unvisited_root": 16,
+              "mean_visit_spread": 0.9396092362344582,
+              "deeper_tree_decisions": 0,
+              "nonroot_revisits": 0,
+              "deeper_revisit_fraction": null
+            },
+            "rhea-full": {
+              "all_decisions": 865,
+              "searched_decisions": 529,
+              "simulations": 6260,
+              "mean_simulations": 11.833648393194707,
+              "simulation_quantiles": [
+                6.0,
+                11.0,
+                18.0
+              ],
+              "decision_seconds_quantiles": [
+                0.5199839170090854,
+                0.568887679814361,
+                0.5975919469911606
+              ],
+              "rollout_caps": 0,
+              "no_completed_simulation_fallbacks": 0,
+              "terminal_fraction": 0.046805111821086265,
+              "mean_candidates": 5.542533081285444,
+              "complete_comparisons_upper_bound_mean": 2.5954631379962194,
+              "accepted_challengers": 319,
+              "mean_max_executed_genes": 2.493383742911153
+            },
+            "rhea-root": {
+              "all_decisions": 1006,
+              "searched_decisions": 632,
+              "simulations": 7274,
+              "mean_simulations": 11.509493670886076,
+              "simulation_quantiles": [
+                7.0,
+                11.0,
+                17.0
+              ],
+              "decision_seconds_quantiles": [
+                0.5179519114899449,
+                0.570308669185033,
+                0.5949982037697917
+              ],
+              "rollout_caps": 0,
+              "no_completed_simulation_fallbacks": 0,
+              "terminal_fraction": 0.06021446246906791,
+              "mean_candidates": 5.531645569620253,
+              "complete_comparisons_upper_bound_mean": 2.509493670886076,
+              "accepted_challengers": 330,
+              "mean_max_executed_genes": 1.0
+            }
+          }
+        }
+      },
+      "snapshot-copy-repair": {
+        "utc": "2026-10-04T13:47:13.381900+00:00",
+        "issue": "Snapshot copy omitted cached bytecode; layout generation regenerated some caches with a different embedded path. Verification stopped before game dispatch.",
+        "resolution": "Restored exact registered cache bytes from parent snapshot; all manifest hashes now match; no protocol or policy source changes.",
+        "restored_files": [
+          "source/src/catan_engine/__pycache__/__init__.cpython-314.pyc",
+          "source/src/catan_engine/__pycache__/actions.cpython-314.pyc",
+          "source/src/catan_engine/__pycache__/benchmark.cpython-314.pyc",
+          "source/src/catan_engine/__pycache__/engine.cpython-314.pyc",
+          "source/src/catan_engine/__pycache__/experiment_io.cpython-314.pyc",
+          "source/src/catan_engine/__pycache__/features.cpython-314.pyc",
+          "source/src/catan_engine/__pycache__/graph_experiment.cpython-314.pyc",
+          "source/src/catan_engine/__pycache__/graph_representation.cpython-314.pyc",
+          "source/src/catan_engine/__pycache__/headless.cpython-314.pyc",
+          "source/src/catan_engine/__pycache__/model.cpython-314.pyc",
+          "source/src/catan_engine/__pycache__/phi.cpython-314.pyc",
+          "source/src/catan_engine/__pycache__/phi_experiment.cpython-314.pyc",
+          "source/src/catan_engine/__pycache__/placement_experiment.cpython-314.pyc",
+          "source/src/catan_engine/__pycache__/recording.cpython-314.pyc",
+          "source/src/catan_engine/__pycache__/rl.cpython-314.pyc",
+          "source/src/catan_engine/__pycache__/rust_backend.cpython-314.pyc",
+          "source/src/catan_engine/__pycache__/seafarers.cpython-314.pyc",
+          "source/src/catan_engine/__pycache__/seafarers_maps.cpython-314.pyc",
+          "source/src/catan_engine/__pycache__/tactical.cpython-314.pyc",
+          "source/src/catan_engine/__pycache__/visibility.cpython-314.pyc"
+        ],
+        "registered_cache_files_verified": 21,
+        "future_runner_fix": "Mutable runner excludes generated bytecode from future source manifests; existing frozen protocols and policy files remain unchanged."
+      }
+    }
+  },
+  "builder_context": {
+    "protocol": {
+      "registered_utc": "2026-10-04T14:17:29.375811+00:00",
+      "scope": "Exploratory controls registered AFTER inspecting first continuation-wave outcomes and BEFORE these Builder controls ran. No new planner or change to registered root/full contrasts.",
+      "purpose": "Compare the root-focused RHEA lead with unchanged Builder on the same boards; do not compare win rates across different board sets.",
+      "arms": [
+        "builder_context"
+      ],
+      "workers": 2,
+      "expected_games": 180,
+      "panels": "All boards and all seats from both frozen continuation waves, preserving each original opponent.",
+      "uncertainty": "10000 paired whole-board bootstrap draws on complete clusters. All five planner-versus-Builder contrasts are exploratory.",
+      "runner_sha256": "217171def0e09996010bcd3340908c20b0977c2e77e10891e6702d8cfc02df05",
+      "parent_protocols": {
+        "planning-continuation-20261004": "9b0548a3e3822bd89793d86ce2c0ec23c9d44933d99153c33ea97f59398855c4",
+        "planning-continuation-repeat-20261004": "5323395ca87ff9f8f53a6badf43624d5d929a6b1018b3b9ee356c05bbb16acf8"
+      }
+    },
+    "summary": {
+      "scope": "Exploratory controls registered AFTER inspecting first continuation-wave outcomes and BEFORE these Builder controls ran. No new planner or change to registered root/full contrasts.",
+      "panels": {
+        "primary": {
+          "games": 720,
+          "complete_boards": 40,
+          "expected_boards": 40,
+          "errors": 0,
+          "caps": 0,
+          "rates": {
+            "flat": {
+              "wins": 27,
+              "games": 120,
+              "rate": 0.225,
+              "mean_game_seconds": 10.036943328756994
+            },
+            "ismcts-full": {
+              "wins": 34,
+              "games": 120,
+              "rate": 0.2833333333333333,
+              "mean_game_seconds": 9.197232362395152
+            },
+            "ismcts-root": {
+              "wins": 27,
+              "games": 120,
+              "rate": 0.225,
+              "mean_game_seconds": 10.43824139481682
+            },
+            "rhea-full": {
+              "wins": 33,
+              "games": 120,
+              "rate": 0.275,
+              "mean_game_seconds": 10.234450911793585
+            },
+            "rhea-root": {
+              "wins": 44,
+              "games": 120,
+              "rate": 0.36666666666666664,
+              "mean_game_seconds": 10.173732323738902
+            },
+            "builder_context": {
+              "wins": 39,
+              "games": 120,
+              "rate": 0.325,
+              "mean_game_seconds": 0.6146174934818798
+            }
+          },
+          "comparisons": {
+            "flat_minus_builder": {
+              "difference": -0.1,
+              "ci95": [
+                -0.16666666666666666,
+                -0.03333333333333333
+              ]
+            },
+            "ismcts-full_minus_builder": {
+              "difference": -0.04166666666666667,
+              "ci95": [
+                -0.11666666666666665,
+                0.03333333333333334
+              ]
+            },
+            "ismcts-root_minus_builder": {
+              "difference": -0.1,
+              "ci95": [
+                -0.18333333333333332,
+                -0.016666666666666663
+              ]
+            },
+            "rhea-full_minus_builder": {
+              "difference": -0.05,
+              "ci95": [
+                -0.14166666666666666,
+                0.05
+              ]
+            },
+            "rhea-root_minus_builder": {
+              "difference": 0.041666666666666664,
+              "ci95": [
+                -0.05833333333333333,
+                0.14166666666666666
+              ]
+            }
+          }
+        },
+        "transfer": {
+          "games": 360,
+          "complete_boards": 20,
+          "expected_boards": 20,
+          "errors": 0,
+          "caps": 0,
+          "rates": {
+            "flat": {
+              "wins": 13,
+              "games": 60,
+              "rate": 0.21666666666666667,
+              "mean_game_seconds": 9.60846359076677
+            },
+            "ismcts-full": {
+              "wins": 16,
+              "games": 60,
+              "rate": 0.26666666666666666,
+              "mean_game_seconds": 8.886652250690775
+            },
+            "ismcts-root": {
+              "wins": 9,
+              "games": 60,
+              "rate": 0.15,
+              "mean_game_seconds": 10.093960421235533
+            },
+            "rhea-full": {
+              "wins": 16,
+              "games": 60,
+              "rate": 0.26666666666666666,
+              "mean_game_seconds": 9.454396863867684
+            },
+            "rhea-root": {
+              "wins": 14,
+              "games": 60,
+              "rate": 0.23333333333333334,
+              "mean_game_seconds": 11.074592645243198
+            },
+            "builder_context": {
+              "wins": 18,
+              "games": 60,
+              "rate": 0.3,
+              "mean_game_seconds": 0.8697144814728138
+            }
+          },
+          "comparisons": {
+            "flat_minus_builder": {
+              "difference": -0.08333333333333333,
+              "ci95": [
+                -0.18333333333333335,
+                0.016666666666666666
+              ]
+            },
+            "ismcts-full_minus_builder": {
+              "difference": -0.03333333333333334,
+              "ci95": [
+                -0.11666666666666667,
+                0.05000000000000001
+              ]
+            },
+            "ismcts-root_minus_builder": {
+              "difference": -0.15,
+              "ci95": [
+                -0.24999999999999994,
+                -0.05
+              ]
+            },
+            "rhea-full_minus_builder": {
+              "difference": -0.03333333333333333,
+              "ci95": [
+                -0.13333333333333333,
+                0.05
+              ]
+            },
+            "rhea-root_minus_builder": {
+              "difference": -0.06666666666666667,
+              "ci95": [
+                -0.15,
+                0.0
+              ]
+            }
+          }
+        }
+      }
+    },
+    "replays": {
+      "exact_native_replays": 180
+    }
+  },
+  "behavior": {
+    "scope": "Descriptive frequencies in actual focal-player traces, not causal attribution; different policies reach different states and game lengths.",
+    "panels": {
+      "primary": {
+        "builder_context": {
+          "games": 120,
+          "wins": 39,
+          "own_turns": 3657,
+          "mean_own_turns": 30.475,
+          "development_purchases": 774,
+          "development_purchases_per_own_turn": 0.21164889253486463,
+          "mean_development_purchases": 6.45,
+          "card_plays": 571,
+          "mean_card_plays": 4.758333333333334,
+          "action_counts": {
+            "setup_settlement": 240,
+            "setup_route": 240,
+            "roll": 3657,
+            "end_turn": 3619,
+            "build_city": 146,
+            "buy_development": 774,
+            "play_development": 571,
+            "discard": 317,
+            "move_token": 1041,
+            "steal": 1028,
+            "maritime_trade": 671,
+            "build_route": 386,
+            "build_settlement": 162,
+            "finish_road_building": 2
+          }
+        },
+        "flat": {
+          "games": 120,
+          "wins": 27,
+          "own_turns": 3852,
+          "mean_own_turns": 32.1,
+          "development_purchases": 457,
+          "development_purchases_per_own_turn": 0.11863966770508827,
+          "mean_development_purchases": 3.808333333333333,
+          "card_plays": 347,
+          "mean_card_plays": 2.8916666666666666,
+          "action_counts": {
+            "setup_settlement": 240,
+            "setup_route": 240,
+            "roll": 3852,
+            "move_token": 966,
+            "steal": 949,
+            "build_route": 934,
+            "end_turn": 3829,
+            "buy_development": 457,
+            "play_development": 347,
+            "build_settlement": 165,
+            "maritime_trade": 694,
+            "build_city": 109,
+            "discard": 260,
+            "finish_road_building": 2
+          }
+        },
+        "ismcts-full": {
+          "games": 120,
+          "wins": 34,
+          "own_turns": 3788,
+          "mean_own_turns": 31.566666666666666,
+          "development_purchases": 551,
+          "development_purchases_per_own_turn": 0.14545934530095037,
+          "mean_development_purchases": 4.591666666666667,
+          "card_plays": 416,
+          "mean_card_plays": 3.466666666666667,
+          "action_counts": {
+            "setup_settlement": 240,
+            "setup_route": 240,
+            "roll": 3788,
+            "move_token": 1003,
+            "steal": 994,
+            "build_route": 963,
+            "end_turn": 3760,
+            "buy_development": 551,
+            "play_development": 416,
+            "maritime_trade": 776,
+            "build_city": 106,
+            "build_settlement": 167,
+            "discard": 173,
+            "finish_road_building": 3
+          }
+        },
+        "ismcts-root": {
+          "games": 120,
+          "wins": 27,
+          "own_turns": 3782,
+          "mean_own_turns": 31.516666666666666,
+          "development_purchases": 485,
+          "development_purchases_per_own_turn": 0.12823902696985723,
+          "mean_development_purchases": 4.041666666666667,
+          "card_plays": 366,
+          "mean_card_plays": 3.05,
+          "action_counts": {
+            "setup_settlement": 240,
+            "setup_route": 240,
+            "roll": 3782,
+            "move_token": 921,
+            "steal": 913,
+            "build_route": 961,
+            "end_turn": 3758,
+            "buy_development": 485,
+            "play_development": 366,
+            "maritime_trade": 729,
+            "build_settlement": 180,
+            "discard": 246,
+            "build_city": 105,
+            "finish_road_building": 1
+          }
+        },
+        "rhea-full": {
+          "games": 120,
+          "wins": 33,
+          "own_turns": 3455,
+          "mean_own_turns": 28.791666666666668,
+          "development_purchases": 204,
+          "development_purchases_per_own_turn": 0.05904486251808973,
+          "mean_development_purchases": 1.7,
+          "card_plays": 152,
+          "mean_card_plays": 1.2666666666666666,
+          "action_counts": {
+            "setup_settlement": 240,
+            "setup_route": 240,
+            "roll": 3455,
+            "move_token": 713,
+            "steal": 705,
+            "end_turn": 3423,
+            "maritime_trade": 634,
+            "build_city": 207,
+            "build_route": 637,
+            "build_settlement": 214,
+            "discard": 337,
+            "buy_development": 204,
+            "play_development": 152,
+            "finish_road_building": 2
+          }
+        },
+        "rhea-root": {
+          "games": 120,
+          "wins": 44,
+          "own_turns": 3555,
+          "mean_own_turns": 29.625,
+          "development_purchases": 300,
+          "development_purchases_per_own_turn": 0.08438818565400844,
+          "mean_development_purchases": 2.5,
+          "card_plays": 231,
+          "mean_card_plays": 1.925,
+          "action_counts": {
+            "setup_settlement": 240,
+            "setup_route": 240,
+            "roll": 3555,
+            "move_token": 814,
+            "steal": 803,
+            "build_route": 713,
+            "end_turn": 3511,
+            "buy_development": 300,
+            "play_development": 231,
+            "maritime_trade": 630,
+            "discard": 316,
+            "build_city": 176,
+            "build_settlement": 218
+          }
+        }
+      },
+      "transfer": {
+        "builder_context": {
+          "games": 60,
+          "wins": 18,
+          "own_turns": 1825,
+          "mean_own_turns": 30.416666666666668,
+          "development_purchases": 376,
+          "development_purchases_per_own_turn": 0.20602739726027397,
+          "mean_development_purchases": 6.266666666666667,
+          "card_plays": 276,
+          "mean_card_plays": 4.6,
+          "action_counts": {
+            "setup_settlement": 120,
+            "setup_route": 120,
+            "roll": 1825,
+            "move_token": 501,
+            "steal": 495,
+            "end_turn": 1809,
+            "maritime_trade": 379,
+            "buy_development": 376,
+            "play_development": 276,
+            "discard": 168,
+            "build_city": 78,
+            "build_route": 182,
+            "build_settlement": 84
+          }
+        },
+        "flat": {
+          "games": 60,
+          "wins": 13,
+          "own_turns": 1796,
+          "mean_own_turns": 29.933333333333334,
+          "development_purchases": 208,
+          "development_purchases_per_own_turn": 0.11581291759465479,
+          "mean_development_purchases": 3.466666666666667,
+          "card_plays": 161,
+          "mean_card_plays": 2.683333333333333,
+          "action_counts": {
+            "setup_settlement": 120,
+            "setup_route": 120,
+            "roll": 1796,
+            "move_token": 420,
+            "steal": 413,
+            "end_turn": 1783,
+            "maritime_trade": 387,
+            "build_route": 442,
+            "build_city": 61,
+            "discard": 113,
+            "buy_development": 208,
+            "build_settlement": 83,
+            "play_development": 161,
+            "finish_road_building": 2
+          }
+        },
+        "ismcts-full": {
+          "games": 60,
+          "wins": 16,
+          "own_turns": 1822,
+          "mean_own_turns": 30.366666666666667,
+          "development_purchases": 252,
+          "development_purchases_per_own_turn": 0.13830954994511527,
+          "mean_development_purchases": 4.2,
+          "card_plays": 191,
+          "mean_card_plays": 3.183333333333333,
+          "action_counts": {
+            "setup_settlement": 120,
+            "setup_route": 120,
+            "roll": 1822,
+            "move_token": 425,
+            "steal": 421,
+            "end_turn": 1808,
+            "maritime_trade": 386,
+            "build_route": 477,
+            "buy_development": 252,
+            "play_development": 191,
+            "discard": 84,
+            "build_settlement": 73,
+            "finish_road_building": 3,
+            "build_city": 53
+          }
+        },
+        "ismcts-root": {
+          "games": 60,
+          "wins": 9,
+          "own_turns": 1858,
+          "mean_own_turns": 30.966666666666665,
+          "development_purchases": 218,
+          "development_purchases_per_own_turn": 0.11733046286329386,
+          "mean_development_purchases": 3.6333333333333333,
+          "card_plays": 164,
+          "mean_card_plays": 2.7333333333333334,
+          "action_counts": {
+            "setup_settlement": 120,
+            "setup_route": 120,
+            "roll": 1858,
+            "move_token": 409,
+            "steal": 404,
+            "end_turn": 1849,
+            "maritime_trade": 364,
+            "build_route": 465,
+            "build_city": 56,
+            "discard": 111,
+            "buy_development": 218,
+            "build_settlement": 71,
+            "play_development": 164,
+            "finish_road_building": 1
+          }
+        },
+        "rhea-full": {
+          "games": 60,
+          "wins": 16,
+          "own_turns": 1644,
+          "mean_own_turns": 27.4,
+          "development_purchases": 100,
+          "development_purchases_per_own_turn": 0.06082725060827251,
+          "mean_development_purchases": 1.6666666666666667,
+          "card_plays": 70,
+          "mean_card_plays": 1.1666666666666667,
+          "action_counts": {
+            "setup_settlement": 120,
+            "setup_route": 120,
+            "roll": 1644,
+            "move_token": 312,
+            "steal": 308,
+            "end_turn": 1629,
+            "maritime_trade": 311,
+            "build_route": 316,
+            "build_city": 98,
+            "discard": 169,
+            "build_settlement": 100,
+            "buy_development": 100,
+            "play_development": 70
+          }
+        },
+        "rhea-root": {
+          "games": 60,
+          "wins": 14,
+          "own_turns": 1812,
+          "mean_own_turns": 30.2,
+          "development_purchases": 151,
+          "development_purchases_per_own_turn": 0.08333333333333333,
+          "mean_development_purchases": 2.5166666666666666,
+          "card_plays": 116,
+          "mean_card_plays": 1.9333333333333333,
+          "action_counts": {
+            "setup_settlement": 120,
+            "setup_route": 120,
+            "roll": 1812,
+            "move_token": 375,
+            "steal": 362,
+            "end_turn": 1798,
+            "maritime_trade": 363,
+            "build_route": 379,
+            "build_city": 84,
+            "buy_development": 151,
+            "play_development": 116,
+            "discard": 171,
+            "build_settlement": 106
+          }
+        }
+      }
+    }
+  }
+}

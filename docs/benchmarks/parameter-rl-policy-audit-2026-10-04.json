@@ -1,0 +1,9 @@
+{
+  "policy": {
+    "focal_actions": 198,
+    "hidden_checks": 12,
+    "afterstates": 37
+  },
+  "immediate_knight_wins": 2,
+  "hand_score_poison_test": true
+}

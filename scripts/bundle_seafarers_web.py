@@ -12,8 +12,8 @@ parser.add_argument('--check', action='store_true')
 args = parser.parse_args()
 app = (root / 'app.js').read_text()
 client = app[app.index('const $=id=>document.getElementById(id)'):]
-bundled = ('if(!globalThis.CatanArt){\n' + (root / 'art.js').read_text() + '}\n'
-           + (root / 'board3d.js').read_text() + client)
+bundled = ((root / 'art.js').read_text() + '\n'
+           + (root / 'hd-art.js').read_text() + (root / 'board3d.js').read_text() + client)
 if args.check:
     if app != bundled:
         raise SystemExit('Run python scripts/bundle_seafarers_web.py to sync shared browser code.')

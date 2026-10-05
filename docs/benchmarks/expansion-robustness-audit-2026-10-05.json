@@ -1,0 +1,9 @@
+{
+  "games": 2592,
+  "replay_verified": 2592,
+  "caps": 0,
+  "lineups_verified": 2592,
+  "identical_policy_control_seed_groups": 258,
+  "source_hashes_verified": true,
+  "statistical_caution": "Bootstrap intervals are descriptive and unadjusted. All-win Navigator cells produce degenerate bootstrap intervals; these are ceiling effects, not proof of 100% true win probability or equivalence."
+}

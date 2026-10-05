@@ -1,51 +1,172 @@
-if(!globalThis.CatanArt){
 /* Shared polygon models: game illustrations, studio previews and OBJ export. */
 (function(global){
 'use strict';
 const terrains={forest:['Pinewood','#367b62'],pasture:['Meadow','#8cbf74'],fields:['Harvest','#d9ad53'],hills:['Clay quarry','#be745b'],mountains:['High peaks','#758b98'],desert:['Dunes','#d8ba83'],gold:['Gold reef','#dab84f'],sea:['Open water','#318f9e']};
 const pieces=['settlement','city','road','ship','robber','pirate'];
+const ownershipColors={'#e9785c':'#d25d43','#55a9d1':'#287bb8','#e5b74f':'#d88e20','#83b488':'#307b57','#b08cdb':'#8853b3','#d0b8a0':'#88634e'};
+function pieceColor(color){return ownershipColors[String(color).toLowerCase()]||color;}
+function harborColor(resource){return {BRICK:'#a94d3b',LUMBER:'#245e47',WOOL:'#557b37',GRAIN:'#b47716',ORE:'#4c6572'}[resource]||'#315c91';}
 function shade(color,amount){const parts=color.match(/\w\w/g).map(h=>Math.round(parseInt(h,16)*amount));return '#'+parts.map(n=>Math.min(255,n).toString(16).padStart(2,'0')).join('');}
 function model(kind,color='#e9785c',tile=true){
- const faces=[];
- const face=(v,c)=>faces.push({v,c});
+ if(pieces.includes(kind)||['wall','knight'].includes(kind))color=pieceColor(color);
+ const faces=[];let part=0;
+ const face=(v,c)=>faces.push({v,c,part});
  function prism(x,y,z,r,h,n,c,phase=0){const a=Array.from({length:n},(_,i)=>[x+r*Math.cos(i*2*Math.PI/n+phase),y+r*Math.sin(i*2*Math.PI/n+phase),z]);const b=a.map(p=>[p[0],p[1],z+h]);face([...a].reverse(),c);face(b,c);a.forEach((p,i)=>face([p,a[(i+1)%n],b[(i+1)%n],b[i]],c));}
  function box(x,y,z,w,d,h,c){const a=[[x-w/2,y-d/2,z],[x+w/2,y-d/2,z],[x+w/2,y+d/2,z],[x-w/2,y+d/2,z]];const b=a.map(p=>[p[0],p[1],z+h]);face([...a].reverse(),c);face(b,c);a.forEach((p,i)=>face([p,a[(i+1)%4],b[(i+1)%4],b[i]],c));}
  function cone(x,y,z,r,h,n,c){const a=Array.from({length:n},(_,i)=>[x+r*Math.cos(i*2*Math.PI/n),y+r*Math.sin(i*2*Math.PI/n),z]);a.forEach((p,i)=>face([p,a[(i+1)%n],[x,y,z+h]],c));face([...a].reverse(),c);}
- function house(x,y,s){box(x,y,0,19*s,16*s,16*s,color);face([[x-12*s,y-10*s,16*s],[x+12*s,y-10*s,16*s],[x,y-10*s,29*s]],shade(color,1.15));face([[x-12*s,y+10*s,16*s],[x,y+10*s,29*s],[x+12*s,y+10*s,16*s]],color);face([[x-12*s,y-10*s,16*s],[x,y-10*s,29*s],[x,y+10*s,29*s],[x-12*s,y+10*s,16*s]],shade(color,.6));face([[x,y-10*s,29*s],[x+12*s,y-10*s,16*s],[x+12*s,y+10*s,16*s],[x,y+10*s,29*s]],shade(color,.85));box(x,y-8.2*s,0,5*s,.5,10*s,'#fff0ca');}
+ function house(x,y,s){box(x,y,-.8*s,21*s,18*s,2*s,'#2c454b');box(x,y,0,19*s,16*s,16*s,'#eee1bd');box(x,y,15*s,24*s,20*s,1.6*s,'#fff3ce');face([[x-12*s,y-10*s,16.6*s],[x+12*s,y-10*s,16.6*s],[x,y-10*s,29*s]],shade(color,1.12));face([[x-12*s,y+10*s,16.6*s],[x,y+10*s,29*s],[x+12*s,y+10*s,16.6*s]],color);face([[x-12*s,y-10*s,16.6*s],[x,y-10*s,29*s],[x,y+10*s,29*s],[x-12*s,y+10*s,16.6*s]],shade(color,.72));face([[x,y-10*s,29*s],[x+12*s,y-10*s,16.6*s],[x+12*s,y+10*s,16.6*s],[x,y+10*s,29*s]],color);box(x,y-8.2*s,0,5*s,.5,10*s,color);box(x-9.6*s,y,0,.7*s,16*s,15*s,'#52615a');box(x+9.6*s,y,0,.7*s,16*s,15*s,'#52615a');}
  if(terrains[kind]){
   if(tile){prism(0,0,-7,50,7,6,'#284c50');prism(0,0,0,50,1,6,terrains[kind][1]);}
-  if(kind==='forest')for(const [x,y,s] of [[-22,-12,1],[3,-22,.8],[24,0,.85],[-13,18,.8],[12,20,.65]]){prism(x,y,1,2,10,5,'#66503b');cone(x,y,7,12*s,25*s,5,'#205847');cone(x,y,18,9*s,20*s,5,'#4a9870');}
-  if(kind==='mountains'){cone(-15,0,1,25,40,5,'#687d89');cone(16,9,1,23,31,5,'#92a4ac');cone(-15,0,29,7.5,12,5,'#f4f3db');cone(16,9,25,5,7,5,'#f4f3db');}
-  if(kind==='hills'){for(const [x,y,r,h] of [[-18,-5,23,19],[16,9,24,24],[2,-22,17,13]])cone(x,y,1,r,h,6,'#c68161');for(let i=0;i<5;i++)box(-22+i*9,17,1,8,7,5,'#e6a07a');}
-  if(kind==='fields'){for(let row=-2;row<=2;row++)for(let j=-2;j<=2;j++){let x=j*12,y=row*10;if(Math.abs(x)<14&&Math.abs(y)<14)continue;box(x,y,1,8,7,2,'#b8873b');prism(x,y,3,1,9,4,'#fae39b');cone(x,y,9,3,7,4,'#f5d476');}}
-  if(kind==='pasture'){for(const [x,y] of [[-20,-12],[17,-3],[-3,22]]){prism(x,y,1,9,7,7,'#f5efd9');box(x+8,y,3,6,5,5,'#555655');for(let i of [-4,4])box(x+i,y-3,1,2,2,3,'#555655');}for(let i=0;i<8;i++)cone(Math.cos(i*2)*32,Math.sin(i*2)*30,1,3,6,4,'#537e4d');}
-  if(kind==='desert'){cone(-14,4,1,28,12,6,'#edce96');cone(19,-8,1,23,10,6,'#cba36f');prism(12,19,1,3,15,5,'#548775');box(17,19,8,10,4,3,'#548775');}
-  if(kind==='gold'){cone(0,0,1,30,16,6,'#7d8274');for(const [x,y,h] of [[-13,0,21],[4,8,28],[17,-8,18]]){prism(x,y,7,5,h,5,'#f2c64e');cone(x,y,7+h,5,6,5,'#ffe9a0');}}
-  if(kind==='sea')for(let row=-1;row<=1;row++)for(let j=-1;j<=1;j++)box(j*22+row*3,row*19,1,12,1.5,.5,'#79c7c7');
+  if(kind==='forest')for(const [x,y,s] of [[-22,-12,1],[3,-22,.8],[24,0,.85],[-13,18,.8],[12,20,.65]]){part++;prism(x,y,1,2,10,5,'#66503b');cone(x,y,7,12*s,25*s,5,'#205847');cone(x,y,18,9*s,20*s,5,'#4a9870');}
+  if(kind==='mountains'){part=1;cone(-15,0,1,25,40,5,'#687d89');part=2;cone(16,9,1,23,31,5,'#92a4ac');part=1;cone(-15,0,29,7.5,12,5,'#f4f3db');part=2;cone(16,9,25,5,7,5,'#f4f3db');}
+  if(kind==='hills'){for(const [x,y,r,h] of [[-18,-5,23,19],[16,9,24,24],[2,-22,17,13]]){part++;cone(x,y,1,r,h,6,'#c68161');}for(let i=0;i<5;i++){part++;box(-22+i*9,17,1,8,7,5,'#e6a07a');}}
+  if(kind==='fields'){for(let row=-2;row<=2;row++)for(let j=-2;j<=2;j++){let x=j*12,y=row*10;if(Math.abs(x)<14&&Math.abs(y)<14)continue;part++;box(x,y,1,8,7,2,'#b8873b');prism(x,y,3,1,9,4,'#fae39b');cone(x,y,9,3,7,4,'#f5d476');}}
+  if(kind==='pasture'){for(const [x,y] of [[-20,-12],[17,-3],[-3,22]]){part++;prism(x,y,1,9,7,7,'#f5efd9');box(x+8,y,3,6,5,5,'#555655');for(let i of [-4,4])box(x+i,y-3,1,2,2,3,'#555655');}for(let i=0;i<8;i++){part++;cone(Math.cos(i*2)*32,Math.sin(i*2)*30,1,3,6,4,'#537e4d');}}
+  if(kind==='desert'){part=1;cone(-14,4,1,28,12,6,'#edce96');part=2;cone(19,-8,1,23,10,6,'#cba36f');part=3;prism(12,19,1,3,15,5,'#548775');box(17,19,8,10,4,3,'#548775');}
+  if(kind==='gold'){part=1;cone(0,0,1,30,16,6,'#7d8274');for(const [x,y,h] of [[-13,0,21],[4,8,28],[17,-8,18]]){part++;prism(x,y,7,5,h,5,'#f2c64e');cone(x,y,7+h,5,6,5,'#ffe9a0');}}
+  if(kind==='sea')for(let row=-1;row<=1;row++)for(let j=-1;j<=1;j++){part++;box(j*22+row*3,row*19,1,12,1.5,.5,'#79c7c7');}
  }else if(kind==='settlement')house(0,0,1);
- else if(kind==='city'){box(0,1,0,34,24,19,color);box(-10,-3,19,14,15,17,color);cone(-10,-3,36,12,12,4,color);house(12,7,.65);box(-10,-10.7,23,5,.5,8,'#fff2c5');box(-8,13.3,0,7,.5,12,'#fff2c5');box(10,13.3,7,5,.5,6,'#fff2c5');}
+ else if(kind==='city'){box(0,1,-1,36,26,2,'#2c454b');box(0,1,0,34,24,19,'#d8d4b6');box(0,1,18,36,26,2,'#fff0ce');box(0,1,20,32,22,1.5,color);box(-10,-3,19,14,15,17,'#eee1bd');box(-10,-3,35,17,18,1.5,'#fff3ce');cone(-10,-3,36.5,12,12,4,color);house(12,7,.65);box(-10,-10.7,23,5,.5,8,color);box(-8,13.3,0,7,.5,12,color);box(10,13.3,7,5,.5,6,color);}
  else if(kind==='wall'){for(const y of [-19,19]){box(0,y,0,46,5,13,color);for(let x=-20;x<=20;x+=10)box(x,y,13,6,5,5,color);}for(const x of [-21,21])box(x,0,0,5,38,13,color);}
  else if(kind==='knight'){prism(0,0,0,13,4,12,color);cone(0,0,4,10,21,6,color);prism(0,0,24,6,8,8,'#e7dbc1');cone(0,0,31,8,9,6,color);}
- else if(kind==='road'){box(0,0,0,43,10,6,color);box(0,0,6,39,5,1,shade(color,1.2));}
- else if(kind==='ship'||kind==='pirate'){const hull=kind==='pirate'?'#394b59':color;const base=[[-22,-7,2],[12,-8,2],[25,0,2],[12,8,2],[-22,7,2],[-27,0,2]],top=base.map(p=>[p[0],p[1],11]);face(top,hull);base.forEach((p,i)=>face([p,base[(i+1)%6],top[(i+1)%6],top[i]],hull));box(-3,0,11,29,10,2,'#c3a175');prism(0,0,12,1,34,6,'#76553b');face([[2,0,16],[2,0,42],[21,0,17]],kind==='pirate'?'#273745':'#fff1cb');face([[2,-.1,16],[2,-.1,28],[13,-.1,17]],hull);face([[-2,0,17],[-2,0,36],[-17,0,17]],'#fff1cb');face([[0,0,47],[15,0,43],[0,0,38]],hull);}
+ else if(kind==='road'){box(0,0,0,31,11,1.5,'#29444c');box(0,0,1.5,30,10,1,'#fff0ce');box(0,0,2.5,28,8,4.5,color);box(0,0,7,24,3,1,shade(color,1.18));}
+ else if(kind==='ship'||kind==='pirate'){const hull=kind==='pirate'?'#394b59':color;const base=[[-22,-7,2],[12,-8,2],[25,0,2],[12,8,2],[-22,7,2],[-27,0,2]],top=base.map(p=>[p[0],p[1],11]);face(top,'#fff1cc');face(top.map(p=>[p[0]*.91,p[1]*.8,p[2]+.4]),hull);base.forEach((p,i)=>face([p,base[(i+1)%6],top[(i+1)%6],top[i]],hull));box(-3,0,11,29,10,2,'#c3a175');prism(0,0,12,1,34,6,'#76553b');face([[2,0,16],[2,0,42],[21,0,17]],kind==='pirate'?'#273745':'#fff1cb');face([[2,-.1,16],[2,-.1,28],[13,-.1,17]],hull);face([[-2,0,17],[-2,0,36],[-17,0,17]],'#fff1cb');face([[0,0,47],[15,0,43],[0,0,38]],hull);}
  else if(kind==='robber'){prism(0,0,0,12,4,8,'#253a46');cone(0,0,4,11,27,8,'#394c59');prism(0,0,23,6,8,8,'#d4ab80');cone(0,0,29,10,10,8,'#253a46');}
- return faces;
+ return kind==='ship'?faces.map(f=>({v:f.v.map(p=>p.map(n=>n*.78)),c:f.c})):faces;
 }
-function projected(faces,yaw=-.45,tilt=.65){const cy=Math.cos(yaw),sy=Math.sin(yaw),ct=Math.cos(tilt),st=Math.sin(tilt);const rotate=p=>{let x=p[0]*cy-p[1]*sy,y=p[0]*sy+p[1]*cy;return [x,y*st-p[2]*ct,y*ct+p[2]*st]};return faces.map(f=>{const v=f.v.map(rotate),a=v[0],b=v[1],c=v[2],u=b.map((n,i)=>n-a[i]),w=c.map((n,i)=>n-a[i]),normal=[u[1]*w[2]-u[2]*w[1],u[2]*w[0]-u[0]*w[2],u[0]*w[1]-u[1]*w[0]],len=Math.hypot(...normal)||1;let light=.72+.28*Math.abs((normal[0]*-.4+normal[1]*-.7+normal[2]*.6)/len);const rgb=f.c.match(/\w\w/g).map(h=>Math.min(255,Math.round(parseInt(h,16)*light)));return {v,c:`rgb(${rgb.join(',')})`,depth:v.reduce((s,p)=>s+p[2],0)/v.length};}).sort((a,b)=>a.depth-b.depth);}
+function projected(faces,yaw=-.45,tilt=.65){const cy=Math.cos(yaw),sy=Math.sin(yaw),ct=Math.cos(tilt),st=Math.sin(tilt);const rotate=p=>{let x=p[0]*cy-p[1]*sy,y=p[0]*sy+p[1]*cy;return [x,y*st-p[2]*ct,y*ct+p[2]*st]};return faces.map(f=>{const v=f.v.map(rotate),a=v[0],b=v[1],c=v[2],u=b.map((n,i)=>n-a[i]),w=c.map((n,i)=>n-a[i]),normal=[u[1]*w[2]-u[2]*w[1],u[2]*w[0]-u[0]*w[2],u[0]*w[1]-u[1]*w[0]],len=Math.hypot(...normal)||1;let light=.72+.28*Math.abs((normal[0]*-.4+normal[1]*-.7+normal[2]*.6)/len);const rgb=f.c.match(/\w\w/g).map(h=>Math.min(255,Math.round(parseInt(h,16)*light)));return {v,c:`rgb(${rgb.join(',')})`,part:f.part,depth:v.reduce((s,p)=>s+p[2],0)/v.length};}).sort((a,b)=>a.depth-b.depth);}
 function paths(faces,yaw=-.45,tilt=.65){return projected(faces,yaw,tilt).map(f=>`<polygon points="${f.v.map(p=>`${p[0].toFixed(2)},${p[1].toFixed(2)}`).join(' ')}" fill="${f.c}" stroke="${f.c}" stroke-width=".35" stroke-linejoin="round"/>`).join('');}
 function svg(kind,color){return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="-65 -65 130 115" role="img" aria-label="${kind}">${paths(model(kind,color))}</svg>`;}
+// Normal-board illustration layout. Visual clearance is independent of game
+// vertices/edges, so smaller artwork never changes placement or hit targets.
+const boardSizes={settlement:.72,city:.65,wall:.65,knight:.68,terrain:.78,number:16};
+const boardArtCache=new Map(),terrainPartCache=new Map();
+function boundsOf(points){return {left:Math.min(...points.map(p=>p[0])),right:Math.max(...points.map(p=>p[0])),top:Math.min(...points.map(p=>p[1])),bottom:Math.max(...points.map(p=>p[1]))};}
+function intersects(a,b,pad=0){return a.left<b.right+pad&&a.right>b.left-pad&&a.top<b.bottom+pad&&a.bottom>b.top-pad;}
+function translatedBounds(bounds,x,y){return {left:bounds.left+x,right:bounds.right+x,top:bounds.top+y,bottom:bounds.bottom+y};}
+function convexHull(points){
+ const ps=points.slice().sort((a,b)=>a[0]-b[0]||a[1]-b[1]),cross=(a,b,c)=>(b[0]-a[0])*(c[1]-a[1])-(b[1]-a[1])*(c[0]-a[0]);
+ const half=vertices=>{const out=[];for(const p of vertices){while(out.length>1&&cross(out.at(-2),out.at(-1),p)<=1e-7)out.pop();out.push(p);}return out;};
+ return [...half(ps).slice(0,-1),...half(ps.slice().reverse()).slice(0,-1)];
+}
+function boardBuilding(piece,color,walled=false,track=''){
+ const kind=String(piece.kind).toLowerCase(),key=JSON.stringify([kind,color,walled,track]);
+ if(boardArtCache.has(key))return boardArtCache.get(key);
+ const settlement=kind==='settlement',scale=settlement?boardSizes.settlement:boardSizes.city,faces=model(settlement?'settlement':'city',color);
+ const points=projected(faces).flatMap(f=>f.v.map(p=>[p[0]*scale,p[1]*scale]));
+ const rx=settlement?12:15,ry=settlement?6.5:8;for(let i=0;i<16;i++)points.push([rx*Math.cos(i*Math.PI/8),3+ry*Math.sin(i*Math.PI/8)]);
+ let body=`<ellipse class="piece-plinth" cy="3" rx="${rx}" ry="${ry}" fill="${pieceColor(color)}"/><g class="island-art" transform="scale(${scale})">${paths(faces)}</g>`;
+ if(walled){const walls=model('wall',color);points.push(...projected(walls).flatMap(f=>f.v.map(p=>[p[0]*boardSizes.wall,p[1]*boardSizes.wall])));body=`<g class="city-wall"><g transform="scale(${boardSizes.wall})">${paths(walls)}</g></g>`+body;}
+ if(kind==='metropolis'){
+  const y=boundsOf(points).top+9;
+  body+=`<g transform="translate(0 ${y})"><path class="metropolis-crown track-${String(track).toLowerCase()}" d="M-12 0L-7-9L0-2L7-9L12 0V5H-12Z"/><text class="metropolis-label" y="2">${String(track).slice(0,1)}</text></g>`;
+ }
+ const result={svg:body,bounds:boundsOf(points),outline:convexHull(points)};boardArtCache.set(key,result);return result;
+}
+function boardKnight(color,active,level){return `<g transform="translate(-15 -19) scale(${boardSizes.knight})">${knightBadge(color,active,level)}</g>`;}
+function knightOutline(){
+ const points=[[3,7],[22,2],[41,7],[41,25],[37,36],[22,48],[7,36],[3,25]];
+ for(let i=0;i<16;i++)points.push([36+10*Math.cos(i*Math.PI/8),42+10*Math.sin(i*Math.PI/8)]);
+ return convexHull(points.map(p=>[p[0]*boardSizes.knight-15,p[1]*boardSizes.knight-19]));
+}
+function segmentBox(a,b,box,pad=0){
+ let from=0,to=1;
+ for(const [origin,delta,min,max] of [[a.x,b.x-a.x,box.left-pad,box.right+pad],[a.y,b.y-a.y,box.top-pad,box.bottom+pad]]){
+  if(Math.abs(delta)<1e-8){if(origin<min||origin>max)return null;continue;}
+  const first=(min-origin)/delta,last=(max-origin)/delta;from=Math.max(from,Math.min(first,last));to=Math.min(to,Math.max(first,last));if(from>to)return null;
+ }
+ return [from,to];
+}
+function segmentOutline(a,b,outline,pad){
+ let from=0,to=1;
+ for(let i=0;i<outline.length;i++){
+  const v=outline[i],w=outline[(i+1)%outline.length],dx=w[0]-v[0],dy=w[1]-v[1];
+  const value=dx*(a.y-v[1])-dy*(a.x-v[0])+pad*Math.hypot(dx,dy),change=dx*(b.y-a.y)-dy*(b.x-a.x);
+  if(Math.abs(change)<1e-8){if(value<0)return null;continue;}
+  const t=-value/change;if(change>0)from=Math.max(from,t);else to=Math.min(to,t);if(from>to)return null;
+ }
+ return [from,to];
+}
+function boardLayout(game,colors){
+ const l=game.layout,obstacles=[],buildings=new Map(),walls=new Set(Array.isArray(game.walls)?game.walls:Object.keys(game.walls||{}));
+ for(const [id,piece] of Object.entries(game.buildings||{})){
+  const p=l.vertices[id];if(!p)continue;
+  const art=boardBuilding(piece,colors[piece.owner],walls.has(id),game.metropolis_tracks?.[id]||'');
+  buildings.set(id,art);obstacles.push({...translatedBounds(art.bounds,p.x,p.y),outline:art.outline.map(v=>[v[0]+p.x,v[1]+p.y]),kind:'building',id});
+ }
+ for(const [id,knight] of Object.entries(game.knights||{})){
+  const p=l.vertices[id];if(p&&!buildings.has(id)){const outline=knightOutline();obstacles.push({...translatedBounds(boundsOf(outline),p.x,p.y),outline:outline.map(v=>[v[0]+p.x,v[1]+p.y]),kind:'knight',id});}
+ }
+ for(const [id,kind] of [[game.robber_hex,'robber'],[game.pirate_hex,'pirate']]){
+  const h=l.hexes[id];if(!h)continue;
+  obstacles.push({left:h.x-24,right:h.x+34,top:h.y-25,bottom:h.y+35,kind,id});
+ }
+ const routes=new Map();
+ for(const [id,piece] of Object.entries(game.routes||{})){
+  const edge=l.edges[id];if(!edge)continue;const a=l.vertices[edge.a],b=l.vertices[edge.b];if(!a||!b)continue;
+  const dx=b.x-a.x,dy=b.y-a.y,length=Math.hypot(dx,dy);
+  // Keep the center of the edge whenever possible. Crowded C&K junctions
+  // may need a small sideways inset to preserve a readable owned segment.
+  const lane=offset=>{
+   const shift={x:-dy/length*offset,y:dx/length*offset},from={x:a.x+shift.x,y:a.y+shift.y},to={x:b.x+shift.x,y:b.y+shift.y};
+   let intervals=[[.16,.84]];
+   for(const box of obstacles){const blocked=box.outline?segmentOutline(from,to,box.outline,8):segmentBox(from,to,box,8);if(!blocked)continue;
+    intervals=intervals.flatMap(([start,end])=>blocked[1]<=start||blocked[0]>=end?[[start,end]]:[[start,Math.min(end,blocked[0])],[Math.max(start,blocked[1]),end]].filter(([x,y])=>y-x>.015));
+   }
+   intervals.sort((x,y)=>(y[1]-y[0])-(x[1]-x[0]));
+   const interval=intervals[0];return {interval,shift,offset,length:interval?(interval[1]-interval[0])*length:0};
+  };
+  let chosen=lane(0);
+  if(chosen.length<12){
+   for(const offset of [6,-6,10,-10,14,-14,18,-18]){const candidate=lane(offset);if(candidate.length>chosen.length)chosen=candidate;if(chosen.length>=12)break;}
+  }
+  const {interval,shift}=chosen,at=t=>({x:a.x+dx*t+shift.x,y:a.y+dy*t+shift.y});
+  if(!interval){routes.set(id,{svg:'',segments:[],hidden:true});continue;}
+  const start=at(interval[0]),end=at(interval[1]),center=at((interval[0]+interval[1])/2),color=pieceColor(colors[piece.owner]);
+  let body;
+  if(piece.kind==='SHIP'){
+   let angle=Math.atan2(dy,dx);if(angle>Math.PI/2)angle-=Math.PI;if(angle<-Math.PI/2)angle+=Math.PI;
+   const scale=Math.min(.64,(interval[1]-interval[0])*length/41);
+   body=`<g class="island-art" transform="translate(${center.x} ${center.y}) rotate(${angle*180/Math.PI}) scale(${scale})">${paths(model('ship',colors[piece.owner]),0,.65)}</g>`;
+  }else{
+   // A pale rim separates every owner color from both terrain and tile seams.
+   const d=`M${start.x} ${start.y}L${end.x} ${end.y}`;
+   body=`<g class="road-art" fill="none" stroke-linecap="round"><path d="${d}" stroke="#29444c" stroke-width="14"/><path d="${d}" stroke="#fff0ce" stroke-width="11.5"/><path d="${d}" stroke="${color}" stroke-width="8.5"/><path d="${d}" stroke="${shade(color,1.18)}" stroke-width="1.3" transform="translate(0 -1)"/></g>`;
+  }
+  routes.set(id,{svg:body,start,end,center,offset:chosen.offset,length:chosen.length,segments:[[start,end]],bounds:{left:Math.min(start.x,end.x)-7,right:Math.max(start.x,end.x)+7,top:Math.min(start.y,end.y)-7,bottom:Math.max(start.y,end.y)+7}});
+ }
+ return {obstacles,buildings,routes};
+}
+function terrainParts(kind){
+ if(terrainPartCache.has(kind))return terrainPartCache.get(kind);
+ const groups=new Map();
+ for(const f of model(kind,undefined,false)){if(!groups.has(f.part))groups.set(f.part,[]);groups.get(f.part).push(f);}
+ const result=[...groups.values()].map(faces=>{const points=projected(faces,0,1.05).flatMap(f=>f.v.map(p=>[p[0]*boardSizes.terrain,p[1]*boardSizes.terrain]));return {svg:paths(faces,0,1.05),bounds:boundsOf(points)};});
+ terrainPartCache.set(kind,result);return result;
+}
+function boardTerrain(h,layout){
+ const kept=[],cleared=[];
+ for(const [index,part] of terrainParts(h.terrain).entries()){
+  const bounds=translatedBounds(part.bounds,h.x,h.y);
+  const number=h.number&&Math.hypot(Math.max(bounds.left-h.x,h.x-bounds.right,0),Math.max(bounds.top-h.y,h.y-bounds.bottom,0))<boardSizes.number+2;
+  const piece=layout.obstacles.some(b=>intersects(bounds,b,2));
+  const route=[...layout.routes.values()].some(r=>r.bounds&&intersects(bounds,r.bounds,2)&&r.segments.some(([a,b])=>segmentBox(a,b,bounds,6)));
+  if(number||piece||route)cleared.push(index);else kept.push({index,part});
+ }
+ return {svg:`<g class="island-art" transform="translate(${h.x} ${h.y}) scale(${boardSizes.terrain})">${kept.map(({index,part})=>`<g data-terrain-prop="${index}">${part.svg}</g>`).join('')}</g>`,kept:kept.map(p=>p.index),cleared};
+}
 const ports={port_any:['Free harbor',null],port_brick:['Clay wharf','BRICK'],port_lumber:['Timber dock','LUMBER'],port_wool:['Wool quay','WOOL'],port_grain:['Harvest pier','GRAIN'],port_ore:['Stone harbor','ORE']};
 function harbor(resource,ratio=resource?2:3){
- const colors={BRICK:'#be745b',LUMBER:'#397f63',WOOL:'#83a86b',GRAIN:'#cea445',ORE:'#808080'},color=colors[resource]||'#387f91';
- const icons={BRICK:'<path d="M-9 0L3-5 10-1-2 4Z" fill="#e8a17a"/><path d="M-9 0v6l7 4V4Z" fill="#ad5d48"/><path d="M-2 4L10-1v6l-12 5Z" fill="#cc7b59"/>',LUMBER:'<path d="M-8 2L4-6 10-2-2 7Z" fill="#ba915b"/><path d="M-8 2v5l6 4V7l12-9v5L-2 11" fill="#84623f"/><ellipse cx="-5" cy="6" rx="3" ry="4" fill="#e3bb7f"/><path d="M1-6l-6 8H7Z" fill="#255c47"/>',WOOL:'<path d="M-5 5v5m9-5v5" stroke="#43565a" stroke-width="2"/><path d="M-9 1q-3-6 3-6q3-5 7-1q7-2 8 4q4 6-3 7H-4q-7 0-5-5" fill="#fff4d5"/><ellipse cx="8" cy="3" rx="3" ry="4" fill="#43565a"/>',GRAIN:'<path d="M0 11V-7m0 11l-5-5m5 1l5-5m-5 2l-4-5m4 2l4-5" stroke="#fff0b2" stroke-width="2.5" stroke-linecap="round"/>',ORE:'<path d="M-10 6l5-11 9-3 7 12-8 6Z" fill="#c4c4c0"/><path d="M-5-5L0 4-10 6m10-2l4-12 7 12-8 6Z" fill="#707070"/>',ANY:'<path d="M0-7V8m-8-6q0 9 8 9t8-9M-4-3H4" fill="none" stroke="#fff0cf" stroke-width="2" stroke-linecap="round"/><circle cy="-9" r="2" fill="none" stroke="#fff0cf" stroke-width="2"/>'};
- return `<g class="harbor-art"><ellipse cy="22" rx="23" ry="5" fill="#102f4333"/><path d="M-27 20q5 3 10 0m32-1q5 3 10 0M-19 27q5 2 10 0m13 0q5 2 10 0" stroke="#a6e0d8" stroke-width="1" opacity=".65" fill="none"/><path d="M-14 3v19m28-19v19" stroke="#634933" stroke-width="3"/><path d="M-14 3v17m28-17v17" stroke="#c4a370" stroke-width="1"/><rect x="-20" y="-3" width="40" height="24" rx="4" fill="#573e32"/><rect x="-20" y="-5" width="40" height="24" rx="4" fill="#f4e5bc" stroke="#987950" stroke-width="1"/><path d="M-16-1H16M-16 15H16" stroke="#d6be91" stroke-width=".6"/><path d="M-23-7L0-16 23-7v5H-23Z" fill="${color}"/><path d="M-23-7L0-16 23-7" stroke="#ffffff66" fill="none" stroke-width="1"/><g transform="translate(0 -23) scale(.75)">${icons[resource]||icons.ANY}</g><text x="0" y="6" style="font:700 15px Georgia,serif;fill:#334d50;text-anchor:middle;dominant-baseline:middle">${ratio}:1</text><circle cx="-16" cy="7" r="1" fill="#a78a59"/><circle cx="16" cy="7" r="1" fill="#a78a59"/></g>`;
+ const color=harborColor(resource);
+ const icons={BRICK:'<path d="M-9 0L3-5 10-1-2 4Z" fill="#e8a17a"/><path d="M-9 0v6l7 4V4Z" fill="#ad5d48"/><path d="M-2 4L10-1v6l-12 5Z" fill="#cc7b59"/>',LUMBER:'<path d="M-8 2L4-6 10-2-2 7Z" fill="#ba915b"/><path d="M-8 2v5l6 4V7l12-9v5L-2 11" fill="#84623f"/><ellipse cx="-5" cy="6" rx="3" ry="4" fill="#e3bb7f"/><path d="M1-6l-6 8H7Z" fill="#255c47"/>',WOOL:'<path d="M-5 5v5m9-5v5" stroke="#43565a" stroke-width="2"/><path d="M-9 1q-3-6 3-6q3-5 7-1q7-2 8 4q4 6-3 7H-4q-7 0-5-5" fill="#fff4d5" stroke="#61764c" stroke-width=".9"/><ellipse cx="8" cy="3" rx="3" ry="4" fill="#43565a"/>',GRAIN:'<path d="M0 11V-7m0 11l-5-5m5 1l5-5m-5 2l-4-5m4 2l4-5" stroke="#8d601c" stroke-width="2.5" stroke-linecap="round"/>',ORE:'<path d="M-10 6l5-11 9-3 7 12-8 6Z" fill="#c4c4c0"/><path d="M-5-5L0 4-10 6m10-2l4-12 7 12-8 6Z" fill="#707070"/>',ANY:'<path d="M0-7V8m-8-6q0 9 8 9t8-9M-4-3H4" fill="none" stroke="#31546a" stroke-width="2" stroke-linecap="round"/><circle cy="-9" r="2" fill="none" stroke="#31546a" stroke-width="2"/>'};
+ return `<g class="harbor-art"><ellipse cy="22" rx="23" ry="5" fill="#102f4333"/><path d="M-27 20q5 3 10 0m32-1q5 3 10 0M-19 27q5 2 10 0m13 0q5 2 10 0" stroke="#a6e0d8" stroke-width="1" opacity=".65" fill="none"/><path d="M-14 3v19m28-19v19" stroke="#634933" stroke-width="3"/><path d="M-14 3v17m28-17v17" stroke="#c4a370" stroke-width="1"/><rect x="-20" y="-3" width="40" height="24" rx="4" fill="#573e32"/><rect x="-20" y="-5" width="40" height="24" rx="4" fill="#f4e5bc" stroke="#987950" stroke-width="1"/><path d="M-16-1H16M-16 15H16" stroke="#d6be91" stroke-width=".6"/><path d="M-23-7L0-16 23-7v5H-23Z" fill="${color}" stroke="#273e47" stroke-width="1.8"/><path d="M-23-7L0-16 23-7" stroke="#ffffff66" fill="none" stroke-width="1"/><rect x="-10" y="-34" width="20" height="23" rx="5" fill="#fff4d6" stroke="#293f47" stroke-width="1.5"/><g transform="translate(0 -23) scale(.75)">${icons[resource]||icons.ANY}</g><text x="0" y="6" style="font:700 15px Georgia,serif;fill:#334d50;text-anchor:middle;dominant-baseline:middle">${ratio}:1</text><circle cx="-16" cy="7" r="1" fill="#a78a59"/><circle cx="16" cy="7" r="1" fill="#a78a59"/></g>`;
 }
 function harborSvg(kind){return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="-40 -42 80 80" role="img" aria-label="${ports[kind][0]}">${harbor(ports[kind][1])}</svg>`;}
 function obj(kind,color){let lines=['# Catan Graphics Studio — Z-up, units arbitrary'],offset=1;for(const f of model(kind,color)){lines.push(...f.v.map(v=>'v '+v.join(' ')),'f '+f.v.map((_,i)=>offset+i).join(' '));offset+=f.v.length;}return lines.join('\n')+'\n';}
 function knightStrength(level){return {BASIC:1,STRONG:2,MIGHTY:3}[String(level).toUpperCase()]||Math.max(1,Math.min(3,Number(level)||1));}
 // One drawing supplies SVG pieces and the camera-facing WebGL atlas. Owner,
 // strength and activity remain separate cues, even without color perception.
-function knightShapes(color,active){return [
+function knightShapes(color,active){color=pieceColor(color);return [
  {d:'M3 7 22 2 41 7V25Q41 39 22 48Q3 39 3 25Z',fill:color,stroke:'#172e38',width:2},
  {d:'M7 10 22 6 37 10V25Q37 36 22 43Q7 36 7 25Z',fill:active?'#fff4d8':'#293f4c',stroke:active?'#fffdf0':'#91a2aa',width:1},
  {d:'M16 18v-3a6 6 0 0 1 12 0v3l-3 3h-6Z',fill:active?'#506b76':'#b8c9d0'},
@@ -58,9 +179,234 @@ function paintKnightBadge(ctx,color,active,level){
  for(const s of knightShapes(color,active)){const path=new Path2D(s.d);ctx.lineJoin='round';ctx.lineCap='round';if(s.fill!=='none'){ctx.fillStyle=s.fill;ctx.fill(path)}if(s.stroke){ctx.strokeStyle=s.stroke;ctx.lineWidth=s.width;ctx.stroke(path)}}
  ctx.fillStyle=active?'#203741':'#fff4d8';ctx.font='800 18px system-ui,sans-serif';ctx.textAlign='center';ctx.fillText(knightStrength(level),22,36);
 }
-global.CatanArt={terrains,pieces,ports,harbor,harborSvg,model,projected,paths,svg,obj,knightStrength,knightBadge,paintKnightBadge};
+global.CatanArt={terrains,pieces,ports,harbor,harborSvg,model,projected,paths,svg,obj,knightStrength,knightBadge,paintKnightBadge,pieceColor,harborColor,boardSizes,boardBuilding,boardKnight,boardLayout,boardTerrain,terrainParts,segmentBox};
 })(globalThis);
+
+/* Pixel illustrations promoted from the HD-2D study into the live game.
+   Self-contained canvas artwork: no demo, CDN, Three.js or room dependency. */
+(function(global){
+'use strict';
+let seed=628;function random(){seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296;}
+const pick=a=>a[Math.floor(random()*a.length)],spriteCache=new Map();
+function canvas(size,paint){const c=document.createElement('canvas');c.width=c.height=size;paint(c.getContext('2d'),size);return c;}
+function rect(ctx,c,x,y,w,h){ctx.fillStyle=c;ctx.fillRect(Math.round(x),Math.round(y),Math.round(w),Math.round(h));}
+function polygon(ctx,color,points){ctx.fillStyle=color;ctx.beginPath();points.forEach((p,i)=>i?ctx.lineTo(...p):ctx.moveTo(...p));ctx.closePath();ctx.fill();}
+function lighten(color){return '#'+color.slice(1).match(/../g).map(h=>Math.round(parseInt(h,16)*.75+255*.25).toString(16).padStart(2,'0')).join('');}
+function spriteArt(kind,color='#b96546'){
+ const key=kind+color;if(spriteCache.has(key))return spriteCache.get(key);
+ const c=canvas(64,(ctx)=>{
+  if(kind==='tree'){
+   rect(ctx,'#463f30',28,43,7,19);rect(ctx,'#83704b',29,43,2,17);rect(ctx,'#68634a',23,60,18,2);
+   polygon(ctx,'#233e32',[[29,2],[36,5],[36,10],[41,10],[41,15],[46,15],[46,24],[51,24],[51,34],[48,34],[48,44],[40,44],[40,49],[23,49],[23,46],[14,46],[14,38],[10,38],[10,26],[15,26],[15,18],[22,18],[22,10],[27,10]]);
+   polygon(ctx,'#416a42',[[29,5],[34,8],[34,14],[38,14],[38,20],[42,20],[42,29],[47,29],[47,34],[40,34],[40,40],[33,40],[33,44],[20,44],[20,38],[14,38],[14,28],[20,28],[20,20],[26,20],[26,12]]);
+   polygon(ctx,'#709255',[[29,7],[32,7],[32,16],[36,16],[36,23],[27,23],[27,29],[19,29],[19,24],[24,24],[24,16],[29,16]]);
+   for(let i=0;i<47;i++){let x=17+random()*24,y=18+random()*24;rect(ctx,pick(['#8ca665','#567c4b','#294c37']),x,y,2,1);}
+  } else if(kind==='wheat'){
+   for(let i=0;i<13;i++){const x=10+i*3.5,tip=20+(i*7)%14,lean=(i%4)-2,foot=60-i%3;
+    polygon(ctx,'#827039',[[x,foot],[x+lean,tip+9],[x+lean+2,tip+9],[x+2,foot]]);
+    polygon(ctx,'#d1ad55',[[x+1,foot],[x+lean+1,tip+8],[x+lean+2,tip+8],[x+2,foot]]);
+    rect(ctx,'#f3d98a',x+lean,tip,2,12);
+    for(let j=0;j<3;j++){rect(ctx,'#c69a45',x+lean-3,tip+2+j*3,3,2);rect(ctx,'#f4d88b',x+lean+2,tip+3+j*3,3,2);}
+    rect(ctx,'#f9e5a2',x+lean,tip,2,2);
+    polygon(ctx,'#b59a4d',[[x+1,51],[x-5,43+i%3],[x-3,49],[x+1,55]]);
+   }
+  } else if(kind==='harvest'){
+   // Two bound square bales support a third; dark twine and pale cut ends
+   // distinguish the stack from standing wheat without using player colors.
+   function bale(x,y,w,h){
+    rect(ctx,'#856337',x,y,w,h);
+    rect(ctx,'#d1a34f',x+1,y+1,w-5,h-2);
+    rect(ctx,'#b5893e',x+w-5,y+1,4,h-2);
+    polygon(ctx,'#f0cf79',[[x,y],[x+4,y-5],[x+w,y-5],[x+w-4,y]]);
+    rect(ctx,'#f8dfa0',x+4,y-5,w-5,1);
+    for(let row=0;row<3;row++)for(let j=0;j<4;j++)rect(ctx,row%2?'#e7bf68':'#ba8b3c',x+2+j*5+(row%2),y+3+row*3,3,1);
+    for(const dx of [6,w-8]){rect(ctx,'#715338',x+dx,y,2,h);polygon(ctx,'#9b7745',[[x+dx,y],[x+dx+4,y-5],[x+dx+6,y-5],[x+dx+2,y]]);rect(ctx,'#a08454',x+dx,y+1,1,h-2);}
+   }
+   bale(7,47,26,14);bale(31,48,23,13);bale(18,32,27,14);
+   for(const [x,y,w] of [[9,62,7],[26,61,5],[45,62,9],[3,59,4]])rect(ctx,'#e7c875',x,y,w,1);
+   // The wooden shaft leans against the stack; three steel tines read as a
+   // tool, separate from the nearby knight's sword silhouette.
+   polygon(ctx,'#574934',[[50,61],[47,25],[50,24],[53,61]]);
+   polygon(ctx,'#c4a573',[[51,60],[48,26],[49,26],[52,60]]);
+   polygon(ctx,'#424d43',[[47,28],[46,23],[42,22],[40,18],[40,10],[43,10],[43,18],[46,19],[46,8],[49,8],[49,19],[52,18],[52,10],[55,10],[55,19],[53,22],[50,23],[50,28]]);
+   rect(ctx,'#d1d8ba',41,11,1,8);rect(ctx,'#d1d8ba',47,9,1,12);rect(ctx,'#d1d8ba',53,11,1,8);rect(ctx,'#a6b4a0',44,21,8,1);
+  } else if(kind==='sheep'){
+   rect(ctx,'#4e5143',15,47,3,13);rect(ctx,'#777b60',21,49,3,10);rect(ctx,'#4e5143',37,47,3,13);rect(ctx,'#777b60',43,48,3,11);
+   polygon(ctx,'#aeb79b',[[9,40],[12,33],[18,30],[24,29],[29,31],[36,28],[43,30],[47,35],[48,44],[43,51],[37,53],[31,52],[25,54],[18,52],[12,48]]);
+   for(const [x,y,w,h] of [[12,33,10,12],[19,30,12,15],[29,32,12,15],[37,32,8,12],[16,41,12,10],[27,43,12,8]])rect(ctx,'#e4e5cb',x,y,w,h);
+   rect(ctx,'#fbf2d7',18,31,9,4);rect(ctx,'#fbf2d7',29,33,8,3);rect(ctx,'#c1c9ae',15,46,8,4);rect(ctx,'#c1c9ae',31,47,7,3);
+   polygon(ctx,'#384638',[[44,32],[50,34],[54,40],[54,46],[47,48],[43,44]]);rect(ctx,'#697354',43,31,5,3);rect(ctx,'#697354',51,32,5,3);rect(ctx,'#efe3b7',49,36,2,2);rect(ctx,'#26392e',51,43,4,2);rect(ctx,'#c3cdb0',8,38,4,7);
+  } else if(kind==='rock'){
+   polygon(ctx,'#515e5b',[[6,61],[15,41],[24,15],[34,7],[46,25],[58,57],[58,62]]);
+   polygon(ctx,'#859185',[[7,59],[24,17],[33,9],[31,40],[25,59]]);
+   polygon(ctx,'#a8b0a0',[[25,17],[32,10],[33,30],[29,30],[29,44],[24,44]]);
+   polygon(ctx,'#66746b',[[35,14],[48,35],[41,37],[42,51],[31,61],[32,40]]);
+   polygon(ctx,'#d9d9bf',[[25,17],[32,9],[40,22],[35,20],[31,24],[28,20]]);
+   for(let i=0;i<22;i++)rect(ctx,'#647567',18+random()*24,34+random()*21,2,2);
+  } else if(kind==='brick'){
+   // Small staggered stacks, with visible top faces and loose bricks.
+   for(const [x,y] of [[14,52],[27,52],[40,52],[20,44],[33,44],[26,36]]){rect(ctx,'#643f32',x,y,13,8);rect(ctx,'#c37e54',x+1,y+2,10,5);polygon(ctx,'#dfab79',[[x,y],[x+3,y-3],[x+15,y-3],[x+12,y]]);rect(ctx,'#a05d40',x+11,y+1,2,6);rect(ctx,'#edbd8a',x+2,y+2,8,1);}
+   rect(ctx,'#ac7250',10,59,9,3);rect(ctx,'#e5b080',11,58,8,2);rect(ctx,'#ac7250',47,60,9,3);rect(ctx,'#e5b080',48,59,8,2);
+  } else if(kind==='kiln'){
+   rect(ctx,'#5d4437',14,57,39,5);rect(ctx,'#7f4936',18,28,30,30);rect(ctx,'#b36d49',19,29,21,27);polygon(ctx,'#d9a16d',[[16,29],[22,24],[44,24],[50,29]]);
+   rect(ctx,'#714333',23,8,10,18);rect(ctx,'#c18459',24,9,6,15);rect(ctx,'#5b4133',22,7,12,3);rect(ctx,'#dfaa74',23,6,10,2);
+   for(let y=32;y<56;y+=6){rect(ctx,'#e0a575',19,y,20,1);for(let x=22+(y%12?5:0);x<44;x+=10)rect(ctx,'#784733',x,y+1,1,5);}
+   polygon(ctx,'#56372b',[[25,55],[25,43],[29,38],[35,38],[39,43],[39,55]]);polygon(ctx,'#281f1c',[[27,55],[27,44],[30,41],[34,41],[37,44],[37,55]]);rect(ctx,'#b34e28',28,51,8,4);rect(ctx,'#ed9a40',29,52,6,2);rect(ctx,'#f6ce78',31,51,2,2);
+   rect(ctx,'#d69a69',43,51,12,5);rect(ctx,'#854b36',44,53,11,4);rect(ctx,'#dfa776',47,59,10,2);
+  } else if(kind==='wall'){
+   polygon(ctx,'#54533e',[[3,49],[17,40],[50,40],[62,49],[58,62],[6,62]]);
+   rect(ctx,'#c6ba92',7,49,51,10);rect(ctx,'#8b8d70',8,54,49,6);
+   for(let x=7;x<58;x+=8){rect(ctx,'#e6d3a6',x,46,5,7);rect(ctx,'#626d58',x+5,50,2,9);}
+  } else if(kind==='crown'){
+   polygon(ctx,'#755738',[[13,34],[13,16],[25,27],[33,11],[41,27],[53,16],[53,34],[47,43],[19,43]]);
+   polygon(ctx,'#e1bd65',[[17,32],[17,24],[26,32],[33,18],[40,32],[49,24],[49,32],[44,39],[22,39]]);
+   rect(ctx,'#fae0a0',21,34,24,3);rect(ctx,color,29,29,7,5);
+  } else if(kind==='city'){
+   const hi=lighten(color);
+   // One hall and an attached tower: a city silhouette without three wings.
+   rect(ctx,'#514939',13,59,39,4);rect(ctx,'#d9d0af',16,37,25,22);rect(ctx,'#ada990',33,37,8,22);
+   polygon(ctx,'#433e35',[[12,38],[27,22],[43,37],[43,41],[12,41]]);polygon(ctx,color,[[15,37],[27,25],[40,37],[40,38],[15,38]]);rect(ctx,hi,23,30,10,1);rect(ctx,hi,19,34,18,1);
+   rect(ctx,'#857356',18,41,2,18);rect(ctx,'#857356',34,41,2,18);rect(ctx,'#655743',26,47,7,12);rect(ctx,'#453b30',28,49,3,10);rect(ctx,'#575747',21,43,5,6);rect(ctx,'#ffe0a0',22,44,3,4);
+   rect(ctx,'#a4a68f',38,20,13,39);rect(ctx,'#dcd6b5',38,20,7,39);rect(ctx,'#7b7d65',38,38,13,2);rect(ctx,'#697058',43,47,5,12);
+   polygon(ctx,'#44463b',[[35,21],[44,6],[54,21],[54,24],[35,24]]);polygon(ctx,color,[[38,20],[44,10],[51,20],[51,21],[38,21]]);rect(ctx,hi,42,15,5,1);rect(ctx,'#56614f',42,28,5,7);rect(ctx,'#ebdab1',43,29,3,5);
+  } else if(kind==='house'){
+   rect(ctx,'#514939',11,57,42,6);rect(ctx,'#dad0a8',14,32,35,27);rect(ctx,'#b1ac8d',36,32,13,27);
+   polygon(ctx,'#443c35',[[8,34],[30,12],[53,32],[53,37],[8,37]]);polygon(ctx,color,[[11,31],[30,15],[50,31],[50,34],[11,34]]);
+   const roofHighlight=lighten(color);for(let y=20;y<33;y+=4)rect(ctx,roofHighlight,23-(y-20),y,Math.min(25,(y-17)*2),1);
+   rect(ctx,'#695544',14,37,3,22);rect(ctx,'#806d52',35,37,3,22);rect(ctx,'#998769',17,49,19,2);
+   rect(ctx,'#655743',25,45,8,14);rect(ctx,'#453b30',27,47,4,12);rect(ctx,'#555143',18,40,5,6);rect(ctx,'#ffe0a0',19,41,3,4);rect(ctx,'#555143',40,40,5,6);rect(ctx,'#ffe0a0',41,41,3,4);rect(ctx,'#9d9277',39,15,5,13);rect(ctx,'#756e59',39,15,6,3);
+  } else if(kind==='ship'){
+   polygon(ctx,'#514a3b',[[4,47],[12,50],[51,48],[59,44],[52,54],[43,58],[18,58],[9,54]]);rect(ctx,'#c4a373',12,49,37,2);rect(ctx,'#9f7a50',15,52,29,3);rect(ctx,'#6b5a3f',30,14,2,36);
+   polygon(ctx,'#ece5c4',[[27,16],[13,41],[27,41]]);polygon(ctx,color,[[35,19],[49,43],[35,43]]);rect(ctx,'#d1bd91',14,41,13,2);rect(ctx,'#f1e4bb',22,58,25,1);rect(ctx,'#96b4a0',9,60,34,1);
+  } else if(kind==='raft'){
+   // Matching skiff artwork for cards; board boats use real hull geometry.
+   polygon(ctx,'#34453c',[[5,42],[12,46],[51,46],[59,40],[52,55],[44,58],[18,58],[10,52]]);polygon(ctx,'#a47b4e',[[9,44],[15,49],[49,49],[56,43],[49,54],[19,54],[13,51]]);rect(ctx,'#dfbf87',15,46,35,3);rect(ctx,'#f1d9a7',13,44,38,2);rect(ctx,'#72583a',17,50,29,2);
+   rect(ctx,'#4b5140',31,16,3,32);rect(ctx,'#ebd4a3',31,17,1,29);polygon(ctx,'#34453c',[[35,16],[53,27],[35,37]]);polygon(ctx,color,[[36,19],[49,27],[36,33]]);rect(ctx,color,28,48,9,6);rect(ctx,'#f1d9a7',28,48,2,6);rect(ctx,'#abd3c6',12,60,36,1);
+  } else if(kind==='pirate'){
+   polygon(ctx,'#283b36',[[5,48],[16,52],[48,50],[58,43],[54,54],[43,60],[19,59],[10,54]]);rect(ctx,'#b79561',15,52,31,2);rect(ctx,'#614c39',31,9,3,44);
+   polygon(ctx,'#273b38',[[13,13],[48,13],[52,42],[10,42]]);rect(ctx,'#496058',15,15,30,2);rect(ctx,'#e3d9b6',26,23,13,10);rect(ctx,'#e3d9b6',29,33,7,4);rect(ctx,'#273b38',29,26,3,3);rect(ctx,'#273b38',34,26,3,3);rect(ctx,'#273b38',31,33,1,3);polygon(ctx,'#d5c49d',[[23,37],[39,45],[41,43],[25,35]]);polygon(ctx,'#d5c49d',[[39,35],[23,43],[25,45],[41,37]]);
+   polygon(ctx,'#b45d45',[[34,8],[47,10],[34,14]]);
+  } else if(kind.startsWith('harbor')){
+   polygon(ctx,'#314e48',[[8,34],[17,32],[27,46],[38,46],[48,32],[57,34],[41,55],[25,55]]);polygon(ctx,'#d4b082',[[10,32],[17,31],[28,46],[24,50]]);polygon(ctx,'#d4b082',[[47,31],[54,32],[40,50],[36,46]]);
+   rect(ctx,'#e7d7ae',20,45,25,15);rect(ctx,'#7a684c',20,58,25,3);ctx.fillStyle='#3d5146';ctx.font='bold 12px Georgia';ctx.textAlign='center';ctx.fillText(kind.endsWith('wool')?'2:1':'3:1',32,56);
+   rect(ctx,'#ece3c2',31,11,2,25);rect(ctx,'#ece3c2',24,16,16,2);ctx.strokeStyle='#ece3c2';ctx.lineWidth=2;ctx.beginPath();ctx.arc(32,27,8,0,Math.PI);ctx.stroke();
+  } else if(kind==='gold'){
+   polygon(ctx,'#605c49',[[9,59],[16,36],[28,21],[43,26],[53,57]]);polygon(ctx,'#8e8e6b',[[12,57],[27,23],[31,45],[25,58]]);polygon(ctx,'#777d60',[[31,26],[43,29],[50,56],[33,58]]);
+   for(const [x,y] of [[23,36],[30,46],[40,36],[40,52],[18,51]]){polygon(ctx,'#b47d32',[[x,y],[x+6,y-2],[x+9,y+5],[x+2,y+7]]);rect(ctx,'#f4d580',x+1,y,5,3);rect(ctx,'#dfaf4f',x+3,y+3,4,2);}
+  } else if(kind==='robber'){
+   polygon(ctx,'#263632',[[21,59],[17,55],[20,37],[25,29],[24,16],[30,8],[36,12],[40,23],[38,32],[44,40],[48,58]]);
+   polygon(ctx,'#405045',[[26,28],[25,17],[31,11],[35,16],[37,25],[32,25],[32,38],[37,53],[29,56],[24,45]]);
+   rect(ctx,'#111f21',27,19,10,8);rect(ctx,'#b7a27b',29,22,5,3);rect(ctx,'#ddc7a2',29,22,1,1);rect(ctx,'#796e51',21,41,20,3);rect(ctx,'#bc9457',33,41,3,3);
+   polygon(ctx,'#7d6544',[[43,40],[50,43],[50,54],[45,57],[40,52],[41,44]]);rect(ctx,'#aa9060',44,43,4,3);rect(ctx,'#141f20',23,57,7,5);rect(ctx,'#141f20',36,57,8,5);
+  } else if(kind==='merchant'){
+   rect(ctx,'#65563f',26,49,5,12);rect(ctx,'#65563f',36,49,5,12);rect(ctx,'#453d32',24,59,9,3);rect(ctx,'#453d32',35,59,9,3);
+   polygon(ctx,'#756348',[[25,30],[38,30],[43,48],[40,53],[23,52],[21,39]]);polygon(ctx,'#c1aa7b',[[25,31],[38,31],[40,50],[24,50]]);
+   polygon(ctx,color,[[25,31],[30,33],[32,43],[27,47],[24,40]]);polygon(ctx,color,[[36,31],[33,33],[33,43],[38,47],[40,40]]);rect(ctx,'#f0d7a4',31,32,2,9);rect(ctx,'#66513a',24,47,16,2);rect(ctx,'#e4bf72',32,47,3,2);
+   rect(ctx,'#c29a6c',28,22,10,10);rect(ctx,'#efcd94',29,22,7,7);rect(ctx,'#614b33',29,29,8,3);
+   polygon(ctx,'#69503a',[[24,20],[25,12],[35,10],[40,14],[41,20]]);rect(ctx,'#d8b981',26,13,11,7);rect(ctx,'#705439',25,18,16,3);polygon(ctx,'#ecd09a',[[20,21],[24,19],[41,19],[46,22],[44,24],[21,24]]);
+   rect(ctx,'#614d35',13,32,10,20);rect(ctx,'#aa8956',14,32,8,17);rect(ctx,'#dab782',15,33,6,3);rect(ctx,'#725739',17,32,2,19);rect(ctx,'#dab782',14,42,8,2);rect(ctx,'#e2bd86',21,37,4,6);
+   rect(ctx,'#846745',46,29,2,32);rect(ctx,'#e5c991',44,28,6,3);rect(ctx,'#d8b380',40,36,6,3);
+  } else if(kind.startsWith('knight')){
+   const [,rank,status]=kind.split('-'),level=+rank,active=status==='active',heavy=level>=2;
+   const armor=heavy?'#ccd4c5':'#a8b6a5',highlight='#fff3d3',shade='#6c7f74',headY=active?10:20,bodyY=active?29:39;
+   if(active){
+    rect(ctx,heavy?shade:'#705d42',24,47,6,14);rect(ctx,heavy?shade:'#705d42',35,47,6,14);rect(ctx,'#293c36',22,59,10,3);rect(ctx,'#293c36',34,59,10,3);
+    polygon(ctx,color,[[22,28],[39,28],[43,52],[20,52],[18,39]]);
+    if(heavy){rect(ctx,shade,24,28,17,22);rect(ctx,armor,26,29,13,18);rect(ctx,highlight,27,30,3,13);rect(ctx,'#abaf96',25,46,16,3);rect(ctx,armor,24,50,5,7);rect(ctx,armor,35,50,5,7);}
+    else{rect(ctx,'#354c43',25,29,15,15);rect(ctx,armor,26,30,13,13);for(let y=32;y<43;y+=3){rect(ctx,'#d1dbc7',27,y,10,1);rect(ctx,'#708176',28+(y%2),y+1,8,1);}rect(ctx,'#65583e',24,44,17,3);rect(ctx,'#bca778',26,44,13,1);}
+    rect(ctx,armor,20,33,6,14);if(!heavy)rect(ctx,color,20,34,2,9);rect(ctx,shade,21,45,6,4);
+    polygon(ctx,'#263c38',[[38,34],[45,23],[51,25],[43,40]]);polygon(ctx,armor,[[39,34],[46,26],[49,27],[42,37]]);
+    rect(ctx,'#263c38',47,3,7,25);polygon(ctx,highlight,[[49,6],[51,3],[52,6],[52,24],[49,24]]);rect(ctx,'#91a89c',52,8,1,16);rect(ctx,'#263c38',44,24,13,5);rect(ctx,'#e6c681',45,25,11,2);rect(ctx,'#6b583d',49,28,3,11);rect(ctx,armor,47,30,6,5);
+   }else{
+    // One knee down, one boot planted: the lowered pose reads without furniture.
+    rect(ctx,heavy?shade:'#c8aa80',29,37,7,4);
+    polygon(ctx,color,[[23,38],[38,38],[41,47],[35,54],[23,59],[17,56],[20,48]]);rect(ctx,shade,25,39,15,13);rect(ctx,armor,26,39,13,12);if(heavy){rect(ctx,highlight,28,40,3,9);rect(ctx,'#b1b69e',25,49,16,3);}else for(let y=41;y<50;y+=3){rect(ctx,'#d1dbc7',27,y,10,1);rect(ctx,'#708176',28,y+1,8,1);}
+    polygon(ctx,heavy?shade:'#705d42',[[26,50],[34,51],[33,58],[29,62],[23,60],[25,55]]);polygon(ctx,heavy?shade:'#705d42',[[15,58],[25,57],[29,60],[27,63],[15,62]]);rect(ctx,armor,25,58,8,3);rect(ctx,highlight,26,58,5,1);rect(ctx,'#293c36',11,59,8,3);rect(ctx,'#6b7b6c',12,59,4,1);
+    polygon(ctx,heavy?shade:'#705d42',[[33,49],[41,46],[47,47],[50,51],[46,55],[37,54],[33,53]]);rect(ctx,armor,43,48,7,6);rect(ctx,highlight,44,48,4,1);rect(ctx,heavy?shade:'#705d42',44,54,5,7);rect(ctx,'#293c36',42,59,12,3);rect(ctx,'#6b7b6c',43,59,7,1);
+    polygon(ctx,shade,[[21,41],[26,42],[28,47],[38,47],[41,50],[38,53],[26,51],[22,47]]);polygon(ctx,armor,[[22,42],[25,43],[27,48],[38,48],[39,50],[36,51],[27,50],[23,46]]);if(!heavy)rect(ctx,color,21,42,2,5);rect(ctx,heavy?armor:'#e5c99b',37,48,4,3);
+    polygon(ctx,shade,[[40,41],[44,42],[47,47],[47,51],[42,53],[40,50],[43,47]]);polygon(ctx,armor,[[41,42],[43,43],[45,47],[45,50],[42,51],[42,49],[44,47]]);rect(ctx,heavy?armor:'#e5c99b',42,49,4,3);
+    rect(ctx,'#6b583d',18,41,3,5);rect(ctx,'#d6b878',16,45,7,2);polygon(ctx,'#354b43',[[18,47],[22,47],[20,61],[16,61]]);rect(ctx,'#718172',19,48,1,9);rect(ctx,'#d6b878',17,60,3,2);
+   }
+   if(heavy){
+    polygon(ctx,shade,[[22,headY+5],[27,headY],[38,headY],[43,headY+6],[43,headY+18],[23,headY+18]]);rect(ctx,armor,25,headY+3,16,13);rect(ctx,highlight,27,headY+1,4,11);rect(ctx,'#253b37',26,headY+10,15,3);rect(ctx,'#b5bba8',34,headY+5,3,12);
+    rect(ctx,color,27,headY-3,12,4);rect(ctx,highlight,28,headY-3,2,3);rect(ctx,shade,17,bodyY-1,10,8);rect(ctx,armor,18,bodyY,8,5);rect(ctx,highlight,19,bodyY,6,1);rect(ctx,shade,39,bodyY-1,8,8);rect(ctx,armor,39,bodyY,7,5);rect(ctx,highlight,40,bodyY,5,1);
+   }else{
+    // Open cheek guards, a warm face and two quiet eyes survive minification.
+    polygon(ctx,'#354c43',[[24,headY+4],[28,headY],[37,headY],[41,headY+4],[41,headY+14],[37,headY+17],[29,headY+17],[25,headY+14]]);rect(ctx,armor,26,headY+2,13,5);rect(ctx,'#d1dbc7',28,headY+2,8,2);
+    polygon(ctx,'#d6b888',[[27,headY+8],[39,headY+8],[39,headY+14],[37,headY+17],[29,headY+17],[27,headY+14]]);rect(ctx,'#efd3a3',28,headY+8,10,7);rect(ctx,'#f6dfb4',29,headY+9,7,3);for(const x of [30,35]){rect(ctx,'#515342',x,headY+10,2,1);rect(ctx,'#8e8665',x,headY+11,2,1);}rect(ctx,armor,25,headY+7,2,8);rect(ctx,armor,39,headY+7,2,8);
+   }
+   if(level===3){
+    const sy=active?28:34;ctx.save();if(!active)ctx.translate(-3,0);polygon(ctx,'#263c38',[[5,sy],[29,sy],[31,sy+14],[18,sy+28],[4,sy+14]]);polygon(ctx,'#e3c580',[[7,sy+2],[27,sy+2],[28,sy+13],[18,sy+25],[7,sy+13]]);polygon(ctx,color,[[10,sy+5],[24,sy+5],[25,sy+13],[18,sy+21],[10,sy+13]]);rect(ctx,'#fff0bb',16,sy+8,4,11);rect(ctx,'#fff0bb',12,sy+11,12,3);ctx.restore();
+   }
+  } else if(kind==='barbarianShip'){
+   polygon(ctx,'#353b34',[[4,45],[10,49],[51,49],[58,40],[60,34],[63,33],[62,46],[56,54],[44,60],[17,59],[7,53]]);rect(ctx,'#8d6648',12,50,38,3);rect(ctx,'#b59461',14,50,36,1);rect(ctx,'#9f7f54',59,35,3,9);rect(ctx,'#513f2f',31,8,2,43);
+   polygon(ctx,'#50382f',[[14,10],[46,10],[51,41],[10,41]]);rect(ctx,'#9d5743',17,12,9,28);rect(ctx,'#9d5743',36,12,9,28);rect(ctx,'#dbc7a1',27,21,10,8);rect(ctx,'#dbc7a1',29,29,6,4);rect(ctx,'#3a3c31',29,24,2,2);rect(ctx,'#3a3c31',34,24,2,2);
+   for(const x of [15,24,33,42,51]){rect(ctx,'#343f35',x-1,49,8,7);rect(ctx,'#bc9c63',x,49,6,5);rect(ctx,'#795a3d',x+2,50,2,4);}
+   rect(ctx,'#8b8569',10,40,7,8);rect(ctx,'#c9c7a3',11,38,5,4);rect(ctx,'#e3d4a1',8,36,3,4);rect(ctx,'#e3d4a1',16,36,3,4);rect(ctx,'#2c3b33',12,42,4,2);
+  }
+ });
+ let foot=64;const pixels=c.getContext('2d').getImageData(0,0,64,64)?.data;
+ if(pixels)for(let y=63;y>=0;y--){if(Array.from({length:64},(_,x)=>pixels[(y*64+x)*4+3]).some(a=>a>0)){foot=y+1;break;}}
+ const result={canvas:c,foot};spriteCache.set(key,result);return result;
 }
+const palettes={forest:['#285644','#32634d','#3c7054','#4b7b59','#638969'],grain:['#c39736','#d5aa43','#dcba60','#e6c778','#efd28e'],pasture:['#88ab65','#a1c17d','#aecb8b','#b9d398','#c4dba8'],hills:['#9f5144','#b96350','#c5735f','#d0836c','#d9967e'],mountains:['#697d91','#8093a5','#92a2b0','#a3b0bb','#b7c0c6'],desert:['#d0b185','#e4c99e','#eddbb8','#f2e3c7','#faedd6'],gold:['#ab8b37','#c2a447','#cfb655','#ddc36c','#e9d087']};
+function groundTexture(kind){return canvas(64,(ctx,n)=>{
+ rect(ctx,palettes[kind][1],0,0,n,n);
+ ctx.globalAlpha=.3;
+ for(let i=0;i<(kind==='desert'?45:150);i++){const x=random()*n,y=random()*n;rect(ctx,pick(palettes[kind]),x,y,pick([1,1,2,3,4]),pick([1,1,2]));}
+ ctx.globalAlpha=1;
+ if(kind==='grain'){
+  // Short cultivated rows and cut straw; local patterns keep other terrain's
+  // seeded artwork unchanged. The clear lanes still expose roads and tokens.
+  for(const [x,y] of [[7,9],[36,15],[13,36],[41,44]])for(let row=0;row<4;row++){
+   const start=x+row%2;rect(ctx,'#9e8444',start,y+row*3,15,1);
+   rect(ctx,'#d4b967',start+1,y+row*3-1,13,1);
+   for(let j=0;j<5;j++)rect(ctx,'#ead08a',start+j*3,y+row*3-2,1,1);
+  }
+ }
+ if(kind==='hills'){for(let i=0;i<4;i++){const x=random()*n,y=random()*n;rect(ctx,'#976b53',x,y,8,1);rect(ctx,'#dfab7c',x,y+1,7,1);}}
+ if(kind==='gold'){
+  // A branching stream winds past the exposed gold, leaving room for the token.
+  const river=()=>{ctx.beginPath();ctx.moveTo(42,-3);ctx.bezierCurveTo(58,18,24,17,34,31);ctx.bezierCurveTo(43,45,49,46,48,68);};
+  ctx.lineJoin='round';ctx.lineCap='round';for(const [color,width] of [['#756646',10],['#cfbf84',8],['#2b6674',6],['#64adac',3]]){ctx.strokeStyle=color;ctx.lineWidth=width;river();ctx.stroke();}
+  ctx.strokeStyle='#60a7a8';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(-3,26);ctx.bezierCurveTo(12,25,20,36,34,31);ctx.stroke();
+  for(const [x,y] of [[43,11],[35,22],[37,34],[45,47],[48,57],[17,29]])rect(ctx,'#c0dfc8',x,y,3,1);
+  for(const [x,y] of [[31,18],[27,28],[38,42],[51,52],[14,26]]){rect(ctx,'#7c744f',x,y,3,2);rect(ctx,'#f0cf75',x,y,2,1);}
+ }
+ if(kind==='desert'){
+  // Broad sand sweeps and fine wind ripples stay flat and centered. Local hashes
+  // add grain without moving any other terrain's seeded scenery.
+  polygon(ctx,'#edcd98',[[0,0],[64,0],[64,13],[51,10],[31,15],[12,11],[0,15]]);
+  polygon(ctx,'#f3d9aa',[[0,33],[13,28],[31,33],[50,27],[64,31],[64,42],[45,39],[26,44],[9,38],[0,42]]);
+  polygon(ctx,'#edcd98',[[0,59],[14,54],[35,60],[49,55],[64,58],[64,64],[0,64]]);
+  for(let row=0;row<8;row++){const y=7+row*7;for(let x=5;x<60;x++){const wave=Math.round(2*Math.sin((x+row*5)*.13)),gap=(x+row*11)%23;if(gap<3)continue;rect(ctx,row%3===0?'#d2ad7c':'#dab788',x,y+wave,1,1);rect(ctx,'#f8e0b7',x,y+wave-1,1,1);}}
+  for(let i=0;i<180;i++){const x=(i*23+i*i*7)%64,y=(i*19+Math.floor(i/5)*11)%64;rect(ctx,i%4===0?'#cba276':i%3===0?'#fae5c2':'#e9c591',x,y,1,1);}
+ }
+ });}
+const groundCache=new Map();
+function groundArt(kind){
+ kind=kind==='fields'?'grain':kind;
+ if(groundCache.has(kind))return groundCache.get(kind);
+ const saved=seed;seed=Array.from(kind).reduce((n,c)=>(Math.imul(n,31)+c.charCodeAt(0))>>>0,628);
+ const c=palettes[kind]?groundTexture(kind):canvas(64,ctx=>{
+  rect(ctx,kind==='sea'?'#326b75':'#a8b4aa',0,0,64,64);
+  ctx.globalAlpha=.45;for(let i=0;i<65;i++){const x=random()*64,y=random()*64;rect(ctx,kind==='sea'?pick(['#357781','#427e82','#2d646e']):pick(['#bdc6b7','#a0afa5','#c6ccbb']),x,y,2+random()*5,1);}
+  ctx.globalAlpha=1;if(kind==='sea')for(const [x,y] of [[9,16],[37,41],[3,57]]){rect(ctx,'#7aa49c',x,y,10,1);rect(ctx,'#8cb2a7',x+2,y-1,6,1);}
+ });
+ seed=saved;groundCache.set(kind,c);return c;
+}
+function harborArt(resource){return canvas(128,ctx=>{
+ ctx.scale(2,2);rect(ctx,'#463c30',12,41,41,21);rect(ctx,'#a5895c',13,42,39,18);
+ for(let y=44;y<60;y+=4)rect(ctx,'#d0b883',15,y,34,1);
+ rect(ctx,'#61543c',16,22,3,25);rect(ctx,'#61543c',47,22,3,25);
+ polygon(ctx,'#463e30',[[11,25],[22,10],[44,10],[55,25]]);polygon(ctx,'#a98955',[[14,24],[23,12],[43,12],[52,24]]);
+ for(let x=21;x<46;x+=5)rect(ctx,'#d5b575',x,15,3,9);
+ const kind={BRICK:'brick',LUMBER:'tree',WOOL:'sheep',GRAIN:'wheat',ORE:'rock',ANY:'ship'}[resource]||'ship';
+ ctx.imageSmoothingEnabled=false;ctx.drawImage(spriteArt(kind).canvas,20,23,25,25);
+ rect(ctx,'#504c38',18,48,29,12);ctx.fillStyle='#fff1c9';ctx.font='bold 11px Georgia';ctx.textAlign='center';ctx.fillText(resource==='ANY'?'3:1':'2:1',32,58);
+});}
+global.CatanHDArt={spriteArt,groundArt,harborArt,palettes};
+})(globalThis);
 /* Orthographic WebGL board. Uploaded meshes and labels are reused during camera movement. */
 (function(global){
 'use strict';
@@ -181,6 +527,7 @@ class Mesh{
   for(let i=0;i<points.length;i++){const a=points[i],b=points[(i+1)%points.length];this.face([[a.x,a.y,bottom],[b.x,b.y,bottom],[b.x,b.y,top],[a.x,a.y,top]],side);}
  }
  line(a,b,width,z,color){const d=Math.hypot(b.x-a.x,b.y-a.y)||1,x=-(b.y-a.y)/d*width/2,y=(b.x-a.x)/d*width/2;this.face([[a.x+x,a.y+y,z],[b.x+x,b.y+y,z],[b.x-x,b.y-y,z],[a.x-x,a.y-y,z]],color,false);}
+ ellipse(x,y,z,rx,ry,color){this.face(Array.from({length:16},(_,i)=>[x+Math.cos(i*TAU/16)*rx,y+Math.sin(i*TAU/16)*ry,z]),color,false);}
  disc(x,y,z,r,color,n=12){this.face(Array.from({length:n},(_,i)=>[x+Math.cos(i*TAU/n)*r,y+Math.sin(i*TAU/n)*r,z]),color,false);}
  model(faces,x,y,z,scale=1,angle=0){const c=Math.cos(angle),s=Math.sin(angle);for(const f of faces)this.face(f.v.map(p=>[x+(p[0]*c-p[1]*s)*scale,y+(p[0]*s+p[1]*c)*scale,z+p[2]*scale]),f.c);}
  box(x,y,z,w,d,h,color){this.prism([{x:x-w/2,y:y-d/2},{x:x+w/2,y:y-d/2},{x:x+w/2,y:y+d/2},{x:x-w/2,y:y+d/2}],z,z+h,color);}
@@ -192,9 +539,21 @@ function program(gl,vertex,fragment){
  const vs=shader(gl.VERTEX_SHADER,vertex),fs=shader(gl.FRAGMENT_SHADER,fragment),p=gl.createProgram();gl.attachShader(p,vs);gl.attachShader(p,fs);gl.linkProgram(p);gl.deleteShader(vs);gl.deleteShader(fs);if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(p));
  return {program:p,view:gl.getUniformLocation(p,'u_view'),camera:gl.getUniformLocation(p,'u_camera'),size:gl.getUniformLocation(p,'u_size')};
 }
+// A soft ellipse centered on the same world anchor as the sprite's opaque feet.
+// Build from visible sprites only, so cleared props cannot leave orphan shadows.
+function contactShadows(sprites,atlas){
+ const data=[];
+ for(const sprite of sprites){
+  if(!sprite.foot||sprite.key.includes('crown')||sprite.key.includes('wall'))continue;
+  const art=atlas.get(sprite.key);if(!art)continue;
+  const rx=art.w*.30*(sprite.scale||1),ry=Math.max(2,rx*.28),z=sprite.z-.05;
+  for(let i=0;i<24;i++)for(const [x,y,a] of [[0,0,.24],[Math.cos(i*TAU/24)*rx,Math.sin(i*TAU/24)*ry,0],[Math.cos((i+1)*TAU/24)*rx,Math.sin((i+1)*TAU/24)*ry,0]])data.push(sprite.x+x,sprite.y+y,z,.12,.16,.13,a);
+ }
+ return data;
+}
 class Board3D{
  constructor(canvas,onUnavailable){
-  this.canvas=canvas;this.gl=canvas.getContext('webgl',{alpha:true,antialias:true,powerPreference:'low-power'});
+  this.hd=!!global.CatanHDArt;this.canvas=canvas;this.gl=canvas.getContext('webgl',{alpha:true,antialias:true,powerPreference:'low-power'});
   if(!this.gl)throw Error('3D is unavailable in this browser');
   this.onUnavailable=onUnavailable;this.lost=false;this.metrics={draws:0,terrainUploads:0,pieceUploads:0};this.models=new Map();this.terrainKey=null;this.drawKey=null;this.dirty=true;
   canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();this.lost=true;this.onUnavailable();});
@@ -204,32 +563,48 @@ class Board3D{
  init(){
   const gl=this.gl;
   this.solid=program(gl,`attribute vec3 a_position;attribute vec3 a_color;varying vec3 v_color;${cameraShader}void main(){gl_Position=camera(a_position);v_color=a_color;}`,`precision mediump float;varying vec3 v_color;void main(){gl_FragColor=vec4(v_color,1.0);}`);
-  this.sprite=program(gl,`attribute vec3 a_position;attribute vec2 a_offset;attribute vec2 a_uv;varying vec2 v_uv;${cameraShader}void main(){gl_Position=camera(a_position);gl_Position.xy+=a_offset*u_view.z*2.0/u_size;v_uv=a_uv;}`,`precision mediump float;uniform sampler2D u_atlas;varying vec2 v_uv;void main(){vec4 c=texture2D(u_atlas,v_uv);if(c.a<.01)discard;gl_FragColor=c;}`);
-  for(const p of [this.solid,this.sprite]){p.position=gl.getAttribLocation(p.program,'a_position');p.color=gl.getAttribLocation(p.program,'a_color');p.offset=gl.getAttribLocation(p.program,'a_offset');p.uv=gl.getAttribLocation(p.program,'a_uv');}
-  this.buffers={terrain:gl.createBuffer(),pieces:gl.createBuffer(),labels:gl.createBuffer()};this.counts={terrain:0,pieces:0,labels:0};this.makeAtlas();
+  this.shadow=program(gl,`attribute vec3 a_position;attribute vec4 a_color;varying vec4 v_color;${cameraShader}void main(){gl_Position=camera(a_position);v_color=a_color;}`,`precision mediump float;varying vec4 v_color;void main(){gl_FragColor=v_color;}`);
+  this.ground=program(gl,`attribute vec3 a_position;attribute vec2 a_uv;varying vec2 v_uv;${cameraShader}void main(){gl_Position=camera(a_position);v_uv=a_uv;}`,`precision mediump float;uniform sampler2D u_atlas;varying vec2 v_uv;void main(){vec4 c=texture2D(u_atlas,v_uv);gl_FragColor=vec4(c.rgb*vec3(1.06,1.02,.93),1.0);}`);
+  this.sprite=program(gl,`attribute vec3 a_position;attribute vec2 a_offset;attribute vec2 a_uv;varying vec2 v_uv;${cameraShader}void main(){gl_Position=camera(a_position);gl_Position.xy+=a_offset*u_view.z*2.0/u_size;v_uv=a_uv;}`,`precision mediump float;uniform sampler2D u_atlas;varying vec2 v_uv;void main(){vec4 c=texture2D(u_atlas,v_uv);if(c.a<.01)discard;gl_FragColor=vec4(c.rgb*vec3(1.04,1.01,.94),c.a);}`);
+  for(const p of [this.solid,this.sprite,this.ground,this.shadow]){p.position=gl.getAttribLocation(p.program,'a_position');p.color=gl.getAttribLocation(p.program,'a_color');p.offset=gl.getAttribLocation(p.program,'a_offset');p.uv=gl.getAttribLocation(p.program,'a_uv');}
+  this.buffers={terrain:gl.createBuffer(),pieces:gl.createBuffer(),labels:gl.createBuffer(),scenery:gl.createBuffer(),sprites:gl.createBuffer(),ground:gl.createBuffer(),shadows:gl.createBuffer()};this.counts={terrain:0,pieces:0,labels:0};this.makeAtlas();
  }
  makeAtlas(){
-  const canvas=document.createElement('canvas');canvas.width=1024;canvas.height=1024;const ctx=canvas.getContext('2d');this.atlasItems=new Map();let index=0;
-  const item=(key,draw,w=42,h=42)=>{const column=index%8,row=Math.floor(index/8),x=column*128,y=row*128;ctx.save();ctx.translate(x,y);draw(ctx);ctx.restore();this.atlasItems.set(key,{u:x/canvas.width,v:y/canvas.height,du:128/canvas.width,dv:128/canvas.height,w,h});index++;};
-  for(let n=2;n<=12;n++)item('n'+n,c=>{const hot=n===6||n===8;c.fillStyle='#193c4440';c.beginPath();c.arc(64,68,57,0,TAU);c.fill();c.fillStyle='#fff5d8';c.strokeStyle=hot?'#b5322d':'#927348';c.lineWidth=4;c.beginPath();c.arc(64,62,54,0,TAU);c.fill();c.stroke();c.fillStyle=hot?'#b5322d':'#293d40';c.font='800 57px system-ui,sans-serif';c.textAlign='center';c.fillText(n,64,76);c.font='bold 20px sans-serif';c.fillText('•'.repeat(6-Math.abs(7-n)),64,102);});
+  const canvas=document.createElement('canvas');canvas.width=2048;canvas.height=2048;const ctx=canvas.getContext('2d');this.atlasItems=new Map();let index=0;
+  const item=(key,draw,w=42,h=42)=>{const column=index%16,row=Math.floor(index/16),x=column*128,y=row*128;ctx.save();ctx.translate(x,y);draw(ctx);ctx.restore();this.atlasItems.set(key,{u:x/canvas.width,v:y/canvas.height,du:128/canvas.width,dv:128/canvas.height,w,h});index++;};
+  for(let n=2;n<=12;n++)item('n'+n,c=>{const hot=n===6||n===8;if(this.hd){c.fillStyle='#544a34';c.beginPath();c.arc(64,66,55,0,TAU);c.fill();c.fillStyle='#c9b782';c.beginPath();c.arc(64,61,51,0,TAU);c.fill();c.fillStyle='#f0dfab';c.beginPath();c.arc(62,58,45,0,TAU);c.fill();c.fillStyle=hot?'#9a4931':'#394737';c.font='bold 56px Georgia';c.textAlign='center';c.fillText(n,64,74);c.font='bold 21px Georgia';c.fillText('•'.repeat(6-Math.abs(7-n)),64,101);return;}c.fillStyle='#193c4440';c.beginPath();c.arc(64,68,57,0,TAU);c.fill();c.fillStyle='#fff5d8';c.strokeStyle=hot?'#b5322d':'#927348';c.lineWidth=4;c.beginPath();c.arc(64,62,54,0,TAU);c.fill();c.stroke();c.fillStyle=hot?'#b5322d':'#293d40';c.font='800 57px system-ui,sans-serif';c.textAlign='center';c.fillText(n,64,76);c.font='bold 20px sans-serif';c.fillText('•'.repeat(6-Math.abs(7-n)),64,102);});
   const names={BRICK:'Brick',LUMBER:'Lumber',WOOL:'Wool',GRAIN:'Grain',ORE:'Ore',ANY:'Any'};
-  for(const [resource,name] of Object.entries(names))item('port'+resource,c=>{c.fillStyle='#fff1cd';c.strokeStyle='#856749';c.lineWidth=4;c.beginPath();c.roundRect(3,20,122,87,12);c.fill();c.stroke();c.fillStyle='#29494b';c.textAlign='center';c.font='bold 30px sans-serif';c.fillText(resource==='ANY'?'3:1':'2:1',64,58);c.font='bold 22px sans-serif';c.fillText(name,64,88);},47,47);
+  for(const [resource,name] of Object.entries(names))item('port'+resource,c=>{if(this.hd){c.drawImage(CatanHDArt.harborArt(resource),0,0);return;}c.fillStyle='#fff1cd';c.strokeStyle='#29424b';c.lineWidth=5;c.beginPath();c.roundRect(3,20,122,87,12);c.fill();c.stroke();c.fillStyle=CatanArt.harborColor(resource);c.fillRect(12,21,104,7);c.fillStyle='#29494b';c.textAlign='center';c.font='bold 30px sans-serif';c.fillText(resource==='ANY'?'3:1':'2:1',64,58);c.font='bold 22px sans-serif';c.fillText(name,64,88);},this.hd?48:47,this.hd?54:47);
   for(const text of ['?','1','2','3','S','T','P'])item('badge'+text,c=>{c.fillStyle='#fff5d9';c.strokeStyle='#4a6768';c.lineWidth=5;c.beginPath();c.arc(64,64,46,0,TAU);c.fill();c.stroke();c.fillStyle='#234349';c.font='bold 62px sans-serif';c.textAlign='center';c.fillText(text,64,86);},22,22);
   for(const kind of ['robber','pirate'])item('token'+kind,c=>{c.fillStyle='#fff4d5';c.strokeStyle='#a54735';c.lineWidth=6;c.beginPath();c.roundRect(3,39,122,50,14);c.fill();c.stroke();c.fillStyle='#713524';c.font='bold 25px sans-serif';c.textAlign='center';c.fillText(kind.toUpperCase(),64,74);},46,46);
   for(let owner=0;owner<(this.knightColors||[]).length;owner++)for(const active of [false,true])for(let level=1;level<=3;level++)item(`knight-${owner}-${active}-${level}`,c=>{c.translate(17,9);c.scale(2,2);CatanArt.paintKnightBadge(c,this.knightColors[owner],active,level)},48,48);
-  const gl=this.gl;this.texture=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,this.texture);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,canvas);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
+  if(this.hd){
+   for(const kind of ['forest','pasture','fields','hills','mountains','desert','gold','sea','hidden'])item('ground-'+kind,c=>{c.imageSmoothingEnabled=false;c.drawImage(CatanHDArt.groundArt(kind),0,0,128,128)});
+   const sprite=(key,kind,color,w,h)=>{const art=CatanHDArt.spriteArt(kind,color);item(key,c=>{c.imageSmoothingEnabled=false;c.drawImage(art.canvas,0,0,128,128)},w,h);this.atlasItems.get(key).footInset=(64-art.foot)/64*h;};
+   for(const [kind,w,h] of [['tree',35,43],['wheat',29,30],['harvest',32,30],['sheep',25,25],['rock',40,40],['kiln',33,33],['gold',30,30]])sprite('hd-'+kind,kind,undefined,w,h);
+   for(let owner=0;owner<(this.knightColors||[]).length;owner++){
+    const color=CatanArt.pieceColor(this.knightColors[owner]);
+    item(`owner-${owner}`,c=>{c.fillStyle='#253b39';c.fillRect(28,10,8,106);c.fillStyle='#fff2d0';c.fillRect(31,12,3,102);c.fillStyle='#fff2d0';c.fillRect(35,11,76,69);c.fillStyle=this.knightColors[owner];c.fillRect(39,15,68,61);c.fillStyle='#213b3d';c.font='bold 42px sans-serif';c.textAlign='center';c.fillText(owner+1,73,62);},16,18);
+
+    for(const [kind,w,h] of [['house',34,38],['city',43,47],['ship',38,38],['merchant',26,31],['wall',45,30],['crown',28,25]])sprite(`hd-${kind}-${owner}`,kind,color,w,h);
+    for(const active of [false,true])for(let level=1;level<=3;level++)sprite(`hd-knight-${owner}-${active}-${level}`,`knight-${level}-${active?'active':'inactive'}`,color,32,37);
+   }
+   for(const kind of ['robber','pirate'])sprite('hd-'+kind,kind,undefined,kind==='robber'?30:42,kind==='robber'?40:42);
+  }
+  const gl=this.gl;this.texture=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,this.texture);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,canvas);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,this.hd?gl.NEAREST:gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
  }
  model(kind,color){const key=kind+color;if(!this.models.has(key))this.models.set(key,CatanArt.model(kind,color,false));return this.models.get(key);}
- upload(name,data){const gl=this.gl;gl.bindBuffer(gl.ARRAY_BUFFER,this.buffers[name]);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(data),name==='terrain'?gl.STATIC_DRAW:gl.DYNAMIC_DRAW);this.counts[name]=data.length/(name==='labels'?7:6);}
+ upload(name,data){const gl=this.gl;gl.bindBuffer(gl.ARRAY_BUFFER,this.buffers[name]);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(data),name==='terrain'?gl.STATIC_DRAW:gl.DYNAMIC_DRAW);this.counts[name]=data.length/(name==='ground'?5:['labels','scenery','sprites','shadows'].includes(name)?7:6);}
  setGame(g,targets,colors,selected){
   if(this.lost)throw Error('3D context unavailable');
   this.dirty=true;this.game=g;this.targets=targets;this.colors=colors;this.layout=g.layout;const l=g.layout,hexes=l.hexes,vertices=l.vertices,surface=boardSurface(l);
   if(JSON.stringify(this.knightColors)!==JSON.stringify(colors)){this.knightColors=colors.slice();this.gl.deleteTexture(this.texture);this.makeAtlas();}
   const terrainKey=JSON.stringify(l);
   if(terrainKey!==this.terrainKey){
-   this.terrainKey=terrainKey;const mesh=new Mesh();this.staticLabels=[];
+   this.terrainKey=terrainKey;const mesh=new Mesh();this.staticLabels=[];this.scenery=[];const groundData=[];
    const frame=boardFrame(l);
-   if(frame){
+   if(frame&&this.hd){mesh.face(frame.base.map(p=>[p.x,p.y,-3.3]),'#326b75',false);}
+   if(frame&&!this.hd){
     mesh.prism(frame.base,-12,-3.3,'#318f9e','#132c39');
     for(let i=1;i<frame.layers.length;i++){
      const inner=frame.layers[i-1],outer=frame.layers[i];
@@ -238,48 +613,72 @@ class Board3D{
     for(const [paths,color,width] of [[frame.seams,'#123e50',1],[frame.marks,'#4a7e8b',.7]])for(const ps of paths)for(let i=1;i<ps.length;i++)mesh.line(ps[i-1],ps[i],width,2.1,color);
    }
    for(const [id,h] of Object.entries(hexes)){
-    const kind=h.terrain,points=polygonPoints(h,l),land=!['sea','hidden'].includes(kind),color=CatanArt.terrains[kind]?.[1]||'#79999b';
+    const kind=h.terrain,points=polygonPoints(h,l),land=!['sea','hidden'].includes(kind),color=this.hd?(CatanHDArt.palettes[kind==='fields'?'grain':kind]?.[1]||'#326b75'):(CatanArt.terrains[kind]?.[1]||'#79999b');
     if(land)mesh.prism(points,0,8,color,'#9b815c');
     else mesh.prism(points,-3,0,color,'#276977');
-    if(kind!=='hidden')mesh.model(this.model(kind),h.x,h.y,land?8:0,.79);
+    if(this.hd){
+     const atlas=this.atlasItems.get('ground-'+kind),xs=points.map(p=>p.x),ys=points.map(p=>p.y),minX=Math.min(...xs),minY=Math.min(...ys),w=Math.max(...xs)-minX,hgt=Math.max(...ys)-minY;
+     for(let i=1;i<points.length-1;i++)for(const p of [points[0],points[i],points[i+1]])groundData.push(p.x,p.y,(land?8:0)+.03,atlas.u+(.01+.98*(p.x-minX)/w)*atlas.du,atlas.v+(.01+.98*(p.y-minY)/hgt)*atlas.dv);
+    }
+    if(kind!=='hidden'){
+     if(!this.hd)mesh.model(this.model(kind),h.x,h.y,land?8:0,.79);
+     else {
+      const prop={forest:'tree',fields:'wheat',pasture:'sheep',mountains:'rock',hills:'kiln',gold:'gold'}[kind];
+      if(prop)for(const [dx,dy] of (kind==='forest'?[[-24,-16],[24,-12],[-23,26]]:[[-24,-16],[24,26]])){
+       this.scenery.push({key:'hd-'+prop,x:h.x+dx,y:h.y+dy,z:8.3,foot:true});
+      }
+     }
+    }
     else this.staticLabels.push({key:'badge?',x:h.x,y:h.y,z:6});
     if(h.number)this.staticLabels.push({key:'n'+h.number,x:h.x,y:h.y,z:10});
    }
-   for(const e of surface.groups.sea)mesh.line(e.a,e.b,.85,.1,'#4998a3');
+   for(const e of this.hd?[]:surface.groups.sea)mesh.line(e.a,e.b,.85,.1,'#4998a3');
    for(const e of surface.groups.fog){const length=Math.hypot(e.b.x-e.a.x,e.b.y-e.a.y),z=e.terrains.some(t=>!['sea','hidden'].includes(t))?8.1:.1;for(let d=0;d<length;d+=7){const a={x:e.a.x+(e.b.x-e.a.x)*d/length,y:e.a.y+(e.b.y-e.a.y)*d/length},end=Math.min(d+3.5,length),b={x:e.a.x+(e.b.x-e.a.x)*end/length,y:e.a.y+(e.b.y-e.a.y)*end/length};mesh.line(a,b,.8,z,'#9ab6b7');}}
-   for(const e of surface.groups.land){mesh.line(e.a,e.b,2.1,8.05,'#6f7158');mesh.line(e.a,e.b,.8,8.1,'#c4c09a');}
-   for(const e of surface.groups.coast){mesh.line(e.a,e.b,7,.4,'#60a9ab');mesh.line(e.a,e.b,3.8,8.05,'#647861');mesh.line(e.a,e.b,2.2,8.1,'#e1cfa0');}
-   for(const port of l.ports||[]){const p=portPosition(port,l);for(const a of [p.a,p.b]){mesh.line(a,p,6,4,'#806246');mesh.line(a,p,2,4.2,'#d4b783');}mesh.box(p.x,p.y,2,25,16,4,'#c49d69');mesh.box(p.x-10,p.y,0,3,3,22,'#795e40');mesh.box(p.x+10,p.y,0,3,3,22,'#795e40');this.staticLabels.push({key:'port'+String(port.resource||'ANY').toUpperCase(),x:p.x,y:p.y,z:31});}
-   this.upload('terrain',mesh.data);this.metrics.terrainUploads++;
+   for(const e of this.hd?[]:surface.groups.land){mesh.line(e.a,e.b,2.1,8.05,'#6f7158');mesh.line(e.a,e.b,.8,8.1,'#c4c09a');}
+   for(const e of surface.groups.coast){mesh.line(e.a,e.b,7,.4,this.hd?'#7fa69c':'#60a9ab');mesh.line(e.a,e.b,3.8,8.05,'#647861');mesh.line(e.a,e.b,2.2,8.1,'#e1cfa0');}
+   for(const port of l.ports||[]){const p=portPosition(port,l);for(const a of [p.a,p.b]){mesh.line(a,p,8,3.9,this.hd?'#4d4b38':'#fff1cc');mesh.line(a,p,5,4,this.hd?'#ae9061':'#394a4c');mesh.line(a,p,2.5,4.2,'#d4b783');}if(!this.hd)mesh.box(p.x,p.y,2,28,19,2,'#2c454c');mesh.box(p.x,p.y,4,26,17,2,'#e2c48d');mesh.box(p.x-10,p.y,0,3,3,22,'#795e40');mesh.box(p.x+10,p.y,0,3,3,22,'#795e40');this.staticLabels.push({key:'port'+String(port.resource||'ANY').toUpperCase(),x:p.x,y:p.y,z:this.hd?6:31,foot:this.hd});}
+   this.upload('ground',groundData);this.upload('terrain',mesh.data);this.metrics.terrainUploads++;
   }
-  const mesh=new Mesh(),labels=this.staticLabels.slice();
+  const mesh=new Mesh(),labels=this.staticLabels.slice();this.pieceSprites=[];
+  const occupied=Object.keys({...g.buildings,...g.knights}).map(id=>vertices[id]).filter(Boolean);
+  this.activeScenery=this.scenery.filter(p=>!occupied.some(v=>Math.hypot(v.x-p.x,v.y-p.y)<28));
   for(const [id,e] of Object.entries(l.edges)){
    const a=vertices[e.a],b=vertices[e.b],piece=g.routes?.[id],legal=targets.legalE.has(id);
    if(legal)mesh.line(a,b,piece?18:id===selected?12:9,9.2,id===selected?'#fff8c4':'#ffe36c');
-   if(piece){const angle=Math.atan2(b.y-a.y,b.x-a.x),ship=piece.kind==='SHIP';if(!ship){const x=(a.x+b.x)/2,y=(a.y+b.y)/2,dx=Math.cos(angle)*21,dy=Math.sin(angle)*21;mesh.line({x:x-dx,y:y-dy},{x:x+dx,y:y+dy},12,9.1,'#fff0d1');}mesh.model(this.model(ship?'ship':'road',colors[piece.owner]),(a.x+b.x)/2,(a.y+b.y)/2,ship?5:9.3,ship?.67:.94,angle);}
+   if(piece){const angle=Math.atan2(b.y-a.y,b.x-a.x),ship=piece.kind==='SHIP',x=(a.x+b.x)/2,y=(a.y+b.y)/2;
+    if(this.hd&&ship){this.pieceSprites.push({key:`hd-ship-${piece.owner}`,x,y,z:5,foot:true});labels.push({key:`owner-${piece.owner}`,x,y,z:5,offsetX:15,offsetY:28});}
+    else if(this.hd){const color=CatanArt.pieceColor(colors[piece.owner]),dx=Math.cos(angle)*18,dy=Math.sin(angle)*18,a={x:x-dx,y:y-dy},b={x:x+dx,y:y+dy};mesh.line(a,b,10,9.1,'#4b4433');mesh.line(a,b,8,9.2,'#ebd4a0');mesh.line(a,b,6,9.3,color);mesh.line(a,b,1.4,9.4,'#eedbb0');}
+    else {if(!ship){const dx=Math.cos(angle)*16,dy=Math.sin(angle)*16;mesh.line({x:x-dx,y:y-dy},{x:x+dx,y:y+dy},12,9.1,'#fff0d1');}mesh.model(this.model(ship?'ship':'road',colors[piece.owner]),x,y,ship?5:9.3,ship?.67:.94,angle);}
+   }
   }
   const walls=new Set(Array.isArray(g.walls)?g.walls:Object.keys(g.walls||{}));
   for(const [id,v] of Object.entries(vertices)){
    const piece=g.buildings?.[id],knight=g.knights?.[id],legal=targets.legalV.has(id);
    if(legal||surface.landVertices.has(id))mesh.disc(v.x,v.y,9,legal?9:1.7,legal?'#ffe36c':'#65795f');
-   if(piece){const color=colors[piece.owner];mesh.disc(v.x,v.y,9.2,15,'#fff1cc');mesh.disc(v.x,v.y,9.3,12,color);if(walls.has(id))mesh.model(this.model('wall',color),v.x,v.y,10,.85);mesh.model(this.model(piece.kind==='SETTLEMENT'?'settlement':'city',color),v.x,v.y,10,.8);
-    if(piece.kind==='METROPOLIS'){const track=g.metropolis_tracks?.[id]||'';labels.push({key:'badge'+(track[0]||'S'),x:v.x,y:v.y,z:52});}
-   }else if(knight){const color=colors[knight.owner];mesh.disc(v.x,v.y,9.2,13,'#fff1cc');mesh.disc(v.x,v.y,9.3,11,color);if(legal)mesh.disc(v.x,v.y,9.4,16,'#ffe36c');labels.push({key:`knight-${knight.owner}-${!!knight.active}-${CatanArt.knightStrength(knight.level)}`,x:v.x,y:v.y,z:22});}
+   if(piece){const color=CatanArt.pieceColor(colors[piece.owner]);if(this.hd){mesh.ellipse(v.x,v.y,9.3,9,4,color);}else{mesh.disc(v.x,v.y,9.2,15,'#fff1cc');mesh.disc(v.x,v.y,9.3,12,color);}if(walls.has(id)){if(this.hd)this.pieceSprites.push({key:`hd-wall-${piece.owner}`,x:v.x,y:v.y,z:10,foot:true});else mesh.model(this.model('wall',color),v.x,v.y,10,.85);}if(this.hd)this.pieceSprites.push({key:`hd-${piece.kind==='SETTLEMENT'?'house':'city'}-${piece.owner}`,x:v.x,y:v.y,z:10,foot:true});else mesh.model(this.model(piece.kind==='SETTLEMENT'?'settlement':'city',color),v.x,v.y,10,.8);
+    if(this.hd)labels.push({key:`owner-${piece.owner}`,x:v.x,y:v.y,z:10,offsetX:16,offsetY:piece.kind==='SETTLEMENT'?32:40});
+    if(piece.kind==='METROPOLIS'){const track=g.metropolis_tracks?.[id]||'';if(this.hd){this.pieceSprites.push({key:`hd-crown-${piece.owner}`,x:v.x,y:v.y,z:40,foot:true});labels.push({key:'badge'+(track[0]||'S'),x:v.x,y:v.y,z:40,offsetX:15,scale:.6});}else labels.push({key:'badge'+(track[0]||'S'),x:v.x,y:v.y,z:52});}
+   }else if(knight){const color=CatanArt.pieceColor(colors[knight.owner]);if(this.hd){mesh.ellipse(v.x,v.y,9.3,7,3,color);}else{mesh.disc(v.x,v.y,9.2,13,'#fff1cc');mesh.disc(v.x,v.y,9.3,11,color);}if(legal)mesh.disc(v.x,v.y,9.4,16,'#ffe36c');if(this.hd){labels.push({key:`owner-${knight.owner}`,x:v.x,y:v.y,z:10,offsetX:-16,offsetY:25});this.pieceSprites.push({key:`hd-knight-${knight.owner}-${!!knight.active}-${CatanArt.knightStrength(knight.level)}`,x:v.x,y:v.y,z:10,foot:true});labels.push({key:'badge'+CatanArt.knightStrength(knight.level),x:v.x,y:v.y,z:10,offsetX:12,offsetY:-4,scale:.65});}else labels.push({key:`knight-${knight.owner}-${!!knight.active}-${CatanArt.knightStrength(knight.level)}`,x:v.x,y:v.y,z:22});}
   }
   for(const id of targets.legalH){const h=hexes[id];if(!h)continue;const ps=polygonPoints(h,l);for(let i=0;i<ps.length;i++)mesh.line(ps[i],ps[(i+1)%ps.length],4,10,'#ffe36c');}
   for(const [id,kind] of [[g.robber_hex,'robber'],[g.pirate_hex,'pirate']])if(hexes[id]){
    const h=hexes[id],x=h.x+(kind==='robber'?18:0),y=h.y+5,z=kind==='robber'?10:2;
-   mesh.disc(x,y,z,14,'#a54735');mesh.disc(x,y,z+.2,11,'#fff4d5');
-   mesh.model(this.model(kind,kind==='robber'?'#364853':undefined),x,y,z+.3,.8);
+   if(this.hd){mesh.ellipse(x,y,z+.2,8,4,'#b49c6a');}else{mesh.disc(x,y,z,14,'#a54735');mesh.disc(x,y,z+.2,11,'#fff4d5');}
+   if(this.hd)this.pieceSprites.push({key:'hd-'+kind,x,y,z:z+.3,foot:true});else mesh.model(this.model(kind,kind==='robber'?'#364853':undefined),x,y,z+.3,.8);
    // Billboard captions stay readable above the depth-tested ships/terrain,
    // including when camera rotation puts another piece in front of a blocker.
    labels.push({key:'token'+kind,x:h.x,y:h.y,z:10,offsetY:-26});
   }
-  if(g.merchant){const h=hexes[g.merchant.hex];if(h){mesh.disc(h.x-24,h.y+20,10,9,colors[g.merchant.owner]);mesh.box(h.x-24,h.y+20,10,10,10,16,colors[g.merchant.owner]);}}
+  if(g.merchant){const h=hexes[g.merchant.hex];if(h){if(this.hd)mesh.ellipse(h.x-24,h.y+20,10,7,3,colors[g.merchant.owner]);else mesh.disc(h.x-24,h.y+20,10,9,colors[g.merchant.owner]);if(this.hd)this.pieceSprites.push({key:`hd-merchant-${g.merchant.owner}`,x:h.x-24,y:h.y+20,z:10,foot:true});else mesh.box(h.x-24,h.y+20,10,10,10,16,colors[g.merchant.owner]);}}
+  if(this.hd)this.upload('shadows',contactShadows([...this.activeScenery,...this.pieceSprites],this.atlasItems));
   this.upload('pieces',mesh.data);this.metrics.pieceUploads++;
-  const data=[];for(const label of labels){const a=this.atlasItems.get(label.key);if(!a)continue;for(const [x,y,u,v] of [[-1,-1,0,1],[1,-1,1,1],[1,1,1,0],[-1,-1,0,1],[1,1,1,0],[-1,1,0,0]])data.push(label.x,label.y,label.z,x*a.w/2+(label.offsetX||0),y*a.h/2+(label.offsetY||0),a.u+u*a.du,a.v+v*a.dv);}
-  this.upload('labels',data);
+  this.uploadSprites('labels',labels);
  }
+ uploadSprites(name,labels){
+  const data=[];for(const label of labels){const a=this.atlasItems.get(label.key);if(!a)continue;const scale=label.scale||1;for(const [x,y,u,v] of [[-1,-1,0,1],[1,-1,1,1],[1,1,1,0],[-1,-1,0,1],[1,1,1,0],[-1,1,0,0]])data.push(label.x,label.y,label.z,x*a.w*scale/2+(label.offsetX||0),(y+(label.foot?1:0))*a.h*scale/2+(label.offsetY||0)-(label.foot?(a.footInset||0):0),a.u+u*a.du,a.v+v*a.dv);}
+  this.upload(name,data);
+ }
+
  // Paint the entire projected board, including areas currently outside the
  // viewport. Orthographic panning then needs only a compositor translation;
  // exposing an edge at high zoom never reveals an unpainted strip.
@@ -306,8 +705,11 @@ class Board3D{
   this.drawKey=key;this.dirty=false;this.resize(camera,r);
   const gl=this.gl;gl.viewport(0,0,this.canvas.width,this.canvas.height);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.LEQUAL);gl.disable(gl.BLEND);
   const uniforms=p=>{gl.useProgram(p.program);gl.uniform4f(p.view,camera.vb.x+camera.vb.width/2-(camera.interactive?camera.pan.x:0),camera.vb.y+camera.vb.height/2-(camera.interactive?camera.pan.y:0),scale,0);gl.uniform4f(p.camera,camera.yaw,camera.tilt,0,0);gl.uniform2f(p.size,this.paintSize.width,this.paintSize.height);};
-  const p=this.solid;uniforms(p);for(const name of ['terrain','pieces']){gl.bindBuffer(gl.ARRAY_BUFFER,this.buffers[name]);gl.enableVertexAttribArray(p.position);gl.vertexAttribPointer(p.position,3,gl.FLOAT,false,24,0);gl.enableVertexAttribArray(p.color);gl.vertexAttribPointer(p.color,3,gl.FLOAT,false,24,12);gl.drawArrays(gl.TRIANGLES,0,this.counts[name]);}gl.disableVertexAttribArray(p.position);gl.disableVertexAttribArray(p.color);
-  const s=this.sprite;uniforms(s);gl.disable(gl.DEPTH_TEST);gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);gl.bindTexture(gl.TEXTURE_2D,this.texture);gl.bindBuffer(gl.ARRAY_BUFFER,this.buffers.labels);for(const [attribute,n,offset] of [[s.position,3,0],[s.offset,2,12],[s.uv,2,20]]){gl.enableVertexAttribArray(attribute);gl.vertexAttribPointer(attribute,n,gl.FLOAT,false,28,offset);}gl.drawArrays(gl.TRIANGLES,0,this.counts.labels);for(const attribute of [s.position,s.offset,s.uv])gl.disableVertexAttribArray(attribute);this.metrics.draws++;
+  const solid=name=>{const p=this.solid;uniforms(p);gl.enable(gl.DEPTH_TEST);gl.disable(gl.BLEND);gl.bindBuffer(gl.ARRAY_BUFFER,this.buffers[name]);gl.enableVertexAttribArray(p.position);gl.vertexAttribPointer(p.position,3,gl.FLOAT,false,24,0);gl.enableVertexAttribArray(p.color);gl.vertexAttribPointer(p.color,3,gl.FLOAT,false,24,12);gl.drawArrays(gl.TRIANGLES,0,this.counts[name]);gl.disableVertexAttribArray(p.position);gl.disableVertexAttribArray(p.color);};
+  const sprites=name=>{const s=this.sprite;uniforms(s);gl.disable(gl.DEPTH_TEST);gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);gl.bindTexture(gl.TEXTURE_2D,this.texture);gl.bindBuffer(gl.ARRAY_BUFFER,this.buffers[name]);for(const [attribute,n,offset] of [[s.position,3,0],[s.offset,2,12],[s.uv,2,20]]){gl.enableVertexAttribArray(attribute);gl.vertexAttribPointer(attribute,n,gl.FLOAT,false,28,offset);}gl.drawArrays(gl.TRIANGLES,0,this.counts[name]);for(const attribute of [s.position,s.offset,s.uv])gl.disableVertexAttribArray(attribute);};
+  if(this.hd){const order=(a,b)=>project(a,camera,r).y-project(b,camera,r).y;this.uploadSprites('scenery',this.activeScenery.slice().sort(order));this.uploadSprites('sprites',this.pieceSprites.slice().sort(order));}
+  solid('terrain');if(this.hd){const p=this.ground;uniforms(p);gl.enable(gl.DEPTH_TEST);gl.disable(gl.BLEND);gl.bindTexture(gl.TEXTURE_2D,this.texture);gl.bindBuffer(gl.ARRAY_BUFFER,this.buffers.ground);gl.enableVertexAttribArray(p.position);gl.vertexAttribPointer(p.position,3,gl.FLOAT,false,20,0);gl.enableVertexAttribArray(p.uv);gl.vertexAttribPointer(p.uv,2,gl.FLOAT,false,20,12);gl.drawArrays(gl.TRIANGLES,0,this.counts.ground);gl.disableVertexAttribArray(p.position);gl.disableVertexAttribArray(p.uv);const shadow=this.shadow;uniforms(shadow);gl.disable(gl.DEPTH_TEST);gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);gl.bindBuffer(gl.ARRAY_BUFFER,this.buffers.shadows);gl.enableVertexAttribArray(shadow.position);gl.vertexAttribPointer(shadow.position,3,gl.FLOAT,false,28,0);gl.enableVertexAttribArray(shadow.color);gl.vertexAttribPointer(shadow.color,4,gl.FLOAT,false,28,12);gl.drawArrays(gl.TRIANGLES,0,this.counts.shadows);gl.disableVertexAttribArray(shadow.position);gl.disableVertexAttribArray(shadow.color);sprites('scenery');}solid('pieces');if(this.hd)sprites('sprites');sprites('labels');this.metrics.draws++;
+
  }
  pick(p,camera=this.camera){
   if(!this.game)return null;const l=this.layout,scale=boardScale(camera,this.rect),projected=p=>project(p,camera,this.rect);
@@ -320,7 +722,7 @@ class Board3D{
   return null;
  }
 }
-global.CatanBoard3D={Board3D,project,unproject,boardScale,coastEdges,portPosition,polygonPoints,boardFrame,boardSurface};
+global.CatanBoard3D={Board3D,contactShadows,project,unproject,boardScale,coastEdges,portPosition,polygonPoints,boardFrame,boardSurface};
 })(globalThis);
 const $=id=>document.getElementById(id), colors=["#e9785c","#55a9d1","#e5b74f","#83b488","#b08cdb","#d0b8a0"];
 let boardMode="2d",board3D=null,orbitMode=false,boardYaw=0,boardTilt=.95,boardQuality="balanced",testFeedback=null;
@@ -380,20 +782,22 @@ function renderBotPolicy(){
   const policies=view.bot_policies||["local"],jev=policies.includes("jev"),filled=view.seats.some(s=>s.bot);
   $("botPolicySetting").hidden=!view.is_host||!view.bot_policies;
   $("botPolicy").querySelector('option[value="jev"]').disabled=!jev;
-  if(!jev)$("botPolicy").value="local";
-  if(filled){$("botPolicy").value=view.seats.some(s=>s.bot_policy==="jev")?"jev":"local";$("jevMaxRequests").value=String(view.jev?.max_requests??1000)}
+  $("botPolicy").querySelector('option[value="builder"]').disabled=!policies.includes("builder");
+  $("botPolicy").querySelector('option[value="mcts"]').disabled=!policies.includes("mcts");
+  if(!policies.includes($("botPolicy").value))$("botPolicy").value="local";
+  if(filled){$("botPolicy").value=view.seats.find(s=>s.bot)?.bot_policy||"local";$("jevMaxRequests").value=String(view.jev?.max_requests??1000)}
   $("botPolicy").disabled=filled;
   $("jevMaxRequests").disabled=filled;
   const selected=$("botPolicy").value==="jev";
   $("jevBudgetSetting").hidden=!selected;
-  $("botPolicyHelp").textContent=selected?"JEV uses your server’s Typesafe API account. The request limit covers all JEV opponents; a decision may use several requests.":jev?"Choose JEV for AI opponents when playing solo, or keep local bots.":"To enable JEV, start this server with TYPESAFE_API_KEY or --jev-key-file.";
+  $("botPolicyHelp").textContent=$("botPolicy").value==="mcts"?"MCTS plans trades and construction within its current turn. Base and New Shores, with optional C&K, 3–6 players using paired turns. Free and local; declines player trade offers.":$("botPolicy").value==="builder"?"Builder plans construction and bank/port trades. Expansion games use trained building, sailing and C&K priorities. Free and local; declines player trade offers.":selected?"JEV uses your server’s Typesafe API account. The request limit covers all JEV opponents; a decision may use several requests.":jev?"Wait for friends to join, then choose JEV to fill the remaining seats with AI opponents.":"To enable JEV, start this server with TYPESAFE_API_KEY or --jev-key-file PATH.";
 }
 function renderJevStatus(){
   const active=view.seats.some(s=>s.bot_policy==="jev");
   $("jevStatus").hidden=!active;
   $("jevStatus").textContent=active?`JEV API requests: ${view.jev?.requests??0} / ${view.jev?.max_requests??1000}${view.bot_thinking!=null?" · Choosing a move…":""}`:"";
   $("botError").hidden=!view.bot_error;$("botError").textContent=view.bot_error||"";
-  $("useLocalBots").hidden=!view.is_host||!active;
+  $("useLocalBots").hidden=!view.is_host||!view.seats.some(s=>["jev","builder","mcts"].includes(s.bot_policy));
   $("useLocalBots").disabled=!!view.test?.editing;
   $("botStep").disabled=!!view.test?.editing||view.bot_thinking!=null;
 }$("startBtn").onclick=()=>post("start");
@@ -402,7 +806,7 @@ $("report").onclick=async()=>{try{let report=await api(`/rooms/${room}/report`),
 async function copyText(text){try{if(navigator.clipboard&&isSecureContext){await navigator.clipboard.writeText(text);return true}}catch{}let area=document.createElement("textarea");area.value=text;area.style.position="fixed";area.style.opacity="0";document.body.append(area);area.select();let ok=false;try{ok=document.execCommand("copy")}catch{}area.remove();return ok}
 function expansionNames(){let values=view?.expansions||["seafarers"];return values.map(x=>x==="cities_knights"?"Cities & Knights":"Seafarers")}
 function render(){if(!view)return;$("landing").hidden=true;$("lobby").hidden=view.started;$("table").hidden=!view.started;$("roomBadge").textContent=`Room ${view.room}`;$("brandExpansion").textContent=expansionNames().join(" + ").toUpperCase()||"CATAN";if(!view.started)renderLobby();else renderGame()}
-function renderLobby(){renderBotPolicy();$("lobbyOptions").textContent=gameOptionsText();const target=view.target_score;$("lobbyTargetInfo").textContent=target?`First to ${target} VP on their turn wins.`:"";$("lobbyTargetForm").hidden=!view.is_host||!Number.isInteger(target);if(document.activeElement!==$("lobbyTargetScore"))$("lobbyTargetScore").value=String(target||"");$("lobbyTitle").textContent=view.scenario.title;$("lobbyExpansions").textContent=expansionNames().join(" + ")||"Base game";$("shareUrl").value=`${location.origin}/#${view.room}`;$("seats").innerHTML=view.seats.map(s=>`<div class="seat" style="--seat-color:${colors[s.seat]}"><i class="pawn"></i><div><strong>${esc(s.name||"Open seat")}</strong><small>${s.bot?(s.bot_policy==="jev"?"JEV opponent":"Local bot"):s.name?(s.ready?"Ready to play":"Getting ready"):"Waiting for a player"}</small></div></div>`).join("");let me=view.seats[view.seat];$("readyBtn").textContent=me.ready?"Ready ✓":"I’m ready";$("fillBots").hidden=!view.is_host;$("fillBots").textContent=view.seats.some(s=>s.bot)?"Open bot seats":"Fill open seats with bots";$("startBtn").hidden=!view.is_host;$("startBtn").disabled=view.seats.some(s=>!s.name||(!s.bot&&!s.ready))}
+function renderLobby(){renderBotPolicy();$("lobbyOptions").textContent=gameOptionsText();const target=view.target_score;$("lobbyTargetInfo").textContent=target?`First to ${target} VP on their turn wins.`:"";$("lobbyTargetForm").hidden=!view.is_host||!Number.isInteger(target);if(document.activeElement!==$("lobbyTargetScore"))$("lobbyTargetScore").value=String(target||"");$("lobbyTitle").textContent=view.scenario.title;$("lobbyExpansions").textContent=expansionNames().join(" + ")||"Base game";$("shareUrl").value=`${location.origin}/#${view.room}`;$("seats").innerHTML=view.seats.map(s=>`<div class="seat" style="--seat-color:${colors[s.seat]}"><i class="pawn"></i><div><strong>${esc(s.name||"Open seat")}</strong><small>${s.bot?(s.bot_policy==="jev"?"JEV opponent":s.bot_policy==="mcts"?"MCTS opponent":s.bot_policy==="builder"?"Builder opponent":"Local bot"):s.name?(s.ready?"Ready to play":"Getting ready"):"Waiting for a player"}</small></div></div>`).join("");let me=view.seats[view.seat];$("readyBtn").textContent=me.ready?"Ready ✓":"I’m ready";$("fillBots").hidden=!view.is_host;$("fillBots").textContent=view.seats.some(s=>s.bot)?"Open bot seats":"Fill open seats with bots";$("startBtn").hidden=!view.is_host;$("startBtn").disabled=view.seats.some(s=>!s.name||(!s.bot&&!s.ready))}
 function esc(s){return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
 const cityAbilities={SCIENCE:{name:"Aqueduct",icon:"💧",effect:"When a roll other than 7 gives you no resources or commodities, choose one resource from the bank."},TRADE:{name:"Trading House",icon:"⚖",effect:"Trade any commodity at a 2:1 rate with the bank."},POLITICS:{name:"Fortress",icon:"🏰",effect:"You can promote strong knights to mighty knights (strength 3)."}};
 function improvementBadge(track,level){const a=cityAbilities[track];return `<button class="track-${track.toLowerCase()} improvement-badge ${level>=3?"ability-unlocked":""}" data-improvement="${track}" title="${esc(a.effect)}">${level>=3?`<span aria-hidden="true">${a.icon}</span> `:""}${pretty(track)} <b>${level}</b>${level>=3?` · ${a.name}`:""}</button>`}
@@ -411,7 +815,7 @@ function improvementSummary(values){return Object.entries(values||{}).map(([trac
 function cardName(card){return pretty(typeof card==="string"?card:card?.name||card?.card||"Progress card")}
 function playerCard(p,g,own=false){
   const ck=hasCitiesKnights(),name=view.seats[p.id]?.name||p.name||`Player ${p.id+1}`,current=g.current_player===p.id;
-  return `<div ${own?'id="yourPlayer"':""} class="player ${own?"your-player":""} ${current?"current":""}" data-player="${p.id}" style="--seat-color:${colors[p.id]}"><div class="player-line"><span class="seat-avatar" aria-hidden="true">${esc(name[0]?.toUpperCase()||"?")}</span><span class="player-name" title="${esc(name)}">${esc(name)}${own||g.turn_order?`<small>${own?(p.id===view.seat?"You":"Playing as"):""}${g.turn_order?`${own?" · ":""}Start ${g.turn_order.indexOf(p.id)+1}/${g.turn_order.length}`:""}</small>`:""}</span><span class="player-score">${own?(p.score??0):(p.visible_score??0)} <small>VP${own?" · private":""}</small></span></div><div class="player-cards"><span class="card-back" aria-hidden="true"></span><small>${p.public_hand_count??0} cards${ck?` · ${p.progress_count??0} progress`:p.development_count!=null?` · ${p.development_count} development`:""}${!ck?` · ${p.played_knights??0} played knights`:""}${ck&&p.defender_points?` · ${p.defender_points} defender VP`:""}${ck&&p.walls?` · ${p.walls} wall${p.walls===1?"":"s"}`:""}</small></div>${p.has_longest_route||p.has_largest_army?`<div class="player-awards">${p.has_longest_route?"<span>Longest Road · +2 VP</span>":""}${p.has_largest_army?"<span>Largest Army · +2 VP</span>":""}</div>`:""}${ck&&p.improvements?`<div class="improvement-summary">${improvementSummary(p.improvements)}</div>`:""}${ck?knightSummary(p,g):""}</div>`;
+  return `<div ${own?'id="yourPlayer"':""} class="player ${own?"your-player":""} ${current?"current":""}" data-player="${p.id}" style="--seat-color:${colors[p.id]}"><div class="player-line"><span class="seat-avatar" aria-hidden="true">${esc(name[0]?.toUpperCase()||"?")}<small class="seat-number" title="Player ${p.id+1}">${p.id+1}</small></span><span class="player-name" title="${esc(name)}">${esc(name)}${own||g.turn_order?`<small>${own?(p.id===view.seat?"You":"Playing as"):""}${g.turn_order?`${own?" · ":""}Start ${g.turn_order.indexOf(p.id)+1}/${g.turn_order.length}`:""}</small>`:""}</span><span class="player-score">${own?(p.score??0):(p.visible_score??0)} <small>VP${own?" · private":""}</small></span></div><div class="player-cards"><span class="card-back" aria-hidden="true"></span><small>${p.public_hand_count??0} cards${ck?` · ${p.progress_count??0} progress`:p.development_count!=null?` · ${p.development_count} development`:""}${!ck?` · ${p.played_knights??0} played knights`:""}${ck&&p.defender_points?` · ${p.defender_points} defender VP`:""}${ck&&p.walls?` · ${p.walls} wall${p.walls===1?"":"s"}`:""}</small></div>${p.has_longest_route||p.has_largest_army?`<div class="player-awards">${p.has_longest_route?"<span>Longest Road · +2 VP</span>":""}${p.has_largest_army?"<span>Largest Army · +2 VP</span>":""}</div>`:""}${ck&&p.improvements?`<div class="improvement-summary">${improvementSummary(p.improvements)}</div>`:""}${ck?knightSummary(p,g):""}</div>`;
 }
 // Small vector symbols keep the hand readable without raster assets or animation.
 const materialSymbols={
@@ -432,6 +836,42 @@ const developmentArt={
   MONOPOLY:{color:"#877393",art:'<circle cx="40" cy="30" r="27" fill="#e7ddeb"/><path d="m17 25 23-15 23 15Z" fill="#887b94"/><path d="M20 27h40v5H20Zm0 22h40v5H20Z" fill="#b6a9bc"/><path d="M25 32v17m15-17v17m15-17v17" stroke="#8c8196" stroke-width="6"/><ellipse cx="20" cy="49" rx="10" ry="5" fill="#b88e39"/><ellipse cx="20" cy="44" rx="10" ry="5" fill="#ecc46a" stroke="#b88e39"/><ellipse cx="60" cy="51" rx="10" ry="5" fill="#b88e39"/><ellipse cx="60" cy="46" rx="10" ry="5" fill="#ecc46a" stroke="#b88e39"/>'},
   VICTORY_POINT:{color:"#bd9343",art:'<circle cx="40" cy="30" r="27" fill="#f4e7bd"/><path d="m21 44-6-9 1-11m43 20 6-9-1-11" fill="none" stroke="#719067" stroke-width="3"/><path d="m15 35-6-3 2 8 8 1m-3-17-5-4-1 8 6 2m49 5 6-3-2 8-8 1m3-17 5-4 1 8-6 2" fill="#8da477"/><path d="m22 22 9 7 9-15 9 15 9-7-5 23H27Z" fill="#d9ad4d" stroke="#ad8136" stroke-width="2"/><path d="M28 40h24v8H28Z" fill="#f1d587"/><path d="m40 28 4 5-4 5-4-5Z" fill="#b26749"/>'}
 };
+// Human-facing help only; the engine's legal actions remain authoritative.
+const developmentCards={
+  KNIGHT:"Move the robber and steal one random resource card from an eligible opponent beside its new tile. In Seafarers, you may move the pirate instead. Played knights count toward Largest Army.",
+  ROAD_BUILDING:"Build up to two roads for free, following normal placement rules and using your available pieces. In Seafarers, you may build ships instead of either or both roads.",
+  YEAR_OF_PLENTY:"Take two resource cards of your choice from the bank. They may be the same resource. If only one resource card remains in the bank, take that one.",
+  MONOPOLY:"Choose one resource. Every opponent gives you all of their cards of that resource.",
+  VICTORY_POINT:"Adds 1 victory point to your private score immediately, even when bought this turn. You never need to play this card. Your full score is revealed when the game ends."
+};
+function developmentCardState(card,fresh=false){
+  const g=view.game,owned=(fresh?g.you?.new_development_cards:g.you?.development_cards)?.includes(card);
+  const actions=owned&&!fresh&&card!=="VICTORY_POINT"&&g.winner==null?humanActions(g).filter(a=>a.type==="play_development"&&a.card===card):[];
+  const message=!owned?"This card is no longer in your hand.":card==="VICTORY_POINT"?"Already counted in your score. No action is needed.":g.winner!=null?"The game is over.":fresh?"Bought this turn — you can inspect it now and play it on a later turn.":actions.length?"Ready to play. You’ll confirm before using the card.":g.current_player!==g.you?.id?"Wait for your turn.":g.special_build?.is_special?"Development cards cannot be played during the classic special building phase.":!["roll","action"].includes(g.phase)?"Finish the current choice first.":card==="YEAR_OF_PLENTY"&&Object.values(g.bank||{}).every(n=>n===0)?"The bank has no resource cards available.":"No legal play right now. Only one development card may be played per turn.";
+  return {actions,message};
+}
+function chooseDevelopmentCards(actions){
+  const cards=[...new Set(actions.map(a=>a.card))];
+  if(cards.length===1)return showDevelopmentCard(cards[0]);
+  openDialog("Choose a development card",cards.map(card=>`<button data-inspect-development="${card}">${actionChoiceArt({type:"play_development",card})}<span>${pretty(card)}</span></button>`).join(""));
+  $("dialogBody").className="choice-grid";
+  $("dialogBody").querySelectorAll("[data-inspect-development]").forEach(b=>b.onclick=()=>showDevelopmentCard(b.dataset.inspectDevelopment));
+}
+function showDevelopmentCard(card,fresh=false){
+  if(!developmentCards[card])return;
+  const {actions,message}=developmentCardState(card,fresh),art=developmentArt[card];
+  const timing=card==="VICTORY_POINT"?"":"Play before or after rolling, at most one development card per turn. Cards bought this turn must wait until a later turn.";
+  const next=card==="KNIGHT"?"After confirming, choose where to move the token on the board.":card==="ROAD_BUILDING"?"After confirming, choose highlighted edges on the board to build.":"";
+  openDialog(pretty(card),`<div class="progress-card-info development-card-info"><svg viewBox="0 0 80 64" aria-hidden="true">${art.art}</svg><strong>Development card</strong><p>${esc(developmentCards[card])}</p>${timing?`<p>${esc(timing)}</p>`:""}<p class="progress-availability">${esc(message)}${actions.length&&next?` ${esc(next)}`:""}</p><button id="playHeldDevelopment" class="primary" ${actions.length?"":"disabled"}>${card==="VICTORY_POINT"?"Counted automatically":"Play this card"}</button></div>`);
+  const expected=actionDialog={room,token,revision:view.revision,seat:view.seat};
+  $("playHeldDevelopment").onclick=()=>{
+    if(actionDialog!==expected||room!==expected.room||token!==expected.token||view.revision!==expected.revision||view.seat!==expected.seat){closeDialog();return toast("Game changed — choose the card again")}
+    const current=developmentCardState(card,fresh).actions;
+    if(!current.length)return showDevelopmentCard(card,fresh);
+    closeDialog();selectedType="play_development";selectedProgressCard=null;selectedSource=null;selectedActionTrack=null;selectedInventorHex=null;selectedInventorSecond=null;
+    choose(current);
+  };
+}
 const progressIcons={
  flask:'<path d="M32 9h16m-12 0v19L21 50q-2 6 5 6h28q7 0 5-6L44 28V9" fill="#c6e3ce" stroke="#426d60" stroke-width="3"/><path d="m30 40-7 12h34l-7-12Z" fill="#78ad85"/><circle cx="38" cy="42" r="3" fill="#f1de87"/>',
  crane:'<path d="M19 55h42M28 53V10h7v43M17 17h46L32 8Zm40 0v21l-6 6h12" fill="none" stroke="#af7b42" stroke-width="5"/><path d="M47 45h20v11H47Z" fill="#c2b69a"/>',
@@ -503,11 +943,11 @@ function animateDrawnProgress(previous,next){
   const counts={};for(const card of old.progress_cards||[])counts[card]=(counts[card]||0)+1;
   $("hand").querySelectorAll("[data-progress-card]").forEach(el=>{const card=el.dataset.progressCard;if(counts[card])counts[card]--;else el.classList.add("card-arrived")});
 }
-function heldCard(card,note="",progress=false){
+function heldCard(card,note="",progress=false,fresh=false){
   const art=progress?progressArt(card):developmentArt[card],name=cardName(card),ready=progress&&humanActions(view.game).some(a=>a.type==="play_progress"&&a.card===card);
   if(progress)note=`${progressCards[card]?.[0]||"Progress"} · ${ready?"Play":"Inspect"}`;
-  const tag=progress?"button":"span";
-  return `<${tag} class="held-card${art?" illustrated-card":""}"${progress?` type="button" data-progress-card="${esc(card)}" aria-label="Inspect ${esc(name)}"`:""}${art?` style="--development-accent:${art.color}"`:""} title="${esc(name+(note?` · ${note}`:""))}">${art?`<svg viewBox="0 0 80 64" aria-hidden="true">${art.art}</svg>`:""}<span class="held-card-name">${esc(name)}</span>${note?`<small>${esc(note)}</small>`:""}</${tag}>`;
+  else note=card==="VICTORY_POINT"?"+1 VP · counted":fresh?"Next turn · inspect":developmentCardState(card).actions.length?"Ready · inspect":"Inspect";
+  return `<button type="button" class="held-card${art?" illustrated-card":""}" ${progress?`data-progress-card="${esc(card)}"`:`data-development-card="${esc(card)}" data-fresh="${fresh}"`} aria-label="Inspect ${esc(name)} · ${esc(note)}"${art?` style="--development-accent:${art.color}"`:""} title="${esc(name+(note?` · ${note}`:""))}">${art?`<svg viewBox="0 0 80 64" aria-hidden="true">${art.art}</svg>`:""}<span class="held-card-name">${esc(name)}</span>${note?`<small>${esc(note)}</small>`:""}</button>`;
 }
 function renderBarbarianApproach(g){
   const panel=$("barbarianApproach"),barbarian=g?.barbarian;panel.hidden=!barbarian;if(!barbarian){panel.innerHTML="";return}
@@ -537,8 +977,9 @@ function renderGame(){renderBarbarianApproach(view.game);$("gameOptionsSummary")
   let resources=g.you?.resources||{},commodities=g.you?.commodities||{},ready=g.you?.development_cards||[],fresh=g.you?.new_development_cards||[],progress=g.you?.progress_cards||[];
   let freshVP=fresh.filter(c=>c==="VICTORY_POINT"),freshLater=fresh.filter(c=>c!=="VICTORY_POINT");
   const total=Object.values(resources).reduce((sum,n)=>sum+n,0)+(ck?Object.values(commodities).reduce((sum,n)=>sum+n,0)+progress.length:ready.length+fresh.length);
-  $("hand").innerHTML=`<div class="hand-resources"><div class="hand-heading"><strong>Your hand</strong><small>${total} card${total===1?"":"s"}</small></div><div class="resources" tabindex="0" aria-label="Resource cards">${Object.entries(resources).map(([k,n])=>materialCard(k,n)).join("")}${ck?Object.entries(commodities).map(([k,n])=>materialCard(k,n,true)).join(""):""}</div></div><div class="hand-extras">${ck&&g.you?.improvements?`<div class="city-improvements"><b>City improvements</b>${Object.entries(g.you.improvements).map(([track,level])=>improvementBadge(track,level)).join("")}</div>`:""}${ck&&progress.length?`<div class="progress-hand"><b>Progress cards</b>${progress.map(c=>heldCard(c,"",true)).join("")}</div>`:!ck&&(ready.length||fresh.length)?`<div class="development-hand"><b>Development cards</b>${ready.map(c=>heldCard(c,c==="VICTORY_POINT"?"Counted in your score":"Ready")).join("")}${freshVP.map(c=>heldCard(c,"Already counted")).join("")}${freshLater.map(c=>heldCard(c,"Next turn")).join("")}</div>`:""}</div>`;
+  $("hand").innerHTML=`<div class="hand-resources"><div class="hand-heading"><strong>Your hand</strong><small>${total} card${total===1?"":"s"}</small></div><div class="resources" tabindex="0" aria-label="Resource cards">${Object.entries(resources).map(([k,n])=>materialCard(k,n)).join("")}${ck?Object.entries(commodities).map(([k,n])=>materialCard(k,n,true)).join(""):""}</div></div><div class="hand-extras">${ck&&g.you?.improvements?`<div class="city-improvements"><b>City improvements</b>${Object.entries(g.you.improvements).map(([track,level])=>improvementBadge(track,level)).join("")}</div>`:""}${ck&&progress.length?`<div class="progress-hand"><b>Progress cards</b>${progress.map(c=>heldCard(c,"",true)).join("")}</div>`:!ck&&(ready.length||fresh.length)?`<div class="development-hand"><b>Development cards</b>${ready.map(c=>heldCard(c)).join("")}${freshVP.map(c=>heldCard(c,"",false,true)).join("")}${freshLater.map(c=>heldCard(c,"",false,true)).join("")}</div>`:""}</div>`;
   $("hand").querySelectorAll("[data-progress-card]").forEach(button=>button.onclick=()=>showProgressCard(button.dataset.progressCard));
+  $("hand").querySelectorAll("[data-development-card]").forEach(button=>button.onclick=()=>showDevelopmentCard(button.dataset.developmentCard,button.dataset.fresh==="true"));
   $("hand").querySelectorAll("[data-improvement]").forEach(button=>button.onclick=()=>showImprovement(button.dataset.improvement));
   if(ck)renderCKStatus(g);else $("ckStatus").innerHTML="";$("status").textContent=view.test?.editing?(view.is_host?"Editing position · choose a tool and click the board":"Host is editing · play paused"):selectedProgressCard==="INVENTOR"?(selectedInventorHex?"Inventor: choose the second tile · tap the first again to reset":"Inventor: choose the first tile"):selectedSource?"Now choose the glowing destination":selectedActionTrack?`${pretty(selectedActionTrack)}: choose a highlighted city`:selectedProgressCard?`${pretty(selectedProgressCard)}: choose a highlighted place`:statusText(g);renderGameLog(g);$("botToggle").hidden=$("botStep").hidden=!view.is_host;$("botToggle").textContent=view.bots_paused?"Resume bots":"Pause bots";renderBoard(g);renderActions(g);renderTradeOffer(g);renderRollStats(g);renderTestFeedback();renderJevStatus();renderGameSummary(g)}
 let popupQueue=[],popupTimer=null,botCueTimer=null,activeBotFocus=null,popupsEnabled=true;
@@ -609,13 +1050,13 @@ function updateMerchantMarker(){
   const title=`Merchant · ${view.seats[m.owner]?.name||`Player ${m.owner+1}`} · ${pretty(m.resource)} 2:1 · +1 VP`,key=JSON.stringify([m,title]);
   if(marker.dataset.key!==key){marker.dataset.key=key;marker.title=title;marker.setAttribute("aria-label",title);marker.style.setProperty("--merchant-owner",colors[m.owner]);marker.innerHTML=`<svg viewBox="0 0 80 64" aria-hidden="true">${progressIcons.bag}</svg><span>Merchant</span>`}
   const rect=$("boardViewport").getBoundingClientRect(),point={x:h.x,y:h.y,z:10};let p;
-  if(boardMode==="3d")p=CatanBoard3D.project(point,boardCamera(),rect);else{const matrix=$("board").getScreenCTM();if(!matrix)return;p={x:matrix.a*point.x+matrix.c*point.y+matrix.e-rect.left,y:matrix.b*point.x+matrix.d*point.y+matrix.f-rect.top}}
+  if(boardMode==="hd2d")p=CatanBoard3D.project(point,boardCamera(),rect);else{const matrix=$("board").getScreenCTM();if(!matrix)return;p={x:matrix.a*point.x+matrix.c*point.y+matrix.e-rect.left,y:matrix.b*point.x+matrix.d*point.y+matrix.f-rect.top}}
   marker.style.left=`${p.x-23}px`;marker.style.top=`${p.y+25}px`;
 }
 function updateInventorSelection(){
   let layer=$("inventorSelection");if(!layer){layer=document.createElement("div");layer.id="inventorSelection";$("boardViewport").append(layer)}
   const ids=selectedProgressCard==="INVENTOR"?[selectedInventorHex,selectedInventorSecond].filter(Boolean):[];
-  layer.innerHTML=ids.map((id,index)=>{const h=view?.game?.layout?.hexes?.[id];if(!h)return "";const rect=$("boardViewport").getBoundingClientRect();let p;if(boardMode==="3d")p=CatanBoard3D.project({x:h.x,y:h.y,z:12},boardCamera(),rect);else{const m=$("board").getScreenCTM();if(!m)return "";p={x:m.a*h.x+m.c*h.y+m.e-rect.left,y:m.b*h.x+m.d*h.y+m.f-rect.top}}return `<span class="inventor-pin" style="left:${p.x}px;top:${p.y}px" aria-label="Selected tile ${index+1}: ${esc(actionLocation('hex',id))}"><b>${index+1}</b></span>`}).join("");
+  layer.innerHTML=ids.map((id,index)=>{const h=view?.game?.layout?.hexes?.[id];if(!h)return "";const rect=$("boardViewport").getBoundingClientRect();let p;if(boardMode==="hd2d")p=CatanBoard3D.project({x:h.x,y:h.y,z:12},boardCamera(),rect);else{const m=$("board").getScreenCTM();if(!m)return "";p={x:m.a*h.x+m.c*h.y+m.e-rect.left,y:m.b*h.x+m.d*h.y+m.f-rect.top}}return `<span class="inventor-pin" style="left:${p.x}px;top:${p.y}px" aria-label="Selected tile ${index+1}: ${esc(actionLocation('hex',id))}"><b>${index+1}</b></span>`}).join("");
 }
 function updateBotFocus(){
   updateMapPreview();
@@ -623,7 +1064,7 @@ function updateBotFocus(){
   updateMerchantMarker();
   const ring=$("botActionHighlight");if(!activeBotFocus||!view?.game){ring.hidden=true;return}
   const rect=$("boardViewport").getBoundingClientRect();let p;
-  if(boardMode==="3d")p=CatanBoard3D.project(activeBotFocus,boardCamera(),rect);
+  if(boardMode==="hd2d")p=CatanBoard3D.project(activeBotFocus,boardCamera(),rect);
   else{const matrix=$("board").getScreenCTM();if(!matrix){ring.hidden=true;return}p={x:matrix.a*activeBotFocus.x+matrix.c*activeBotFocus.y+matrix.e-rect.left,y:matrix.b*activeBotFocus.x+matrix.d*activeBotFocus.y+matrix.f-rect.top}}
   ring.hidden=false;ring.style.left=`${p.x}px`;ring.style.top=`${p.y}px`;
 }
@@ -721,7 +1162,7 @@ function showMapPreview(event,pin=false){
 function updateMapPreview(){
   const overlay=$("mapPreviewOverlay");if(!activeMapPreview||!view?.game){overlay.hidden=true;return}
   const layout=view.game.layout,rect=$("boardViewport").getBoundingClientRect(),matrix=boardMode==="2d"?$("board").getScreenCTM():null;
-  const project=p=>boardMode==="3d"?CatanBoard3D.project({...p,z:24},boardCamera(),rect):matrix?{x:matrix.a*p.x+matrix.c*p.y+matrix.e-rect.left,y:matrix.b*p.x+matrix.d*p.y+matrix.f-rect.top}:null;
+  const project=p=>boardMode==="hd2d"?CatanBoard3D.project({...p,z:24},boardCamera(),rect):matrix?{x:matrix.a*p.x+matrix.c*p.y+matrix.e-rect.left,y:matrix.b*p.x+matrix.d*p.y+matrix.f-rect.top}:null;
   const shapes=mapPreviewChanges(activeMapPreview).map((change,index)=>{
     const point=botFocusPoint({targets:[change]},layout);if(!point)return "";
     const center=project(point);if(!center)return "";
@@ -779,15 +1220,16 @@ function layoutData(g){let l=g.layout||{},hexes=l.hexes||g.board?.hexes||{},vert
 function point(v){return{x:+(v.x??v[0]??0),y:+(v.y??v[1]??0)}}
 function boardCamera(g=view?.game){let {l}=layoutData(g||{}),vb=l.view_box||{x:0,y:0,width:900,height:650};return {vb,zoom,pan,yaw:boardYaw,tilt:boardTilt,quality:boardQuality,interactive:!!(drag?.scene3d&&drag.orbit&&drag.moved)}}
 function syncBoardMode(){
-  $("boardStage").hidden=boardMode==="3d";$("board3d").hidden=boardMode!=="3d";
+  $("boardViewport").dataset.view=boardMode;
+  $("boardStage").hidden=boardMode==="hd2d";$("board3d").hidden=boardMode!=="hd2d";
   if(boardMode==="2d")board3D?.suspend();
-  $("view2d").setAttribute("aria-pressed",boardMode==="2d");$("view3d").setAttribute("aria-pressed",boardMode==="3d");
-  $("orbitBoard").hidden=boardMode!=="3d";$("orbitBoard").setAttribute("aria-pressed",orbitMode);
-  $("boardHint").hidden=boardMode!=="3d";$("boardHint").textContent=(orbitMode?"Drag to rotate · Select Rotate again to pan":"Drag to pan · Shift / right-drag to rotate")+" · Double right-click to fit map";
+  $("view2d").setAttribute("aria-pressed",boardMode==="2d");$("viewHD2d").setAttribute("aria-pressed",boardMode==="hd2d");
+  $("orbitBoard").hidden=boardMode!=="hd2d";$("orbitBoard").setAttribute("aria-pressed",orbitMode);
+  $("boardHint").hidden=boardMode!=="hd2d";$("boardHint").textContent=(orbitMode?"Drag to rotate · Select Rotate again to pan":"Drag to pan · Shift / right-drag to rotate")+" · Double right-click to fit map";
 }
 function ensureBoard3D(){
   syncBoardMode();
-  if(!board3D)board3D=new CatanBoard3D.Board3D($("board3d"),()=>{setBoardMode("2d");toast("3D was interrupted; your game continues in 2D.")});
+  if(!board3D)board3D=new CatanBoard3D.Board3D($("board3d"),()=>{setBoardMode("2d");toast("HD-2D was interrupted; your game continues in 2D.")});
 }
 function setBoardMode(mode){
   finishBoardCamera();drag=null;boardRightPress=lastBoardRightClick=null;boardMode=mode;orbitMode=false;syncBoardMode();if(view?.game)renderBoard(view.game);
@@ -824,7 +1266,7 @@ let cameraFrame=null,cameraIdleTimer=null,boardRightPress=null,lastBoardRightCli
 function updateBoardViewport(g){
   if(!g)return;
   let {l}=layoutData(g),vb=l.view_box||l.viewBox||{x:0,y:0,width:l.width||900,height:l.height||650};
-  if(boardMode==="3d"&&board3D){board3D.draw(boardCamera(g));updateBotFocus();return vb}
+  if(boardMode==="hd2d"&&board3D){board3D.draw(boardCamera(g));updateBotFocus();return vb}
   let svg=$("board"),stage=$("boardStage"),frame=$("boardViewport"),base=`${vb.x} ${vb.y} ${vb.width} ${vb.height}`;
   if(svg.getAttribute("viewBox")!==base)svg.setAttribute("viewBox",base);
   let rect=frame.getBoundingClientRect(),scale=Math.min(rect.width/vb.width,rect.height/vb.height);
@@ -839,7 +1281,7 @@ function scheduleBoardViewport(){
 }
 function finishBoardCamera(){
   if(cameraFrame!==null){cancelAnimationFrame(cameraFrame);cameraFrame=null;updateBoardViewport(view?.game)}
-  if(boardMode==="3d"&&board3D)updateBoardViewport(view?.game);
+  if(boardMode==="hd2d"&&board3D)updateBoardViewport(view?.game);
   $("boardViewport").classList.remove("dragging");cameraIdle();
 }
 function resetBoardCamera(){
@@ -854,11 +1296,17 @@ const terrainArtwork=new Map();
 function terrainDefinitions(hexes){return [...new Set(Object.values(hexes).map(h=>(h.terrain||"sea").toLowerCase()))].filter(kind=>kind!=="hidden").map(kind=>{if(!terrainArtwork.has(kind))terrainArtwork.set(kind,CatanArt.paths(CatanArt.model(kind,undefined,false),0,1.05));return `<g id="board-terrain-${esc(kind)}">${terrainArtwork.get(kind)}</g>`}).join("")}
 function terrainArt(kind,c){if(kind==="hidden")return `<g class="fog-art" transform="translate(${c.x} ${c.y})"><path d="M-28 6Q-21-13-5-7Q3-24 18-11Q34-7 27 10Q15 20-2 14Q-20 22-28 6Z"/><text y="5">?</text></g>`;return `<g class="island-art" transform="translate(${c.x} ${c.y}) scale(.88)"><use href="#board-terrain-${esc(kind)}"/></g>`}
 function probabilityPips(number){let n=6-Math.abs(7-number);return n>0?"•".repeat(n):""}
-function routeVisual(id,e,piece,verts,legal){if(!piece)return "";let a=point(verts[e.a]),b=point(verts[e.b]),x=(a.x+b.x)/2,y=(a.y+b.y)/2,angle=Math.atan2(b.y-a.y,b.x-a.x)*180/Math.PI;if(angle>90)angle-=180;if(angle<-90)angle+=180;return `<g class="ship-piece" transform="translate(${x} ${y}) rotate(${angle})"><title>${esc(view.seats[piece.owner]?.name||`Player ${piece.owner+1}`)} · ${pretty(piece.kind)}</title>${piece.kind==="ROAD"?`<rect x="-23" y="-8" width="46" height="13" rx="4" fill="#fff0d1" stroke="#23434b" stroke-width="1.5"/>`:""}<g class="island-art">${CatanArt.paths(CatanArt.model(piece.kind.toLowerCase(),colors[piece.owner]),0,.65)}</g>${legal?`<rect data-kind="edge" data-id="${id}" class="ship-hit legal" x="-24" y="-38" width="48" height="52"/>`:""}</g>`}
-function buildingVisual(id,piece,p,track){let kind=String(piece.kind||"settlement").toLowerCase(),model=kind==="metropolis"?"city":kind;return `<g data-kind="vertex" data-id="${id}" class="building ${kind}" transform="translate(${p.x} ${p.y})"><title>${esc(view.seats[piece.owner]?.name||`Player ${piece.owner+1}`)} · ${pretty(kind)}${track?` · ${pretty(track)}`:""}</title><ellipse class="piece-plinth" cy="4" rx="${kind==="settlement"?17:22}" ry="${kind==="settlement"?9:12}" fill="${colors[piece.owner]}"/><g class="island-art" transform="scale(.85)">${CatanArt.paths(CatanArt.model(model,colors[piece.owner]))}</g>${kind==="metropolis"?`<path class="metropolis-crown track-${String(track||"").toLowerCase()}" d="M-17-30L-10-40L0-31L10-40L17-30V-23H-17Z"/><text class="metropolis-label" y="-27">${esc(String(track||"").slice(0,1))}</text>`:""}<rect class="piece-hit" x="-24" y="-45" width="48" height="59"/></g>`}
+function routeVisual(id,e,piece,verts,legal,layout){
+  if(!piece)return "";const a=point(verts[e.a]),b=point(verts[e.b]);
+  return `<g class="ship-piece" data-kind="edge" data-id="${id}" data-route="${id}"><title>${esc(view.seats[piece.owner]?.name||`Player ${piece.owner+1}`)} · ${pretty(piece.kind)}</title>${layout.routes.get(id)?.svg||''}${legal?`<path data-kind="edge" data-id="${id}" class="ship-hit legal" d="M${a.x} ${a.y}L${b.x} ${b.y}" fill="none" stroke="transparent" stroke-width="22"/>`:''}</g>`;
+}
+function buildingVisual(id,piece,p,track,art){
+  const kind=String(piece.kind||"settlement").toLowerCase();
+  return `<g data-kind="vertex" data-id="${id}" class="building ${kind}" transform="translate(${p.x} ${p.y})"><title>${esc(view.seats[piece.owner]?.name||`Player ${piece.owner+1}`)} · ${pretty(kind)}${track?` · ${pretty(track)}`:""}</title>${art.svg}<rect class="piece-hit" x="-24" y="-45" width="48" height="59"/></g>`;
+}
 function knightVisual(id,piece,p){
   const strength=CatanArt.knightStrength(piece.level),state=piece.active?"Active":"Inactive",owner=view.seats[piece.owner]?.name||`Player ${piece.owner+1}`;
-  return `<g data-kind="vertex" data-id="${id}" class="knight-piece ${piece.active?"active":"inactive"}" aria-label="${esc(owner)} · ${state} knight · strength ${strength}" transform="translate(${p.x} ${p.y})"><title>${esc(owner)} · ${state} knight · strength ${strength}${piece.active?" · counts toward defense":" · does not defend until activated"}</title><circle class="knight-selection" r="22"/><g transform="translate(-18 -23) scale(.82)">${CatanArt.knightBadge(colors[piece.owner],piece.active,piece.level)}</g><rect class="piece-hit" x="-22" y="-25" width="45" height="47"/></g>`;
+  return `<g data-kind="vertex" data-id="${id}" class="knight-piece ${piece.active?"active":"inactive"}" aria-label="${esc(owner)} · ${state} knight · strength ${strength}" transform="translate(${p.x} ${p.y})"><title>${esc(owner)} · ${state} knight · strength ${strength}${piece.active?" · counts toward defense":" · does not defend until activated"}</title><circle class="knight-selection" r="22"/>${CatanArt.boardKnight(colors[piece.owner],piece.active,piece.level)}<rect class="piece-hit" x="-22" y="-25" width="45" height="47"/></g>`;
 }
 function knightSummary(p,g){
   const knights=Object.values(g.knights||{}).filter(k=>k.owner===p.id),active=knights.filter(k=>k.active),defense=active.reduce((n,k)=>n+CatanArt.knightStrength(k.level),0);
@@ -867,7 +1315,13 @@ function knightSummary(p,g){
 function renderBoardLegend(g){
   let legend=document.querySelector('.map-legend');if(!legend){legend=document.createElement('div');legend.className='map-legend';document.querySelector('.board-panel').append(legend)}
   const seafarers=(g.expansions||view.expansions||[]).includes('seafarers'),ck=!!g.barbarian;
-  legend.innerHTML=`<span class="route-legend"><span class="legend-road"></span>Road${seafarers?' <span class="legend-ship"></span>Ship':''}</span>${ck?`<span class="knight-legend"><span><svg viewBox="0 0 48 53" aria-hidden="true">${CatanArt.knightBadge('#8298a1',true,2)}</svg>Active</span><span><svg viewBox="0 0 48 53" aria-hidden="true">${CatanArt.knightBadge('#8298a1',false,2)}</svg>Inactive</span><span class="knight-legend-strength">Number = strength</span></span>`:''}`;
+  const knightIcon=active=>{
+    if(boardMode!=="hd2d")return `<svg viewBox="0 0 48 53" aria-hidden="true">${CatanArt.knightBadge('#8298a1',active,2)}</svg>`;
+    const art=CatanHDArt.spriteArt(`knight-2-${active?'active':'inactive'}`,'#8298a1');
+    if(!art.url)art.url=art.canvas.toDataURL();
+    return `<img src="${art.url}" alt="" width="24" height="28">`;
+  };
+  legend.innerHTML=`<span class="route-legend"><span class="legend-road"></span>Road${seafarers?' <span class="legend-ship"></span>Ship':''}</span>${ck?`<span class="knight-legend"><span>${knightIcon(true)}Active</span><span>${knightIcon(false)}Inactive</span><span class="knight-legend-strength">Number = strength</span></span>`:''}`;
 }
 function boardTargets(g){
   let {hexes,verts,edges}=layoutData(g);
@@ -884,10 +1338,11 @@ function renderBoard(g){
   renderBoardLegend(g);
   let {l,hexes,verts,edges}=layoutData(g),svg=$("board"),vb=updateBoardViewport(g),surface=CatanBoard3D.boardSurface(g.layout||l);
   let {legalV,legalE,legalH}=boardTargets(g);
-  if(boardMode==="3d"){try{ensureBoard3D();board3D.setGame(g,{legalV,legalE,legalH},colors,selectedSource);updateBoardViewport(g);return}catch(error){boardMode="2d";syncBoardMode();toast("3D is unavailable; showing the 2D board.");console.warn(error)}}
-  let parts=[`<defs>${terrainDefinitions(hexes)}<filter id="pieceShadow"><feDropShadow dx="0" dy="2" stdDeviation="1.5" flood-opacity=".38"/></filter><filter id="hexInset"><feDropShadow dx="0" dy="2" stdDeviation="1" flood-color="#174752" flood-opacity=".28"/></filter></defs>`];
+  if(boardMode==="hd2d"){try{ensureBoard3D();board3D.setGame(g,{legalV,legalE,legalH},colors,selectedSource);updateBoardViewport(g);return}catch(error){boardMode="2d";syncBoardMode();toast("HD-2D is unavailable; showing the 2D board.");console.warn(error)}}
+  const normalLayout=CatanArt.boardLayout(g,colors);
+  let parts=[`<defs><filter id="pieceShadow"><feDropShadow dx="0" dy="2" stdDeviation="1.5" flood-opacity=".38"/></filter><filter id="hexInset"><feDropShadow dx="0" dy="2" stdDeviation="1" flood-color="#174752" flood-opacity=".28"/></filter></defs>`];
   parts.push(CatanBoard3D.boardFrame(g.layout||l)?.svg||'');
-  for(let [id,h] of Object.entries(hexes)){let c=point(h),terrain=(h.terrain||"sea").toLowerCase(),pts=(h.points||(h.vertices||[]).map(x=>point(verts[x])));if(!pts.length)pts=Array.from({length:6},(_,i)=>({x:c.x+52*Math.cos(Math.PI/3*i),y:c.y+52*Math.sin(Math.PI/3*i)}));parts.push(`<g class="hex-tile"><polygon data-kind="hex" data-id="${id}" class="hex ${terrain} ${legalH.has(id)?"legal":""}" points="${pts.map(p=>`${p.x},${p.y}`).join(" ")}"/>${terrainArt(terrain,c)}</g>`);if(h.number){let hot=h.number===6||h.number===8;parts.push(`<g class="number-token ${hot?"hot":""}" transform="translate(${g.robber_hex===id?-12:0} 0)"><circle class="number" cx="${c.x}" cy="${c.y}" r="19"/><text class="number-text" x="${c.x}" y="${c.y-2}">${h.number}</text><text class="number-pips" x="${c.x}" y="${c.y+10}">${probabilityPips(h.number)}</text></g>`)}}
+  for(let [id,h] of Object.entries(hexes)){let c=point(h),terrain=(h.terrain||"sea").toLowerCase(),pts=(h.points||(h.vertices||[]).map(x=>point(verts[x])));if(!pts.length)pts=Array.from({length:6},(_,i)=>({x:c.x+52*Math.cos(Math.PI/3*i),y:c.y+52*Math.sin(Math.PI/3*i)}));parts.push(`<g class="hex-tile"><polygon data-kind="hex" data-id="${id}" class="hex ${terrain} ${legalH.has(id)?"legal":""}" points="${pts.map(p=>`${p.x},${p.y}`).join(" ")}"/>${terrain==="hidden"?terrainArt(terrain,c):CatanArt.boardTerrain(h,normalLayout).svg}</g>`);if(h.number){let hot=h.number===6||h.number===8;parts.push(`<g class="number-token ${hot?"hot":""}" transform="translate(${g.robber_hex===id?-12:0} 0)"><circle class="number" cx="${c.x}" cy="${c.y}" r="16"/><text class="number-text" x="${c.x}" y="${c.y-2}">${h.number}</text><text class="number-pips" x="${c.x}" y="${c.y+10}">${probabilityPips(h.number)}</text></g>`)}}
   parts.push(surface.svg);
   let short={BRICK:"Brick",LUMBER:"Lumber",WOOL:"Wool",GRAIN:"Grain",ORE:"Ore"},cx=vb.x+vb.width/2,cy=vb.y+vb.height/2;
   for(let port of l.ports||[]){
@@ -895,12 +1350,12 @@ function renderBoard(g){
     let land=Object.values(hexes).find(h=>(h.terrain||"sea").toLowerCase()!=="sea"&&h.vertices?.includes(port.vertices[0])&&h.vertices?.includes(port.vertices[1])),lx=land?.x??cx,ly=land?.y??cy,len=Math.hypot(mx-lx,my-ly)||1,dx=(mx-lx)/len,dy=(my-ly)/len,x=mx+dx*35,y=my+dy*35;
     let resource=String(port.resource).toUpperCase(),name=short[resource]||"Any resource";
     // Separate piers point to the two eligible vertices, leaving their hit targets clear.
-    let access=port.vertices.map((vertex,i)=>{let v=i?b:a,distance=Math.hypot(x-v.x,y-v.y)||1,sx=v.x+(x-v.x)/distance*10,sy=v.y+(y-v.y)/distance*10,path=`M${sx} ${sy}L${x} ${y}`;return `<g class="harbor-branch" data-port-vertex="${esc(vertex)}"><path d="${path}" fill="none" stroke="#594936" stroke-width="9" stroke-linecap="round"/><path d="${path}" fill="none" stroke="#bb9463" stroke-width="6"/><path d="${path}" fill="none" stroke="#f1d19b" stroke-width="6" stroke-dasharray="1 5"/><path d="M${sx-dy*4} ${sy+dx*4}L${sx+dy*4} ${sy-dx*4}" fill="none" stroke="#f9dfae" stroke-width="2"/></g>`}).join('');
+    let access=port.vertices.map((vertex,i)=>{let v=i?b:a,distance=Math.hypot(x-v.x,y-v.y)||1,sx=v.x+(x-v.x)/distance*10,sy=v.y+(y-v.y)/distance*10,path=`M${sx} ${sy}L${x} ${y}`;return `<g class="harbor-branch" data-port-vertex="${esc(vertex)}"><path d="${path}" fill="none" stroke="#fff1cc" stroke-width="12" stroke-linecap="round"/><path d="${path}" fill="none" stroke="#35434a" stroke-width="9" stroke-linecap="round"/><path d="${path}" fill="none" stroke="#bb9463" stroke-width="6"/><path d="${path}" fill="none" stroke="#f1d19b" stroke-width="6" stroke-dasharray="1 5"/><path d="M${sx-dy*4} ${sy+dx*4}L${sx+dy*4} ${sy-dx*4}" fill="none" stroke="#f9dfae" stroke-width="2"/></g>`}).join('');
     parts.push(`<g class="port harbor"><title>${name} harbor · trade ${port.ratio} for 1. Either of the two connected coastal corners grants access.</title>${access}<g transform="translate(${x} ${y}) scale(.85)">${CatanArt.harbor(resource,port.ratio)}</g></g>`);
   }
-  for(let [id,e] of Object.entries(edges)){let a=point(verts[e.a]||e.a),b=point(verts[e.b]||e.b),piece=g.routes?.[id];parts.push(`<line data-kind="edge" data-id="${id}" class="edge ${legalE.has(id)?"legal":""} ${piece?"occupied":""} ${id===selectedSource?"source-edge":""}" x1="${a.x}" y1="${a.y}" x2="${b.x}" y2="${b.y}"/>${routeVisual(id,e,piece,verts,legalE.has(id))}`)}
+  for(let [id,e] of Object.entries(edges)){let a=point(verts[e.a]||e.a),b=point(verts[e.b]||e.b),piece=g.routes?.[id];parts.push(`<line data-kind="edge" data-id="${id}" class="edge ${legalE.has(id)?"legal":""} ${piece?"occupied":""} ${id===selectedSource?"source-edge":""}" x1="${a.x}" y1="${a.y}" x2="${b.x}" y2="${b.y}"/>${routeVisual(id,e,piece,verts,legalE.has(id),normalLayout)}`)}
   let walls=new Set(Array.isArray(g.walls)?g.walls:Object.keys(g.walls||{})),knights=g.knights||{},metropolis=g.metropolis_tracks||{};
-  for(let [id,v] of Object.entries(verts)){let p=point(v),b=g.buildings?.[id],knight=knights[id],legal=legalV.has(id),source=id===selectedSource;if(walls.has(id))parts.push(`<g class="city-wall" transform="translate(${p.x} ${p.y})"><title>City wall · protects two additional cards</title><g transform="scale(.95)">${CatanArt.paths(CatanArt.model("wall",colors[b?.owner??0]))}</g></g>`);if(b)parts.push(buildingVisual(id,b,p,metropolis[id]).replace('class="building','class="building '+(legal?'legal ':' ')+(source?'source-vertex ':' ')));else if(knight)parts.push(knightVisual(id,knight,p).replace('class="knight-piece','class="knight-piece '+(legal?'legal ':' ')+(source?'source-vertex ':' ')));else parts.push(`<circle data-kind="vertex" data-id="${id}" class="vertex ${legal?"legal":""} ${source?"source-vertex":""} ${surface.landVertices.has(id)?"":"sea-vertex"}" cx="${p.x}" cy="${p.y}" r="${legal?8:1.7}"/>`)}
+  for(let [id,v] of Object.entries(verts)){let p=point(v),b=g.buildings?.[id],knight=knights[id],legal=legalV.has(id),source=id===selectedSource;if(b)parts.push(buildingVisual(id,b,p,metropolis[id],normalLayout.buildings.get(id)).replace('class="building','class="building '+(legal?'legal ':' ')+(source?'source-vertex ':' ')));else if(knight)parts.push(knightVisual(id,knight,p).replace('class="knight-piece','class="knight-piece '+(legal?'legal ':' ')+(source?'source-vertex ':' ')));else parts.push(`<circle data-kind="vertex" data-id="${id}" class="vertex ${legal?"legal":""} ${source?"source-vertex":""} ${surface.landVertices.has(id)?"":"sea-vertex"}" cx="${p.x}" cy="${p.y}" r="${legal?8:1.7}"/>`)}
   // Draw blockers after routes/buildings so a sail cannot hide them. These
   // decorations never intercept placement clicks on the underlying board.
   for(const [id,kind] of [[g.robber_hex,"robber"],[g.pirate_hex,"pirate"]]){
@@ -939,25 +1394,36 @@ function actionButtonContent(type){
   const costs={build_settlement:{BRICK:1,LUMBER:1,WOOL:1,GRAIN:1},build_city:{GRAIN:2,ORE:3},buy_development:{WOOL:1,GRAIN:1,ORE:1},build_knight:{WOOL:1,ORE:1},activate_knight:{GRAIN:1},promote_knight:{WOOL:1,ORE:1},build_wall:{BRICK:2}},cost=costs[type];
   return `<span class="action-name">${esc(typeLabel(type))}</span>${cost?`<span class="action-cost" aria-label="Cost: ${Object.entries(cost).map(([r,n])=>`${n} ${pretty(r)}`).join(', ')}">${Object.entries(cost).map(([r,n])=>`<span title="${n} ${pretty(r)}"><svg viewBox="0 0 52 52" aria-hidden="true">${materialSymbols[r]}</svg>${n>1?`<b>${n}</b>`:''}</span>`).join('')}</span>`:''}`;
 }
-function renderActions(g){if(g.winner!=null&&!view.test?.editing){$("actionTray").innerHTML='<button id="showGameSummary" class="primary">View game results</button>';$("showGameSummary").onclick=()=>showGameSummary(view.game);return}let actions=humanActions(g),types=[...new Set(actions.map(a=>a.type))],tray=$("actionTray");tray.innerHTML=types.map(t=>`<button class="${selectedType===t?"selected":""}" data-type="${t}">${actionButtonContent(t)}</button>`).join("");tray.querySelectorAll("button").forEach(b=>b.onclick=()=>{let t=b.dataset.type,group=actions.filter(a=>a.type===t),targeted=group.filter(hasTarget),untargeted=group.filter(a=>!hasTarget(a));selectedSource=null;selectedProgressCard=null;selectedActionTrack=null;selectedInventorHex=null;selectedInventorSecond=null;selectedType=t;renderGame();if(t==="improve_city")return chooseImprovement(group);if(t==="play_progress")return chooseProgressCards(group);if(t==="maritime_trade")return bankTradeDialog(group,g);if(["discard","choose_gold","propose_trade"].includes(t))return parameterize(t,group[0],g);if(t==="progress_choice"&&group.length===1&&group[0].count!=null)return parameterizeProgressChoice(group[0],g);if(t==="accept_trade")return confirmAction(group[0]);if(group.length===1&&!targeted.length)return submit(group[0]);if(targeted.length&&untargeted.length)return choose(untargeted);if(!targeted.length)return choose(group);toast(({move_ship:"Choose a glowing ship to move",move_knight:"Choose a glowing knight to move",displace_knight:"Choose your glowing knight",chase_token:"Choose a glowing knight"})[t]||"Choose a glowing place on the map")})}
+function renderActions(g){if(g.winner!=null&&!view.test?.editing){$("actionTray").innerHTML='<button id="showGameSummary" class="primary">View game results</button>';$("showGameSummary").onclick=()=>showGameSummary(view.game);return}let actions=humanActions(g),types=[...new Set(actions.map(a=>a.type))],tray=$("actionTray");tray.innerHTML=types.map(t=>`<button class="${selectedType===t?"selected":""}" data-type="${t}">${actionButtonContent(t)}</button>`).join("");tray.querySelectorAll("button").forEach(b=>b.onclick=()=>{let t=b.dataset.type,group=actions.filter(a=>a.type===t),targeted=group.filter(hasTarget),untargeted=group.filter(a=>!hasTarget(a));selectedSource=null;selectedProgressCard=null;selectedActionTrack=null;selectedInventorHex=null;selectedInventorSecond=null;selectedType=t;renderGame();if(t==="improve_city")return chooseImprovement(group);if(t==="play_progress")return chooseProgressCards(group);if(t==="play_development")return chooseDevelopmentCards(group);if(t==="maritime_trade")return bankTradeDialog(group,g);if(["discard","choose_gold","propose_trade"].includes(t))return parameterize(t,group[0],g);if(t==="progress_choice"&&group.length===1&&group[0].count!=null)return parameterizeProgressChoice(group[0],g);if(t==="accept_trade")return confirmAction(group[0]);if(group.length===1&&!targeted.length)return submit(group[0]);if(targeted.length&&untargeted.length)return choose(untargeted);if(!targeted.length)return choose(group);toast(({move_ship:"Choose a glowing ship to move",move_knight:"Choose a glowing knight to move",displace_knight:"Choose your glowing knight",chase_token:"Choose a glowing knight"})[t]||"Choose a glowing place on the map")})}
 function typeLabel(t){if(["discard","choose_gold"].includes(t)){const count=view?.game?.legal_actions?.find(a=>a.type===t)?.count;if(count!=null)return t==="discard"?`Discard ${count} cards`:`Choose ${count} gold resources`}return(t==="end_turn"&&view?.game?.special_build?.is_special?"End building phase":labels[t]||pretty(t))}
+function tradeTabs(mode,g){
+  const actions=g.legal_actions||[];
+  return `<div class="trade-tabs" role="group" aria-label="Trade partner"><button type="button" data-trade-mode="bank" aria-pressed="${mode==='bank'}" ${actions.some(a=>a.type==='maritime_trade')?'':'disabled'}>Bank & harbors</button><button type="button" data-trade-mode="players" aria-pressed="${mode==='players'}" ${actions.some(a=>a.type==='propose_trade')?'':'disabled'}>Players</button></div>`;
+}
+function bindTradeTabs(g){
+  document.querySelectorAll('[data-trade-mode]').forEach(b=>b.onclick=()=>{
+    if(b.getAttribute('aria-pressed')==='true')return;
+    if(b.dataset.tradeMode==='bank')bankTradeDialog(g.legal_actions.filter(a=>a.type==='maritime_trade'),g);
+    else parameterize('propose_trade',g.legal_actions.find(a=>a.type==='propose_trade'),g);
+  });
+}
 function bankTradeDialog(actions,g){
   const hand={...g.you.resources,...(g.barbarian?g.you.commodities:{})},bank={...g.bank,...g.commodity_bank},names=Object.keys(hand),bulk=g.bank_trade_bulk===true;
   let give=actions[0]?.give,get=actions[0]?.get,count=1;
   if(!give)return toast("No bank trades are available");
   const cards=side=>names.map(resource=>`<button type="button" class="bank-material material-${resource.toLowerCase()}" data-bank-side="${side}" data-bank-material="${resource}" aria-pressed="false"><svg viewBox="0 0 52 52" aria-hidden="true">${materialSymbols[resource]||""}</svg><strong>${pretty(resource)}</strong><small></small></button>`).join("");
-  openDialog("Trade with the bank",`<p class="bank-intro">Choose what to give and receive, then how many cards you want.</p><div class="bank-trade-columns"><section><h3>You give</h3><div class="bank-material-grid">${cards("give")}</div></section><section><h3>You receive</h3><div class="bank-material-grid">${cards("get")}</div></section></div><div id="bankTradePreview" class="bank-trade-preview" aria-live="polite"></div><div class="bank-quantity"><label for="bankTradeCount">Cards to receive</label><div class="trade-stepper"><button id="bankTradeMinus" type="button" aria-label="Receive one fewer card">−</button><input id="bankTradeCount" type="number" inputmode="numeric" min="1" step="1" value="1"><button id="bankTradePlus" type="button" aria-label="Receive one more card">+</button></div><button id="bankTradeMax" type="button">Max</button></div><p id="bankTradeLimit" class="bank-trade-help"></p>${bulk?"":'<p class="bank-trade-help">This server trades one card at a time. Restart the server to enable bulk trades.</p>'}<div class="bank-trade-footer"><button id="bankTradeCancel" type="button">Cancel</button><button id="bankTradeConfirm" type="button" class="primary"></button></div>`);
-  $("dialogBody").className="bank-trade-dialog";
+  openDialog("Trade",`${tradeTabs("bank",g)}<div class="bank-trade-columns"><section><h3>↑ You give</h3><div class="bank-material-grid">${cards("give")}</div></section><section><h3>↓ You receive</h3><div class="bank-material-grid">${cards("get")}</div></section></div><div id="bankTradePreview" class="bank-trade-preview" aria-live="polite"></div><div class="bank-quantity"><label for="bankTradeCount">Cards to receive</label><div class="trade-stepper"><button id="bankTradeMinus" type="button" aria-label="Receive one fewer card">−</button><input id="bankTradeCount" type="number" inputmode="numeric" min="1" step="1" value="1"><button id="bankTradePlus" type="button" aria-label="Receive one more card">+</button></div><button id="bankTradeMax" type="button">Max</button></div><p id="bankTradeLimit" class="bank-trade-help"></p>${bulk?"":'<p class="bank-trade-help">This server trades one card at a time. Restart the server to enable bulk trades.</p>'}<div class="bank-trade-footer"><button id="bankTradeCancel" type="button">Cancel</button><button id="bankTradeConfirm" type="button" class="primary"></button></div>`);
+  $("dialogBody").className="bank-trade-dialog compact-trade";bindTradeTabs(g);
   const expected=actionDialog={kind:"bank_trade",room,token,revision:view.revision,seat:view.seat},choice=()=>actions.find(a=>a.give===give&&a.get===get);
   const maximum=()=>{const a=choice();return a?Math.min(bulk?Infinity:1,Math.floor((hand[give]||0)/a.ratio),bank[get]||0):0};
   const update=()=>{
     const a=choice(),max=maximum(),valid=Number.isInteger(count)&&count>=1&&count<=max,cost=valid?count*a.ratio:0;
-    $("dialogBody").querySelectorAll("[data-bank-material]").forEach(button=>{const r=button.dataset.bankMaterial,side=button.dataset.bankSide,option=actions.find(a=>side==="give"?a.give===r:a.give===give&&a.get===r),selected=r===(side==="give"?give:get);button.disabled=!option;button.setAttribute("aria-pressed",String(selected));button.classList.toggle("picked",selected);button.querySelector("small").innerHTML=side==="give"?`<span>${esc(hand[r])} held</span>${option?`<span>${esc(option.ratio)}:1</span>`:""}`:`${esc(bank[r]||0)} in bank`;});
+    $("dialogBody").querySelectorAll("[data-bank-material]").forEach(button=>{const r=button.dataset.bankMaterial,side=button.dataset.bankSide,option=actions.find(a=>side==="give"?a.give===r:a.give===give&&a.get===r),selected=r===(side==="give"?give:get);button.disabled=!option;button.setAttribute("aria-pressed",String(selected));button.classList.toggle("picked",selected);button.querySelector("small").innerHTML=side==="give"?`<span>${esc(hand[r])}</span>${option?`<span>${esc(option.ratio)}:1</span>`:""}`:`${esc(bank[r]||0)} in bank`;});
     $("bankTradeCount").max=String(max);$("bankTradeCount").setAttribute("aria-invalid",String(!valid));
     $("bankTradeMinus").disabled=!valid||count<=1;$("bankTradePlus").disabled=!valid||count>=max;$("bankTradeMax").disabled=max<1||(valid&&count===max);
     $("bankTradeLimit").textContent=valid?`${a.ratio}:1 rate · up to ${max} ${pretty(get)} available for this trade`:`Enter a whole number from 1 to ${max}.`;
-    $("bankTradePreview").innerHTML=valid?`<div><svg viewBox="0 0 52 52" aria-hidden="true">${materialSymbols[give]}</svg><strong>${cost} ${pretty(give)}</strong><small>${hand[give]-cost} left in hand</small></div><span aria-hidden="true">→</span><div><svg viewBox="0 0 52 52" aria-hidden="true">${materialSymbols[get]}</svg><strong>${count} ${pretty(get)}</strong><small>${(hand[get]||0)+count} in hand afterward</small></div>`:"";
-    $("bankTradeConfirm").disabled=!valid;$("bankTradeConfirm").textContent=valid?`Trade ${cost} ${pretty(give)} for ${count} ${pretty(get)}`:"Choose a valid quantity";
+    $("bankTradePreview").innerHTML=valid?`<div><small>You give</small><svg viewBox="0 0 52 52" aria-hidden="true">${materialSymbols[give]}</svg><strong>${cost} ${pretty(give)}</strong><small>${hand[give]-cost} left in hand</small></div><span aria-hidden="true">→</span><div><small>You receive</small><svg viewBox="0 0 52 52" aria-hidden="true">${materialSymbols[get]}</svg><strong>${count} ${pretty(get)}</strong><small>${(hand[get]||0)+count} in hand afterward</small></div>`:"";
+    $("bankTradeConfirm").disabled=!valid;$("bankTradeConfirm").textContent=valid?`Trade ${cost} for ${count}`:"Choose a valid quantity";
   };
   const setCount=n=>{count=n;$("bankTradeCount").value=String(n);update()};
   $("dialogBody").querySelectorAll("[data-bank-material]").forEach(button=>button.onclick=()=>{const r=button.dataset.bankMaterial;if(button.dataset.bankSide==="give"){give=r;if(!choice())get=actions.find(a=>a.give===give).get}else get=r;setCount(Math.min(Number.isInteger(count)&&count>0?count:1,maximum()))});
@@ -971,10 +1437,11 @@ function parameterize(type,a,g){let resources=g.you?.resources||{},materials={..
     let others=(g.players||[]).filter(p=>p.id!==g.you.id),all=(g.legal_actions||[]).some(a=>a.type==="propose_trade"&&a.to==="all");
     const rows=side=>names.map(r=>{
       const id=`trade-${side}-${r}`,max=side==="give"?(hand[r]??0):(Object.hasOwn(g.you?.commodities||{},r)?g.supply?.commodities??12:g.supply?.resources??19);
-      return `<div class="trade-resource"><label for="${id}"><svg viewBox="0 0 52 52" aria-hidden="true">${materialSymbols[r]||""}</svg><span>${pretty(r)}${side==="give"?`<small>${max} in hand</small>`:""}</span></label><div class="trade-stepper"><button type="button" data-trade-step="-1" data-input="${id}" aria-label="Remove one ${pretty(r)} from ${side==="give"?"offer":"request"}" disabled>−</button><input id="${id}" class="trade-count" data-side="${side}" data-resource="${r}" type="number" inputmode="numeric" min="0" max="${max}" step="1" value="0"><button type="button" data-trade-step="1" data-input="${id}" aria-label="Add one ${pretty(r)} to ${side==="give"?"offer":"request"}" ${max?"":"disabled"}>+</button></div></div>`;
+      return `<div class="trade-resource material-${r.toLowerCase()}"><button class="trade-card-add" type="button" data-trade-step="1" data-input="${id}" aria-label="Add one ${pretty(r)} to ${side==='give'?'offer':'request'}" ${max?'':'disabled'}><svg viewBox="0 0 52 52" aria-hidden="true">${materialSymbols[r]||''}</svg><span>${pretty(r)}</span><small>${side==='give'?`${max} held`:'+'}</small></button><div class="trade-card-count"><button type="button" data-trade-step="-1" data-input="${id}" aria-label="Remove one ${pretty(r)} from ${side==='give'?'offer':'request'}" disabled>−</button><input id="${id}" class="trade-count" data-side="${side}" data-resource="${r}" aria-label="${pretty(r)} to ${side==='give'?'give':'receive'}" type="number" inputmode="numeric" min="0" max="${max}" step="1" value="0"></div></div>`;
     }).join("");
-    openDialog("Offer a trade",`<label class="trade-recipient" for="tradeTo">Offer to<select id="tradeTo">${all?'<option value="all">Everyone</option>':""}${others.map(p=>`<option value="${p.id}">${esc(view.seats[p.id]?.name||p.name)}</option>`)}</select></label><p class="trade-help">Choose what you give and what you want back. An offer to everyone completes when the first player accepts.</p><div class="trade-columns"><fieldset><legend>You give</legend>${rows("give")}</fieldset><fieldset><legend>You receive</legend>${rows("receive")}</fieldset></div><div class="trade-footer"><p id="tradeSummary" aria-live="polite"></p><div class="trade-buttons"><button id="tradeClear" type="button">Clear</button><button id="tradeConfirm" class="primary" disabled>Send offer</button></div></div>`);
-    $("dialogBody").className="trade-dialog";
+    openDialog("Trade",`${tradeTabs("players",g)}<label class="trade-recipient" for="tradeTo">Offer to<select id="tradeTo">${all?'<option value="all">Everyone</option>':""}${others.map(p=>`<option value="${p.id}">${esc(view.seats[p.id]?.name||p.name)}</option>`)}</select></label><p class="trade-help">Tap a card to add it; use − to remove it.</p><div class="trade-columns"><fieldset><legend>↑ You give</legend><div class="trade-card-row">${rows("give")}</div></fieldset><fieldset><legend>↓ You receive</legend><div class="trade-card-row">${rows("receive")}</div></fieldset></div><div class="trade-footer"><p id="tradeSummary" aria-live="polite"></p><div class="trade-buttons"><button id="tradeClear" type="button">Clear</button><button id="tradeConfirm" class="primary" disabled>Send offer</button></div></div>`);
+    $("dialogBody").className="trade-dialog compact-trade";bindTradeTabs(g);
+    const expected=actionDialog={kind:"player_trade",room,token,revision:view.revision,seat:view.seat};
     const inputs=()=>[...document.querySelectorAll(".trade-count")];
     const values=()=>{const result={give:{},receive:{}};for(const input of inputs()){const n=Number(input.value);if(n>0)result[input.dataset.side][input.dataset.resource]=n}return result};
     const valid=()=>inputs().every(input=>input.value!==""&&Number.isInteger(Number(input.value))&&Number(input.value)>=0&&Number(input.value)<=Number(input.max));
@@ -989,7 +1456,7 @@ function parameterize(type,a,g){let resources=g.you?.resources||{},materials={..
     for(const input of inputs())input.oninput=update;
     for(const button of document.querySelectorAll("[data-trade-step]"))button.onclick=()=>{const input=$(button.dataset.input),n=Number(input.value);input.value=String(Math.max(0,Math.min(Number(input.max),(Number.isFinite(n)?Math.trunc(n):0)+Number(button.dataset.tradeStep))));update()};
     $("tradeClear").onclick=()=>{for(const input of inputs())input.value="0";update()};
-    $("tradeConfirm").onclick=()=>{update();if($("tradeConfirm").disabled)return;const v=values(),to=$("tradeTo").value;closeDialog();submit({...a,to:to==="all"?"all":Number(to),...v})};
+    $("tradeConfirm").onclick=()=>{if(actionDialog!==expected||room!==expected.room||token!==expected.token||view.revision!==expected.revision||view.seat!==expected.seat){closeDialog();return toast("Game changed — choose the trade again")}update();if($("tradeConfirm").disabled)return;const v=values(),to=$("tradeTo").value;closeDialog();submit({...a,to:to==="all"?"all":Number(to),...v})};
     update();return
   }
   const discard=type==="discard",limits=discard?hand:g.bank||{},count=a.count??1;
@@ -1028,13 +1495,26 @@ function readCounts(selector,limitFor){let entries=[];for(let input of document.
 function parameterizeProgressChoice(a,g){let available=g.progress_choice?.cards||{...(g.you?.resources||{}),...(g.you?.commodities||{})},names=Object.keys(available),count=a.count||0,verb={discard:"Discard",give:"Give",take:"Take"}[a.choice]||"Choose";openDialog(`${verb} ${count} card${count===1?"":"s"}`,`<p>Select exactly ${count} total. Resources and commodities are counted together.</p>${names.map(name=>`<label>${pretty(name)} <input class="progress-count" data-material="${name}" type="number" min="0" max="${available[name]??0}" step="1" value="0"></label>`).join("")}<button id="progressConfirm" class="primary">Confirm</button>`);$("progressConfirm").onclick=()=>{let entries=readCounts(".progress-count",input=>available[input.dataset.material]??0);if(!entries)return;let counts=entries.map(([input,n])=>[input.dataset.material,n]),total=counts.reduce((sum,item)=>sum+item[1],0);if(total!==count)return toast(`Choose exactly ${count}`);closeDialog();submit({...a,cards:Object.fromEntries(counts.filter(item=>item[1]))})}}
 function hasTarget(a){return["vertex","vertices","edge","hex","hex_a","hex_b","to_edge","from_edge","destination_hex","from_vertex","to_vertex","knight_vertex"].some(k=>a[k]!=null)}
 function actionChoiceArt(a){
+  if(["setup_route","build_route","move_ship"].includes(a.type)){
+    const kind=a.type==="move_ship"?"ship":String(a.kind||"").toLowerCase();
+    if(["road","ship"].includes(kind))return `<span class="choice-art route-art route-art-${kind}" aria-hidden="true"><svg viewBox="${kind==="road"?"-38 -24 76 54":"-40 -49 80 67"}">${CatanArt.paths(CatanArt.model(kind,colors[view?.game?.you?.id??view?.seat]||colors[0]))}</svg></span>`;
+  }
   const materials=[a.resource,a.give,a.get].filter(r=>materialSymbols[r]);
   if(materials.length)return `<span class="choice-art" aria-hidden="true">${materials.map(r=>`<svg viewBox="0 0 52 52">${materialSymbols[r]}</svg>`).join('<span>→</span>')}</span>`;
-  if(a.card){const art=progressArt(a.card)||developmentArt[a.card];if(art)return `<span class="choice-art" aria-hidden="true"><svg viewBox="0 0 80 64">${art.art}</svg></span>`}
+  if(a.card){const art=a.type==="play_development"?developmentArt[a.card]:progressArt(a.card)||developmentArt[a.card];if(art)return `<span class="choice-art" aria-hidden="true"><svg viewBox="0 0 80 64">${art.art}</svg></span>`}
   if(a.type.includes("knight"))return `<span class="choice-art" aria-hidden="true"><svg viewBox="0 0 80 64">${developmentArt.KNIGHT.art}</svg></span>`;
   return "";
 }
-function choose(actions){if(actions.length&&actions.every(a=>a.card==="INVENTOR")){selectedType="play_progress";selectedProgressCard="INVENTOR";selectedActionTrack=null;selectedInventorHex=null;selectedInventorSecond=null;renderGame();return toast("Inventor: choose the first tile")}if(!actions.length)return toast("That location is not available");if(actions.length===1)return confirmAction(actions[0]);const types=new Set(actions.map(a=>a.type));openDialog(types.size>1?"Choose an action":labels[actions[0].type]||pretty(actions[0].type),actions.map(a=>`<button data-i="${encodeURIComponent(JSON.stringify(a))}">${actionChoiceArt(a)}<span>${esc(actionDetail(a))}</span></button>`).join(""));$("dialogBody").className="choice-grid";$("dialogBody").querySelectorAll("button").forEach(b=>b.onclick=()=>{const a=JSON.parse(decodeURIComponent(b.dataset.i));closeDialog();if(a.card==="INVENTOR")return showProgressCard(a.card);confirmAction(a)})}
+function routeChoices(actions){
+  const first=actions[0];
+  if(!["setup_route","build_route"].includes(first.type)||typeof first.edge!=="string"||!actions.every(a=>a.type===first.type&&a.edge===first.edge&&["ROAD","SHIP"].includes(a.kind)))return "";
+  const free=first.type==="setup_route"||view.game.phase==="road_building";
+  return `<div class="route-choice-dialog"><p class="route-choice-location">${esc(actionLocationLines(first).join(" / "))}</p>${free?'<p class="route-choice-note">Free placement · choose your piece</p>':""}<div class="choice-grid route-choice-grid">${actions.map(a=>{
+    const materials=a.kind==="SHIP"?["LUMBER","WOOL"]:["LUMBER","BRICK"];
+    return `<button class="route-choice" data-i="${encodeURIComponent(JSON.stringify(a))}">${actionChoiceArt(a)}<strong>${pretty(a.kind)}</strong><span class="route-choice-terrain">${a.kind==="SHIP"?"Sea & coast":"Land & coast"}</span>${free?"":`<span class="route-choice-cost" aria-label="${esc(actionCost(a))}">${materials.map(r=>`<span><svg viewBox="0 0 52 52" aria-hidden="true">${materialSymbols[r]}</svg>1 ${pretty(r)}</span>`).join("")}</span>`}</button>`;
+  }).join("")}</div></div>`;
+}
+function choose(actions){if(actions.length&&actions.every(a=>a.card==="INVENTOR")){selectedType="play_progress";selectedProgressCard="INVENTOR";selectedActionTrack=null;selectedInventorHex=null;selectedInventorSecond=null;renderGame();return toast("Inventor: choose the first tile")}if(!actions.length)return toast("That location is not available");if(actions.length===1)return confirmAction(actions[0]);const types=new Set(actions.map(a=>a.type)),routes=routeChoices(actions);openDialog(types.size>1?"Choose an action":labels[actions[0].type]||pretty(actions[0].type),routes||actions.map(a=>`<button data-i="${encodeURIComponent(JSON.stringify(a))}">${actionChoiceArt(a)}<span>${esc(actionDetail(a))}</span></button>`).join(""));$("dialogBody").className=routes?"":"choice-grid";$("dialogBody").querySelectorAll("[data-i]").forEach(b=>b.onclick=()=>{const a=JSON.parse(decodeURIComponent(b.dataset.i));closeDialog();if(a.card==="INVENTOR")return showProgressCard(a.card);confirmAction(a)})}
 
 function detailValue(key,value){if(key==="player"||key==="victim")return view.seats[value]?.name||`Player ${Number(value)+1}`;if(Array.isArray(value))return value.map(pretty).join(" + ");if(value&&typeof value==="object")return bundle(value);return pretty(value)}
 function gainsMetropolis(a,g=view.game){
@@ -1106,7 +1586,7 @@ async function submit(a){selectedType=null;selectedSource=null;selectedProgressC
 let dialogReturnFocus=null;
 function openDialog(title,html){$("toast").classList.remove("show");if($("dialog").hidden)dialogReturnFocus=document.activeElement;actionDialog=null;$("dialog").onkeydown=null;$("dialogTitle").textContent=title;$("dialogBody").className="";$("dialogBody").innerHTML=html;$("dialog").hidden=false;$("closeDialog").focus()}function closeDialog(){selectedInventorSecond=null;updateInventorSelection();const choice=actionDialog;actionDialog=null;$("dialog").hidden=true;if(choice?.kind==="improvement"){selectedType=null;selectedProgressCard=null;selectedActionTrack=null;selectedSource=null;if(view?.game)renderGame()}if(choice?.kind==="resource")document.querySelector(`#actionTray [data-type="${choice.type}"]`)?.focus();else if(dialogReturnFocus?.isConnected)dialogReturnFocus.focus()}$("closeDialog").onclick=closeDialog;
 $("zoomIn").onclick=()=>{zoom=Math.min(2.5,zoom*1.25);updateBoardViewport(view?.game)};$("zoomOut").onclick=()=>{zoom=Math.max(.65,zoom/1.25);updateBoardViewport(view?.game)};$("resetView").onclick=fitBoard;
-$("view2d").onclick=()=>setBoardMode("2d");$("view3d").onclick=()=>setBoardMode("3d");$("orbitBoard").onclick=()=>{orbitMode=!orbitMode;syncBoardMode()};
+$("view2d").onclick=()=>setBoardMode("2d");$("viewHD2d").onclick=()=>setBoardMode("hd2d");$("orbitBoard").onclick=()=>{orbitMode=!orbitMode;syncBoardMode()};
 function syncThemeButton(){
   const dark=document.documentElement.dataset.theme==="dark",button=$("themeToggle");
   button.setAttribute("aria-pressed",String(dark));
@@ -1124,14 +1604,14 @@ $("themeToggle").onclick=()=>{
 };
 syncThemeButton();
 
-try{if(localStorage.getItem("catan:board-view")==="3d")boardMode="3d"}catch{}
+try{if(["3d","hd2d"].includes(localStorage.getItem("catan:board-view")))boardMode="hd2d"}catch{}
 syncBoardMode();
-function beginBoardDrag(e){if(boardMode==="3d")return startSceneDrag(e);if(!view?.game||(e.button!=null&&e.button!==0)||e.target.closest?.("[data-kind].legal"))return;e.preventDefault?.();finishBoardCamera();let {l}=layoutData(view.game),vb=l.view_box||l.viewBox||{x:0,y:0,width:l.width||900,height:l.height||650},conversion=dragConversion($("board"),vb);if(!conversion)return;drag={pointerId:e.pointerId,x:e.clientX,y:e.clientY,pan:{...pan},conversion};$("boardViewport").classList.add("dragging");$("boardStage").classList.add("camera-moving");$("boardViewport").setPointerCapture(e.pointerId)}
+function beginBoardDrag(e){if(boardMode==="hd2d")return startSceneDrag(e);if(!view?.game||(e.button!=null&&e.button!==0)||e.target.closest?.("[data-kind].legal"))return;e.preventDefault?.();finishBoardCamera();let {l}=layoutData(view.game),vb=l.view_box||l.viewBox||{x:0,y:0,width:l.width||900,height:l.height||650},conversion=dragConversion($("board"),vb);if(!conversion)return;drag={pointerId:e.pointerId,x:e.clientX,y:e.clientY,pan:{...pan},conversion};$("boardViewport").classList.add("dragging");$("boardStage").classList.add("camera-moving");$("boardViewport").setPointerCapture(e.pointerId)}
 function moveBoardDrag(e){if(!drag||e.pointerId!==drag.pointerId)return;if(!view?.game){drag=null;return}if(drag.scene3d)return moveBoardDrag3D(e);let dx=e.clientX-drag.x,dy=e.clientY-drag.y,c=drag.conversion;pan={x:drag.pan.x+c.xx*dx+c.xy*dy,y:drag.pan.y+c.yx*dx+c.yy*dy};scheduleBoardViewport()}
 function endBoardDrag(e){if(drag&&e.pointerId===drag.pointerId){if(drag.scene3d)return endBoardDrag3D(e);drag=null;finishBoardCamera()}}
 function zoomBoardWheel(e){
   if(!view?.game||drag||e.ctrlKey||e.metaKey||!Number.isFinite(e.deltaY)||!e.deltaY)return;
-  if(boardMode==="3d")return zoomBoardWheel3D(e);
+  if(boardMode==="hd2d")return zoomBoardWheel3D(e);
   let board=$("board"),{l}=layoutData(view.game),vb=l.view_box||l.viewBox||{x:0,y:0,width:l.width||900,height:l.height||650};
   let rect=$("boardViewport").getBoundingClientRect(),units=Math.max(vb.width/rect.width,vb.height/rect.height)/zoom;
   // Use the latest camera model: multiple wheel events may arrive before its paint.
@@ -1169,7 +1649,7 @@ for(const event of ["pointercancel","lostpointercapture"])$("boardViewport").add
 });
 $("boardViewport").addEventListener("contextmenu",e=>{if(view?.game)e.preventDefault()});
 $("board3d").addEventListener("keydown",e=>{
- if(boardMode!=="3d"||!view?.game||!['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','+','-','='].includes(e.key))return;e.preventDefault();
+ if(boardMode!=="hd2d"||!view?.game||!['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','+','-','='].includes(e.key))return;e.preventDefault();
  if(e.shiftKey){if(e.key==='ArrowLeft')boardYaw-=.12;if(e.key==='ArrowRight')boardYaw+=.12;if(e.key==='ArrowUp')boardTilt=Math.min(1.48,boardTilt+.08);if(e.key==='ArrowDown')boardTilt=Math.max(.65,boardTilt-.08);}
  else if(['+','=','-'].includes(e.key))zoom=Math.max(.65,Math.min(2.5,zoom*(e.key==='-'?.8:1.25)));
  else{const r=$("boardViewport").getBoundingClientRect(),p={x:r.width/2,y:r.height/2},a=CatanBoard3D.unproject(p,boardCamera(),r);if(e.key==='ArrowLeft')p.x+=30;if(e.key==='ArrowRight')p.x-=30;if(e.key==='ArrowUp')p.y+=30;if(e.key==='ArrowDown')p.y-=30;const b=CatanBoard3D.unproject(p,boardCamera(),r);pan={x:pan.x+b.x-a.x,y:pan.y+b.y-a.y};}scheduleBoardViewport();
@@ -1312,6 +1792,17 @@ const retryDelay=ms=>new Promise(resolve=>setTimeout(resolve,ms));
 async function restoreSavedSession(code,attempts=3,delayMs=350){let savedToken=localStorage.getItem(`seafarers:${code}`);if(!savedToken){$("joinCode").value=code;selectLandingTab("join");return}sessionGeneration++;let generation=sessionGeneration;room=code;token=savedToken;view=null;for(let attempt=0;attempt<attempts;attempt++){try{return enter(await api(`/rooms/${code}`,{},savedToken))}catch(error){if(generation!==sessionGeneration)return;if(error.status===403||error.status===404)return terminalSession(error,code,savedToken,generation);if(attempt+1<attempts)await retryDelay(delayMs*(attempt+1))}}if(generation===sessionGeneration&&room===code&&token===savedToken)showReconnect(code)}
 $("reconnectBtn").onclick=async()=>{$("reconnectBtn").disabled=true;$("reconnectBtn").textContent="Reconnecting…";try{await restoreSavedSession(room,3,350)}finally{$("reconnectBtn").disabled=false;$("reconnectBtn").textContent="Reconnect"}};
 $("leaveReconnect").onclick=()=>{let code=room;abandonReconnect();$("joinCode").value=code;selectLandingTab("join")};
-(async()=>{let code=location.hash.slice(1).toUpperCase();if(code)await restoreSavedSession(code)})();
+async function restoreSeatLink(){
+  // A local launcher may provide the seat credential in the fragment. It is
+  // never sent in an HTTP URL and is removed from browser history immediately.
+  const [rawCode,seatToken]=location.hash.slice(1).split("/");
+  const code=rawCode.toUpperCase();
+  if(seatToken&&/^[A-Z2-9]{6}$/.test(code)&&/^[A-Za-z0-9_-]+$/.test(seatToken)){
+    localStorage.setItem(`seafarers:${code}`,seatToken);
+    history.replaceState(null,"",`${location.pathname}${location.search}#${code}`);
+  }
+  if(code)await restoreSavedSession(code);
+}
+(async()=>{await restoreSeatLink()})();
 
 $("heroIsland").innerHTML=CatanArt.svg("forest")+CatanArt.svg("mountains")+CatanArt.svg("fields");

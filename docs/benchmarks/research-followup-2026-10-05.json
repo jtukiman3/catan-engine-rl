@@ -1,0 +1,825 @@
+{
+  "experiment": "A26",
+  "date": "2026-10-05",
+  "protocol": {
+    "registered_utc": "2026-10-04T19:22:33.020790+00:00",
+    "scope": "Bounded screening, Base3/10VP/no domestic trades, fixed pip setup; no deployment promotion.",
+    "common": {
+      "boards": 8,
+      "start": 611000000,
+      "arms": [
+        "builder",
+        "repaired",
+        "buildsearch",
+        "mcts",
+        "rhea",
+        "rl-17",
+        "rl-31",
+        "rl-53"
+      ],
+      "panels": [
+        "builder",
+        "buildsearch",
+        "mixed"
+      ],
+      "games": 576,
+      "primary": "repaired minus builder, mean across three opponent panels; RL mean of all replicas and planner contrasts exploratory"
+    },
+    "training": {
+      "replicates": [
+        17,
+        31,
+        53
+      ],
+      "batches": 4,
+      "batch_size": 32,
+      "start": 614000000,
+      "stride": 10000,
+      "games": 768,
+      "initial": "All three A19 balanced-selfplay final actors; append zero end-turn coefficient.",
+      "contrast": "control versus both public feature repairs; balanced sampled self-play against same pre-batch configuration/weights, terminal +/-1, prior-batch mean baseline initially -1/3, unchanged PPO update. Warm-start continuation, NOT from-scratch training."
+    },
+    "repair_eval": {
+      "start": 612000000,
+      "boards": 12,
+      "panels": [
+        "builder",
+        "buildsearch",
+        "mixed"
+      ],
+      "games": 648,
+      "primary": "repaired minus control, averaged across replicas and all three panels; greedy deployment. Panel-specific contrasts exploratory."
+    },
+    "diagnostic": {
+      "start": 613000000,
+      "boards": 4,
+      "selection": "First focal own action at >=turn12, >=turn36, >=turn60 in Builder games; absent stages retained as missing.",
+      "budgets": [
+        16,
+        64
+      ],
+      "seeds": [
+        101,
+        202
+      ],
+      "max_candidates": 8,
+      "horizon": 1,
+      "terminal_reference_worlds": 8,
+      "gate": "Require positive lower paired-state bootstrap bound for halving minus flat terminal-reference value at64 simulations before a separate fresh-game search screen; otherwise park. Tiny opponent-conditional diagnostic, no training labels."
+    },
+    "statistics": "10000 paired whole-board bootstrap; all seats, panels and replicas stay together. Small board count: screening only. No best-seed selection. Preserve caps/errors, abort training errors; no relabelled losses.",
+    "workers": 4,
+    "source": {
+      "source/scripts/check_seafarers_ui.py": "a0cec612dd4537c4053f9bf53067f47c298634778170e0fe22636b519d32e16f",
+      "source/scripts/profile_seafarers_ui.py": "54cc95d9d16d723ab5fc4ce68a0815aa8ea004f7b5f1eba4d82dbddf6cb5e494",
+      "source/scripts/profile_seafarers_frames.py": "c14d69f4e5cfb303ab02ca8e8522fb580b0333541e0e1f242bf437e58615ee78",
+      "source/scripts/bundle_seafarers_web.py": "e4a76577a8e011c4cbb9217fc345011e1fd26e6dd03d2dd960e1c62f7f2b6999",
+      "source/scripts/profile_seafarers_views.py": "6dbc4769b813de7322ceb49439eaf1257ffced5472058a5145ea5f2aae475385",
+      "source/scripts/check_seafarers_table.py": "5c067ce49ae23a69c1656c55c34a9caf1b51fc928f1cb12264947c1c7ffed92d",
+      "source/scripts/check_seafarers_choices.py": "998053468592588831e744f5718e66cfed18442f21904f8b1cc66f80dbc6c74d",
+      "source/scripts/check_seafarers_editor.py": "5578005fdeb2b1a5de06f39d8523b22eb66338566b6640632c7697a0ab09295e",
+      "source/scripts/benchmark_native.py": "02bca130258b1eaf5bb01dea89d0a0de66a5ea8445768543a292bc4d121e32f2",
+      "source/scripts/build_native.py": "d74f8f139a206bad6d43facc495e7d3b0cde4d3178297071052a13d0bfafa0f5",
+      "source/scripts/check_seafarers_3d.py": "a839a03a9f4dfa188f0f4f8ea1158f75a2781df9ffd6eff5b444ae85808dc692",
+      "source/scripts/check_seafarers_mobile.py": "3ea7d5c9e16cdc0dfd8c9fecaa6d0dcf740e7a77efa511479d44bb150d59f7a2",
+      "source/scripts/experiment_opening.py": "27da26e31fe3dd672c5512b1affc532506c32ba4fa75fc11d0e8407da24c6b1c",
+      "source/scripts/check_opening_scalar.py": "7dcbe159f09ac94b2bca00c8902ec631706add08b7ed9270b843e4d2403ba1de",
+      "source/scripts/plot_opening.py": "19a64c510eec08924f0cfbd72ad0647583e3238818efcdb171df05cb9fd2af99",
+      "source/scripts/online_rl.py": "db5d11e5609847702ac2c2939ed0e8dc1f4c8a255a8cf269f84bf3428b064371",
+      "source/scripts/experiment_online_rl.py": "53e59999bc6f2a226440c32b42260c8a9b868f2545f870d19f98861a3b703b4a",
+      "source/scripts/check_online_rl.py": "702141f65adcb66ed5cb7462b68e0a6d03ea1c09f68800f1c90eae98af57ba1e",
+      "source/scripts/plot_online_rl.py": "eca33b3c9071cbcc9c7186a8ea94537f4f0c55848d1490a69801d8df99d3e299",
+      "source/scripts/play_online_rl.py": "f65385fda49edfd98fc7ea2ccade18453f1f67b095a4c0ab79b41b3b44c05551",
+      "source/scripts/critic_rl.py": "26efbe42ecfae538ec8f39f32608fd992f1462ee5b802267f9d7c323e8cc2ff5",
+      "source/scripts/experiment_critic_rl.py": "7e5aef1592d6e7a3e35ce1377ef29dd6c193d692f1ef4966f38803cedc5acfb3",
+      "source/scripts/check_critic_rl.py": "d770c2ef72d792e75ab794413ef06360dc80984726b98d924aa1e00093725f7d",
+      "source/scripts/play_critic_rl.py": "99338ab8cf472d5deafd90fd479a4e35cd87e7a7ac9b514e89c3df7628a2d2bf",
+      "source/scripts/plot_critic_rl.py": "69d2ad40f058d97b1b7183bfee115a8f63ddb3c85619cffbdecbdab88e52b139",
+      "source/scripts/value_search_rl.py": "57c73b90997ba965b07e530c974e34c967a8468be84b0c60e9ebcaea7885f73b",
+      "source/scripts/experiment_value_search.py": "bbb4089ab6e57efe884067dedeae77e5954403ced587bc88ab73dd9173b273bc",
+      "source/scripts/check_value_search.py": "22c16e8ea4e1afefc1b33c6b4073299bff3eebcee7b05ae6b45a4c45c072dc34",
+      "source/scripts/parameter_rl.py": "d6f33ee67f347e3906ed9897ba9aef7ddb1d41b90f9834bb1b47d08079836553",
+      "source/scripts/experiment_parameter_rl.py": "7e6026a985be7dcfe51c69eaa4c0c79fae5ded0b0737291c92668600144bfc1e",
+      "source/scripts/plot_rl_exploration.py": "6ab2e3d236de7d292fad475d6009e33ce8891c1d2e923f977b1bc937dddd576e",
+      "source/scripts/play_parameter_rl.py": "e92f0c1e82d81d7b5f69fff2df3e1c4f2877078154bb040f8369b8252109c84e",
+      "source/scripts/menu_rl.py": "225dc5baa14e60b572f5b3f56d9a642d8199c7d281c5c345cb7a4f0789b3dc4c",
+      "source/scripts/experiment_menu_rl.py": "fea851f956d6d922f98fc9f9b11fc717ca9bb9c9217ef9b190263086879a8822",
+      "source/scripts/check_menu_rl.py": "3088fc1ca8a69e5afcdfb0d319335225529452c4584ca852b88f5439e3760007",
+      "source/scripts/balanced_menu_rl.py": "b5cc7beecd2f5d7c281be6b8a5e0fccacedeb30adb22c35a2529d61ee8d4053c",
+      "source/scripts/experiment_balanced_rl.py": "2d9ee5f826fcfba24a42fbda144ef3cd58e7e527e779cb40a48155923e418025",
+      "source/scripts/check_balanced_menu_rl.py": "e12c6e5563ab690022a7bbfa1215f792b0b3f3fe1e65956c3e1f1b501b0bc354",
+      "source/scripts/summarize_menu_coverage.py": "3023db7b6566a9a2a4e496466e0f339a6318e7781e43219a3c731b22b7890a4a",
+      "source/scripts/play_menu_rl.py": "a8c0ea3bc9842f3f2986e1ae0d8503508a09a39b46644549c9b6729bfa95680c",
+      "source/scripts/sequential_menu_rl.py": "2a2942c0e74ac3016a2cbeca1185e579372b0fc3644835ad31ef4546149895fd",
+      "source/scripts/plot_menu_exploration.py": "1600701b40ef7362005783cf4567af5fcb9c79a755e927992dd70b1228c46125",
+      "source/scripts/check_sequential_menu_rl.py": "aa0c50d746e94eaf41746371c884d0b497572e460cf2107706595635b7d6007f",
+      "source/scripts/search_rollout.py": "2c15514fc9cc36aec0d82a4e9e663aa22b75d5458edac9d18f505fb3166dffe6",
+      "source/scripts/profile_search_rollout.py": "db29beb6f9143b9b8df501a998c38d681a68a29e521cae917b71232a41581a51",
+      "source/scripts/information_search.py": "1299c1e28a3055b1d2cb3991d61143c7645cbc3bbc7ea4aa7938ed274397c8d4",
+      "source/scripts/check_information_search.py": "c8594fc500833820b4aea465ee846bbf3a10d8945557aa2a979a902f52e0568c",
+      "source/scripts/rhea_search.py": "dc13f95a8910ad725bc5f1ceb4f4651357b87b9951cb6a6a2d25c84a972fe21c",
+      "source/scripts/experiment_information_search.py": "b1e4de5e650f731cc0b9c4f4fec259a66f54f532478045c702045b074258bfca",
+      "source/scripts/experiment_planning.py": "b31ea3af60c232d43dc6a82cccb8f50833c7560adbc15e25eb47519929e238f4",
+      "source/scripts/check_planning_visibility.py": "31c83fea8b77e6cdf2e7db10741a6517f8ccd45f13f9f90b35a74edef66b33a8",
+      "source/scripts/audit_planning_games.py": "36790b55f934e69b8c8880848d5bed40d37c3d25d55f94bc4568d15869cc74a5",
+      "source/scripts/audit_information_search.py": "436da0634f336266fae8b70f79eec06afa7ce0a7e8fd97ef4e9af74d6ec87076",
+      "source/scripts/cached_features.py": "4030f38def7deb3600a996b3360e85836fc78c8dca42ac43b32a48b92008bbd6",
+      "source/scripts/profile_cached_features.py": "9af18dd24018e238c78efc21e199ff6b574b2227660e59c0c1bc463a4e20cae5",
+      "source/scripts/diagnose_planning.py": "99527a41bba2e3d66eb0a38a1f5fbb7d2eeb69011e8d32ae732e1bdd64596631",
+      "source/scripts/check_cached_features.py": "76ff3d501146572f0cbb40848101bd2ee96c1eb3cec6d0d0e4b607eed6889120",
+      "source/scripts/fast_builder_value.py": "b2cb4c356fddb7161e947e3e674995b64694a230d88b575c036b69b80ed7851c",
+      "source/scripts/profile_fast_builder_value.py": "eb1e2ca545f5071d23295fcea58984e5bba30ed1c2ea1bb5e5a6a6c472cf3a96",
+      "source/scripts/check_fast_builder_value.py": "1bed379aa7d1dc801353e80b281408ced6de388593e7ace40afe240119c6530e",
+      "source/scripts/deployment_menu_rl.py": "8529101abcdc7306bb3952a2e92aa53fd9a576074c3727b54a5440487daf6aeb",
+      "source/scripts/experiment_deployment_rl.py": "efcee13a21941071b791a20484fad0cb5cae297ce3c68e4fb9993b93882f6650",
+      "source/scripts/planning_lab_tree.py": "d2bcd196cc3908a51c644d3db0692e9eb6e55108ab2e3203d71b04c29d249569",
+      "source/scripts/planning_lab_rhea.py": "8df7cc5317a09a10ea2e9ec87ee0fd8f1d49c404ac922e1324beef0d58785f72",
+      "source/scripts/planning_lab.py": "4b5e5abe0e8b083d1fd6c6736f2807f602153d1e3cde335a3d4f6977f2c803aa",
+      "source/scripts/experiment_planning_campaign.py": "2046c91098e9b111345e2aacdfb11b1b1be83d078f4a072755de37f867177c6b",
+      "source/scripts/plot_planning_campaign.py": "ff8098cf994ca8413eba7d64a51ab7a1ceab56d7e2c506a10bb95f1493dd27c5",
+      "source/scripts/audit_planning_end_turns.py": "044622e2ccd6be2d48c23bb5fc4508c1e336b8f461f537fe46faf16990fd1956",
+      "source/scripts/check_deployment_rl.py": "fb6bb1a7a4c95c64cdde4278bd08c74ee667ee3aa5902d8447dbb871af942e02",
+      "source/scripts/planning_prior_ablation.py": "2ad56463140009d29a05cafbc765c47ddf5866dccdeab4f9a9761b1bb7c1c6ff",
+      "source/scripts/run_planning_prior_controls.py": "7ba9caec21d3527a8bc5391c7eafb88d246190cffa893626a769e0454b31011f",
+      "source/scripts/diagnose_action_features.py": "518f345e6c67b59a70b859885da97ecc4ef5223b81b2736a45803ddabd051563",
+      "source/scripts/plot_menu_session.py": "b5eeaedc28e36baedc7390705e43cb4389d15c88af8891395652a75363a0230b",
+      "source/scripts/paired_flat_search.py": "536bdf7ef9b4ad8c3e6fd9fb490019322fb445236878f639dea59938da8737f5",
+      "source/scripts/experiment_paired_flat.py": "245b3cdb53216af9d7c5b4a35c44a3ff8727a6b532a19e20b91482a6dcda95b8",
+      "source/scripts/diagnose_plan_commitment.py": "6fb8edd6f6f896b59ae4812f356fbf5378c6d0500932e5f0263aa5f06d82d472",
+      "source/scripts/report_planning_prior_controls.py": "0c26502626a5643725cc0e1684cbefb76139a483abe2f1d8651380fa3a39bfdc",
+      "source/scripts/repaired_action_features.py": "5370434ee2f53c6cf903d7f276940bd89421e983b3bc778b6da24d430845e2f3",
+      "source/scripts/check_repaired_action_features.py": "8adf8d9a341592ff4b976fb0acb649bfb33fa9f5f3ff220b535fc51c6449a69e",
+      "source/scripts/repaired_menu_rl.py": "1ea10541d8cb9644693a3b2948c246684d199dbc7e4209516c071d4430b307b5",
+      "source/scripts/pilot_repaired_menu_rl.py": "c2c9fc8a09ff63fe7ac236b4a2db54b15530edb4eae2e76350753c7faa552440",
+      "source/scripts/audit_balanced_final.py": "175b8ed6d23c02935ebafe9e233c114bac0eb417ff5f8027d13c4bf1131d5a73",
+      "source/scripts/planning_budget_diagnosis.py": "f886789e6addf5f410d1a8e21775d308f44b75cc27486c7fd66c7d20f5903630",
+      "source/scripts/balanced_deployment_rl.py": "cfc18a127b91e44aef0e112b4dc1470d984c4342389e3f01c975d043b51d4d2f",
+      "source/scripts/experiment_balanced_deployment.py": "342d216bca98217c61504c1db7c135fbdf09fa45a6c5e09f063a9e53bba3120e",
+      "source/scripts/check_balanced_deployment.py": "2f77d62ae11f2e98b0916d99332f160ade9002341c8e46ac31b957a8be449ad9",
+      "source/scripts/plot_planning_budget.py": "9b09acede57a67dee3545adc439fa86bf21ceb6d441a3dc4bde42383fccf47ea",
+      "source/scripts/planning_continuation_tree.py": "8a47ac9b5c62c89da187e3df4202d1d1d56617207eab48a3827ed577c17eeeff",
+      "source/scripts/experiment_planning_continuation.py": "ac724eeafeba11cbee22c3f472426a6e73e7b7b0ad1649510142ff5c8e2a03b3",
+      "source/scripts/summarize_planning_diagnostics.py": "45350d5faa8cc8a338bb736e17260fcc2db2108e61395d166357979980c13939",
+      "source/scripts/report_planning_continuation.py": "1093f100ac37254fbf7c9bbf310023e1d47e8a8cf2e8e6922d7e18419896d981",
+      "source/scripts/planning_continuation_builder_controls.py": "217171def0e09996010bcd3340908c20b0977c2e77e10891e6702d8cfc02df05",
+      "source/scripts/plot_planning_continuation.py": "94e4e64ab1b67d2633732a7cada3f599a4bd2cb1c982710706ea111b663ea7eb",
+      "source/scripts/summarize_planning_behavior.py": "23ca84b66e68d7d1510554bc61c95a67d2467cde2fb0b60b76034be01a50e517",
+      "source/scripts/experiment_cheap_card_repair.py": "dbf3f46eb7ea28749bc29d1e521dab64bf220f89d0a95466363c2e1bd47109cc",
+      "source/scripts/audit_cheap_card_repair.py": "4cde8764cea66adc725fd2c0d8474757d7a87fc81dc6b2dd76da86e37942b35d",
+      "source/scripts/check_cheap_card_repair.py": "660863cc69874dad6067496b5372b770a02e325e5a841978b1059accc875799d",
+      "source/scripts/cheap_card_macro_followup.py": "ab98f3cf27ab81908ddf19f9282e8c0ee0e62838de28e79920b327d78a52c526",
+      "source/scripts/research_followup_policy.py": "2c94ba5e9ead0c99cc36febaf08231c42e3976146f787d1f859da946d7b827e5",
+      "source/scripts/experiment_research_followup.py": "15d4a3d57c572b838dda82a55c685367bd397bb0d08c4dcb0dc4ad15a83480b3",
+      "source/src/catan_engine/__init__.py": "707e0e25bcbdce10100a858479c1fb6e3dc7cf8878c24f1b006ca20fe51633c5",
+      "source/src/catan_engine/actions.py": "601ab08d9cfbba1265930505e12928d516e35f1ba8f56ef4ae4f8a60c9f70f75",
+      "source/src/catan_engine/agent.py": "5fea5d29bbe18fde6b4b4e99d48ba65ce06f12a1ac4846b2398bf4a7fb2ea7d5",
+      "source/src/catan_engine/benchmark.py": "731973006728dd846d8a2187c230152ab462e9b6838045b2bd291f09d4b1bb31",
+      "source/src/catan_engine/build_search.py": "8868317c8ded88f2640fdbc2568c21238ab919897f51cfc489a150930c39a67c",
+      "source/src/catan_engine/continuation_experiment.py": "6d67c53a4bc6d72d8029dd8d9ab4fde6b162b9393fc3794df1180a64e3d0849d",
+      "source/src/catan_engine/counterfactual_experiment.py": "b47e0736074f6e87e66182b2d4633fec3d2535394860fdcafbf79259cf90d689",
+      "source/src/catan_engine/dataset.py": "3ac5c699babea0c153e9f172b411130a40ef8d00f793bfc9ca58c4554b782936",
+      "source/src/catan_engine/engine.py": "0d17527e44b9014dccf649cedd79183ea6752b9f4483b5f7d362c5a6b1473b55",
+      "source/src/catan_engine/experiment_io.py": "987428f28ceca2a3e88875f71ee25d438e602151f9d54c1ee6cb797f37190d28",
+      "source/src/catan_engine/features.py": "d171bb26e032778463344e40d01f2e2b8e7e54094ece54b9ec3b1001f0a37eb7",
+      "source/src/catan_engine/gameplay_experiment.py": "72bf079668ecbbe830e4eed0e5558390720f9ae9f0cd0d57bcf732e972501df6",
+      "source/src/catan_engine/gameplay_value.py": "0185769a94f2fd4be40218d62d29a27b926d5ebea9d9a0f32fed7c4921086759",
+      "source/src/catan_engine/graph_experiment.py": "cd3787fe4e482b033c19bb64bbce7adf688066f0330c269c17249404b943a3c0",
+      "source/src/catan_engine/graph_representation.py": "6ec29162665bc6b436dd264c26cc1fe029b6061a24612f8df41aec7a1488d20f",
+      "source/src/catan_engine/headless.py": "e5de33b07835bf6c6c486a28e8db8ed46ccc27abe062b685994e21f5afb6d488",
+      "source/src/catan_engine/jev.py": "9f8cd1c9df1dc1e07340aecef2f900a5099ef7e65feec384c3dc1f4fd1f4e18b",
+      "source/src/catan_engine/jev_experiment.py": "f57bf5943ffe748b388fbc78ece7789648ee66349781cf4e1f56d1cfab805597",
+      "source/src/catan_engine/lookahead.py": "70c0eacba6a28fb5f2f54fe3afeef91e6afd357e1077b2d5ed03197ae4a58541",
+      "source/src/catan_engine/lookahead_experiment.py": "43057babb79234c3b8ff4777583f2edb416a8d653217c74bfaa98c07aef2a07c",
+      "source/src/catan_engine/model.py": "67295af56d06ad90ad39355e54db12b861482d76066f24697621c90004b60a89",
+      "source/src/catan_engine/phi.py": "44a03b94b0eb38bf96cbd3874186e2ab543ec13d7a4ffe4f215264a6c9997806",
+      "source/src/catan_engine/phi_experiment.py": "4ce0e9d8061893a8906dd96dfa0e98672bd53435cceff7d2a90137088a2413ca",
+      "source/src/catan_engine/placement_experiment.py": "170374b991e317480b17c8739ba401b75f7bb2aafbd4696dc817a9b0a32d32b6",
+      "source/src/catan_engine/recording.py": "62470c3685e96ea7593e3e2cc8531684a5254cf828afa52a85c6ef1744dc75e2",
+      "source/src/catan_engine/resource_analysis.py": "4bf18c5ed3ab0968c59b7669c583b8f7cda5a764746de9d460f3f9ff0f9f7105",
+      "source/src/catan_engine/resource_metrics.py": "4c0e22c2bd37f9028f217a9c1126a8bcbaaa27722de589ae89820a4d4283eb4f",
+      "source/src/catan_engine/rl.py": "6022ea065d0c9fb466bbc1ca015eaf8f35781aebf02504181a1971078aaba39e",
+      "source/src/catan_engine/rust_backend.py": "82f7e870039d817e7cae5e87037961ad5eac852ccce2a4be5871ee6a56278efd",
+      "source/src/catan_engine/sandbox.py": "611a927d740ab0277217bed22bb4c20069125322ec8225e7590034c875a42045",
+      "source/src/catan_engine/seafarers.py": "34598757a3973c95aeb547cf15e31f7a3fabe64e0e97dda680e2e112f377c87d",
+      "source/src/catan_engine/seafarers_bots.py": "8abfb7c00bd4482bd4b13138b2cb0f5f541f165ee7f52eb46112f961b525384e",
+      "source/src/catan_engine/seafarers_extended_maps.py": "e19d7b865edba3984945ae443e2a2f96a405a071506d42e53b1d529f2f5ed628",
+      "source/src/catan_engine/seafarers_logging.py": "d1c126fbb09c71fd02d8e1fefe3811e3fd2905f7c766005c04848d065119cc9a",
+      "source/src/catan_engine/seafarers_maps.py": "954fbd61a984b8251fad82373f1914260bcf8b36d16541f3ee69e794cda072b2",
+      "source/src/catan_engine/seafarers_server.py": "42f539ab7235b93b4a29217559dbf2f02d101eabd8c5417b5acea290352abd62",
+      "source/src/catan_engine/seafarers_snapshot.py": "484ebcb8343e3d9efc504d9a0d4ec2d160e30846fc92462f7899b14ba8d765bc",
+      "source/src/catan_engine/seafarers_testing.py": "15fdf2e993113307188d88dafd98cf2cef81bcea6c4bfcdb848817551980dd3c",
+      "source/src/catan_engine/tactical.py": "0cb941c0043e9e57efc9aa0928d714dcd804e1b1d3cfd2e2ac04f73d27572831",
+      "source/src/catan_engine/turn_search.py": "493abd99f922e4f7e8e250ee684493a8f811b1a327fc73278371b02870f4df60",
+      "source/src/catan_engine/value_experiment.py": "aabba8aca36d91b3a0470ef1a18d74645028de90c042fe999a481b0d7c665c1b",
+      "source/src/catan_engine/verification.py": "381a55bc6a73deadb120b597ef3071ac93333e25a2241b68716902c02eb18b7c",
+      "source/src/catan_engine/visibility.py": "81330c18853606ebdbbe9fced53a867b69724f3fc8d8f74991ea380f7a489ed5",
+      "source/src/catan_engine/vp_experiment.py": "f331f8f63062196e1cc70221abd35f3ccab7c01a638011ed8f3670070d3e0cdf",
+      "source/src/catan_engine/matched_plans.py": "5d7c6cfc6c11c91fd2dcdb30cb981c1098d158fb9e2732225a6084922de5956c",
+      "source/src/catan_engine/matched_experiment.py": "293f87b60eb63436c027d4aafd37cc9a054f7ebae236802a0117fa51aac3f613",
+      "source/src/catan_engine/phi_model.json": "c003342e014f7d36ce6d7a1c903c7737d591f718f248b3bb4c3c8913f9e3b89d",
+      "source/src/catan_engine/_catan_native.cpython-314-x86_64-linux-gnu.so": "51faab1bca5d0d06ab29b217d99a7b6b0331d8c442b67601edeb1221008dd8f0",
+      "source/src/catan_engine/__pycache__/__init__.cpython-314.pyc": "a4e8403409c36bc41ec6196d5061ecf9a2fc27c876af69282bf874e01bd92ce0",
+      "source/src/catan_engine/__pycache__/actions.cpython-314.pyc": "7455b2a09b0e4f9b79705a293dde83a168cf3b3f414816cb820801132c62b26e",
+      "source/src/catan_engine/__pycache__/model.cpython-314.pyc": "0b7419ad9d3cbc87b369f79f267b1b71fac252a95bb654495afe142c78a2260e",
+      "source/src/catan_engine/__pycache__/engine.cpython-314.pyc": "1d2de2b3a149c5d91b121b7e17812df6d6292764c115104179f358493d9431bb",
+      "source/src/catan_engine/__pycache__/graph_experiment.cpython-314.pyc": "9c070eefcd4f7fe43e3c49993b177b8a4ff1d8aa836905578ee6b1fb8192edd8",
+      "source/src/catan_engine/__pycache__/experiment_io.cpython-314.pyc": "e85ccc8ea60e9db8cafe877bb194b57a456f0814158f6d0ad72d51ceff2aba17",
+      "source/src/catan_engine/__pycache__/features.cpython-314.pyc": "9af95231dee875c5d614b89dd37f77231bf64f068a06d42f0ccb26d2ebfbf692",
+      "source/src/catan_engine/__pycache__/seafarers.cpython-314.pyc": "441f8b4e94d43eac2c6c324b4a5fbeaea48b1c10d33b942d3d7249559276de84",
+      "source/src/catan_engine/__pycache__/seafarers_maps.cpython-314.pyc": "62c73f22bc305736238503524cd99d4413da4756d4d50431cf62c470d00cf503",
+      "source/src/catan_engine/__pycache__/graph_representation.cpython-314.pyc": "0a82d8147490b90cfdb90323fbbfd461b5abd5328d4677f69ca818fce41f544f",
+      "source/src/catan_engine/__pycache__/placement_experiment.cpython-314.pyc": "38586e479406f33c14a587b226578dc72efa8a8c3b28c7c29df6a3b4c8701d93",
+      "source/src/catan_engine/__pycache__/phi.cpython-314.pyc": "17d5a7ba2c393e8df883793dcd4d77eb0859a45dc3b2c004bc857751c808895f",
+      "source/src/catan_engine/__pycache__/phi_experiment.cpython-314.pyc": "3c1b8ce0d9c37e669954a7d2fe0cc2fde187bbb95c9a2ba78376997ff04d03c7",
+      "source/src/catan_engine/__pycache__/headless.cpython-314.pyc": "dd5025b2cea3c2fa40e29b48c3949fcc9d56fd46683c89a73c06408b2b48d7b0",
+      "source/src/catan_engine/__pycache__/benchmark.cpython-314.pyc": "c243e6c752d8b34ae5873953d56eed69700db689d186d16f1016a4dc5de65493",
+      "source/src/catan_engine/__pycache__/rl.cpython-314.pyc": "e814dcf360f75ae9ddfe3f48141932a6a7fbe96c85bc3d980e0f5dc6be2587f7",
+      "source/src/catan_engine/__pycache__/visibility.cpython-314.pyc": "f3a5d2baa6c2168b3631a158bcd8409bdafd58b8575e817776e4822b20139d7b",
+      "source/src/catan_engine/__pycache__/recording.cpython-314.pyc": "9f653fe5e7881b19b4e494ec52839d917256abac8f68532fb4ed5323b3ec8d8b",
+      "source/src/catan_engine/__pycache__/rust_backend.cpython-314.pyc": "5424892a2320e7976b69ad9549f39c15d1dc95b81058e3432c163cf6c16047a8",
+      "source/src/catan_engine/__pycache__/tactical.cpython-314.pyc": "d9612276ab08b59c329e71b408d168dac1c3f5ef208c49bdcbc1282811012f09"
+    },
+    "models": {
+      "/home/meta_arcuz/code/catan/work/research-followup-20261005/initial-17.json": "1b19e34599f5079bbceca7c6ae95fb65006987392665ab0aa78c90f1792cb4f1",
+      "/home/meta_arcuz/code/catan/work/research-followup-20261005/initial-31.json": "b7452c9a209b0e7bc863cba0950be2b9d47a58b0ca4ed59f0649979414ddef6d",
+      "/home/meta_arcuz/code/catan/work/research-followup-20261005/initial-53.json": "aa2e8a3cb1fc5cdc17b1647950d8547c4894a1d4b00cf7d60d14474ad6284c08"
+    },
+    "layouts_sha256": "14b276c91d67a296d49f58edcc418f4d7381eabee8a3f2454de64339c582d6d2"
+  },
+  "protocol_sha256": "8096fe58673f7ad911c35448e1df2fc32cc7f377a3e28840b379433b54f40620",
+  "common": {
+    "games": 576,
+    "boards": 8,
+    "panels": {
+      "all": {
+        "rates": {
+          "builder": 0.24999999999999997,
+          "buildsearch": 0.37499999999999994,
+          "mcts": 0.16666666666666666,
+          "repaired": 0.33333333333333337,
+          "rhea": 0.19444444444444442,
+          "rl-17": 0.06944444444444445,
+          "rl-31": 0.041666666666666664,
+          "rl-53": 0.05555555555555555,
+          "rl-mean": 0.05555555555555555
+        },
+        "comparisons": {
+          "repaired_minus_builder": {
+            "difference": 0.08333333333333331,
+            "ci95": [
+              -0.041666666666666664,
+              0.25
+            ]
+          },
+          "rl-mean_minus_builder": {
+            "difference": -0.19444444444444442,
+            "ci95": [
+              -0.30092592592592593,
+              -0.08796296296296297
+            ]
+          },
+          "mcts_minus_builder": {
+            "difference": -0.08333333333333334,
+            "ci95": [
+              -0.19444444444444445,
+              0.027777777777777776
+            ]
+          },
+          "rhea_minus_builder": {
+            "difference": -0.05555555555555555,
+            "ci95": [
+              -0.19444444444444442,
+              0.05555555555555555
+            ]
+          },
+          "buildsearch_minus_builder": {
+            "difference": 0.125,
+            "ci95": [
+              0.0,
+              0.2777777777777778
+            ]
+          }
+        }
+      },
+      "common-builder": {
+        "rates": {
+          "builder": 0.3333333333333333,
+          "buildsearch": 0.41666666666666663,
+          "mcts": 0.25,
+          "repaired": 0.49999999999999994,
+          "rhea": 0.20833333333333331,
+          "rl-17": 0.08333333333333333,
+          "rl-31": 0.041666666666666664,
+          "rl-53": 0.08333333333333333,
+          "rl-mean": 0.06944444444444445
+        },
+        "comparisons": {
+          "repaired_minus_builder": {
+            "difference": 0.16666666666666669,
+            "ci95": [
+              0.0,
+              0.41666666666666663
+            ]
+          },
+          "rl-mean_minus_builder": {
+            "difference": -0.2638888888888889,
+            "ci95": [
+              -0.40277777777777773,
+              -0.15277777777777776
+            ]
+          },
+          "mcts_minus_builder": {
+            "difference": -0.08333333333333333,
+            "ci95": [
+              -0.25,
+              0.08333333333333333
+            ]
+          },
+          "rhea_minus_builder": {
+            "difference": -0.125,
+            "ci95": [
+              -0.25,
+              -0.041666666666666664
+            ]
+          },
+          "buildsearch_minus_builder": {
+            "difference": 0.08333333333333333,
+            "ci95": [
+              -0.08333333333333333,
+              0.20833333333333331
+            ]
+          }
+        }
+      },
+      "common-buildsearch": {
+        "rates": {
+          "builder": 0.25,
+          "buildsearch": 0.375,
+          "mcts": 0.041666666666666664,
+          "repaired": 0.20833333333333331,
+          "rhea": 0.20833333333333331,
+          "rl-17": 0.041666666666666664,
+          "rl-31": 0.041666666666666664,
+          "rl-53": 0.041666666666666664,
+          "rl-mean": 0.041666666666666664
+        },
+        "comparisons": {
+          "repaired_minus_builder": {
+            "difference": -0.041666666666666664,
+            "ci95": [
+              -0.20833333333333331,
+              0.125
+            ]
+          },
+          "rl-mean_minus_builder": {
+            "difference": -0.20833333333333331,
+            "ci95": [
+              -0.3472222222222222,
+              -0.08333333333333333
+            ]
+          },
+          "mcts_minus_builder": {
+            "difference": -0.20833333333333331,
+            "ci95": [
+              -0.375,
+              -0.041666666666666664
+            ]
+          },
+          "rhea_minus_builder": {
+            "difference": -0.041666666666666664,
+            "ci95": [
+              -0.25,
+              0.16666666666666666
+            ]
+          },
+          "buildsearch_minus_builder": {
+            "difference": 0.125,
+            "ci95": [
+              -0.08333333333333333,
+              0.3333333333333333
+            ]
+          }
+        }
+      },
+      "common-mixed": {
+        "rates": {
+          "builder": 0.16666666666666666,
+          "buildsearch": 0.3333333333333333,
+          "mcts": 0.20833333333333331,
+          "repaired": 0.29166666666666663,
+          "rhea": 0.16666666666666666,
+          "rl-17": 0.08333333333333333,
+          "rl-31": 0.041666666666666664,
+          "rl-53": 0.041666666666666664,
+          "rl-mean": 0.05555555555555555
+        },
+        "comparisons": {
+          "repaired_minus_builder": {
+            "difference": 0.125,
+            "ci95": [
+              0.041666666666666664,
+              0.25
+            ]
+          },
+          "rl-mean_minus_builder": {
+            "difference": -0.1111111111111111,
+            "ci95": [
+              -0.2361111111111111,
+              0.027777777777777776
+            ]
+          },
+          "mcts_minus_builder": {
+            "difference": 0.041666666666666664,
+            "ci95": [
+              0.0,
+              0.125
+            ]
+          },
+          "rhea_minus_builder": {
+            "difference": 0.0,
+            "ci95": [
+              -0.125,
+              0.125
+            ]
+          },
+          "buildsearch_minus_builder": {
+            "difference": 0.16666666666666666,
+            "ci95": [
+              0.041666666666666664,
+              0.3333333333333333
+            ]
+          }
+        }
+      }
+    },
+    "mean_game_seconds": {
+      "builder": 0.6784785641826198,
+      "buildsearch": 0.7801101681996241,
+      "mcts": 8.834418031841373,
+      "repaired": 0.7801630916947033,
+      "rhea": 9.162877745554498,
+      "rl-17": 0.7529404792359047,
+      "rl-31": 0.8108102239251215,
+      "rl-53": 0.8048218410403933
+    },
+    "behavior": {
+      "builder": {
+        "card_purchases": 5.75,
+        "end_turns": 25.13888888888889,
+        "monopoly": 0.3611111111111111,
+        "plenty": 0.4027777777777778
+      },
+      "buildsearch": {
+        "card_purchases": 6.041666666666667,
+        "end_turns": 24.72222222222222,
+        "monopoly": 0.3333333333333333,
+        "plenty": 0.4861111111111111
+      },
+      "mcts": {
+        "card_purchases": 4.791666666666667,
+        "end_turns": 28.38888888888889,
+        "monopoly": 0.3472222222222222,
+        "plenty": 0.3611111111111111
+      },
+      "repaired": {
+        "card_purchases": 5.402777777777778,
+        "end_turns": 23.805555555555557,
+        "monopoly": 0.2916666666666667,
+        "plenty": 0.4305555555555556
+      },
+      "rhea": {
+        "card_purchases": 1.6666666666666667,
+        "end_turns": 24.958333333333332,
+        "monopoly": 0.19444444444444445,
+        "plenty": 0.1527777777777778
+      },
+      "rl-17": {
+        "card_purchases": 3.486111111111111,
+        "end_turns": 28.25,
+        "monopoly": 0.375,
+        "plenty": 0.2361111111111111
+      },
+      "rl-31": {
+        "card_purchases": 4.194444444444445,
+        "end_turns": 27.833333333333332,
+        "monopoly": 0.5,
+        "plenty": 0.2222222222222222
+      },
+      "rl-53": {
+        "card_purchases": 5.097222222222222,
+        "end_turns": 27.84722222222222,
+        "monopoly": 0.5277777777777778,
+        "plenty": 0.375
+      }
+    }
+  },
+  "rl_continuation": {
+    "games": 648,
+    "boards": 12,
+    "panels": {
+      "all": {
+        "rates": {
+          "control-17": 0.07407407407407407,
+          "control-31": 0.0462962962962963,
+          "control-53": 0.07407407407407407,
+          "repair-17": 0.10185185185185185,
+          "repair-31": 0.10185185185185185,
+          "repair-53": 0.07407407407407407,
+          "control": 0.06481481481481481,
+          "repair": 0.0925925925925926
+        },
+        "comparisons": {
+          "repair_minus_control": {
+            "difference": 0.027777777777777776,
+            "ci95": [
+              -0.006172839506172839,
+              0.06481481481481481
+            ]
+          }
+        }
+      },
+      "repair_eval-builder": {
+        "rates": {
+          "control-17": 0.08333333333333333,
+          "control-31": 0.05555555555555555,
+          "control-53": 0.08333333333333333,
+          "repair-17": 0.1111111111111111,
+          "repair-31": 0.13888888888888887,
+          "repair-53": 0.1111111111111111,
+          "control": 0.07407407407407407,
+          "repair": 0.12037037037037036
+        },
+        "comparisons": {
+          "repair_minus_control": {
+            "difference": 0.0462962962962963,
+            "ci95": [
+              0.0,
+              0.0925925925925926
+            ]
+          }
+        }
+      },
+      "repair_eval-buildsearch": {
+        "rates": {
+          "control-17": 0.05555555555555555,
+          "control-31": 0.05555555555555555,
+          "control-53": 0.05555555555555555,
+          "repair-17": 0.08333333333333333,
+          "repair-31": 0.05555555555555555,
+          "repair-53": 0.05555555555555555,
+          "control": 0.05555555555555556,
+          "repair": 0.06481481481481483
+        },
+        "comparisons": {
+          "repair_minus_control": {
+            "difference": 0.009259259259259259,
+            "ci95": [
+              -0.018518518518518517,
+              0.037037037037037035
+            ]
+          }
+        }
+      },
+      "repair_eval-mixed": {
+        "rates": {
+          "control-17": 0.08333333333333333,
+          "control-31": 0.027777777777777776,
+          "control-53": 0.08333333333333333,
+          "repair-17": 0.1111111111111111,
+          "repair-31": 0.1111111111111111,
+          "repair-53": 0.05555555555555555,
+          "control": 0.06481481481481481,
+          "repair": 0.0925925925925926
+        },
+        "comparisons": {
+          "repair_minus_control": {
+            "difference": 0.027777777777777776,
+            "ci95": [
+              -0.018518518518518517,
+              0.07407407407407408
+            ]
+          }
+        }
+      }
+    },
+    "mean_game_seconds": {
+      "control-17": 0.7815803296096554,
+      "control-31": 0.9134623058554199,
+      "control-53": 0.7056737477671251,
+      "repair-17": 0.6895654163068954,
+      "repair-31": 0.8104334696997992,
+      "repair-53": 0.7309740419506043
+    },
+    "behavior": {
+      "control-17": {
+        "card_purchases": 0.0,
+        "end_turns": 26.824074074074073,
+        "monopoly": 0.0,
+        "plenty": 0.0
+      },
+      "control-31": {
+        "card_purchases": 4.435185185185185,
+        "end_turns": 27.5,
+        "monopoly": 0.32407407407407407,
+        "plenty": 0.3611111111111111
+      },
+      "control-53": {
+        "card_purchases": 3.9722222222222223,
+        "end_turns": 26.064814814814813,
+        "monopoly": 0.21296296296296297,
+        "plenty": 0.32407407407407407
+      },
+      "repair-17": {
+        "card_purchases": 2.9722222222222223,
+        "end_turns": 26.38888888888889,
+        "monopoly": 0.2222222222222222,
+        "plenty": 0.17592592592592593
+      },
+      "repair-31": {
+        "card_purchases": 3.759259259259259,
+        "end_turns": 26.62962962962963,
+        "monopoly": 0.2962962962962963,
+        "plenty": 0.28703703703703703
+      },
+      "repair-53": {
+        "card_purchases": 3.75,
+        "end_turns": 26.703703703703702,
+        "monopoly": 0.2962962962962963,
+        "plenty": 0.28703703703703703
+      }
+    }
+  },
+  "training_coverage": {
+    "control": {
+      "games": 384,
+      "decisions": 7053,
+      "monopoly_menus": 13,
+      "nonzero_commitment_menus": 0
+    },
+    "repair": {
+      "games": 384,
+      "decisions": 6974,
+      "monopoly_menus": 17,
+      "nonzero_commitment_menus": 4218
+    }
+  },
+  "diagnostic": {
+    "cases": 12,
+    "boards": 4,
+    "missing": [],
+    "caps": 0,
+    "rows": [
+      {
+        "board": 613000000,
+        "stage": "early",
+        "flat": 0.375,
+        "halving": 0.375,
+        "greedy": 0.375
+      },
+      {
+        "board": 613000000,
+        "stage": "middle",
+        "flat": 0.625,
+        "halving": 0.625,
+        "greedy": 0.625
+      },
+      {
+        "board": 613000000,
+        "stage": "late",
+        "flat": 0.75,
+        "halving": 0.75,
+        "greedy": 0.75
+      },
+      {
+        "board": 613000001,
+        "stage": "early",
+        "flat": 0.5,
+        "halving": 0.5625,
+        "greedy": 0.5
+      },
+      {
+        "board": 613000001,
+        "stage": "middle",
+        "flat": 0.25,
+        "halving": 0.25,
+        "greedy": 0.25
+      },
+      {
+        "board": 613000001,
+        "stage": "late",
+        "flat": 0.0625,
+        "halving": 0.0,
+        "greedy": 0.125
+      },
+      {
+        "board": 613000002,
+        "stage": "early",
+        "flat": 0.125,
+        "halving": 0.0,
+        "greedy": 0.0
+      },
+      {
+        "board": 613000002,
+        "stage": "middle",
+        "flat": 0.0,
+        "halving": 0.0,
+        "greedy": 0.0
+      },
+      {
+        "board": 613000002,
+        "stage": "late",
+        "flat": 0.0,
+        "halving": 0.0,
+        "greedy": 0.0
+      },
+      {
+        "board": 613000003,
+        "stage": "early",
+        "flat": 0.0,
+        "halving": 0.0,
+        "greedy": 0.0
+      },
+      {
+        "board": 613000003,
+        "stage": "middle",
+        "flat": 0.125,
+        "halving": 0.125,
+        "greedy": 0.25
+      },
+      {
+        "board": 613000003,
+        "stage": "late",
+        "flat": 0.0,
+        "halving": 0.0,
+        "greedy": 0.0
+      }
+    ],
+    "halving_minus_flat": -0.010416666666666666,
+    "ci95": [
+      -0.041666666666666664,
+      0.015625
+    ],
+    "gate_passed": false,
+    "interpretation": "Conditional diagnostic under Builder continuation; not true optimal values or full-game strength. Nested board/world bootstrap includes sampled-reference variation; only four boards and two fixed search seeds, not arbitrary opponent/model uncertainty.",
+    "mean_seconds": {
+      "flat-16": 0.42538984545293107,
+      "flat-64": 1.6725635724142194,
+      "halving-16": 0.4296031443033523,
+      "halving-64": 1.679758261142221
+    }
+  },
+  "diagnostic_protocol": {
+    "registered_utc": "2026-10-04T19:33:40.130086+00:00",
+    "script_sha256": "91076458a670eb695363f837cb5d4d26e70be66c434d94ba567b6e9d978d0ee5",
+    "parent": "8096fe58673f7ad911c35448e1df2fc32cc7f377a3e28840b379433b54f40620",
+    "selection": "Pre-collection refinement of parent: first own action with at least two candidates and no immediate-win candidate at each turn threshold; forced decisions excluded.",
+    "scope": "Fixed16/64 root allocation; same repaired candidates (greedy + lexicographic to maximum8), Builder continuation, one own-cycle cutoff. Terminal reference8 independent worlds/candidate; no training labels.",
+    "gate": "Positive lower95% board-cluster bootstrap for halving-minus-flat independent terminal-reference wins at64 simulations AND zero caps; reference noise and small sample remain explicit. No screen otherwise.",
+    "timing": "Report measured fixed-budget latency; no time-budget strength claims; time-budget comparisons deferred unless gate passes."
+  },
+  "audits": {
+    "common-audit": {
+      "games": 576,
+      "policy_actions": 0
+    },
+    "repair_eval-audit": {
+      "games": 648,
+      "policy_actions": 53516
+    },
+    "train-audit": {
+      "games": 768,
+      "policy_actions": 89087
+    },
+    "smoke-audit": {
+      "games": 16,
+      "policy_actions": 0
+    },
+    "diagnostic-audit": {
+      "games": 4,
+      "policy_actions": 0
+    },
+    "training-update-audit": {
+      "updates": 24,
+      "games": 768
+    }
+  },
+  "totals": {
+    "competitive_evaluation_games": 1224,
+    "training_games": 768,
+    "smoke_games": 16,
+    "diagnostic_collection_games": 4,
+    "full_games_replayed": 2012,
+    "short_diagnostic_simulations": 3840,
+    "terminal_diagnostic_continuations": 488
+  },
+  "limitations": [
+    "Common arena has eight board clusters; repair evaluation has twelve. Bootstrap is conditional on three fixed training replicas.",
+    "Whole-policy panel includes different non-action handling: RL random fallback versus Builder tactics. It is not an algorithm-only comparison.",
+    "RL study is 128-game warm-start continuation per condition/replica, not training from scratch. Combined repairs are not separately identified; Monopoly is rare.",
+    "Opponent panels remain Builder-family policies; mixed panel keeps a fixed cyclic rival order. Not every opponent permutation or human style was tested.",
+    "MCTS/RHEA use soft wall-clock budgets; native traces reproduce, but rerunning timed policy search need not choose identical moves.",
+    "Search diagnosis uses four boards, fixed two seeds, approximate beliefs, truncated heuristic rollouts and eight terminal worlds/candidate. No optimal-action oracle.",
+    "Base3 only,10VP,no domestic trades. No Seafarers/Cities & Knights or human-strength claim."
+  ],
+  "decision": "Stop at registered screening budget. No search arena after failed allocation gate. Preserve Builder playable integration/defaults. Cheap BuildSearch/repaired policies remain practical leads; RL feature repair is positive but inconclusive; no broader algorithm superiority claim."
+}

@@ -1,0 +1,1630 @@
+{
+  "scope": "Two fresh seeds per scenario/ruleset/player count, every focal seat. Screening only; seed clusters are too few for reliable confidence intervals.",
+  "games": 1344,
+  "replay_verified": 1344,
+  "capped_games": 0,
+  "opponents": "Frozen pre-repair untrained ExpansionBuilder in every rival seat, identical across paired variants.",
+  "two_players": "Unsupported by expansion engine; all six map constructors reject 2 players. External Base engine is a separate study.",
+  "ppo": "All three existing final replicas, matched to player count; no fitting or checkpoint selection. Other maps are transfer evaluation.",
+  "search": "16 simulations, depth 3, Base+C&K/New Shores only; excluded on other maps, never relabeled fallback.",
+  "plain_base": "ExpansionBuilder transfer/control only, not the original playable Base Builder.",
+  "paired_audit": {
+    "builder_ppo_pairs": 630,
+    "first_divergence_is_terminal_win": 48,
+    "all_changed_pairs": 48
+  },
+  "results": [
+    {
+      "players": 3,
+      "scenario": "base",
+      "cities_knights": false,
+      "method": "builder",
+      "old": {
+        "games": 6,
+        "wins": 2,
+        "caps": 0,
+        "win_rate": 0.3333333333333333,
+        "win_bounds": [
+          0.3333333333333333,
+          0.3333333333333333
+        ]
+      },
+      "repaired": {
+        "games": 6,
+        "wins": 2,
+        "caps": 0,
+        "win_rate": 0.3333333333333333,
+        "win_bounds": [
+          0.3333333333333333,
+          0.3333333333333333
+        ]
+      },
+      "flips": {
+        "gained": 0,
+        "lost": 0
+      },
+      "delta_pp": 0.0
+    },
+    {
+      "players": 3,
+      "scenario": "base",
+      "cities_knights": true,
+      "method": "builder",
+      "old": {
+        "games": 6,
+        "wins": 2,
+        "caps": 0,
+        "win_rate": 0.3333333333333333,
+        "win_bounds": [
+          0.3333333333333333,
+          0.3333333333333333
+        ]
+      },
+      "repaired": {
+        "games": 6,
+        "wins": 2,
+        "caps": 0,
+        "win_rate": 0.3333333333333333,
+        "win_bounds": [
+          0.3333333333333333,
+          0.3333333333333333
+        ]
+      },
+      "flips": {
+        "gained": 0,
+        "lost": 0
+      },
+      "delta_pp": 0.0
+    },
+    {
+      "players": 3,
+      "scenario": "base",
+      "cities_knights": true,
+      "method": "mcts",
+      "old": {
+        "games": 6,
+        "wins": 2,
+        "caps": 0,
+        "win_rate": 0.3333333333333333,
+        "win_bounds": [
+          0.3333333333333333,
+          0.3333333333333333
+        ]
+      },
+      "repaired": {
+        "games": 6,
+        "wins": 2,
+        "caps": 0,
+        "win_rate": 0.3333333333333333,
+        "win_bounds": [
+          0.3333333333333333,
+          0.3333333333333333
+        ]
+      },
+      "flips": {
+        "gained": 0,
+        "lost": 0
+      },
+      "delta_pp": 0.0
+    },
+    {
+      "players": 3,
+      "scenario": "base",
+      "cities_knights": true,
+      "method": "ppo",
+      "old": {
+        "games": 18,
+        "wins": 4,
+        "caps": 0,
+        "win_rate": 0.2222222222222222,
+        "win_bounds": [
+          0.2222222222222222,
+          0.2222222222222222
+        ]
+      },
+      "repaired": {
+        "games": 18,
+        "wins": 4,
+        "caps": 0,
+        "win_rate": 0.2222222222222222,
+        "win_bounds": [
+          0.2222222222222222,
+          0.2222222222222222
+        ]
+      },
+      "flips": {
+        "gained": 0,
+        "lost": 0
+      },
+      "delta_pp": 0.0
+    },
+    {
+      "players": 3,
+      "scenario": "fog-islands",
+      "cities_knights": false,
+      "method": "builder",
+      "old": {
+        "games": 6,
+        "wins": 2,
+        "caps": 0,
+        "win_rate": 0.3333333333333333,
+        "win_bounds": [
+          0.3333333333333333,
+          0.3333333333333333
+        ]
+      },
+      "repaired": {
+        "games": 6,
+        "wins": 2,
+        "caps": 0,
+        "win_rate": 0.3333333333333333,
+        "win_bounds": [
+          0.3333333333333333,
+          0.3333333333333333
+        ]
+      },
+      "flips": {
+        "gained": 0,
+        "lost": 0
+      },
+      "delta_pp": 0.0
+    },
+    {
+      "players": 3,
+      "scenario": "fog-islands",
+      "cities_knights": false,
+      "method": "ppo",
+      "old": {
+        "games": 18,
+        "wins": 3,
+        "caps": 0,
+        "win_rate": 0.16666666666666666,
+        "win_bounds": [
+          0.16666666666666666,
+          0.16666666666666666
+        ]
+      },
+      "repaired": {
+        "games": 18,
+        "wins": 3,
+        "caps": 0,
+        "win_rate": 0.16666666666666666,
+        "win_bounds": [
+          0.16666666666666666,
+          0.16666666666666666
+        ]
+      },
+      "flips": {
+        "gained": 0,
+        "lost": 0
+      },
+      "delta_pp": 0.0
+    },
+    {
+      "players": 3,
+      "scenario": "fog-islands",
+      "cities_knights": true,
+      "method": "builder",
+      "old": {
+        "games": 6,
+        "wins": 2,
+        "caps": 0,
+        "win_rate": 0.3333333333333333,
+        "win_bounds": [
+          0.3333333333333333,
+          0.3333333333333333
+        ]
+      },
+      "repaired": {
+        "games": 6,
+        "wins": 2,
+        "caps": 0,
+        "win_rate": 0.3333333333333333,
+        "win_bounds": [
+          0.3333333333333333,
+          0.3333333333333333
+        ]
+      },
+      "flips": {
+        "gained": 0,
+        "lost": 0
+      },
+      "delta_pp": 0.0
+    },
+    {
+      "players": 3,
+      "scenario": "fog-islands",
+      "cities_knights": true,
+      "method": "ppo",
+      "old": {
+        "games": 18,
+        "wins": 4,
+        "caps": 0,
+        "win_rate": 0.2222222222222222,
+        "win_bounds": [
+          0.2222222222222222,
+          0.2222222222222222
+        ]
+      },
+      "repaired": {
+        "games": 18,
+        "wins": 4,
+        "caps": 0,
+        "win_rate": 0.2222222222222222,
+        "win_bounds": [
+          0.2222222222222222,
+          0.2222222222222222
+        ]
+      },
+      "flips": {
+        "gained": 0,
+        "lost": 0
+      },
+      "delta_pp": 0.0
+    },
+    {
+      "players": 3,
+      "scenario": "four-islands",
+      "cities_knights": false,
+      "method": "builder",
+      "old": {
+        "games": 6,
+        "wins": 2,
+        "caps": 0,
+        "win_rate": 0.3333333333333333,
+        "win_bounds": [
+          0.3333333333333333,
+          0.3333333333333333
+        ]
+      },
+      "repaired": {
+        "games": 6,
+        "wins": 2,
+        "caps": 0,
+        "win_rate": 0.3333333333333333,
+        "win_bounds": [
+          0.3333333333333333,
+          0.3333333333333333
+        ]
+      },
+      "flips": {
+        "gained": 0,
+        "lost": 0
+      },
+      "delta_pp": 0.0
+    },
+    {
+      "players": 3,
+      "scenario": "four-islands",
+      "cities_knights": false,
+      "method": "ppo",
+      "old": {
+        "games": 18,
+        "wins": 9,
+        "caps": 0,
+        "win_rate": 0.5,
+        "win_bounds": [
+          0.5,
+          0.5
+        ]
+      },
+      "repaired": {
+        "games": 18,
+        "wins": 9,
+        "caps": 0,
+        "win_rate": 0.5,
+        "win_bounds": [
+          0.5,
+          0.5
+        ]
+      },
+      "flips": {
+        "gained": 0,
+        "lost": 0
+      },
+      "delta_pp": 0.0
+    },
+    {
+      "players": 3,
+      "scenario": "four-islands",
+      "cities_knights": true,
+      "method": "builder",
+      "old": {
+        "games": 6,
+        "wins": 2,
+        "caps": 0,
+        "win_rate": 0.3333333333333333,
+        "win_bounds": [
+          0.3333333333333333,
+          0.3333333333333333
+        ]
+      },
+      "repaired": {
+        "games": 6,
+        "wins": 2,
+        "caps": 0,
+        "win_rate": 0.3333333333333333,
+        "win_bounds": [
+          0.3333333333333333,
+          0.3333333333333333
+        ]
+      },
+      "flips": {
+        "gained": 0,
+        "lost": 0
+      },
+      "delta_pp": 0.0
+    },
+    {
+      "players": 3,
+      "scenario": "four-islands",
+      "cities_knights": true,
+      "method": "ppo",
+      "old": {
+        "games": 18,
+        "wins": 5,
+        "caps": 0,
+        "win_rate": 0.2777777777777778,
+        "win_bounds": [
+          0.2777777777777778,
+          0.2777777777777778
+        ]
+      },
+      "repaired": {
+        "games": 18,
+        "wins": 5,
+        "caps": 0,
+        "win_rate": 0.2777777777777778,
+        "win_bounds": [
+          0.2777777777777778,
+          0.2777777777777778
+        ]
+      },
+      "flips": {
+        "gained": 0,
+        "lost": 0
+      },
+      "delta_pp": 0.0
+    },
+    {
+      "players": 3,
+      "scenario": "new-shores",
+      "cities_knights": false,
+      "method": "builder",
+      "old": {
+        "games": 6,
+        "wins": 2,
+        "caps": 0,
+        "win_rate": 0.3333333333333333,
+        "win_bounds": [
+          0.3333333333333333,
+          0.3333333333333333
+        ]
+      },
+      "repaired": {
+        "games": 6,
+        "wins": 2,
+        "caps": 0,
+        "win_rate": 0.3333333333333333,
+        "win_bounds": [
+          0.3333333333333333,
+          0.3333333333333333
+        ]
+      },
+      "flips": {
+        "gained": 0,
+        "lost": 0
+      },
+      "delta_pp": 0.0
+    },
+    {
+      "players": 3,
+      "scenario": "new-shores",
+      "cities_knights": false,
+      "method": "mcts",
+      "old": {
+        "games": 6,
+        "wins": 1,
+        "caps": 0,
+        "win_rate": 0.16666666666666666,
+        "win_bounds": [
+          0.16666666666666666,
+          0.16666666666666666
+        ]
+      },
+      "repaired": {
+        "games": 6,
+        "wins": 1,
+        "caps": 0,
+        "win_rate": 0.16666666666666666,
+        "win_bounds": [
+          0.16666666666666666,
+          0.16666666666666666
+        ]
+      },
+      "flips": {
+        "gained": 0,
+        "lost": 0
+      },
+      "delta_pp": 0.0
+    },
+    {
+      "players": 3,
+      "scenario": "new-shores",
+      "cities_knights": false,
+      "method": "ppo",
+      "old": {
+        "games": 18,
+        "wins": 2,
+        "caps": 0,
+        "win_rate": 0.1111111111111111,
+        "win_bounds": [
+          0.1111111111111111,
+          0.1111111111111111
+        ]
+      },
+      "repaired": {
+        "games": 18,
+        "wins": 2,
+        "caps": 0,
+        "win_rate": 0.1111111111111111,
+        "win_bounds": [
+          0.1111111111111111,
+          0.1111111111111111
+        ]
+      },
+      "flips": {
+        "gained": 0,
+        "lost": 0
+      },
+      "delta_pp": 0.0
+    },
+    {
+      "players": 3,
+      "scenario": "new-shores",
+      "cities_knights": true,
+      "method": "builder",
+      "old": {
+        "games": 6,
+        "wins": 2,
+        "caps": 0,
+        "win_rate": 0.3333333333333333,
+        "win_bounds": [
+          0.3333333333333333,
+          0.3333333333333333
+        ]
+      },
+      "repaired": {
+        "games": 6,
+        "wins": 2,
+        "caps": 0,
+        "win_rate": 0.3333333333333333,
+        "win_bounds": [
+          0.3333333333333333,
+          0.3333333333333333
+        ]
+      },
+      "flips": {
+        "gained": 0,
+        "lost": 0
+      },
+      "delta_pp": 0.0
+    },
+    {
+      "players": 3,
+      "scenario": "new-shores",
+      "cities_knights": true,
+      "method": "mcts",
+      "old": {
+        "games": 6,
+        "wins": 2,
+        "caps": 0,
+        "win_rate": 0.3333333333333333,
+        "win_bounds": [
+          0.3333333333333333,
+          0.3333333333333333
+        ]
+      },
+      "repaired": {
+        "games": 6,
+        "wins": 2,
+        "caps": 0,
+        "win_rate": 0.3333333333333333,
+        "win_bounds": [
+          0.3333333333333333,
+          0.3333333333333333
+        ]
+      },
+      "flips": {
+        "gained": 0,
+        "lost": 0
+      },
+      "delta_pp": 0.0
+    },
+    {
+      "players": 3,
+      "scenario": "new-shores",
+      "cities_knights": true,
+      "method": "ppo",
+      "old": {
+        "games": 18,
+        "wins": 2,
+        "caps": 0,
+        "win_rate": 0.1111111111111111,
+        "win_bounds": [
+          0.1111111111111111,
+          0.1111111111111111
+        ]
+      },
+      "repaired": {
+        "games": 18,
+        "wins": 2,
+        "caps": 0,
+        "win_rate": 0.1111111111111111,
+        "win_bounds": [
+          0.1111111111111111,
+          0.1111111111111111
+        ]
+      },
+      "flips": {
+        "gained": 0,
+        "lost": 0
+      },
+      "delta_pp": 0.0
+    },
+    {
+      "players": 3,
+      "scenario": "oceania",
+      "cities_knights": false,
+      "method": "builder",
+      "old": {
+        "games": 6,
+        "wins": 2,
+        "caps": 0,
+        "win_rate": 0.3333333333333333,
+        "win_bounds": [
+          0.3333333333333333,
+          0.3333333333333333
+        ]
+      },
+      "repaired": {
+        "games": 6,
+        "wins": 2,
+        "caps": 0,
+        "win_rate": 0.3333333333333333,
+        "win_bounds": [
+          0.3333333333333333,
+          0.3333333333333333
+        ]
+      },
+      "flips": {
+        "gained": 0,
+        "lost": 0
+      },
+      "delta_pp": 0.0
+    },
+    {
+      "players": 3,
+      "scenario": "oceania",
+      "cities_knights": false,
+      "method": "ppo",
+      "old": {
+        "games": 18,
+        "wins": 6,
+        "caps": 0,
+        "win_rate": 0.3333333333333333,
+        "win_bounds": [
+          0.3333333333333333,
+          0.3333333333333333
+        ]
+      },
+      "repaired": {
+        "games": 18,
+        "wins": 6,
+        "caps": 0,
+        "win_rate": 0.3333333333333333,
+        "win_bounds": [
+          0.3333333333333333,
+          0.3333333333333333
+        ]
+      },
+      "flips": {
+        "gained": 0,
+        "lost": 0
+      },
+      "delta_pp": 0.0
+    },
+    {
+      "players": 3,
+      "scenario": "oceania",
+      "cities_knights": true,
+      "method": "builder",
+      "old": {
+        "games": 6,
+        "wins": 2,
+        "caps": 0,
+        "win_rate": 0.3333333333333333,
+        "win_bounds": [
+          0.3333333333333333,
+          0.3333333333333333
+        ]
+      },
+      "repaired": {
+        "games": 6,
+        "wins": 2,
+        "caps": 0,
+        "win_rate": 0.3333333333333333,
+        "win_bounds": [
+          0.3333333333333333,
+          0.3333333333333333
+        ]
+      },
+      "flips": {
+        "gained": 0,
+        "lost": 0
+      },
+      "delta_pp": 0.0
+    },
+    {
+      "players": 3,
+      "scenario": "oceania",
+      "cities_knights": true,
+      "method": "ppo",
+      "old": {
+        "games": 18,
+        "wins": 8,
+        "caps": 0,
+        "win_rate": 0.4444444444444444,
+        "win_bounds": [
+          0.4444444444444444,
+          0.4444444444444444
+        ]
+      },
+      "repaired": {
+        "games": 18,
+        "wins": 8,
+        "caps": 0,
+        "win_rate": 0.4444444444444444,
+        "win_bounds": [
+          0.4444444444444444,
+          0.4444444444444444
+        ]
+      },
+      "flips": {
+        "gained": 0,
+        "lost": 0
+      },
+      "delta_pp": 0.0
+    },
+    {
+      "players": 3,
+      "scenario": "through-the-desert",
+      "cities_knights": false,
+      "method": "builder",
+      "old": {
+        "games": 6,
+        "wins": 2,
+        "caps": 0,
+        "win_rate": 0.3333333333333333,
+        "win_bounds": [
+          0.3333333333333333,
+          0.3333333333333333
+        ]
+      },
+      "repaired": {
+        "games": 6,
+        "wins": 2,
+        "caps": 0,
+        "win_rate": 0.3333333333333333,
+        "win_bounds": [
+          0.3333333333333333,
+          0.3333333333333333
+        ]
+      },
+      "flips": {
+        "gained": 0,
+        "lost": 0
+      },
+      "delta_pp": 0.0
+    },
+    {
+      "players": 3,
+      "scenario": "through-the-desert",
+      "cities_knights": false,
+      "method": "ppo",
+      "old": {
+        "games": 18,
+        "wins": 2,
+        "caps": 0,
+        "win_rate": 0.1111111111111111,
+        "win_bounds": [
+          0.1111111111111111,
+          0.1111111111111111
+        ]
+      },
+      "repaired": {
+        "games": 18,
+        "wins": 2,
+        "caps": 0,
+        "win_rate": 0.1111111111111111,
+        "win_bounds": [
+          0.1111111111111111,
+          0.1111111111111111
+        ]
+      },
+      "flips": {
+        "gained": 0,
+        "lost": 0
+      },
+      "delta_pp": 0.0
+    },
+    {
+      "players": 3,
+      "scenario": "through-the-desert",
+      "cities_knights": true,
+      "method": "builder",
+      "old": {
+        "games": 6,
+        "wins": 2,
+        "caps": 0,
+        "win_rate": 0.3333333333333333,
+        "win_bounds": [
+          0.3333333333333333,
+          0.3333333333333333
+        ]
+      },
+      "repaired": {
+        "games": 6,
+        "wins": 2,
+        "caps": 0,
+        "win_rate": 0.3333333333333333,
+        "win_bounds": [
+          0.3333333333333333,
+          0.3333333333333333
+        ]
+      },
+      "flips": {
+        "gained": 0,
+        "lost": 0
+      },
+      "delta_pp": 0.0
+    },
+    {
+      "players": 3,
+      "scenario": "through-the-desert",
+      "cities_knights": true,
+      "method": "ppo",
+      "old": {
+        "games": 18,
+        "wins": 6,
+        "caps": 0,
+        "win_rate": 0.3333333333333333,
+        "win_bounds": [
+          0.3333333333333333,
+          0.3333333333333333
+        ]
+      },
+      "repaired": {
+        "games": 18,
+        "wins": 6,
+        "caps": 0,
+        "win_rate": 0.3333333333333333,
+        "win_bounds": [
+          0.3333333333333333,
+          0.3333333333333333
+        ]
+      },
+      "flips": {
+        "gained": 0,
+        "lost": 0
+      },
+      "delta_pp": 0.0
+    },
+    {
+      "players": 4,
+      "scenario": "base",
+      "cities_knights": false,
+      "method": "builder",
+      "old": {
+        "games": 8,
+        "wins": 2,
+        "caps": 0,
+        "win_rate": 0.25,
+        "win_bounds": [
+          0.25,
+          0.25
+        ]
+      },
+      "repaired": {
+        "games": 8,
+        "wins": 2,
+        "caps": 0,
+        "win_rate": 0.25,
+        "win_bounds": [
+          0.25,
+          0.25
+        ]
+      },
+      "flips": {
+        "gained": 0,
+        "lost": 0
+      },
+      "delta_pp": 0.0
+    },
+    {
+      "players": 4,
+      "scenario": "base",
+      "cities_knights": true,
+      "method": "builder",
+      "old": {
+        "games": 8,
+        "wins": 2,
+        "caps": 0,
+        "win_rate": 0.25,
+        "win_bounds": [
+          0.25,
+          0.25
+        ]
+      },
+      "repaired": {
+        "games": 8,
+        "wins": 2,
+        "caps": 0,
+        "win_rate": 0.25,
+        "win_bounds": [
+          0.25,
+          0.25
+        ]
+      },
+      "flips": {
+        "gained": 0,
+        "lost": 0
+      },
+      "delta_pp": 0.0
+    },
+    {
+      "players": 4,
+      "scenario": "base",
+      "cities_knights": true,
+      "method": "mcts",
+      "old": {
+        "games": 8,
+        "wins": 2,
+        "caps": 0,
+        "win_rate": 0.25,
+        "win_bounds": [
+          0.25,
+          0.25
+        ]
+      },
+      "repaired": {
+        "games": 8,
+        "wins": 2,
+        "caps": 0,
+        "win_rate": 0.25,
+        "win_bounds": [
+          0.25,
+          0.25
+        ]
+      },
+      "flips": {
+        "gained": 0,
+        "lost": 0
+      },
+      "delta_pp": 0.0
+    },
+    {
+      "players": 4,
+      "scenario": "base",
+      "cities_knights": true,
+      "method": "ppo",
+      "old": {
+        "games": 24,
+        "wins": 4,
+        "caps": 0,
+        "win_rate": 0.16666666666666666,
+        "win_bounds": [
+          0.16666666666666666,
+          0.16666666666666666
+        ]
+      },
+      "repaired": {
+        "games": 24,
+        "wins": 5,
+        "caps": 0,
+        "win_rate": 0.20833333333333334,
+        "win_bounds": [
+          0.20833333333333334,
+          0.20833333333333334
+        ]
+      },
+      "flips": {
+        "gained": 1,
+        "lost": 0
+      },
+      "delta_pp": 4.166666666666669
+    },
+    {
+      "players": 4,
+      "scenario": "fog-islands",
+      "cities_knights": false,
+      "method": "builder",
+      "old": {
+        "games": 8,
+        "wins": 2,
+        "caps": 0,
+        "win_rate": 0.25,
+        "win_bounds": [
+          0.25,
+          0.25
+        ]
+      },
+      "repaired": {
+        "games": 8,
+        "wins": 2,
+        "caps": 0,
+        "win_rate": 0.25,
+        "win_bounds": [
+          0.25,
+          0.25
+        ]
+      },
+      "flips": {
+        "gained": 0,
+        "lost": 0
+      },
+      "delta_pp": 0.0
+    },
+    {
+      "players": 4,
+      "scenario": "fog-islands",
+      "cities_knights": false,
+      "method": "ppo",
+      "old": {
+        "games": 24,
+        "wins": 2,
+        "caps": 0,
+        "win_rate": 0.08333333333333333,
+        "win_bounds": [
+          0.08333333333333333,
+          0.08333333333333333
+        ]
+      },
+      "repaired": {
+        "games": 24,
+        "wins": 2,
+        "caps": 0,
+        "win_rate": 0.08333333333333333,
+        "win_bounds": [
+          0.08333333333333333,
+          0.08333333333333333
+        ]
+      },
+      "flips": {
+        "gained": 0,
+        "lost": 0
+      },
+      "delta_pp": 0.0
+    },
+    {
+      "players": 4,
+      "scenario": "fog-islands",
+      "cities_knights": true,
+      "method": "builder",
+      "old": {
+        "games": 8,
+        "wins": 2,
+        "caps": 0,
+        "win_rate": 0.25,
+        "win_bounds": [
+          0.25,
+          0.25
+        ]
+      },
+      "repaired": {
+        "games": 8,
+        "wins": 2,
+        "caps": 0,
+        "win_rate": 0.25,
+        "win_bounds": [
+          0.25,
+          0.25
+        ]
+      },
+      "flips": {
+        "gained": 0,
+        "lost": 0
+      },
+      "delta_pp": 0.0
+    },
+    {
+      "players": 4,
+      "scenario": "fog-islands",
+      "cities_knights": true,
+      "method": "ppo",
+      "old": {
+        "games": 24,
+        "wins": 3,
+        "caps": 0,
+        "win_rate": 0.125,
+        "win_bounds": [
+          0.125,
+          0.125
+        ]
+      },
+      "repaired": {
+        "games": 24,
+        "wins": 3,
+        "caps": 0,
+        "win_rate": 0.125,
+        "win_bounds": [
+          0.125,
+          0.125
+        ]
+      },
+      "flips": {
+        "gained": 0,
+        "lost": 0
+      },
+      "delta_pp": 0.0
+    },
+    {
+      "players": 4,
+      "scenario": "four-islands",
+      "cities_knights": false,
+      "method": "builder",
+      "old": {
+        "games": 8,
+        "wins": 2,
+        "caps": 0,
+        "win_rate": 0.25,
+        "win_bounds": [
+          0.25,
+          0.25
+        ]
+      },
+      "repaired": {
+        "games": 8,
+        "wins": 2,
+        "caps": 0,
+        "win_rate": 0.25,
+        "win_bounds": [
+          0.25,
+          0.25
+        ]
+      },
+      "flips": {
+        "gained": 0,
+        "lost": 0
+      },
+      "delta_pp": 0.0
+    },
+    {
+      "players": 4,
+      "scenario": "four-islands",
+      "cities_knights": false,
+      "method": "ppo",
+      "old": {
+        "games": 24,
+        "wins": 0,
+        "caps": 0,
+        "win_rate": 0.0,
+        "win_bounds": [
+          0.0,
+          0.0
+        ]
+      },
+      "repaired": {
+        "games": 24,
+        "wins": 0,
+        "caps": 0,
+        "win_rate": 0.0,
+        "win_bounds": [
+          0.0,
+          0.0
+        ]
+      },
+      "flips": {
+        "gained": 0,
+        "lost": 0
+      },
+      "delta_pp": 0.0
+    },
+    {
+      "players": 4,
+      "scenario": "four-islands",
+      "cities_knights": true,
+      "method": "builder",
+      "old": {
+        "games": 8,
+        "wins": 2,
+        "caps": 0,
+        "win_rate": 0.25,
+        "win_bounds": [
+          0.25,
+          0.25
+        ]
+      },
+      "repaired": {
+        "games": 8,
+        "wins": 2,
+        "caps": 0,
+        "win_rate": 0.25,
+        "win_bounds": [
+          0.25,
+          0.25
+        ]
+      },
+      "flips": {
+        "gained": 0,
+        "lost": 0
+      },
+      "delta_pp": 0.0
+    },
+    {
+      "players": 4,
+      "scenario": "four-islands",
+      "cities_knights": true,
+      "method": "ppo",
+      "old": {
+        "games": 24,
+        "wins": 2,
+        "caps": 0,
+        "win_rate": 0.08333333333333333,
+        "win_bounds": [
+          0.08333333333333333,
+          0.08333333333333333
+        ]
+      },
+      "repaired": {
+        "games": 24,
+        "wins": 2,
+        "caps": 0,
+        "win_rate": 0.08333333333333333,
+        "win_bounds": [
+          0.08333333333333333,
+          0.08333333333333333
+        ]
+      },
+      "flips": {
+        "gained": 0,
+        "lost": 0
+      },
+      "delta_pp": 0.0
+    },
+    {
+      "players": 4,
+      "scenario": "new-shores",
+      "cities_knights": false,
+      "method": "builder",
+      "old": {
+        "games": 8,
+        "wins": 2,
+        "caps": 0,
+        "win_rate": 0.25,
+        "win_bounds": [
+          0.25,
+          0.25
+        ]
+      },
+      "repaired": {
+        "games": 8,
+        "wins": 2,
+        "caps": 0,
+        "win_rate": 0.25,
+        "win_bounds": [
+          0.25,
+          0.25
+        ]
+      },
+      "flips": {
+        "gained": 0,
+        "lost": 0
+      },
+      "delta_pp": 0.0
+    },
+    {
+      "players": 4,
+      "scenario": "new-shores",
+      "cities_knights": false,
+      "method": "mcts",
+      "old": {
+        "games": 8,
+        "wins": 0,
+        "caps": 0,
+        "win_rate": 0.0,
+        "win_bounds": [
+          0.0,
+          0.0
+        ]
+      },
+      "repaired": {
+        "games": 8,
+        "wins": 0,
+        "caps": 0,
+        "win_rate": 0.0,
+        "win_bounds": [
+          0.0,
+          0.0
+        ]
+      },
+      "flips": {
+        "gained": 0,
+        "lost": 0
+      },
+      "delta_pp": 0.0
+    },
+    {
+      "players": 4,
+      "scenario": "new-shores",
+      "cities_knights": false,
+      "method": "ppo",
+      "old": {
+        "games": 24,
+        "wins": 1,
+        "caps": 0,
+        "win_rate": 0.041666666666666664,
+        "win_bounds": [
+          0.041666666666666664,
+          0.041666666666666664
+        ]
+      },
+      "repaired": {
+        "games": 24,
+        "wins": 1,
+        "caps": 0,
+        "win_rate": 0.041666666666666664,
+        "win_bounds": [
+          0.041666666666666664,
+          0.041666666666666664
+        ]
+      },
+      "flips": {
+        "gained": 0,
+        "lost": 0
+      },
+      "delta_pp": 0.0
+    },
+    {
+      "players": 4,
+      "scenario": "new-shores",
+      "cities_knights": true,
+      "method": "builder",
+      "old": {
+        "games": 8,
+        "wins": 2,
+        "caps": 0,
+        "win_rate": 0.25,
+        "win_bounds": [
+          0.25,
+          0.25
+        ]
+      },
+      "repaired": {
+        "games": 8,
+        "wins": 2,
+        "caps": 0,
+        "win_rate": 0.25,
+        "win_bounds": [
+          0.25,
+          0.25
+        ]
+      },
+      "flips": {
+        "gained": 0,
+        "lost": 0
+      },
+      "delta_pp": 0.0
+    },
+    {
+      "players": 4,
+      "scenario": "new-shores",
+      "cities_knights": true,
+      "method": "mcts",
+      "old": {
+        "games": 8,
+        "wins": 0,
+        "caps": 0,
+        "win_rate": 0.0,
+        "win_bounds": [
+          0.0,
+          0.0
+        ]
+      },
+      "repaired": {
+        "games": 8,
+        "wins": 0,
+        "caps": 0,
+        "win_rate": 0.0,
+        "win_bounds": [
+          0.0,
+          0.0
+        ]
+      },
+      "flips": {
+        "gained": 0,
+        "lost": 0
+      },
+      "delta_pp": 0.0
+    },
+    {
+      "players": 4,
+      "scenario": "new-shores",
+      "cities_knights": true,
+      "method": "ppo",
+      "old": {
+        "games": 24,
+        "wins": 3,
+        "caps": 0,
+        "win_rate": 0.125,
+        "win_bounds": [
+          0.125,
+          0.125
+        ]
+      },
+      "repaired": {
+        "games": 24,
+        "wins": 3,
+        "caps": 0,
+        "win_rate": 0.125,
+        "win_bounds": [
+          0.125,
+          0.125
+        ]
+      },
+      "flips": {
+        "gained": 0,
+        "lost": 0
+      },
+      "delta_pp": 0.0
+    },
+    {
+      "players": 4,
+      "scenario": "oceania",
+      "cities_knights": false,
+      "method": "builder",
+      "old": {
+        "games": 8,
+        "wins": 2,
+        "caps": 0,
+        "win_rate": 0.25,
+        "win_bounds": [
+          0.25,
+          0.25
+        ]
+      },
+      "repaired": {
+        "games": 8,
+        "wins": 2,
+        "caps": 0,
+        "win_rate": 0.25,
+        "win_bounds": [
+          0.25,
+          0.25
+        ]
+      },
+      "flips": {
+        "gained": 0,
+        "lost": 0
+      },
+      "delta_pp": 0.0
+    },
+    {
+      "players": 4,
+      "scenario": "oceania",
+      "cities_knights": false,
+      "method": "ppo",
+      "old": {
+        "games": 24,
+        "wins": 1,
+        "caps": 0,
+        "win_rate": 0.041666666666666664,
+        "win_bounds": [
+          0.041666666666666664,
+          0.041666666666666664
+        ]
+      },
+      "repaired": {
+        "games": 24,
+        "wins": 1,
+        "caps": 0,
+        "win_rate": 0.041666666666666664,
+        "win_bounds": [
+          0.041666666666666664,
+          0.041666666666666664
+        ]
+      },
+      "flips": {
+        "gained": 0,
+        "lost": 0
+      },
+      "delta_pp": 0.0
+    },
+    {
+      "players": 4,
+      "scenario": "oceania",
+      "cities_knights": true,
+      "method": "builder",
+      "old": {
+        "games": 8,
+        "wins": 2,
+        "caps": 0,
+        "win_rate": 0.25,
+        "win_bounds": [
+          0.25,
+          0.25
+        ]
+      },
+      "repaired": {
+        "games": 8,
+        "wins": 2,
+        "caps": 0,
+        "win_rate": 0.25,
+        "win_bounds": [
+          0.25,
+          0.25
+        ]
+      },
+      "flips": {
+        "gained": 0,
+        "lost": 0
+      },
+      "delta_pp": 0.0
+    },
+    {
+      "players": 4,
+      "scenario": "oceania",
+      "cities_knights": true,
+      "method": "ppo",
+      "old": {
+        "games": 24,
+        "wins": 3,
+        "caps": 0,
+        "win_rate": 0.125,
+        "win_bounds": [
+          0.125,
+          0.125
+        ]
+      },
+      "repaired": {
+        "games": 24,
+        "wins": 3,
+        "caps": 0,
+        "win_rate": 0.125,
+        "win_bounds": [
+          0.125,
+          0.125
+        ]
+      },
+      "flips": {
+        "gained": 0,
+        "lost": 0
+      },
+      "delta_pp": 0.0
+    },
+    {
+      "players": 4,
+      "scenario": "through-the-desert",
+      "cities_knights": false,
+      "method": "builder",
+      "old": {
+        "games": 8,
+        "wins": 2,
+        "caps": 0,
+        "win_rate": 0.25,
+        "win_bounds": [
+          0.25,
+          0.25
+        ]
+      },
+      "repaired": {
+        "games": 8,
+        "wins": 2,
+        "caps": 0,
+        "win_rate": 0.25,
+        "win_bounds": [
+          0.25,
+          0.25
+        ]
+      },
+      "flips": {
+        "gained": 0,
+        "lost": 0
+      },
+      "delta_pp": 0.0
+    },
+    {
+      "players": 4,
+      "scenario": "through-the-desert",
+      "cities_knights": false,
+      "method": "ppo",
+      "old": {
+        "games": 24,
+        "wins": 2,
+        "caps": 0,
+        "win_rate": 0.08333333333333333,
+        "win_bounds": [
+          0.08333333333333333,
+          0.08333333333333333
+        ]
+      },
+      "repaired": {
+        "games": 24,
+        "wins": 2,
+        "caps": 0,
+        "win_rate": 0.08333333333333333,
+        "win_bounds": [
+          0.08333333333333333,
+          0.08333333333333333
+        ]
+      },
+      "flips": {
+        "gained": 0,
+        "lost": 0
+      },
+      "delta_pp": 0.0
+    },
+    {
+      "players": 4,
+      "scenario": "through-the-desert",
+      "cities_knights": true,
+      "method": "builder",
+      "old": {
+        "games": 8,
+        "wins": 2,
+        "caps": 0,
+        "win_rate": 0.25,
+        "win_bounds": [
+          0.25,
+          0.25
+        ]
+      },
+      "repaired": {
+        "games": 8,
+        "wins": 2,
+        "caps": 0,
+        "win_rate": 0.25,
+        "win_bounds": [
+          0.25,
+          0.25
+        ]
+      },
+      "flips": {
+        "gained": 0,
+        "lost": 0
+      },
+      "delta_pp": 0.0
+    },
+    {
+      "players": 4,
+      "scenario": "through-the-desert",
+      "cities_knights": true,
+      "method": "ppo",
+      "old": {
+        "games": 24,
+        "wins": 1,
+        "caps": 0,
+        "win_rate": 0.041666666666666664,
+        "win_bounds": [
+          0.041666666666666664,
+          0.041666666666666664
+        ]
+      },
+      "repaired": {
+        "games": 24,
+        "wins": 1,
+        "caps": 0,
+        "win_rate": 0.041666666666666664,
+        "win_bounds": [
+          0.041666666666666664,
+          0.041666666666666664
+        ]
+      },
+      "flips": {
+        "gained": 0,
+        "lost": 0
+      },
+      "delta_pp": 0.0
+    }
+  ]
+}

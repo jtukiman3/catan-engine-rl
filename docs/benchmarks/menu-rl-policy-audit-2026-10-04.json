@@ -1,0 +1,12 @@
+{
+  "actions": 262,
+  "hidden_checks": 12,
+  "afterstates": 60,
+  "expanded_supersets": 12,
+  "fixtures": {
+    "native_plans": 214,
+    "three_purchase_plans": 95,
+    "plenty_city_plans": 10,
+    "funding_alternatives": 2
+  }
+}

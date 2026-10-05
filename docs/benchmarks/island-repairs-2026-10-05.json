@@ -1,0 +1,325 @@
+{
+  "scope": "640 fresh four-player games. Seafarers primary 20 seeds, C&K and combined controls 6 seeds each; Seafarers mixed rivals 8 seeds. Every focal seat and both old/fixed policies. Domestic trades disabled.",
+  "repair": "Public island components use only land-hex boundary edges; route estimates respect road/ship terrain, owned-building transfers, enemy route/building/knight blockers and current pirate. No weight changes, training, explicit coastal-settlement setup reward or UCT budget changes.",
+  "control": "Identical frozen A32 rules engine for every arm. Patched Builder module is overlaid only for fixed focal policies; all rival Builders/MCTS retain original A32 policy. MCTS remains 16 simulations, depth 3.",
+  "mixed": "Rival seats cyclically after focal: old Builder, Navigator, old MCTS. Navigator weak; no independent high-strength certification.",
+  "inference": "Matched board-seed bootstrap, 10000 resamples, all four seats kept together. Descriptive intervals unadjusted for multiple comparisons; six/eight-seed controls exploratory. Primary strength contrast: fixed minus old MCTS in Seafarers vs Builder rivals.",
+  "stop": "Fixed complete manifest, no outcome-selected reruns or tuning. 3000 actions; caps retained as unknown. All traces replay to exact native state hashes.",
+  "games": 640,
+  "replayed": 640,
+  "caps": 0,
+  "results": [
+    {
+      "mode": "cities_knights",
+      "pool": "builder",
+      "seeds": 6,
+      "arms": {
+        "old_builder": {
+          "wins": 6,
+          "games": 24,
+          "caps": 0,
+          "win_rate": 0.25,
+          "win_bounds": [
+            0.25,
+            0.25
+          ],
+          "island_games": 0,
+          "new_islands": 0,
+          "mean_decision_ms": 0.25108737947952153
+        },
+        "fixed_builder": {
+          "wins": 6,
+          "games": 24,
+          "caps": 0,
+          "win_rate": 0.25,
+          "win_bounds": [
+            0.25,
+            0.25
+          ],
+          "island_games": 0,
+          "new_islands": 0,
+          "mean_decision_ms": 0.4171268222241053
+        },
+        "old_mcts": {
+          "wins": 3,
+          "games": 24,
+          "caps": 0,
+          "win_rate": 0.125,
+          "win_bounds": [
+            0.125,
+            0.125
+          ],
+          "island_games": 0,
+          "new_islands": 0,
+          "mean_decision_ms": 5.827372323774829
+        },
+        "fixed_mcts": {
+          "wins": 4,
+          "games": 24,
+          "caps": 0,
+          "win_rate": 0.16666666666666666,
+          "win_bounds": [
+            0.16666666666666666,
+            0.16666666666666666
+          ],
+          "island_games": 0,
+          "new_islands": 0,
+          "mean_decision_ms": 6.697005031449539
+        }
+      },
+      "contrasts": {
+        "builder": {
+          "win_delta_pp": 0.0,
+          "win_paired_seed_95_pp": [
+            0.0,
+            0.0
+          ],
+          "island_delta_pp": 0.0
+        },
+        "mcts": {
+          "win_delta_pp": 4.166666666666666,
+          "win_paired_seed_95_pp": [
+            0.0,
+            12.5
+          ],
+          "island_delta_pp": 0.0
+        }
+      }
+    },
+    {
+      "mode": "combined",
+      "pool": "builder",
+      "seeds": 6,
+      "arms": {
+        "old_builder": {
+          "wins": 6,
+          "games": 24,
+          "caps": 0,
+          "win_rate": 0.25,
+          "win_bounds": [
+            0.25,
+            0.25
+          ],
+          "island_games": 8,
+          "new_islands": 8,
+          "mean_decision_ms": 0.5177507540640228
+        },
+        "fixed_builder": {
+          "wins": 7,
+          "games": 24,
+          "caps": 0,
+          "win_rate": 0.2916666666666667,
+          "win_bounds": [
+            0.2916666666666667,
+            0.2916666666666667
+          ],
+          "island_games": 9,
+          "new_islands": 13,
+          "mean_decision_ms": 0.9759634238206288
+        },
+        "old_mcts": {
+          "wins": 5,
+          "games": 24,
+          "caps": 0,
+          "win_rate": 0.20833333333333334,
+          "win_bounds": [
+            0.20833333333333334,
+            0.20833333333333334
+          ],
+          "island_games": 5,
+          "new_islands": 5,
+          "mean_decision_ms": 12.271300990087365
+        },
+        "fixed_mcts": {
+          "wins": 5,
+          "games": 24,
+          "caps": 0,
+          "win_rate": 0.20833333333333334,
+          "win_bounds": [
+            0.20833333333333334,
+            0.20833333333333334
+          ],
+          "island_games": 7,
+          "new_islands": 8,
+          "mean_decision_ms": 14.958658022521849
+        }
+      },
+      "contrasts": {
+        "builder": {
+          "win_delta_pp": 4.166666666666666,
+          "win_paired_seed_95_pp": [
+            0.0,
+            12.5
+          ],
+          "island_delta_pp": 4.166666666666666
+        },
+        "mcts": {
+          "win_delta_pp": 0.0,
+          "win_paired_seed_95_pp": [
+            -12.5,
+            12.5
+          ],
+          "island_delta_pp": 8.333333333333332
+        }
+      }
+    },
+    {
+      "mode": "seafarers",
+      "pool": "builder",
+      "seeds": 20,
+      "arms": {
+        "old_builder": {
+          "wins": 20,
+          "games": 80,
+          "caps": 0,
+          "win_rate": 0.25,
+          "win_bounds": [
+            0.25,
+            0.25
+          ],
+          "island_games": 28,
+          "new_islands": 33,
+          "mean_decision_ms": 0.5707618804666077
+        },
+        "fixed_builder": {
+          "wins": 20,
+          "games": 80,
+          "caps": 0,
+          "win_rate": 0.25,
+          "win_bounds": [
+            0.25,
+            0.25
+          ],
+          "island_games": 29,
+          "new_islands": 41,
+          "mean_decision_ms": 1.0393747506036308
+        },
+        "old_mcts": {
+          "wins": 27,
+          "games": 80,
+          "caps": 0,
+          "win_rate": 0.3375,
+          "win_bounds": [
+            0.3375,
+            0.3375
+          ],
+          "island_games": 31,
+          "new_islands": 39,
+          "mean_decision_ms": 11.838856987270935
+        },
+        "fixed_mcts": {
+          "wins": 30,
+          "games": 80,
+          "caps": 0,
+          "win_rate": 0.375,
+          "win_bounds": [
+            0.375,
+            0.375
+          ],
+          "island_games": 36,
+          "new_islands": 54,
+          "mean_decision_ms": 13.630816530489689
+        }
+      },
+      "contrasts": {
+        "builder": {
+          "win_delta_pp": 0.0,
+          "win_paired_seed_95_pp": [
+            -7.5,
+            7.5
+          ],
+          "island_delta_pp": 1.25
+        },
+        "mcts": {
+          "win_delta_pp": 3.75,
+          "win_paired_seed_95_pp": [
+            -3.75,
+            11.25
+          ],
+          "island_delta_pp": 6.25
+        }
+      }
+    },
+    {
+      "mode": "seafarers",
+      "pool": "mixed",
+      "seeds": 8,
+      "arms": {
+        "old_builder": {
+          "wins": 8,
+          "games": 32,
+          "caps": 0,
+          "win_rate": 0.25,
+          "win_bounds": [
+            0.25,
+            0.25
+          ],
+          "island_games": 8,
+          "new_islands": 8,
+          "mean_decision_ms": 0.5210251976779898
+        },
+        "fixed_builder": {
+          "wins": 10,
+          "games": 32,
+          "caps": 0,
+          "win_rate": 0.3125,
+          "win_bounds": [
+            0.3125,
+            0.3125
+          ],
+          "island_games": 11,
+          "new_islands": 14,
+          "mean_decision_ms": 0.9986192036248214
+        },
+        "old_mcts": {
+          "wins": 14,
+          "games": 32,
+          "caps": 0,
+          "win_rate": 0.4375,
+          "win_bounds": [
+            0.4375,
+            0.4375
+          ],
+          "island_games": 11,
+          "new_islands": 12,
+          "mean_decision_ms": 10.287427481919938
+        },
+        "fixed_mcts": {
+          "wins": 15,
+          "games": 32,
+          "caps": 0,
+          "win_rate": 0.46875,
+          "win_bounds": [
+            0.46875,
+            0.46875
+          ],
+          "island_games": 14,
+          "new_islands": 19,
+          "mean_decision_ms": 12.527029926762122
+        }
+      },
+      "contrasts": {
+        "builder": {
+          "win_delta_pp": 6.25,
+          "win_paired_seed_95_pp": [
+            -9.375,
+            25.0
+          ],
+          "island_delta_pp": 9.375
+        },
+        "mcts": {
+          "win_delta_pp": 3.125,
+          "win_paired_seed_95_pp": [
+            -6.25,
+            12.5
+          ],
+          "island_delta_pp": 9.375
+        }
+      }
+    }
+  ],
+  "focused_validation": {
+    "passed": 67,
+    "new_regressions": 15
+  }
+}

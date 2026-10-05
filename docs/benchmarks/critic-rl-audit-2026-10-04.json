@@ -1,0 +1,16 @@
+{
+  "policy": {
+    "focal_actions": 332,
+    "hidden_checks": 12,
+    "afterstates": 17
+  },
+  "immediate_knight_wins": 2,
+  "hand_score_poison_test": true,
+  "protocol_hash": "58e384a5fb6f4c1ee7854afeaf0db953c1d803f82e44ae08b0e25161b25d0756",
+  "training": {
+    "games": 1536,
+    "decisions": 22173,
+    "updates": 48,
+    "paired_first_batches": 3
+  }
+}

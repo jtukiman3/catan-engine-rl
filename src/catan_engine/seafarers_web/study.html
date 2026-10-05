@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>CATAN — Original asset field study</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="/assets/style.css">
+  <link rel="stylesheet" href="/assets/fixes.css">
+  <link rel="stylesheet" href="/assets/refresh.css">
+  <link rel="stylesheet" href="/assets/study.css">
+</head>
+<body class="asset-study">
+  <header class="study-header">
+    <a class="study-brand" href="/graphics/study">CATAN <span>FIELD STUDIES</span></a>
+    <span class="study-issue">No. 02 / THE ORIGINAL COLLECTION</span>
+    <button id="saveView">Save this view ↗</button>
+  </header>
+  <main class="study-layout">
+    <section class="study-world" aria-label="Original artwork preview">
+      <div class="study-intro"><p class="study-eyebrow">THE EXISTING GAME, UP CLOSE</p><h1>A familiar island.<br><em>A fresh perspective.</em></h1><p>The original landscapes and pieces, with room to look a little closer.</p></div>
+      <div id="studyViewport" class="study-viewport" data-backdrop="sea">
+        <svg id="board" xmlns="http://www.w3.org/2000/svg" tabindex="0" role="img" aria-label="Original 2D sample island. Select a landscape or piece to inspect it." hidden></svg>
+        <iframe id="hd2dFrame" title="HD-2D visual study" hidden></iframe>
+        <div id="assetStage" hidden><div class="asset-caption"><span id="assetStageCategory" class="study-eyebrow"></span><h2 id="assetStageName"></h2></div><div class="asset-platform"><canvas id="assetModel" aria-label="Selected original model. Drag to rotate." tabindex="0"></canvas><div id="assetVector" hidden></div></div><p id="assetStageNote"></p></div>
+        <div class="study-scene-label"><span id="sceneName">01 / 2D</span><span id="liveLabel">● ORIGINAL COLLECTION</span></div>
+        <div id="selectionRing" hidden></div>
+        <button id="merchantMarker" type="button" hidden aria-label="Inspect merchant"></button>
+        <div id="studyLoading">Preparing the collection…</div>
+        <div class="study-scene-bottom"><span id="sceneHint">Click to inspect · Drag to pan · Scroll to zoom</span><div><button id="backToMap" hidden>Back to map</button><button id="zoomOut" aria-label="Zoom out">−</button><button id="frameIsland">Frame island</button><button id="zoomIn" aria-label="Zoom in">+</button></div></div>
+      </div>
+      <div class="study-legend"><span><i style="background:#367b62"></i>Forest</span><span><i style="background:#8cbf74"></i>Pasture</span><span><i style="background:#d9ad53"></i>Fields</span><span><i style="background:#be745b"></i>Hills</span><span><i style="background:#758b98"></i>Mountains</span><span class="study-sample">Current artwork · Sample position</span></div>
+      <section class="study-collection" aria-label="Original asset collection">
+        <div class="study-collection-title"><div><p class="study-eyebrow">THE DETAILS MAKE THE WORLD</p><h2>Every piece, up close.</h2></div><span id="collectionCount">25 assets</span></div>
+        <nav class="study-filters" aria-label="Asset category"><button data-category="terrain" aria-pressed="true">Landscapes <span>9</span></button><button data-category="piece" aria-pressed="false">Playing pieces <span>10</span></button><button data-category="port" aria-pressed="false">Harbors <span>6</span></button></nav>
+        <div id="studyAssets" class="study-assets"></div>
+        <p class="study-collection-footnote">Select a card or click the island. Use <strong>Look closer</strong> to see the details at a larger scale.</p>
+      </section>
+    </section>
+    <aside class="study-sidebar">
+      <p class="study-eyebrow">CHOOSE YOUR VIEW</p>
+      <div class="study-directions" role="group" aria-label="Preview view">
+        <button data-view="2d" aria-pressed="true"><span>01</span><div><strong>2D <em>ORIGINAL</em></strong><small>Familiar illustrations, with room to breathe.</small></div></button>
+        <button data-view="hd2d" aria-pressed="false"><span>02</span><div><strong>HD-2D</strong><small>Pixel landscapes, depth, and warm light.</small></div></button>
+      </div>
+      <p id="viewDescription" class="study-description">A quiet place to review the familiar artwork. Compare silhouettes, terrain detail, player colors, and how everything fits together.</p>
+      <div id="hdControls" hidden>
+        <div class="study-control"><label>Light</label><div class="study-segments" role="group" aria-label="HD-2D lighting"><button data-hd-light="day" aria-pressed="false">Daylight</button><button data-hd-light="golden" aria-pressed="true">Golden hour</button><button data-hd-light="night" aria-pressed="false">Blue hour</button></div></div>
+        <div class="study-control"><label>Camera</label><div class="study-segments" role="group" aria-label="HD-2D camera"><button data-hd-camera="table" aria-pressed="false">Table view</button><button data-hd-camera="cinema" aria-pressed="true">Diorama view</button></div></div>
+        <div class="study-control"><label for="hdTilt">Tilt <output id="hdTiltValue">37°</output></label><input id="hdTilt" type="range" min="25" max="80" step="1" value="37"></div>
+        <div class="study-control"><label for="hdDepth">Depth of field</label><input id="hdDepth" type="range" min="0" max="1" step="0.05" value="0.3"></div>
+        <div class="study-switches"><label><span>Number medallions</span><input id="hdNumbers" type="checkbox" checked></label><label><span>Cities & Knights</span><input id="hdCK" type="checkbox" checked></label><label><span>Light bloom</span><input id="hdBloom" type="checkbox" checked></label><label><span>Ambient motion</span><input id="hdMotion" type="checkbox"></label></div>
+        <p class="study-description">The existing HD-2D visual sample, with its artwork unchanged. Its island and pieces are a separate art-direction reference.</p><a class="study-hd-link" href="/graphics/hd2d/index.html" target="_blank" rel="noopener">Explore the full HD-2D study ↗</a>
+      </div>
+      <div id="backdropControl" class="study-control"><label>Backdrop <span>The space around the board</span></label><div class="study-segments" role="group" aria-label="Backdrop"><button data-backdrop="sea" aria-pressed="true">Ocean</button><button data-backdrop="paper" aria-pressed="false">Parchment</button><button data-backdrop="night" aria-pressed="false">Midnight</button></div></div>
+      <div id="boardControls" class="study-switches"><label><span>Number tokens <small>Turn on to check game readability</small></span><input id="showNumbers" type="checkbox"></label><label><span>Playing pieces <small>See the landscape on its own</small></span><input id="showPieces" type="checkbox" checked></label><label><span>Harbors <small>Piers, cargo signs, and trade ratios</small></span><input id="showHarbors" type="checkbox" checked></label><label><span>Cities & Knights <small>Knights, city walls, metropolis, and merchant</small></span><input id="showCK" type="checkbox" checked></label></div>
+      <section class="study-inspector" aria-label="Selected asset">
+        <div class="study-inspector-heading"><span class="study-eyebrow">UNDER THE LENS</span><span id="assetIndex">01 / 25</span></div>
+        <div class="study-inspector-preview" id="inspectorPreview"></div>
+        <div class="study-inspector-title"><h2 id="selectedName">Forest</h2><span id="selectedCategory">LANDSCAPE</span></div>
+        <p id="selectedDescription"></p>
+        <div id="ownerControl" class="study-control"><label>Player color <span id="ownerName">Coral</span></label><div id="ownerSwatches" role="group" aria-label="Player color"></div></div>
+        <div id="knightControl" class="study-control" hidden><label>Knight state</label><div class="study-segments" role="group" aria-label="Knight strength"><button data-strength="1" aria-pressed="true">Basic</button><button data-strength="2" aria-pressed="false">Strong</button><button data-strength="3" aria-pressed="false">Mighty</button></div><label class="study-activity">Active <input id="knightActive" type="checkbox" checked></label></div>
+        <button id="openCloseup" class="study-closeup">Look closer ↗</button>
+      </section>
+      <div class="study-takeaway"><p class="study-eyebrow">A PLACE TO START</p><p>What feels right? What feels unfinished? Try the forest, mountains, and player pieces first, then compare them in both board views.</p></div>
+      <footer class="study-footer"><a href="/graphics">Open the asset library ↗</a><a href="/">Open the game ↗</a><p>Original CATAN collection<br>Base · Seafarers · Cities & Knights</p></footer>
+    </aside>
+  </main>
+  <div id="studyNotice" role="status" hidden></div>
+  <script src="/assets/art.js"></script>
+  <script src="/assets/board3d.js"></script>
+  <script src="/assets/study.js"></script>
+</body>
+</html>

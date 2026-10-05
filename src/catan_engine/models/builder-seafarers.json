@@ -1,0 +1,16 @@
+{
+  "version": 1,
+  "weights": {
+    "production": 0.7212258107494626,
+    "settlement": 4.055875464371463,
+    "city": 4.4154797692368595,
+    "route": 3.3639111317761436,
+    "defense": 2.450557749037189,
+    "improvement": 5.858506021081384,
+    "card": 1.8889415229708693,
+    "island": 3.113246470537535
+  },
+  "training_seed": 7105,
+  "training_run": "expansion-builder-20261005",
+  "scope": "three-player fixed layouts; final training-selected checkpoint; no established gain over untrained control"
+}

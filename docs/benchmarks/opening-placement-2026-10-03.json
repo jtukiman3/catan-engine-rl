@@ -1,0 +1,533 @@
+{
+  "date": "2026-10-03",
+  "scope": "Learn the first settlement only; all later decisions and both opponents use frozen weighted random.",
+  "base_commit": "fc8ff3968fe54426c71ab341d2db0ab237590687",
+  "runtime": {
+    "python": "3.14.7",
+    "platform": "Linux-7.2.5-3-omarchy-x86_64-with-glibc2.44"
+  },
+  "evaluation": {
+    "arms": {
+      "uniform": {
+        "games": 720,
+        "seed_clusters": 240,
+        "wins": 247,
+        "win_rate": 0.34305555555555556,
+        "cluster_ci95": [
+          0.30833333333333335,
+          0.37916666666666665
+        ],
+        "truncated": 0,
+        "errors": 0,
+        "mean_steps": 781.4819444444445,
+        "mean_opening_pips": 6.343055555555556,
+        "seat_win_rates": {
+          "0": 0.35,
+          "1": 0.37083333333333335,
+          "2": 0.30833333333333335
+        },
+        "replicate_win_rates": {
+          "0": 0.32916666666666666,
+          "1": 0.37083333333333335,
+          "2": 0.32916666666666666
+        }
+      },
+      "pips": {
+        "games": 720,
+        "seed_clusters": 240,
+        "wins": 474,
+        "win_rate": 0.6583333333333333,
+        "cluster_ci95": [
+          0.6222222222222221,
+          0.6944444444444444
+        ],
+        "truncated": 0,
+        "errors": 0,
+        "mean_steps": 660.4097222222222,
+        "mean_opening_pips": 11.999999999999998,
+        "seat_win_rates": {
+          "0": 0.6625,
+          "1": 0.675,
+          "2": 0.6375
+        },
+        "replicate_win_rates": {
+          "0": 0.6333333333333333,
+          "1": 0.6666666666666666,
+          "2": 0.675
+        }
+      },
+      "balanced": {
+        "games": 720,
+        "seed_clusters": 240,
+        "wins": 474,
+        "win_rate": 0.6583333333333333,
+        "cluster_ci95": [
+          0.6222222222222221,
+          0.6944444444444444
+        ],
+        "truncated": 0,
+        "errors": 0,
+        "mean_steps": 660.4097222222222,
+        "mean_opening_pips": 11.999999999999998,
+        "seat_win_rates": {
+          "0": 0.6625,
+          "1": 0.675,
+          "2": 0.6375
+        },
+        "replicate_win_rates": {
+          "0": 0.6333333333333333,
+          "1": 0.6666666666666666,
+          "2": 0.675
+        }
+      },
+      "production": {
+        "games": 720,
+        "seed_clusters": 240,
+        "wins": 477,
+        "win_rate": 0.6625,
+        "cluster_ci95": [
+          0.6263888888888888,
+          0.6972222222222222
+        ],
+        "truncated": 0,
+        "errors": 0,
+        "mean_steps": 678.4986111111111,
+        "mean_opening_pips": 11.89583333333333,
+        "seat_win_rates": {
+          "0": 0.6416666666666667,
+          "1": 0.675,
+          "2": 0.6708333333333333
+        },
+        "replicate_win_rates": {
+          "0": 0.6333333333333333,
+          "1": 0.6375,
+          "2": 0.7166666666666667
+        }
+      },
+      "terminal_warm": {
+        "games": 720,
+        "seed_clusters": 240,
+        "wins": 475,
+        "win_rate": 0.6597222222222222,
+        "cluster_ci95": [
+          0.6236111111111111,
+          0.6944444444444444
+        ],
+        "truncated": 0,
+        "errors": 0,
+        "mean_steps": 682.8638888888889,
+        "mean_opening_pips": 11.89722222222222,
+        "seat_win_rates": {
+          "0": 0.6291666666666667,
+          "1": 0.6791666666666667,
+          "2": 0.6708333333333333
+        },
+        "replicate_win_rates": {
+          "0": 0.6291666666666667,
+          "1": 0.6291666666666667,
+          "2": 0.7208333333333333
+        }
+      },
+      "terminal_scratch": {
+        "games": 720,
+        "seed_clusters": 240,
+        "wins": 301,
+        "win_rate": 0.41805555555555557,
+        "cluster_ci95": [
+          0.3847222222222222,
+          0.4513888888888889
+        ],
+        "truncated": 0,
+        "errors": 0,
+        "mean_steps": 748.1180555555555,
+        "mean_opening_pips": 7.844444444444444,
+        "seat_win_rates": {
+          "0": 0.36666666666666664,
+          "1": 0.42916666666666664,
+          "2": 0.4583333333333333
+        },
+        "replicate_win_rates": {
+          "0": 0.42083333333333334,
+          "1": 0.39166666666666666,
+          "2": 0.44166666666666665
+        }
+      }
+    },
+    "comparisons": {
+      "pips_minus_uniform": {
+        "difference": 0.3152777777777778,
+        "paired_cluster_ci95": [
+          0.26805555555555555,
+          0.3611111111111111
+        ]
+      },
+      "balanced_minus_uniform": {
+        "difference": 0.3152777777777778,
+        "paired_cluster_ci95": [
+          0.26805555555555555,
+          0.3611111111111111
+        ]
+      },
+      "production_minus_uniform": {
+        "difference": 0.3194444444444445,
+        "paired_cluster_ci95": [
+          0.275,
+          0.3611111111111111
+        ]
+      },
+      "terminal_warm_minus_uniform": {
+        "difference": 0.31666666666666665,
+        "paired_cluster_ci95": [
+          0.2722222222222222,
+          0.3597222222222222
+        ]
+      },
+      "terminal_scratch_minus_uniform": {
+        "difference": 0.075,
+        "paired_cluster_ci95": [
+          0.03611111111111111,
+          0.11388888888888889
+        ]
+      },
+      "terminal_warm_minus_production": {
+        "difference": -0.002777777777777777,
+        "paired_cluster_ci95": [
+          -0.01111111111111111,
+          0.0041666666666666675
+        ]
+      },
+      "terminal_scratch_minus_production": {
+        "difference": -0.24444444444444446,
+        "paired_cluster_ci95": [
+          -0.2833333333333333,
+          -0.20416666666666666
+        ]
+      },
+      "production_minus_pips": {
+        "difference": 0.004166666666666667,
+        "paired_cluster_ci95": [
+          -0.030555555555555558,
+          0.041666666666666664
+        ],
+        "method": "Same 4000 seed-cluster bootstrap resamples; comparison added after the main run."
+      }
+    },
+    "interval_method": "4000 percentile bootstrap resamples of complete seed clusters, all three seats together",
+    "notes": [
+      "Truncations count as non-wins in evaluation and abort terminal training.",
+      "Training replicates are pooled equally by assigning one frozen replicate per test seed.",
+      "Intervals measure test-seed variation conditional on these trained models; they do not fully capture training variance.",
+      "Comparisons are exploratory and have no multiple-testing correction."
+    ],
+    "wall_seconds": 929.4406582040247,
+    "configuration": {
+      "output": "/home/meta_arcuz/code/catan/work/opening-20261003/main-complete",
+      "backend": "rust",
+      "workers": 6,
+      "context_seeds": 180,
+      "test_seeds": 240,
+      "proxy_samples": 65536,
+      "outcome_episodes": 576,
+      "max_steps": 12000,
+      "training_replicates": [
+        13,
+        29,
+        47
+      ],
+      "scope": "first_settlement_only",
+      "players": 3,
+      "scenario": "base",
+      "target_vp": 10,
+      "domestic_trade": false,
+      "continuation": "weighted_random",
+      "proxy_train_game_seeds": [
+        1,
+        180
+      ],
+      "test_game_seeds": [
+        50001,
+        50240
+      ]
+    }
+  },
+  "production_proxy": {
+    "13": {
+      "train": {
+        "uniform_pips": 6.416152255200912,
+        "policy_pips": 11.901734846537652,
+        "oracle_pips": 11.999999999999998,
+        "oracle_probability": 0.9606734707094968,
+        "entropy": 0.868541714983555
+      },
+      "test": {
+        "uniform_pips": 6.434541342964619,
+        "policy_pips": 11.912176592984709,
+        "oracle_pips": 11.999999999999998,
+        "oracle_probability": 0.9651597216714464,
+        "entropy": 0.8638682280523292
+      },
+      "synthetic_resource_layouts": {
+        "uniform_pips": 6.444444444444445,
+        "policy_pips": 11.24178253679967,
+        "oracle_pips": 12.0,
+        "oracle_probability": 0.6228352073231399,
+        "entropy": 1.0699825307651507
+      }
+    },
+    "29": {
+      "train": {
+        "uniform_pips": 6.416152255200912,
+        "policy_pips": 11.903983089412561,
+        "oracle_pips": 11.999999999999998,
+        "oracle_probability": 0.9621759636277035,
+        "entropy": 0.7962936779332409
+      },
+      "test": {
+        "uniform_pips": 6.434541342964619,
+        "policy_pips": 11.91387987748945,
+        "oracle_pips": 11.999999999999998,
+        "oracle_probability": 0.9663627777757277,
+        "entropy": 0.7936754625207225
+      },
+      "synthetic_resource_layouts": {
+        "uniform_pips": 6.444444444444445,
+        "policy_pips": 11.23473438120064,
+        "oracle_pips": 12.0,
+        "oracle_probability": 0.6224664834670856,
+        "entropy": 1.092174845159023
+      }
+    },
+    "47": {
+      "train": {
+        "uniform_pips": 6.416152255200912,
+        "policy_pips": 11.901986151282886,
+        "oracle_pips": 11.999999999999998,
+        "oracle_probability": 0.9625911340681916,
+        "entropy": 0.7515046609589743
+      },
+      "test": {
+        "uniform_pips": 6.434541342964619,
+        "policy_pips": 11.911662769423808,
+        "oracle_pips": 11.999999999999998,
+        "oracle_probability": 0.9665352691985268,
+        "entropy": 0.7495712095968173
+      },
+      "synthetic_resource_layouts": {
+        "uniform_pips": 6.444444444444445,
+        "policy_pips": 11.213643533926213,
+        "oracle_pips": 12.0,
+        "oracle_probability": 0.6167626138466483,
+        "entropy": 1.0940529974354063
+      }
+    }
+  },
+  "scalar_control": {
+    "13": {
+      "coefficient": 29.036751960104574,
+      "test": {
+        "uniform_pips": 6.434541342964619,
+        "policy_pips": 11.89666593721623,
+        "oracle_pips": 11.999999999999998,
+        "oracle_probability": 0.9176184717039726,
+        "entropy": 1.5894513323055957
+      },
+      "synthetic_resource_layouts": {
+        "uniform_pips": 6.444444444444445,
+        "policy_pips": 11.898018604050728,
+        "oracle_pips": 12.0,
+        "oracle_probability": 0.9188162307534465,
+        "entropy": 1.6683774041932256
+      }
+    },
+    "29": {
+      "coefficient": 28.979359088600713,
+      "test": {
+        "uniform_pips": 6.434541342964619,
+        "policy_pips": 11.896099451905386,
+        "oracle_pips": 11.999999999999998,
+        "oracle_probability": 0.9172563408894787,
+        "entropy": 1.5905468402121739
+      },
+      "synthetic_resource_layouts": {
+        "uniform_pips": 6.444444444444445,
+        "policy_pips": 11.897456322554234,
+        "oracle_pips": 12.0,
+        "oracle_probability": 0.918456791444763,
+        "entropy": 1.6694647824718227
+      }
+    },
+    "47": {
+      "coefficient": 28.74218012101632,
+      "test": {
+        "uniform_pips": 6.434541342964619,
+        "policy_pips": 11.893716280471017,
+        "oracle_pips": 11.999999999999998,
+        "oracle_probability": 0.9157401870820172,
+        "entropy": 1.5951320941118228
+      },
+      "synthetic_resource_layouts": {
+        "uniform_pips": 6.444444444444445,
+        "policy_pips": 11.895090658494798,
+        "oracle_pips": 12.0,
+        "oracle_probability": 0.9169517324706853,
+        "entropy": 1.6740163515715891
+      }
+    }
+  },
+  "gradient_diagnostics": {
+    "finite_difference_max_abs_error": 5.1309997917137196e-12,
+    "samples": 30000,
+    "exact_gradient": [
+      0.005636443419201021,
+      0.020916377996997783,
+      0.003919198900485177,
+      0.053344246784670556,
+      0.031874571973091285,
+      0.04130436510835902,
+      0.010147952173370686,
+      0.009556576396280365,
+      0.026221008893087278,
+      -0.022192103598586213,
+      0.000252795623288334
+    ],
+    "sampled_gradient": [
+      0.005063377061724189,
+      0.021190883245268476,
+      0.0037682251340408527,
+      0.05377152405983879,
+      0.03178808339698013,
+      0.041297436172092736,
+      0.009939966385523868,
+      0.009878435055110593,
+      0.026286743262155236,
+      -0.022337852620218233,
+      0.00022035803686096044
+    ],
+    "sampled_standard_errors": [
+      0.0002848374564012372,
+      0.0003968465098646564,
+      0.00037880127116525313,
+      0.0004273987780680624,
+      0.00041636332032014877,
+      0.0002568993353509893,
+      0.00021065698498133728,
+      0.0001978206568766486,
+      0.0003080484080493208,
+      0.0004214213366514921,
+      0.00016282676107513312
+    ],
+    "max_standardized_error": 2.011906596545294,
+    "variance_trace_with_baseline": 0.03559941080762324,
+    "variance_trace_without_baseline": 0.2785609718660597
+  },
+  "verification": {
+    "archived_sources_match_manifest": true,
+    "worker_counts_match": [
+      1,
+      2
+    ],
+    "worker_reproducibility_games": 3,
+    "verified_replays": [
+      {
+        "file": "balanced-seed-50001-seat-0.json",
+        "steps": 578,
+        "winner": 2
+      },
+      {
+        "file": "balanced-seed-50002-seat-0.json",
+        "steps": 387,
+        "winner": 1
+      },
+      {
+        "file": "pips-seed-50001-seat-0.json",
+        "steps": 578,
+        "winner": 2
+      },
+      {
+        "file": "pips-seed-50002-seat-0.json",
+        "steps": 387,
+        "winner": 1
+      },
+      {
+        "file": "production-seed-50001-seat-0.json",
+        "steps": 578,
+        "winner": 2
+      },
+      {
+        "file": "production-seed-50002-seat-0.json",
+        "steps": 387,
+        "winner": 1
+      },
+      {
+        "file": "terminal_scratch-seed-50001-seat-0.json",
+        "steps": 488,
+        "winner": 1
+      },
+      {
+        "file": "terminal_scratch-seed-50002-seat-0.json",
+        "steps": 325,
+        "winner": 1
+      },
+      {
+        "file": "terminal_warm-seed-50001-seat-0.json",
+        "steps": 578,
+        "winner": 2
+      },
+      {
+        "file": "terminal_warm-seed-50002-seat-0.json",
+        "steps": 387,
+        "winner": 1
+      },
+      {
+        "file": "uniform-seed-50001-seat-0.json",
+        "steps": 641,
+        "winner": 1
+      },
+      {
+        "file": "uniform-seed-50002-seat-0.json",
+        "steps": 931,
+        "winner": 0
+      }
+    ],
+    "terminal_training_games": 3456,
+    "audited_evaluation_games": 4320,
+    "seed_splits_disjoint": true
+  },
+  "tests": {
+    "isolated_full_suite_passed": 865,
+    "current_opening_tests_passed": 15
+  },
+  "source_fingerprints": {
+    "engine.py": "0d17527e44b9014dccf649cedd79183ea6752b9f4483b5f7d362c5a6b1473b55",
+    "model.py": "67295af56d06ad90ad39355e54db12b861482d76066f24697621c90004b60a89",
+    "seafarers.py": "34598757a3973c95aeb547cf15e31f7a3fabe64e0e97dda680e2e112f377c87d",
+    "seafarers_maps.py": "954fbd61a984b8251fad82373f1914260bcf8b36d16541f3ee69e794cda072b2",
+    "seafarers_extended_maps.py": "e19d7b865edba3984945ae443e2a2f96a405a071506d42e53b1d529f2f5ed628",
+    "rl.py": "6022ea065d0c9fb466bbc1ca015eaf8f35781aebf02504181a1971078aaba39e",
+    "jev.py": "9f8cd1c9df1dc1e07340aecef2f900a5099ef7e65feec384c3dc1f4fd1f4e18b",
+    "benchmark.py": "731973006728dd846d8a2187c230152ab462e9b6838045b2bd291f09d4b1bb31",
+    "recording.py": "62470c3685e96ea7593e3e2cc8531684a5254cf828afa52a85c6ef1744dc75e2",
+    "visibility.py": "81330c18853606ebdbbe9fced53a867b69724f3fc8d8f74991ea380f7a489ed5",
+    "dataset.py": "3ac5c699babea0c153e9f172b411130a40ef8d00f793bfc9ca58c4554b782936",
+    "src/catan_engine/rust_backend.py": "82f7e870039d817e7cae5e87037961ad5eac852ccce2a4be5871ee6a56278efd",
+    "scripts/build_native.py": "d74f8f139a206bad6d43facc495e7d3b0cde4d3178297071052a13d0bfafa0f5",
+    "native/src/cards.rs": "75680e713ad45ebce4721dd25ee3af93b5b67fc1d1a5853bdfd75442593295a9",
+    "native/src/ck.rs": "8e4b3ae22dc6a91cf5448775a7596d97f71cc4b0fd02bd196e7387628e8cbdfa",
+    "native/src/events.rs": "2e5b5d1e0a2fa5d66ad6985b14c0a1307107f1846eab4fa67fb6665e34ea3c51",
+    "native/src/game.rs": "e4afab1a5002f38451969eb55dca3965bca96330d1937024a7faaa7f6652c45b",
+    "native/src/lib.rs": "0a5d97b453cc6db5ddf92e3a2b7ef31c5d2dd2776723d3a382fc29d095bf4f69",
+    "native/src/rng.rs": "3ec89f998cd4994d655f12660c4ef3ed73c0632fd5c4b8d935aa9cd28d4c3ae6",
+    "native/src/seafarers.rs": "05a6162e853c25071d38dbf5d8ab21c53568b45e0a59f9a576a25270f3ab956f",
+    "native/Cargo.toml": "f7e51eb0a3362c55350ff40e233ab065af346c8a709d16cadaa65fc4d03161c4",
+    "native/Cargo.lock": "05083f5e877672390116596bf5e74c96cfaa669e4f65a96d96f6c7158bdcec6a",
+    "opening.py": "c2f069fdc354a7f9751660bc3685eeef980302aacd5571013448034fc4c46df8",
+    "experiment_opening.py": "57e9114969e089aa20c09f53b9dfa0e5a3a4be51d40d62f553e66c7d9a5e8268",
+    "_catan_native.cpython-314-x86_64-linux-gnu.so": "851ab4e3073dc40c67e3c087c7a9eebdc8054a7b169bd51a98ff9572233d4fc1"
+  },
+  "greedy_and_variety_identical_openings": 720,
+  "notes": [
+    "The preserved checkpoint is the predeclared first production replicate, seed 13; it was not chosen by test performance.",
+    "Main experiment contains 3456 training games plus 4320 evaluation games; smoke, integration and replay checks are additional.",
+    "Exact run sources are archived in work/opening-20261003/main-complete/source-code. Final CLI adds guards for overlapping seeds and unequal replicate allocation."
+  ]
+}
