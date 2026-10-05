@@ -382,7 +382,8 @@ Code: `src/catan_engine/seafarers_room_stats.py`, a few hooks in
   answers `not_over`. Afterwards the log is analyzed once per room revision
   (cached), outside the room lock. If the room moved on during the replay (a
   restore, an edit, a new revision), that result is not served; the request is
-  re-checked and analyzed again. The record carries the room's scenario,
+  re-checked and analyzed again. Concurrent viewers share one replay per
+  revision. The record carries the room's scenario,
   player count, seed, C&K, target score, domestic trade, turn rule and options
   (random desert, friendly robber, random start). Seat labels are the seat names
   plus the bot policies used, e.g. `Builder 3 (Builder/local bot)`. The replay
@@ -434,7 +435,8 @@ Code: `src/catan_engine/seafarers_room_stats.py`, a few hooks in
   table scrolls inside its own container with a sticky first column; four
   players fit at 390 px. Light and dark themes use the existing variables.
   Results are cached per result and room revision, so a restored history is
-  fetched again. A failed request offers "Try again". The settlements row uses
+  fetched again, and an open summary reloads when the revision changes. A reply
+  for an older revision never replaces a newer one. A failed request offers "Try again". The settlements row uses
   post-setup builds because `building.counts.setup_settlement` counts setup
   placements, and in C&K the second one is a city.
 - **Tests.**
@@ -444,11 +446,12 @@ Code: `src/catan_engine/seafarers_room_stats.py`, a few hooks in
     verified. It also covers not exposed before game over; apply, restore and
     import; recovered and tampered logs and a tampered live game; failed
     records; oversized actions; a restore or revision change during the
-    replay; the RNG word count; whitelist redaction for viewer, others and
+    replay; concurrent viewers sharing one replay; the RNG word count; whitelist redaction for viewer, others and
     spectators (base and C&K); the HTTP endpoint; a Rust room with MCTS and
     native↔Python test controls; and Seafarers and C&K rooms on both backends.
   - `tests/js/seafarers_web_session.test.js`: full, redacted, unavailable and
-    failed renders, column order, escaping, caching and retry.
+    failed renders, column order, escaping, caching, retry, revision reloads and
+    stale replies.
 - A Playwright check played New Shores (4 players) and C&K (3 players) rooms to
   game over through the API. It screenshotted the dialog at 1440 px and 390 px
   in light and dark themes: no console errors and no page-level horizontal
