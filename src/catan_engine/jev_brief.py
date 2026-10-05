@@ -42,6 +42,7 @@ FEATURES: dict[str, str] = {
     "pieces_left": "your unbuilt roads, settlements and cities",
     "best_open_site": "highest-pip open settlement site within two more roads",
     "reachable_open_sites": "open settlement sites within two more roads",
+    "open_sites_top3": "three reachable open sites with the most pips per road needed (+1)",
     "longest_road": "your road length, award holder seat, margin over the longest opponent",
     "largest_army": "your knights played, award holder seat, margin over the largest opponent army",
     "robber_cost_cards_per_roll": "your income currently blocked by the robber",
@@ -69,9 +70,10 @@ EFFECTS: dict[str, str] = {
     "trade_rate_after": "changed bank rates",
     "road_length_after": "your longest road",
     "longest_road_holder_after": "seat or null",
+    "dev_cards_held_after": "your development cards held",
     "knights_after": "your knights played",
     "largest_army_holder_after": "seat or null",
-    "best_open_site_after": "best open site within two more roads",
+    "open_sites_top3_after": "as open_sites_top3",
     "reachable_open_sites_after": "open sites within two more roads",
     "cannot_build_after": "builds with no legal target or pieces",
     "steal_from": "opponents you may rob after this move",
@@ -195,6 +197,10 @@ class _Context:
         v, d = min(sites.items(), key=lambda item: (-self.pips[item[0]], item[1], item[0]))
         return {"site": v, "pips": self.pips[v], "resources": self.site_text(v), "roads_needed": d}
 
+    def top_sites(self, sites: dict[str, int]) -> list[dict]:
+        ranked = sorted(sites.items(), key=lambda item: (-self.pips[item[0]] / (item[1] + 1), item[1], item[0]))
+        return [{"site": v, "pips": self.pips[v], "roads": d} for v, d in ranked[:3]]
+
     def snapshot(self, p: Position) -> dict:
         f, seat = p.feature_values(), p.seat
         production = p.production()
@@ -205,7 +211,8 @@ class _Context:
                 "rounds": {"settlement": _num(f["afford_settlement"], 1), "city": _num(f["afford_city"], 1)},
                 "rates": p.trade_rates(seat), "length": p.lengths()[seat], "route_owner": p.route_owner,
                 "knights": p.knights[seat], "army_owner": p.army_owner, "sites": sites,
-                "best_site": self.best_site(sites),
+                "dev_cards": len(p.cards) + len(p.new_cards),
+                "best_site": self.best_site(sites), "top_sites": self.top_sites(sites),
                 "dead": [name for name, key in (("road", "road"), ("settlement", "settlement"),
                                                 ("city", "city"), ("dev_card", "development"))
                          if f[f"dead_{key}"]]}
@@ -237,12 +244,14 @@ class _Context:
             e["road_length_after"] = a["length"]
         if a["route_owner"] != b["route_owner"]:
             e["longest_road_holder_after"] = a["route_owner"]
+        if a["dev_cards"] != b["dev_cards"]:
+            e["dev_cards_held_after"] = a["dev_cards"]
         if a["knights"] != b["knights"]:
             e["knights_after"] = a["knights"]
         if a["army_owner"] != b["army_owner"]:
             e["largest_army_holder_after"] = a["army_owner"]
-        if a["best_site"] != b["best_site"]:
-            e["best_open_site_after"] = a["best_site"]
+        if a["top_sites"] != b["top_sites"]:
+            e["open_sites_top3_after"] = a["top_sites"]
         if len(a["sites"]) != len(b["sites"]):
             e["reachable_open_sites_after"] = len(a["sites"])
         if a["dead"] != b["dead"]:
@@ -259,13 +268,16 @@ class _Context:
         return +unseen
 
     def road_text(self, after: Position) -> str:
-        before, sites = self.now["sites"], after.expansion(self.p.seat)[0]
+        seat, before, sites = self.p.seat, self.now["sites"], after.expansion(self.p.seat)[0]
+        award = ""
+        if after.route_owner != self.now["route_owner"]:
+            award = "; takes longest road" if after.route_owner == seat else "; longest road changes holder"
         improved = [(v, d) for v, d in sites.items() if d < before.get(v, 99)]
         if not improved:
-            return "no new site in reach"
+            return "no new site in reach" + award
         v, d = min(improved, key=lambda item: (-self.pips[item[0]], item[1], item[0]))
         where = "opens site" if d == 0 else f"{d} more road{'s' if d > 1 else ''} to site"
-        return f"{where} {v}: {self.pips[v]} pips, {self.site_text(v)}"
+        return f"{where} {v}: {self.pips[v]} pips, {self.site_text(v)}{award}"
 
 
 def _trade_text(action: dict) -> str:
@@ -432,6 +444,7 @@ def brief_state(observation: dict, known_development_plays=None) -> dict:
                         "settlement": int(f["settlements_left"]), "city": int(f["cities_left"])},
         "best_open_site": ctx.now["best_site"],
         "reachable_open_sites": len(ctx.now["sites"]),
+        "open_sites_top3": ctx.now["top_sites"],
         "longest_road": {"length": lengths[seat], "holder": p.route_owner,
                          "margin": lengths[seat] - max(lengths[i] for i in others)},
         "largest_army": {"knights": p.knights[seat], "holder": p.army_owner,
