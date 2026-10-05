@@ -328,7 +328,7 @@ def check(url):
         page.wait_for_selector("#board .hex")
         assert page.locator("#hand .commodity").count() == 0
         assert page.locator("#hand .city-improvements").count() == 0
-        assert "development" in page.locator("#players").inner_text()
+        assert page.locator('#players [data-chip="development"]').count() == 3
         # Exercise real SVG hit targets and confirmation dialogs during setup.
         for _ in range(4):
             try:
@@ -471,7 +471,7 @@ def check(url):
             page.wait_for_selector("#board .hex")
             assert page.locator("#hand .commodity").count() == 3
             assert page.locator("#hand .city-improvements").count() == 1
-            assert "progress" in page.locator("#players").inner_text()
+            assert page.locator('#players [data-chip="progress"]').count() == page.evaluate("view.game.players.length")
             page.reload()
             page.wait_for_selector("#board .hex")
             assert "CITIES & KNIGHTS" in page.locator("#brandExpansion").inner_text()

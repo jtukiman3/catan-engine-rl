@@ -736,7 +736,7 @@ async function api(path,opt={},authToken=token,timeoutMs=8000){let controller=ty
 function save(){if(room&&token)localStorage.setItem(`seafarers:${room}`,token);location.hash=room||""}
 function setConnection(message=""){$("connectionStatus").textContent=message;$("connectionStatus").hidden=!message}
 function resetConnection(){connectionFailures=0;setConnection()}
-function resetInteraction(){resetPresentation();shownResultKey=null;$("tableMode").hidden=true;$("gameHeader").classList.remove("has-table-mode");resetBoardCamera();testFeedback=null;$("dialog").hidden=true;actionDialog=null;selectedType=null;selectedSource=null;selectedProgressCard=null;selectedActionTrack=null;selectedInventorHex=null;selectedInventorSecond=null;drag=null}
+function resetInteraction(){resetPresentation();$("infoPopover").hidden=true;shownResultKey=null;$("tableMode").hidden=true;$("gameHeader").classList.remove("has-table-mode");resetBoardCamera();testFeedback=null;$("dialog").hidden=true;actionDialog=null;selectedType=null;selectedSource=null;selectedProgressCard=null;selectedActionTrack=null;selectedInventorHex=null;selectedInventorSecond=null;drag=null}
 function selectLandingTab(tab){document.querySelectorAll("[data-tab]").forEach(x=>x.classList.toggle("active",x.dataset.tab===tab));$("createForm").hidden=tab!=="create";$("joinForm").hidden=tab!=="join";$("reconnectPanel").hidden=true}
 function abandonReconnect(){sessionGeneration++;clearInterval(poll);poll=null;refreshInFlight=null;room=null;token=null;view=null;resetInteraction();resetConnection();if(history.replaceState)history.replaceState(null,"",location.pathname+location.search)}
 function terminalSession(error,expectedRoom=room,expectedToken=token,generation=sessionGeneration){if(generation!==sessionGeneration||room!==expectedRoom||token!==expectedToken)return false;localStorage.removeItem(`seafarers:${expectedRoom}`);sessionGeneration++;clearInterval(poll);poll=null;refreshInFlight=null;room=null;token=null;view=null;resetInteraction();resetConnection();$("landing").hidden=false;$("lobby").hidden=true;$("table").hidden=true;$("roomBadge").textContent="";$("brandExpansion").textContent="EXPANSIONS";$("joinCode").value=expectedRoom;selectLandingTab("join");$("landingError").textContent=error.status===404?`Room ${expectedRoom} is no longer available on this server. Create or join another room.`:`Your saved seat for room ${expectedRoom} is no longer valid. Join again if the room is still open.`;if(history.replaceState)history.replaceState(null,"",location.pathname+location.search);return true}
@@ -813,9 +813,40 @@ function improvementBadge(track,level){const a=cityAbilities[track];return `<but
 function showImprovement(track){const a=cityAbilities[track],level=view.game.you?.improvements?.[track]||0;openDialog(`${pretty(track)} · level ${level}`,`<div class="ability-description"><span aria-hidden="true">${a.icon}</span><h3>${a.name}${level>=3?" unlocked":" · unlocks at level 3"}</h3><p>${esc(a.effect)}</p></div>`)}
 function improvementSummary(values){return Object.entries(values||{}).map(([track,level])=>`${pretty(track)} ${level}${level>=3?` · ${cityAbilities[track]?.name||""}`:""}`).join(" · ")}
 function cardName(card){return pretty(typeof card==="string"?card:card?.name||card?.card||"Progress card")}
-function playerCard(p,g,own=false){
-  const ck=hasCitiesKnights(),name=view.seats[p.id]?.name||p.name||`Player ${p.id+1}`,current=g.current_player===p.id;
-  return `<div ${own?'id="yourPlayer"':""} class="player ${own?"your-player":""} ${current?"current":""}" data-player="${p.id}" style="--seat-color:${colors[p.id]}"><div class="player-line"><span class="seat-avatar" aria-hidden="true">${esc(name[0]?.toUpperCase()||"?")}<small class="seat-number" title="Player ${p.id+1}">${p.id+1}</small></span><span class="player-name" title="${esc(name)}">${esc(name)}${own||g.turn_order?`<small>${own?(p.id===view.seat?"You":"Playing as"):""}${g.turn_order?`${own?" · ":""}Start ${g.turn_order.indexOf(p.id)+1}/${g.turn_order.length}`:""}</small>`:""}</span><span class="player-score">${own?(p.score??0):(p.visible_score??0)} <small>VP${own?" · private":""}</small></span></div><div class="player-cards"><span class="card-back" aria-hidden="true"></span><small>${p.public_hand_count??0} cards${ck?` · ${p.progress_count??0} progress`:p.development_count!=null?` · ${p.development_count} development`:""}${!ck?` · ${p.played_knights??0} played knights`:""}${ck&&p.defender_points?` · ${p.defender_points} defender VP`:""}${ck&&p.walls?` · ${p.walls} wall${p.walls===1?"":"s"}`:""}</small></div>${p.has_longest_route||p.has_largest_army?`<div class="player-awards">${p.has_longest_route?"<span>Longest Road · +2 VP</span>":""}${p.has_largest_army?"<span>Largest Army · +2 VP</span>":""}</div>`:""}${ck&&p.improvements?`<div class="improvement-summary">${improvementSummary(p.improvements)}</div>`:""}${ck?knightSummary(p,g):""}</div>`;
+// Compact public seat summary: icon chips with labels; full text lives in the details popover.
+function playerCard(p,g,own=false,pinned=null){
+  const ck=hasCitiesKnights(),name=view.seats[p.id]?.name||p.name||`Player ${p.id+1}`,current=g.current_player===p.id,score=own?(p.score??0):(p.visible_score??0);
+  return `<div ${own?'id="yourPlayer"':""} class="player ${own?"your-player":""} ${current?"current":""}" data-player="${p.id}" style="--seat-color:${colors[p.id]}" role="group" tabindex="0" aria-label="${esc(name)} · ${score} VP${current?" · taking a turn":""} · press Enter for details"><div class="player-line"><span class="seat-avatar" aria-hidden="true">${esc(name[0]?.toUpperCase()||"?")}<small class="seat-number" title="Player ${p.id+1}">${p.id+1}</small></span><span class="player-name" title="${esc(name)}">${esc(name)}${own||g.turn_order?`<small>${own?(p.id===view.seat?"You":"Playing as"):""}${g.turn_order?`${own?" · ":""}Start ${g.turn_order.indexOf(p.id)+1}/${g.turn_order.length}`:""}</small>`:""}</span><span class="player-score">${score} <small>VP${own?" · private":""}</small></span></div><div class="player-chips">${playerChips(p,g,ck,pinned)}</div></div>`;
+}
+const chipIcons={
+ hand:'<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="3.5" width="11" height="15" rx="2" fill="#4b7269" stroke="#f8eccf" stroke-width="1.3"/><rect x="9" y="6" width="11" height="15" rx="2" fill="#6d978a" stroke="#f8eccf" stroke-width="1.3"/></svg>',
+ development:'<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="2.2" fill="#7c6a93" stroke="#f3e7c7" stroke-width="1.3"/><path d="m12 7.3 1.4 2.9 3.1.4-2.3 2.1.6 3.1-2.8-1.5-2.8 1.5.6-3.1-2.3-2.1 3.1-.4Z" fill="#f1d27a"/></svg>',
+ progress:'<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="2.2" fill="#f4ecd4" stroke="#7b7a62" stroke-width="1.2"/><path d="M8 8h8" stroke="#75a882" stroke-width="2.4"/><path d="M8 12h8" stroke="#d5b45e" stroke-width="2.4"/><path d="M8 16h8" stroke="#829aca" stroke-width="2.4"/></svg>',
+ knight:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 13.5c0-5.2 2.7-8.8 6-8.8s6 3.6 6 8.8V19H6Z" fill="#9db0b7" stroke="#3d5660" stroke-width="1.3"/><path d="M8.3 11.6h7.4v2.6H8.3Z" fill="#26404a"/><path d="M12 4.7v6.9" stroke="#3d5660" stroke-width="1.2"/><path d="M8.6 4.8c1.4-2.6 5.4-2.6 6.8 0Z" fill="#c45b4a"/></svg>',
+ shield:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.8 19.2 5.4v6.1c0 4.7-3.2 8-7.2 9.7-4-1.7-7.2-5-7.2-9.7V5.4Z" fill="#286d5c" stroke="#e8d9a8" stroke-width="1.2"/><path d="m8.8 12 2.2 2.2 4.2-4.6" fill="none" stroke="#fff7e2" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+ defender:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7.5 2.5h3.3l1.2 5.5-3.4 1ZM16.5 2.5h-3.3L12 8l3.4 1Z" fill="#c45b4a"/><circle cx="12" cy="14.6" r="6" fill="#e5bb4f" stroke="#8a6524" stroke-width="1.2"/><path d="m12 11.2 1 2.1 2.3.3-1.7 1.6.4 2.3-2-1.1-2 1.1.4-2.3-1.7-1.6 2.3-.3Z" fill="#fff4cf"/></svg>',
+ wall:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 20V9h3V6h3.2v3h4.6V6h3.2v3h3v11Z" fill="#b68f79" stroke="#6f554b" stroke-width="1.2"/><path d="M3.5 13.5h17m-17 3.5h17M8.5 13.5V17m7-3.5V17M12 9v4.5" stroke="#eee0bd" stroke-width="1"/></svg>',
+ road:color=>`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 18.5 19.5 5.5" stroke="#2f2a24" stroke-width="6.6" stroke-linecap="round"/><path d="M4.5 18.5 19.5 5.5" stroke="${color}" stroke-width="4.2" stroke-linecap="round"/></svg>`,
+};
+const trackNames={SCIENCE:"Science",TRADE:"Trade",POLITICS:"Politics"};
+function knightStats(p,g){const knights=Object.values(g.knights||{}).filter(k=>k.owner===p.id),active=knights.filter(k=>k.active);return{total:knights.length,active:active.length,defense:active.reduce((n,k)=>n+({BASIC:1,STRONG:2,MIGHTY:3}[k.level]||Number(k.level)||0),0)}}
+function improvementPips(levels){return `<span class="improvement-pips" aria-hidden="true">${Object.keys(trackNames).map(track=>`<span class="pip-track pip-${track.toLowerCase()}">${Array.from({length:5},(_,i)=>`<i${i<(levels?.[track]||0)?' class="on"':""}></i>`).join("")}</span>`).join("")}</span>`}
+function playerChips(p,g,ck,pinned=null){
+  const plural=(n,word)=>`${n} ${word}${n===1?"":"s"}`,award='<i class="award-mark" aria-hidden="true">+2</i>',chips=[];
+  const chip=(kind,icon,value,label,extra="",after="")=>`<span class="pchip pchip-${kind}${extra}" data-chip="${kind}" role="img" aria-label="${esc(label)}" title="${esc(label)}">${icon}<b>${value}</b>${after}</span>`;
+  const hand=p.public_hand_count??0;chips.push(chip("hand",chipIcons.hand,hand,`${plural(hand,"card")} in hand`));
+  if(ck)chips.push(chip("progress",chipIcons.progress,p.progress_count??0,plural(p.progress_count??0,"progress card")));
+  else if(p.development_count!=null)chips.push(chip("development",chipIcons.development,p.development_count,plural(p.development_count,"development card")));
+  if(!ck){const knights=p.played_knights??0;chips.push(chip("knights",chipIcons.knight,knights,`${plural(knights,"played knight")}${p.has_largest_army?" · Largest Army +2 VP":""}`,p.has_largest_army?" award":"",p.has_largest_army?award:""))}
+  if(Number.isInteger(p.longest_route)){
+    const held=!!p.has_longest_route,label=`Longest road ${p.longest_route}${held?" · holds Longest Road +2 VP":""}`;
+    chips.push(`<button type="button" class="pchip pchip-road${held?" award":""}" data-chip="road" data-road-player="${p.id}" aria-pressed="${pinned===p.id}" aria-label="${esc(label)} · show on the board" title="${esc(label)} · hover or tap to show it on the board">${chipIcons.road(colors[p.id])}<b>${p.longest_route}</b>${held?award:""}</button>`);
+  }else if(p.has_longest_route)chips.push(chip("road",chipIcons.road(colors[p.id]),"+2","Longest Road · +2 VP"," award"));
+  if(ck&&p.improvements){const label=`City improvements: ${Object.entries(trackNames).map(([track,name])=>`${name} ${p.improvements[track]||0}`).join(", ")}`;chips.push(`<span class="pchip pchip-improvements" data-chip="improvements" role="img" aria-label="${esc(label)}" title="${esc(label)}">${improvementPips(p.improvements)}</span>`)}
+  if(ck){const s=knightStats(p,g);chips.push(chip("defense",chipIcons.shield,s.defense,`Defense ${s.defense} · ${s.active} of ${plural(s.total,"knight")} active`,"",`<small>${s.active}/${s.total}</small>`))}
+  if(p.defender_points)chips.push(chip("defender",chipIcons.defender,p.defender_points,`Defender of Catan · ${p.defender_points} VP`));
+  if(p.walls)chips.push(chip("walls",chipIcons.wall,p.walls,plural(p.walls,"city wall")));
+  return chips.join("");
 }
 // Small vector symbols keep the hand readable without raster assets or animation.
 const materialSymbols={
@@ -958,6 +989,101 @@ function renderBarbarianApproach(g){
   panel.innerHTML=`<div class="barbarian-heading"><strong>Barbarians</strong><span>${barbarian.resolving?"Attack resolving · choose city losses":`Attack in ${distance} advance${distance===1?"":"s"}`}</span></div><div class="barbarian-route" role="img" aria-label="Barbarian ship ${distance} advances from Catan">${Array.from({length:start+1},(_,i)=>`<span class="barbarian-stop ${i===progress?"fleet-here":""} ${i<=progress?"passed":""}" aria-hidden="true">${i===progress?"⛵":i===start?"🏰":"·"}</span>`).join("")}</div><div class="barbarian-strength">${barbarian.resolving?"All cities are assessed together":`🛡 Knights ${defense} <span>/</span> ⚔ Barbarians ${strength}<small>${defense>=strength?"Currently defended":"More active knights needed"}</small>`}</div>`;
 }
 function renderCKStatus(g){let box=$("ckStatus"),barbarian=g.barbarian;if(!barbarian){box.innerHTML="";return}let start=barbarian.start_distance||7,distance=barbarian.distance??start,decks=g.progress_decks||{},merchant=g.merchant;box.innerHTML=`<div class="event-line"><b>${g.event_die?`Event: ${pretty(g.event_die)}`:"Event die"}</b><span>Barbarians ${distance}/${start}</span></div><div class="barbarian-track" aria-label="Barbarian fleet ${distance} spaces away">${Array.from({length:start},(_,i)=>`<i class="${i>=distance?"advanced":""}"></i>`).join("")}</div>${Object.keys(decks).length?`<div class="progress-decks">${Object.entries(decks).map(([track,n])=>`<span class="track-${track.toLowerCase()}">${pretty(track)} ${n}</span>`).join("")}</div>`:""}${merchant?`<small>Merchant: ${esc(view.seats[merchant.owner]?.name||`Player ${merchant.owner+1}`)} · ${pretty(merchant.resource)} 2:1 · +1 VP</small>`:""}`}
+// Public bank and deck counts. Totals come from the engine's supply when available.
+const trackColors={SCIENCE:"#75a882",TRADE:"#d5b45e",POLITICS:"#829aca"};
+const trackGlyphs={SCIENCE:'<path d="M10.2 6.5h3.6m-2.8 0v3.8L8 16.3c-.4.9.1 1.5 1 1.5h6c.9 0 1.4-.6 1-1.5l-3-6V6.5" fill="none" stroke="#fff" stroke-width="1.4" stroke-linejoin="round"/>',TRADE:'<path d="M12 6.5v10m-3.5 0h7M7.5 9h9M7.5 9l-1.6 3.4h3.2Zm9 0-1.6 3.4h3.2Z" fill="none" stroke="#fff" stroke-width="1.3" stroke-linejoin="round"/>',POLITICS:'<path d="M8.3 17.5v-6.6h1.6V9.1h1.3v1.8h1.6V9.1h1.3v1.8h1.6v6.6Z" fill="#fff"/>'};
+function progressDeckIcon(track){return `<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="2.2" fill="${trackColors[track]||"#8a8a72"}" stroke="#f3e7c7" stroke-width="1.3"/>${trackGlyphs[track]||""}</svg>`}
+function bankItems(g){
+  const supply=g.supply||{},ck=hasCitiesKnights(),items=[],ordered=(values,order)=>[...order.filter(k=>k in (values||{})),...Object.keys(values||{}).filter(k=>!order.includes(k))].map(k=>[k,values[k]]);
+  for(const [resource,count] of ordered(g.bank,["BRICK","LUMBER","WOOL","GRAIN","ORE"]))items.push({key:resource,group:"resources",name:pretty(resource),count,total:supply.resources,icon:`<svg viewBox="0 0 52 52" aria-hidden="true">${materialSymbols[resource]||""}</svg>`});
+  if(!ck&&Number.isInteger(g.development_deck_count))items.push({key:"DEVELOPMENT",group:"decks",name:"Development cards",count:g.development_deck_count,total:supply.development||null,icon:chipIcons.development});
+  if(ck){
+    for(const [commodity,count] of ordered(g.commodity_bank,["CLOTH","PAPER","COIN"]))items.push({key:commodity,group:"commodities",name:pretty(commodity),count,total:supply.commodities,icon:`<svg viewBox="0 0 52 52" aria-hidden="true">${materialSymbols[commodity]||""}</svg>`});
+    for(const [track,count] of ordered(g.progress_decks,["SCIENCE","TRADE","POLITICS"]))items.push({key:track,group:"progress",name:`${pretty(track)} progress cards`,count,total:supply.progress?.[track]||null,icon:progressDeckIcon(track)});
+  }
+  return items.map(item=>({...item,low:item.count<=3,text:`${item.name}: ${item.count}${Number.isInteger(item.total)?` of ${item.total}`:""} ${item.group==="progress"?"in the deck":"left"}`}));
+}
+function renderBankStrip(g){
+  const strip=$("bankStrip"),items=bankItems(g);let previous=null;
+  const html=items.length?`<span class="bank-title" aria-hidden="true">Bank</span>${items.map(item=>{const gap=previous&&previous!==item.group?'<i class="bank-sep" aria-hidden="true"></i>':"";previous=item.group;return `${gap}<button type="button" class="bank-chip bank-${item.group}${item.low?" low":""}${item.count?"":" empty"}" data-bank="${esc(item.key)}" aria-label="${esc(item.text)}${item.low?" · running low":""}" title="${esc(item.text)}">${item.icon}<b>${item.count}</b></button>`}).join("")}`:"";
+  strip.hidden=!html;if(strip.renderedHTML!==html){strip.innerHTML=html;strip.renderedHTML=html}
+}
+function bankDetailsHTML(g,focus){
+  const groups=[["resources","Resources"],["decks","Development deck"],["commodities","Commodities"],["progress","Progress decks"]],items=bankItems(g);
+  return `${groups.map(([group,title])=>{const rows=items.filter(item=>item.group===group);return rows.length?`<h4>${title}</h4><ul class="detail-list">${rows.map(item=>`<li class="${item.low?"low":""}${item.key===focus?" focused":""}"><span class="detail-icon">${item.icon}</span><span>${esc(item.name)}</span><strong>${item.count}${Number.isInteger(item.total)?`<small> of ${item.total}</small>`:""}</strong>${item.low?`<small>${item.count?"Running low":"None left"}</small>`:""}</li>`).join("")}</ul>`:""}).join("")}<p class="detail-note">${hasCitiesKnights()?"Played progress cards return to the bottom of their deck.":"Counts are public. Cards in hands are not shown."}</p>`;
+}
+function playerDetailsHTML(p,g){
+  const ck=hasCitiesKnights(),own=p.id===g.you?.id,plural=(n,word)=>`${n} ${word}${n===1?"":"s"}`,rows=[];
+  const row=(icon,label,value,note="",extra="")=>`<li><span class="detail-icon">${icon}</span><span>${label}</span><strong>${value}</strong>${note?`<small>${note}</small>`:""}${extra}</li>`;
+  rows.push(row(chipIcons.hand,"Cards in hand",p.public_hand_count??0,ck?"Resources and commodities":"Resource cards"));
+  if(ck)rows.push(row(chipIcons.progress,"Progress cards",p.progress_count??0,"Held, not yet played"));
+  else rows.push(row(chipIcons.development,"Development cards",p.development_count??0,"Held, including any victory point cards"));
+  if(!ck)rows.push(row(chipIcons.knight,"Knights played",p.played_knights??0,p.has_largest_army?"Holds Largest Army · +2 VP":"Largest Army needs at least 3 and the most"));
+  if(Number.isInteger(p.longest_route)||p.has_longest_route){const n=p.longest_route;rows.push(row(chipIcons.road(colors[p.id]),"Longest road",Number.isInteger(n)?n:"—",p.has_longest_route?"Holds Longest Road · +2 VP":"Longest Road needs at least 5 and the longest",Number.isInteger(n)&&n>0?`<button type="button" class="detail-action" data-road-player="${p.id}" aria-pressed="${routeHighlight.pinned===p.id}">${routeHighlight.pinned===p.id?"Hide on board":"Show on board"}</button>`:""))}
+  if(ck&&p.improvements)rows.push(row(improvementPips(p.improvements),"City improvements",Object.values(p.improvements).reduce((a,b)=>a+b,0),esc(improvementSummary(p.improvements))));
+  if(ck){const s=knightStats(p,g);rows.push(row(chipIcons.shield,"Defense",s.defense,`${s.active} of ${plural(s.total,"knight")} active`))}
+  if(ck)rows.push(row(chipIcons.defender,"Defender of Catan",`${p.defender_points||0} VP`));
+  if(ck)rows.push(row(chipIcons.wall,"City walls",p.walls||0));
+  if(p.has_merchant)rows.push(row(`<svg viewBox="0 0 80 64" aria-hidden="true">${progressIcons.bag}</svg>`,"Merchant","+1 VP","Controls the merchant"));
+  const breakdown=Object.entries(p.public_score_breakdown||{}).filter(([,n])=>n),visible=breakdown.reduce((n,[,v])=>n+v,0),revealed=own||g.winner!=null,hidden=revealed&&Number.isInteger(p.score)?p.score-visible:0;
+  const vpRows=[...breakdown.map(([source,n])=>`<tr><th scope="row">${esc(source)}</th><td>${n}</td></tr>`),...(hidden>0?[`<tr><th scope="row">Victory point cards${own&&g.winner==null?" (private)":""}</th><td>${hidden}</td></tr>`]:[])];
+  const total=revealed?(p.score??visible):(p.visible_score??visible);
+  return `<ul class="detail-list">${rows.join("")}</ul><h4>Victory points</h4><table class="vp-table"><tbody>${vpRows.join("")||'<tr><th scope="row">No points yet</th><td>0</td></tr>'}</tbody><tfoot><tr><th scope="row">${revealed?(own&&g.winner==null?"Your total":"Total"):"Visible total"}</th><td>${total}</td></tr></tfoot></table>${!revealed&&!ck?'<p class="detail-note">Victory point cards stay hidden until the game ends.</p>':""}`;
+}
+// One small non-modal popover for bank and seat details; it follows live updates.
+let infoPopover=null,lastPointerDown=null;
+function infoPopoverAnchor(){return infoPopover?.kind==="player"?document.querySelector(`#players [data-player="${infoPopover.id}"]`):$("bankStrip")}
+function positionInfoPopover(){
+  const pop=$("infoPopover"),anchor=infoPopoverAnchor();if(pop.hidden)return;
+  const sheet=innerWidth<=600||!anchor;pop.classList.toggle("sheet",sheet);
+  if(sheet){pop.style.left=pop.style.top="";return}
+  const r=anchor.getBoundingClientRect(),w=pop.offsetWidth,h=pop.offsetHeight;
+  let top=r.bottom+8;if(top+h>innerHeight-8&&r.top-h-8>=8)top=r.top-h-8;
+  pop.style.left=`${Math.round(Math.max(8,Math.min(r.left,innerWidth-w-8)))}px`;pop.style.top=`${Math.round(Math.max(8,top))}px`;
+}
+function renderInfoPopover(){
+  if(!infoPopover)return;
+  const g=view?.game,pop=$("infoPopover");
+  if(!g||!view.started||infoPopover.room!==view.room||infoPopover.generation!==sessionGeneration)return closeInfoPopover(false);
+  let title,html;
+  if(infoPopover.kind==="player"){const p=(g.players||[]).find(x=>x.id===infoPopover.id);if(!p)return closeInfoPopover(false);const name=view.seats[p.id]?.name||p.name||`Player ${p.id+1}`;title=`${name}${p.id===g.you?.id?" (you)":""}`;html=playerDetailsHTML(p,g);pop.style.setProperty("--seat-color",colors[p.id])}
+  else{title="Bank & decks";html=bankDetailsHTML(g,infoPopover.id);pop.style.removeProperty("--seat-color")}
+  $("infoPopoverTitle").textContent=title;
+  const body=$("infoPopoverBody");if(body.renderedHTML!==html){body.innerHTML=html;body.renderedHTML=html}
+  pop.dataset.kind=infoPopover.kind;pop.hidden=false;positionInfoPopover();
+}
+function openInfoPopover(kind,id){
+  const returnFocus=document.activeElement;infoPopover={kind,id,room:view?.room,generation:sessionGeneration,returnFocus};renderInfoPopover();
+  if(!$("infoPopover").hidden)$("closeInfoPopover").focus({preventScroll:true});
+}
+function toggleInfoPopover(kind,id){if(infoPopover&&infoPopover.kind===kind&&infoPopover.id===id)closeInfoPopover(true);else openInfoPopover(kind,id)}
+function closeInfoPopover(restoreFocus=false){
+  const previous=infoPopover;infoPopover=null;$("infoPopover").hidden=true;$("infoPopoverBody").renderedHTML=null;
+  if(!restoreFocus||!previous)return;
+  // Seat cards re-render on updates; fall back to the current card for that seat.
+  const target=previous.returnFocus?.isConnected?previous.returnFocus:previous.kind==="player"?document.querySelector(`#players [data-player="${previous.id}"]`):null;
+  target?.focus({preventScroll:true});
+}
+function syncRoadChips(){
+  const pinned=routeHighlight.room===view?.room?routeHighlight.pinned:null,active=activeRoutePlayer();
+  document.querySelectorAll("[data-road-player]").forEach(el=>{const id=Number(el.dataset.roadPlayer);el.setAttribute("aria-pressed",String(pinned===id));el.classList.toggle("highlighting",active===id&&routeHighlightDrawn===id);if(el.classList.contains("detail-action"))el.textContent=pinned===id?"Hide on board":"Show on board"});
+}
+function setRouteHover(pid){
+  if(routeHighlight.room!==view?.room)routeHighlight={room:view?.room,pinned:null,hover:null};
+  routeHighlight.hover=pid;updateRouteHighlight();syncRoadChips();
+}
+function toggleRoutePin(pid){
+  if(routeHighlight.room!==view?.room)routeHighlight={room:view?.room,pinned:null,hover:null};
+  routeHighlight.pinned=routeHighlight.pinned===pid?null:pid;updateRouteHighlight();
+  if(routeHighlight.pinned===pid&&routeHighlightDrawn!==pid){
+    // Only the engine's length is authoritative; never pin a path that disagrees with it.
+    routeHighlight.pinned=null;updateRouteHighlight();
+    const p=view?.game?.players?.find(x=>x.id===pid),name=view.seats[pid]?.name||`Player ${pid+1}`;
+    toast(p?.longest_route?`${name}: longest road ${p.longest_route} · board highlight unavailable`:`${name} has no roads or ships yet`);
+  }
+  syncRoadChips();
+}
+function clearRouteHighlight(){routeHighlight={room:view?.room,pinned:null,hover:null};updateRouteHighlight();syncRoadChips()}
 function renderTableMode(){let t=view.test||{},shown=!!(t.enabled||view.bots_paused),state=t.editing?"Host editing · play paused":view.bots_paused?"Bots paused":"Bots running";$("tableMode").hidden=!shown;$("tableMode").textContent=t.enabled?`Test mode · ${state}`:state;$("gameHeader").classList.toggle("has-table-mode",shown)}
 function renderTradePreferences(){
   const seat=view?.seats?.[view.seat],available=seat&&!seat.bot&&typeof seat.auto_decline_trades==="boolean";
@@ -972,7 +1098,10 @@ function renderGame(){renderBarbarianApproach(view.game);$("gameOptionsSummary")
   $("pairedTurnStatus").hidden=!pairShown;
   if(pairShown){const name=id=>view.seats[id]?.name||`Player ${id+1}`;$("pairedTurnStatus").textContent=classic?(classic.is_special?`${name(classic.builder)} · Classic special building (Beta): build or pass. No trades, card play, ship moves or wins. Next roll: ${name((classic.normal_player+1)%players.length)}.`:`${name(classic.normal_player)} · Normal turn. Classic special building (Beta) follows for every other player.`):pair.is_special?`${name(pair.special_player)} · Special turn: build, bank trade, play cards. No dice roll or player trades. Next roll: ${name((pair.normal_player+1)%players.length)}.`:`${name(pair.normal_player)} · Normal turn. Next: ${name(pair.special_player)} takes a special action turn.`;}
 
-  $("players").innerHTML=players.slice().sort((a,b)=>(a.id-youId+players.length)%players.length-(b.id-youId+players.length)%players.length).map(p=>playerCard(p,g,p.id===youId)).join("");
+  const pinnedRoute=routeHighlight.room===view.room?routeHighlight.pinned:null,playerHTML=players.slice().sort((a,b)=>(a.id-youId+players.length)%players.length-(b.id-youId+players.length)%players.length).map(p=>playerCard(p,g,p.id===youId,pinnedRoute)).join("");
+  // Polls repeat unchanged seats; keep the DOM (hover, focus) unless something changed.
+  if($("players").renderedHTML!==playerHTML){$("players").innerHTML=playerHTML;$("players").renderedHTML=playerHTML}
+  renderBankStrip(g);
   $("turnText").textContent=g.winner!=null?`${view.seats[g.winner]?.name} wins!`:(g.special_build?.is_special?"Special build · ":g.paired_turn?.is_special?"Special · ":"")+(g.phase?.replaceAll("_"," ")||"In progress");$("dice").textContent=g.last_roll?`🎲 ${Array.isArray(g.last_roll)?g.last_roll.join(" + "):g.last_roll}`:"";
   let resources=g.you?.resources||{},commodities=g.you?.commodities||{},ready=g.you?.development_cards||[],fresh=g.you?.new_development_cards||[],progress=g.you?.progress_cards||[];
   let freshVP=fresh.filter(c=>c==="VICTORY_POINT"),freshLater=fresh.filter(c=>c!=="VICTORY_POINT");
@@ -981,7 +1110,7 @@ function renderGame(){renderBarbarianApproach(view.game);$("gameOptionsSummary")
   $("hand").querySelectorAll("[data-progress-card]").forEach(button=>button.onclick=()=>showProgressCard(button.dataset.progressCard));
   $("hand").querySelectorAll("[data-development-card]").forEach(button=>button.onclick=()=>showDevelopmentCard(button.dataset.developmentCard,button.dataset.fresh==="true"));
   $("hand").querySelectorAll("[data-improvement]").forEach(button=>button.onclick=()=>showImprovement(button.dataset.improvement));
-  if(ck)renderCKStatus(g);else $("ckStatus").innerHTML="";$("status").textContent=view.test?.editing?(view.is_host?"Editing position · choose a tool and click the board":"Host is editing · play paused"):selectedProgressCard==="INVENTOR"?(selectedInventorHex?"Inventor: choose the second tile · tap the first again to reset":"Inventor: choose the first tile"):selectedSource?"Now choose the glowing destination":selectedActionTrack?`${pretty(selectedActionTrack)}: choose a highlighted city`:selectedProgressCard?`${pretty(selectedProgressCard)}: choose a highlighted place`:statusText(g);renderGameLog(g);$("botToggle").hidden=$("botStep").hidden=!view.is_host;$("botToggle").textContent=view.bots_paused?"Resume bots":"Pause bots";renderBoard(g);renderActions(g);renderTradeOffer(g);renderRollStats(g);renderTestFeedback();renderJevStatus();renderGameSummary(g)}
+  if(ck)renderCKStatus(g);else $("ckStatus").innerHTML="";$("status").textContent=view.test?.editing?(view.is_host?"Editing position · choose a tool and click the board":"Host is editing · play paused"):selectedProgressCard==="INVENTOR"?(selectedInventorHex?"Inventor: choose the second tile · tap the first again to reset":"Inventor: choose the first tile"):selectedSource?"Now choose the glowing destination":selectedActionTrack?`${pretty(selectedActionTrack)}: choose a highlighted city`:selectedProgressCard?`${pretty(selectedProgressCard)}: choose a highlighted place`:statusText(g);renderGameLog(g);$("botToggle").hidden=$("botStep").hidden=!view.is_host;$("botToggle").textContent=view.bots_paused?"Resume bots":"Pause bots";renderBoard(g);renderActions(g);renderTradeOffer(g);renderRollStats(g);renderTestFeedback();renderJevStatus();renderGameSummary(g);syncRoadChips();renderInfoPopover()}
 let popupQueue=[],popupTimer=null,botCueTimer=null,activeBotFocus=null,popupsEnabled=true;
 try{popupsEnabled=localStorage.getItem("catan:event-popups")!=="off"}catch{}
 function resetPresentation(){
@@ -1062,11 +1191,70 @@ function updateBotFocus(){
   updateMapPreview();
   updateInventorSelection();
   updateMerchantMarker();
+  updateRouteHighlight();
   const ring=$("botActionHighlight");if(!activeBotFocus||!view?.game){ring.hidden=true;return}
   const rect=$("boardViewport").getBoundingClientRect();let p;
   if(boardMode==="hd2d")p=CatanBoard3D.project(activeBotFocus,boardCamera(),rect);
   else{const matrix=$("board").getScreenCTM();if(!matrix){ring.hidden=true;return}p={x:matrix.a*activeBotFocus.x+matrix.c*activeBotFocus.y+matrix.e-rect.left,y:matrix.b*activeBotFocus.x+matrix.d*activeBotFocus.y+matrix.f-rect.top}}
   ring.hidden=false;ring.style.left=`${p.x}px`;ring.style.top=`${p.y}px`;
+}
+// Mirrors SeafarersGame._longest_route: a trail over the player's own routes,
+// each edge used once. It may end at, but not continue through, a vertex with
+// an opponent's building or knight, and may switch between road and ship only
+// at a vertex holding the player's own building. Returns one longest trail.
+function longestRoutePath(pieces,pid){
+  const {routes={},edges={},buildings={},knights={}}=pieces||{};
+  const owned=Object.entries(routes).filter(([id,r])=>r?.owner===pid&&edges[id]).map(([id,r])=>({id,kind:r.kind,a:edges[id].a,b:edges[id].b}));
+  const incident=new Map();
+  owned.forEach((e,i)=>{for(const v of [e.a,e.b]){if(!incident.has(v))incident.set(v,[]);incident.get(v).push(i)}});
+  const blocked=v=>(buildings[v]!=null&&buildings[v].owner!==pid)||(knights[v]!=null&&knights[v].owner!==pid);
+  const memo=new Map(),key=(v,used,prev)=>`${v}|${used}|${prev??""}`;
+  const walk=(v,used,prev)=>{
+    if(used!==0n&&blocked(v))return 0;
+    const k=key(v,used,prev);if(memo.has(k))return memo.get(k).length;
+    let best={length:0,edge:-1};
+    for(const i of incident.get(v)||[]){
+      const bit=1n<<BigInt(i),e=owned[i];if(used&bit)continue;
+      if(prev!=null&&e.kind!==prev&&buildings[v]?.owner!==pid)continue;
+      const length=1+walk(e.a===v?e.b:e.a,used|bit,e.kind);
+      if(length>best.length)best={length,edge:i};
+    }
+    memo.set(k,best);return best.length;
+  };
+  let start=null,length=0;
+  for(const v of incident.keys()){const n=walk(v,0n,null);if(n>length){length=n;start=v}}
+  const path={length,edges:[],vertices:start==null?[]:[start]};
+  for(let v=start,used=0n,prev=null;v!=null;){
+    const step=memo.get(key(v,used,prev));if(!step||step.edge<0)break;
+    const e=owned[step.edge];path.edges.push(e.id);used|=1n<<BigInt(step.edge);prev=e.kind;v=e.a===v?e.b:e.a;path.vertices.push(v);
+  }
+  return path;
+}
+let routeHighlight={room:null,pinned:null,hover:null},routePathCache=null,routeHighlightDrawn=null;
+function activeRoutePlayer(){return routeHighlight.room===view?.room?routeHighlight.hover??routeHighlight.pinned:null}
+function routeHighlightPath(g,pid){
+  const expected=(g.players||[]).find(p=>p.id===pid)?.longest_route;
+  if(!Number.isInteger(expected)||expected<1)return null;
+  if(routePathCache?.game!==g||routePathCache.pid!==pid){
+    const edges=g.layout?.edges||g.board?.edges||{};
+    routePathCache={game:g,pid,path:longestRoutePath({routes:g.routes,edges,buildings:g.buildings,knights:g.knights},pid)};
+  }
+  // The client mirror is display-only: draw it only when it agrees with the engine.
+  return routePathCache.path.length===expected?routePathCache.path:null;
+}
+function updateRouteHighlight(){
+  const overlay=$("routeHighlight"),pid=activeRoutePlayer(),g=view?.game;
+  const path=pid==null||!g?null:routeHighlightPath(g,pid),vertices=g?.layout?.vertices||{};
+  routeHighlightDrawn=null;
+  if(!path){overlay.hidden=true;overlay.innerHTML="";return}
+  const rect=$("boardViewport").getBoundingClientRect(),matrix=boardMode==="2d"?$("board").getScreenCTM():null;
+  const points=path.vertices.map(id=>{const v=vertices[id];if(!v)return null;const p={x:+(v.x??v[0]),y:+(v.y??v[1])};return boardMode==="hd2d"?CatanBoard3D.project({...p,z:14},boardCamera(),rect):matrix?{x:matrix.a*p.x+matrix.c*p.y+matrix.e-rect.left,y:matrix.b*p.x+matrix.d*p.y+matrix.f-rect.top}:null});
+  if(!points.length||points.some(p=>!p||!Number.isFinite(p.x)||!Number.isFinite(p.y))){overlay.hidden=true;overlay.innerHTML="";return}
+  const d=points.map((p,i)=>`${i?"L":"M"}${p.x.toFixed(1)} ${p.y.toFixed(1)}`).join(""),first=points[0],last=points.at(-1),mid=points[Math.floor(points.length/2)];
+  const name=view.seats?.[pid]?.name||`Player ${pid+1}`,label=`${path.length}`;
+  overlay.innerHTML=`<svg viewBox="0 0 ${rect.width} ${rect.height}" aria-hidden="true"><path class="route-glow" d="${d}"/><path class="route-line" d="${d}" style="stroke:${colors[pid]}"/><circle class="route-end" cx="${first.x}" cy="${first.y}" r="6"/><circle class="route-end" cx="${last.x}" cy="${last.y}" r="6"/><g class="route-label" transform="translate(${mid.x} ${mid.y-22})"><rect x="-15" y="-11" width="30" height="20" rx="6" style="stroke:${colors[pid]}"/><text y="4">${label}</text></g></svg>`;
+  overlay.dataset.player=String(pid);overlay.setAttribute("aria-label",`${name} · longest road ${path.length}`);
+  overlay.hidden=false;routeHighlightDrawn=pid;
 }
 function finalStandings(g){
   if(g.winner==null)return [];
@@ -1307,10 +1495,6 @@ function buildingVisual(id,piece,p,track,art){
 function knightVisual(id,piece,p){
   const strength=CatanArt.knightStrength(piece.level),state=piece.active?"Active":"Inactive",owner=view.seats[piece.owner]?.name||`Player ${piece.owner+1}`;
   return `<g data-kind="vertex" data-id="${id}" class="knight-piece ${piece.active?"active":"inactive"}" aria-label="${esc(owner)} · ${state} knight · strength ${strength}" transform="translate(${p.x} ${p.y})"><title>${esc(owner)} · ${state} knight · strength ${strength}${piece.active?" · counts toward defense":" · does not defend until activated"}</title><circle class="knight-selection" r="22"/>${CatanArt.boardKnight(colors[piece.owner],piece.active,piece.level)}<rect class="piece-hit" x="-22" y="-25" width="45" height="47"/></g>`;
-}
-function knightSummary(p,g){
-  const knights=Object.values(g.knights||{}).filter(k=>k.owner===p.id),active=knights.filter(k=>k.active),defense=active.reduce((n,k)=>n+CatanArt.knightStrength(k.level),0);
-  return `<span class="player-defense" title="${defense} defense from ${active.length} active knights; ${knights.length-active.length} inactive"><span class="defense-shield" aria-hidden="true">✓</span><b>${defense} defense</b><span class="knight-count">${active.length}/${knights.length} active</span></span>`;
 }
 function renderBoardLegend(g){
   let legend=document.querySelector('.map-legend');if(!legend){legend=document.createElement('div');legend.className='map-legend';document.querySelector('.board-panel').append(legend)}
@@ -1671,11 +1855,33 @@ function dismissTopLayer(e){
   if(e.key!=="Escape"||e.defaultPrevented||e.isComposing)return;
   if(!$("dialog").hidden){e.preventDefault();closeDialog()}
   else if(!$("eventNotice").hidden){e.preventDefault();dismissEventNotice()}
+  else if(!$("infoPopover").hidden){e.preventDefault();closeInfoPopover(true)}
   else if(!$("mapPreviewCaption").hidden){e.preventDefault();clearMapPreview()}
+  else if(routeHighlight.pinned!=null&&routeHighlight.room===view?.room){e.preventDefault();clearRouteHighlight()}
   else if($("table").classList.contains("sidebar-open")){e.preventDefault();setTableSidebar(false)}
   else if(selectedType||selectedSource){e.preventDefault();const type=selectedType;selectedType=null;selectedSource=null;selectedProgressCard=null;selectedActionTrack=null;selectedInventorHex=null;selectedInventorSecond=null;if(view?.game)renderGame();document.querySelector(`#actionTray [data-type="${type}"]`)?.focus()}
 }
 document.addEventListener("keydown",dismissTopLayer);
+// Seat chips: hover/focus previews a longest road, a tap or click pins it; the card opens details.
+const roadChip=e=>e.target.closest?.("[data-road-player]");
+$("players").addEventListener("click",e=>{const road=roadChip(e);if(road)return toggleRoutePin(Number(road.dataset.roadPlayer));const card=e.target.closest?.("[data-player]");if(card)toggleInfoPopover("player",Number(card.dataset.player))});
+$("players").addEventListener("keydown",e=>{if((e.key==="Enter"||e.key===" ")&&e.target.matches?.("[data-player]")){e.preventDefault();toggleInfoPopover("player",Number(e.target.dataset.player))}});
+$("players").addEventListener("pointerover",e=>{const road=roadChip(e);if(road&&e.pointerType!=="touch")setRouteHover(Number(road.dataset.roadPlayer))});
+$("players").addEventListener("pointerout",e=>{const road=roadChip(e);if(road&&!road.contains(e.relatedTarget)&&routeHighlight.hover!=null)setRouteHover(null)});
+$("players").addEventListener("focusin",e=>{const road=roadChip(e);if(road&&road.matches(":focus-visible"))setRouteHover(Number(road.dataset.roadPlayer))});
+$("players").addEventListener("focusout",e=>{if(roadChip(e)&&routeHighlight.hover!=null)setRouteHover(null)});
+$("bankStrip").addEventListener("click",e=>{const chip=e.target.closest?.("[data-bank]");toggleInfoPopover("bank",chip?.dataset.bank||null)});
+// On phones the details sheet covers the board, so showing a road also closes the sheet.
+$("infoPopover").addEventListener("click",e=>{const road=roadChip(e);if(!road)return;toggleRoutePin(Number(road.dataset.roadPlayer));if($("infoPopover").classList.contains("sheet")&&routeHighlight.pinned!=null)closeInfoPopover(false)});
+$("closeInfoPopover").onclick=()=>closeInfoPopover(true);
+document.addEventListener("pointerdown",e=>{lastPointerDown={x:e.clientX,y:e.clientY}},true);
+document.addEventListener("pointerover",e=>{if(routeHighlight.hover!=null&&e.pointerType!=="touch"&&!roadChip(e)&&!document.activeElement?.matches?.("[data-road-player]:focus-visible"))setRouteHover(null)});
+document.addEventListener("click",e=>{
+  const target=e.target,dragged=lastPointerDown&&Math.hypot(e.clientX-lastPointerDown.x,e.clientY-lastPointerDown.y)>6;
+  if(infoPopover&&!target.closest?.("#infoPopover,#players [data-player],#bankStrip,#dialog"))closeInfoPopover(false);
+  if(routeHighlight.pinned!=null&&!dragged&&!target.closest?.("[data-road-player],#infoPopover,#dialog"))clearRouteHighlight();
+});
+window.addEventListener("resize",()=>positionInfoPopover());
 document.addEventListener("keydown",e=>{
   if(e.key!=="Tab"||e.defaultPrevented||$("dialog").hidden)return;
   const focusable=[...$("dialog").querySelectorAll("button:not(:disabled),input:not(:disabled),select:not(:disabled),[tabindex='0']")],first=focusable[0],last=focusable.at(-1);

@@ -597,7 +597,8 @@ function escapeDismissesOneLayerWithoutSubmitting() {
   const dialog={hidden:false},table={classList:{contains:()=>true}};
   let closed=0,sidebarClosed=0,rendered=0,focused=0,prevented=0;
   const context=vm.createContext({
-    $:id=>id==="dialog"?dialog:["eventNotice","mapPreviewCaption"].includes(id)?{hidden:true}:table,
+    $:id=>id==="dialog"?dialog:["eventNotice","mapPreviewCaption","infoPopover"].includes(id)?{hidden:true}:table,
+    routeHighlight:{room:null,pinned:null,hover:null},
     document:{querySelector:()=>({focus(){focused++}})},
     closeDialog(){closed++;dialog.hidden=true},
     setTableSidebar(){sidebarClosed++;table.classList.contains=()=>false},
@@ -611,6 +612,26 @@ function escapeDismissesOneLayerWithoutSubmitting() {
   context.dismissTopLayer(event);assert.equal(sidebarClosed,1);assert.equal(rendered,0);
   context.dismissTopLayer(event);assert.equal(context.selectedType,null);assert.equal(context.selectedSource,null);assert.equal(rendered,1);assert.equal(focused,1);
   context.dismissTopLayer(event);assert.equal(prevented,3);
+}
+
+function escapeClosesSeatDetailsThenPinnedRoute() {
+  const popover={hidden:false},table={classList:{contains:()=>false}};
+  let closedPopover=0,cleared=0,prevented=0;
+  const context=vm.createContext({
+    $:id=>id==="infoPopover"?popover:["dialog","eventNotice","mapPreviewCaption"].includes(id)?{hidden:true}:table,
+    document:{querySelector:()=>null},view:{room:"ROOM",game:{}},selectedType:null,selectedSource:null,
+    routeHighlight:{room:"ROOM",pinned:2,hover:null},
+    closeInfoPopover(){closedPopover++;popover.hidden=true},
+    clearRouteHighlight(){cleared++;context.routeHighlight={room:"ROOM",pinned:null,hover:null}},
+  });
+  const start=app.indexOf("function dismissTopLayer"),end=app.indexOf('document.addEventListener("keydown",dismissTopLayer)',start);
+  vm.runInContext(app.slice(start,end),context);
+  const event={key:"Escape",preventDefault(){prevented++}};
+  context.dismissTopLayer(event);assert.equal(closedPopover,1);assert.equal(cleared,0,"details close before the board highlight");
+  context.dismissTopLayer(event);assert.equal(cleared,1);
+  context.dismissTopLayer(event);assert.equal(prevented,2,"nothing left to dismiss");
+  context.routeHighlight={room:"OTHER",pinned:1,hover:null};
+  context.dismissTopLayer(event);assert.equal(cleared,1,"a pin from another room is ignored");
 }
 
 function finalResultsRankTiesAndReopenWithoutPollingPopups() {
@@ -690,6 +711,27 @@ function topPlayerCardsShowOwnPrivateTotalAndPublicOpponentTotals() {
   assert.match(own,/id="yourPlayer"/);assert.match(own,/>You<\/small>/);assert.match(own,/player-score">6/);
   assert.match(own,/4 cards/);assert.match(own,/3 played knights/);assert.match(own,/Largest Army/);
   assert.match(other,/player-score">3/);assert.ok(!other.includes('id="yourPlayer"'));
+  // Icon chips replace the text lines; labels and tooltips keep the full wording.
+  assert.ok(!own.includes("player-cards")&&!own.includes("player-awards"),"old text rows are gone");
+  assert.match(own,/data-chip="hand"[^>]*aria-label="4 cards in hand"/);
+  assert.match(own,/data-chip="development"[^>]*aria-label="2 development cards"/);
+  assert.match(own,/class="pchip pchip-knights award" data-chip="knights"[^>]*aria-label="3 played knights · Largest Army \+2 VP"/);
+  assert.ok(!own.includes('data-road-player'),"no road chip without the engine's route length");
+  const road=c.playerCard({...p,id:1,longest_route:7,has_longest_route:true},{current_player:1},false,1);
+  assert.match(road,/<button type="button" class="pchip pchip-road award" data-chip="road" data-road-player="1" aria-pressed="true" aria-label="Longest road 7 · holds Longest Road \+2 VP · show on the board"/);
+  assert.match(road,/class="award-mark"[^>]*>\+2</);
+  assert.match(c.playerCard({...p,id:1,longest_route:0},{current_player:1},false,null),/data-road-player="1" aria-pressed="false"/);
+  assert.match(other,/role="group" tabindex="0" aria-label="Friend · 3 VP · taking a turn · press Enter for details"/);
+  c.hasCitiesKnights=()=>true;
+  const g={current_player:0,knights:{a:{owner:1,level:"STRONG",active:true},b:{owner:1,level:"BASIC",active:false},c:{owner:0,level:"MIGHTY",active:true}}};
+  const ck=c.playerCard({id:1,visible_score:5,public_hand_count:6,progress_count:2,played_knights:0,longest_route:3,improvements:{SCIENCE:2,TRADE:3,POLITICS:0},defender_points:1,walls:2},g,false);
+  assert.match(ck,/data-chip="progress"[^>]*aria-label="2 progress cards"/);
+  assert.ok(!ck.includes('data-chip="knights"')&&!ck.includes('data-chip="development"'),"C&K has no development cards or Largest Army");
+  assert.match(ck,/aria-label="City improvements: Science 2, Trade 3, Politics 0"/);
+  assert.equal((ck.match(/<i class="on"><\/i>/g)||[]).length,5,"one pip per improvement level");
+  assert.match(ck,/data-chip="defense"[^>]*aria-label="Defense 2 · 1 of 2 knights active"[^>]*>.*<b>2<\/b><small>1\/2<\/small>/);
+  assert.match(ck,/data-chip="defender"[^>]*aria-label="Defender of Catan · 1 VP"/);
+  assert.match(ck,/data-chip="walls"[^>]*aria-label="2 city walls"/);
 }
 
 async function privateSeatLinkRestoresAndRemovesCredential() {
@@ -721,6 +763,7 @@ async function privateSeatLinkRestoresAndRemovesCredential() {
   tradesStatsAndLogStayClearAndAccurate();
   tradeStepperAndEveryoneDefault();
   escapeDismissesOneLayerWithoutSubmitting();
+  escapeClosesSeatDetailsThenPinnedRoute();
   finalResultsRankTiesAndReopenWithoutPollingPopups();
   mapDefaultsAndExpansionTargetsStayAccurate();
   awardCardPopupsAndBotCuesRespectPrivacyAndCheckpoints();
