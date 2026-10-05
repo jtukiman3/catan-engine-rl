@@ -346,3 +346,62 @@ def test_full_three_player_game_against_builders_with_fake_jev():
     assert env.terminated
     assert jev.request_count == len(transport.bodies) > 0
     assert all(m["status"] in ("completed", "aborted") for m in jev.macros)
+
+
+# ---------------------------------------------------------------- paid-runner safety (offline)
+
+def _runner():
+    import sys
+    from pathlib import Path
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
+    import experiment_jev_brief
+    return experiment_jev_brief
+
+
+def test_budgeted_transport_refuses_before_sending_over_either_cap():
+    X = _runner()
+    sent = []
+
+    def inner(body):
+        sent.append(body)
+        return {"usage": {"input_tokens": 10}}
+    body = {"state": "x" * 1000}
+    capped = X.BudgetedTransport(inner, max_requests=1, max_usd=1.0)
+    capped(body)
+    with pytest.raises(X.JevError, match="request cap"):
+        capped(body)
+    poor = X.BudgetedTransport(inner, max_requests=10, max_usd=X.usd(500))
+    with pytest.raises(X.JevError, match="dollar cap"):
+        poor(body)
+    assert len(sent) == 1
+
+
+def test_runner_requires_key_and_caps_for_paid_runs_and_never_reads_a_key_when_dry(tmp_path, monkeypatch):
+    X = _runner()
+    with pytest.raises(SystemExit):
+        X.main(["positions", "--output", str(tmp_path / "a"), "--max-requests", "3", "--max-usd", "1"])
+    with pytest.raises(SystemExit):
+        X.main(["positions", "--output", str(tmp_path / "a"), "--max-requests", "3",
+                "--key-file", str(tmp_path / "missing-key")])
+    with pytest.raises(SystemExit):
+        X.main(["games", "--output", str(tmp_path / "a"), "--dry-run"])
+    monkeypatch.setattr(X, "HttpTransport", lambda *a, **k: pytest.fail("dry run built a live transport"))
+    assert X.main(["positions", "--output", str(tmp_path / "b"), "--no-prior", "--fresh", "1",
+                   "--repeats", "1", "--max-requests", "3", "--dry-run"]) == 0
+    assert len(list((tmp_path / "b" / "receipts").glob("*.json"))) == 3
+
+
+def test_runner_resumes_without_requests_and_blocks_interrupted_sessions(tmp_path):
+    X = _runner()
+    out = tmp_path / "run"
+    args = ["positions", "--output", str(out), "--no-prior", "--fresh", "1", "--repeats", "1",
+            "--max-requests", "4", "--dry-run"]
+    X.main(args)
+    assert X.journal_spending(out / "sessions")[0] == 3
+    X.main(args + ["--resume"])
+    assert X.journal_spending(out / "sessions")[0] == 3  # no new request
+    next((out / "receipts").glob("*.json")).unlink()
+    with pytest.raises(SystemExit, match="interrupted attempt"):
+        X.main(args + ["--resume"])
+    with pytest.raises(SystemExit, match="configuration differs"):
+        X.main(args[:-3] + ["--max-requests", "4", "--repeats", "2", "--dry-run", "--resume"])
