@@ -1127,15 +1127,22 @@ def _trades(entries: list[tuple[str, dict, dict]]) -> dict[str, Any]:
     return {"policies": policies, "partner_matrix": {a: dict(sorted(b.items())) for a, b in sorted(matrix.items())}}
 
 
-def _trajectories(entries: list[tuple[str, dict, dict]]) -> dict[str, Any]:
+def _trajectories(entries: list[tuple[str, dict, dict]]) -> tuple[dict[str, Any], dict[str, str]]:
     """Mean VP, hand and income per round over every seat-game; a finished game keeps its final state.
 
     Averaging only games still running would condition on survival (fast wins
-    drop out of later rounds); ``running`` counts the games still in play.
+    drop out of later rounds); ``running`` counts the games still in play. A
+    policy with box scores recorded before ``final_state`` gets ``None`` and a
+    reason: carrying a last round snapshot forward would understate finals.
     """
-    result = {}
+    result, unavailable = {}, {}
     for name in sorted({label for label, _, _ in entries}):
         seats = [seat for label, seat, _ in entries if label == name]
+        legacy = sum("final_state" not in seat for seat in seats)
+        if legacy:
+            result[name] = None
+            unavailable[name] = f"{legacy} seat-games have no final_state (recorded before it existed)"
+            continue
         last = max((snapshot["round"] for seat in seats for snapshot in seat["rounds"]), default=0)
         points = []
         for number in range(1, last + 1):
@@ -1143,13 +1150,13 @@ def _trajectories(entries: list[tuple[str, dict, dict]]) -> dict[str, Any]:
             for seat in seats:
                 snapshot = next((x for x in seat["rounds"] if x["round"] == number), None)
                 running += snapshot is not None
-                states.append(snapshot or seat.get("final_state") or seat["rounds"][-1])
+                states.append(snapshot or seat["final_state"])
             points.append({"round": number, "games": len(states), "running": running,
                            "vp": _mean([x["vp"] for x in states]),
                            "hand": _mean([sum(x["hand"].values()) for x in states]),
                            "income": _mean([sum(x["income"].values()) for x in states])})
         result[name] = points
-    return result
+    return result, unavailable
 
 
 def _dice(rows: list[dict[str, Any]], policies: dict[str, Any]) -> dict[str, Any]:
@@ -1254,7 +1261,7 @@ def build_report(directory: str | Path) -> dict[str, Any]:
         "box_score": {"policies": aggregate["policies"], "truncated_policies": aggregate["truncated_policies"]},
         "placements": _placements(completed_entries),
         "trades": _trades(completed_entries),
-        "trajectories": _trajectories(completed_entries),
+        **dict(zip(("trajectories", "trajectories_unavailable"), _trajectories(completed_entries))),
         "dice": _dice(completed, aggregate["policies"]),
         # Censored at the decision cap: the same summaries, never pooled with completed games.
         "truncated": {"games": len(censored),
@@ -1421,13 +1428,15 @@ def format_report(report: dict[str, Any]) -> str:
         lines += ["", censored, "", *_trade_lines(stratum["trades"], tag)]
     lines += ["", "## Trajectories (completed games: mean VP / hand / expected cards per roll; finished games keep "
               "their final state, `running` = games still in play)", ""]
-    trajectories = report["trajectories"]
+    trajectories = {name: series for name, series in report["trajectories"].items() if series is not None}
     rounds = sorted({t["round"] for series in trajectories.values() for t in series})
     shown = [r for r in rounds if r in (1, 2, 3, 5) or r % 5 == 0 or r == rounds[-1]]
     lines += _table(["policy", *(f"r{r}" for r in shown)],
                     [[tag(name), *(next((f"{t['vp']}/{t['hand']}/{t['income']} ({t['running']}/{t['games']} running)"
                                          for t in series if t["round"] == r), "-") for r in shown)]
                      for name, series in trajectories.items()])
+    lines += [f"- {tag(name)}: unavailable: {reason}" for name, reason in
+              report.get("trajectories_unavailable", {}).items()]
     lines += ["", "## Dice (completed games)", "", *_dice_lines(report["dice"], tag)]
     if censored:
         lines += ["", censored, "", *_dice_lines(stratum["dice"], tag)]

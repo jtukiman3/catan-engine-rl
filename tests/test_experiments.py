@@ -839,3 +839,20 @@ def test_an_interrupted_dirty_invocation_that_wrote_rows_keeps_the_directory_exp
     stored["provenance"]["runs"].append({"id": "run-9", "status": "official", "tasks_run": 0,
                                          "status_reason": "clean src/ and committed spec"})
     assert ex._run_status(stored, rows) == ("exploratory", "1 dirty path(s) under src/")
+
+
+def test_legacy_rows_without_final_state_make_trajectories_unavailable(parallel_run, tmp_path):
+    import shutil
+    directory, _ = parallel_run
+    copy = tmp_path / "legacy"
+    shutil.copytree(directory, copy)
+    rows = rows_of(copy)
+    for row in rows:
+        for seat in row["stats"]["seats"]:
+            seat.pop("final_state")
+    rows[0]["stats"]["seats"][0]["rounds"] = []
+    ex._write_archive(copy, rows)
+    report = ex.write_report(copy)  # never crashes
+    assert report["trajectories"]["builder"] is None
+    assert report["trajectories_unavailable"]["builder"].startswith("6 seat-games")
+    assert "unavailable" in (copy / "report.md").read_text()
