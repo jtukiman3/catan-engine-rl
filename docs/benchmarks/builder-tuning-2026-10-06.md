@@ -6,14 +6,16 @@ playable default is changed. Numbers: [builder-tuning-2026-10-06.json](builder-t
 (`scripts/report_builder_tuning.py`).
 
 **Headline.** CMA-ES-tuned *fixed* weights beat the default Builder on fresh
-boards against every rival tried: registered composite (3p/4p x Builder/MCTS
-rivals) **+9.7pp [+7.5, +11.9]**; vs MCTS v2 +8.9pp (3p) and +10.0pp (4p), a
-rival never seen in training; vs Catanatron ValueFunction +3.6pp (3p, CI
-includes 0) and +9.5pp (4p). The *phased* schedule did **not** beat fixed
-(composite -2.2pp [-4.6, +0.3]). The tuned fixed weights also beat the
-2026-10-05 prior weights (+4.2pp composite [+1.8, +6.5]). The behavioural
-change is consistent: hold fewer cards and discard 30-45% fewer cards, build ~60% more
-roads (more Longest Road), buy fewer development cards.
+boards on the registered primary composite (3p/4p x Builder/MCTS rivals):
+**+9.7pp [+7.5, +11.9]**. Point estimates are positive against every rival
+tried; the intervals exclude 0 against Builder and MCTS v2 (+8.9pp 3p,
++10.0pp 4p; MCTS was never in training) and ValueFunction 4p (+9.5pp), but
+ValueFunction 3p (+3.6pp) and AlphaBeta 3p (+4.2pp) remain inconclusive.
+The *phased* schedule did **not** beat fixed (composite -2.2pp [-4.6, +0.3]).
+Secondary: the tuned fixed weights beat the 2026-10-05 prior weights (+4.2pp
+composite [+1.8, +6.5]). Behaviour shifted consistently with the weights:
+the tuned Builder holds fewer cards, discards 30-45% fewer cards, builds ~60%
+more roads (more Longest Road) and buys fewer development cards.
 
 ## Question and hypotheses
 
@@ -129,8 +131,18 @@ machine.
 - Before any holdout game the MCTS-rival specs were halved (first 150 / 125
   boards of the same board seeds) to fit the time budget, as the user asked
   that the Builder and ValueFunction panels be finished first.
-- Validation was paused for a while by the user (SIGSTOP); no game or seed
-  changed.
+- Validation (about 2 h 10 min) and the 3p phased-vs-MCTS holdout run (about
+  2 h 20 min) were paused by the user (SIGSTOP) and resumed; no game or seed
+  changed (a few in-flight rows' live timing includes the pause). All
+  framework holdout runs used 7 workers.
+- The first AlphaBeta invocation refused to start (before any game) because
+  `scripts/report_builder_tuning.py` had an uncommitted edit, as the seal
+  requires; the edit was set aside and a second invocation at the same sealed
+  commit (`7f18bfe`) ran all 1200 games. No AlphaBeta outcome existed before
+  the refusal.
+- Holdout truncation: the analysis follows the framework (a truncated game
+  would be censored and counted, not scored); none occurred anywhere
+  (training, validation, framework or external holdout).
 
 ## Results
 
@@ -279,17 +291,21 @@ reference tables on the same boards. Vs MCTS rivals the comparison is paired
 | development cards bought | 7.27 | 6.38 | 6.30 | 6.68 | 5.96 | 5.88 |
 | own turns per game | 26.4 | 25.2 | 25.5 | 20.7 | 20.2 | 20.3 |
 
-The story: the default Builder hoards. It ends about two of its turns per
-game over the 7-card limit and loses 8-12 cards per game to discards. The
-tuned weights penalise discard risk 2x and value cards in hand half as much,
-so the policy spends instead: mostly on roads (+60%, about 1.6 more per
-game), which buys Longest Road far more often and opens settlement sites
-(+0.2-0.5 settlements), and less on development cards (-0.5 to -0.9) and
-knights. The fixed winner also triples the income weight, which shows up as
-richer but less diverse openings (+1.2 setup pips, -0.3 resource types).
-Games end a turn or so sooner. The phased winner changes behaviour the same
-way with smaller setup effects; its late-game weights (more income, expansion
-and discard aversion) did not translate into more wins.
+The story (descriptive; ten weights changed together, so individual
+coefficients are not identified without ablations): the default Builder
+hoards. It ends about two of its turns per game over the 7-card limit and
+loses 8-12 cards per game to discards. With discard risk penalised about 2x
+and cards in hand valued about half as much, the tuned policy spends instead,
+mostly on roads (+60%, about 1.6 more per game). That coincides with Longest
+Road far more often and a few more settlements (+0.2-0.5), and with fewer
+development cards (-0.5 to -0.9) and knights. The fixed winner's openings
+are richer but less diverse (+1.2 setup pips, -0.3 resource types),
+consistent with its tripled income weight. The focal plays 0.4-1.2 fewer own
+turns per game; this does not explain the shifts: per own turn, roads are
+still +62-70%, discards -29-41%, development purchases -7-9% (Codex
+recomputation). The phased winner shifts behaviour the same way with smaller
+setup effects; its late-game weights (more income, expansion and discard
+aversion) did not translate into more wins.
 
 ## Limitations
 
