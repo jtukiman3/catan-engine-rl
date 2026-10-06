@@ -1,0 +1,30 @@
+{
+  "study": "builder-tuning-2026-10-06",
+  "focals": [
+    {
+      "label": "default",
+      "file": "stock"
+    },
+    {
+      "label": "prior3p",
+      "file": "prior-3p-20261005.json",
+      "sha256": "fd5641f0f410fb6e20508b34c8614ae0a33bbcc9f626856988ea1e1f98ff1454"
+    },
+    {
+      "label": "prior4p",
+      "file": "prior-4p-20261005.json",
+      "sha256": "3a5c2dd7a5a3d44ec7f5cdcbf2ffc5034a36185cec240ab735734c497c558d36"
+    },
+    {
+      "label": "fixed",
+      "file": "tuned-fixed-20261006.json",
+      "sha256": "0b4fa691369d2ba9c97793d5a60dfae7f8251ea7814bfa05f727d3bcf129739b"
+    },
+    {
+      "label": "phased",
+      "file": "tuned-phased-20261006.json",
+      "sha256": "4bf009e9ad385ab33455d85b681da2cedf414aa69f6e2c1bedb738d828ba4cf1"
+    }
+  ],
+  "note": "Focal set frozen after validation, before any holdout game."
+}

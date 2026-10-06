@@ -27,8 +27,8 @@ scores are public (buildings and awards); ``p = clamp((m - 2) / (target - 3),
 Factories for experiment lineups (``module:factory``; specs take no
 arguments, so each bundled weights file gets its own name): ``default_params``
 (default weights through this class: a parametrization identity check),
-``prior_3p`` / ``prior_4p`` (the 2026-10-05 player-count tuning) and the
-tuned checkpoints listed in ``BUNDLED``.
+``prior_3p`` / ``prior_4p`` (the 2026-10-05 player-count tuning) and
+``tuned_fixed`` / ``tuned_phased`` (docs/benchmarks/builder-tuning-2026-10-06.md).
 """
 from __future__ import annotations
 
@@ -137,7 +137,8 @@ def default_params(seed):
 
 # Bundled checkpoints: factory name -> file in builder_weights/. Loaded at
 # construction so the experiments policy probe records the file it read.
-BUNDLED = {"prior_3p": "prior-3p-20261005.json", "prior_4p": "prior-4p-20261005.json"}
+BUNDLED = {"prior_3p": "prior-3p-20261005.json", "prior_4p": "prior-4p-20261005.json",
+           "tuned_fixed": "tuned-fixed-20261006.json", "tuned_phased": "tuned-phased-20261006.json"}
 
 
 def bundled(name: str):
@@ -150,3 +151,13 @@ def prior_3p(seed):
 
 def prior_4p(seed):
     return bundled("prior_4p")(seed)
+
+
+def tuned_fixed(seed):
+    """CMA-ES fixed-weight winner of the 2026-10-06 study (validation-selected)."""
+    return bundled("tuned_fixed")(seed)
+
+
+def tuned_phased(seed):
+    """CMA-ES phased (early/late) winner of the 2026-10-06 study (validation-selected)."""
+    return bundled("tuned_phased")(seed)

@@ -105,3 +105,18 @@ Decision rule (registered before any holdout game, after Codex review):
 
 Budget: about 5 generations per arm (wall clock), 5 workers on a shared 8-core
 machine.
+
+## Execution log and deviations from the registered design
+
+- First launch (15:40) stopped after ~1400 games for the Codex review fixes
+  (content-addressed cache, sealed external holdout, decision rule); all
+  training data was discarded and training restarted from scratch at 15:52.
+- Training ran 5 generations per arm, interleaved (fixed g, phased g), with 5
+  workers; at the orchestrator's request workers went to 7 at the phased
+  generation-4 boundary (resumed from its saved candidates; worker count does
+  not change any game).
+- Before any holdout game the MCTS-rival specs were halved (first 150 / 125
+  boards of the same board seeds) to fit the time budget, as the user asked
+  that the Builder and ValueFunction panels be finished first.
+- Validation was paused for a while by the user (SIGSTOP); no game or seed
+  changed.
