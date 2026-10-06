@@ -733,3 +733,145 @@ def test_game_identity_includes_the_configuration():
     assert gs.dedupe([record, record]) == [record]
     other = gs.GameRecord(**{**asdict(record), "target_score": 6, "source": "x"})
     assert other.key() != record.key() and len(gs.dedupe([record, other])) == 2
+
+
+# ---------- experiment records: board, placements, rounds, trade detail, phase mix, dice fairness ----------
+
+def test_board_block_sums_pips_per_resource_on_the_shipped_board():
+    box = assert_exact(gs.analyze_position(position(), []))
+    board = box["game"]["board"]
+    # Shipped base layout: forest 5,9,11,12; pasture 2,10,9,3; fields 6,8,4,8; hills 3,4,11; mountains 10,5,6.
+    assert board["pips_by_resource"] == {"BRICK": 7, "LUMBER": 11, "WOOL": 10, "GRAIN": 18, "ORE": 12}
+    assert board["board_seed"] is None and len(board["hexes"]) == 19 and len(board["ports"]) == 9
+    assert board["robber_hex"] == next(h for h, terrain, _ in board["hexes"] if terrain == "DESERT")
+
+
+def test_setup_picks_rank_among_legal_vertices_by_pips():
+    game = SeafarersGame("base", 3, seed=1)  # shipped layout, setup not started
+    for player in game.players:
+        player.is_bot = False
+    first = gs.analyze_position(game, [act(0, type="setup_settlement", vertex="v016")])
+    route = next(a for a in deepcopy_game_after(game, "v016")._legal_actions(0) if a["type"] == "setup_route")
+    box = assert_exact(gs.analyze_position(game, [act(0, type="setup_settlement", vertex="v016"),
+                                                  act(0, **route), act(1, type="setup_settlement", vertex="v013")]))
+    one, two = box["game"]["placements"]
+    # v016 touches fields 4, mountains 6, pasture 9 (3+5+4 = 12 pips): the best of all 54 vertices.
+    assert {k: one[k] for k in ("pick", "seat", "vertex", "pips", "rank", "candidates", "best_pips",
+                                "grants_resources", "port")} == {
+        "pick": 1, "seat": 0, "vertex": "v016", "pips": 12, "rank": 1, "candidates": 54, "best_pips": 12,
+        "grants_resources": False, "port": None}
+    assert [(h["terrain"], h["number"], h["pips"]) for h in one["hexes"]] == [
+        ("FIELDS", 4, 3), ("MOUNTAINS", 6, 5), ("PASTURE", 9, 4)]
+    # v013 (hills 3, forest 5, fields 8 = 11 pips) after v016 and its three neighbours are gone: 50 legal
+    # vertices, of which v037, v044 and v045 (12 pips each) are strictly better, so rank 4.
+    assert (two["pick"], two["seat"], two["pips"], two["rank"], two["candidates"], two["best_pips"]) == (
+        2, 1, 11, 4, 50, 12)
+    assert box["seats"][0]["placements"] == {"picks": [1], "pips": 12, "diversity": 3, "ports": [],
+                                             "pips_by_resource": {"GRAIN": 3, "ORE": 5, "WOOL": 4}}
+    assert first["game"]["placements"][0]["rank"] == 1
+
+
+def deepcopy_game_after(game, vertex):
+    from copy import deepcopy
+    copy = deepcopy(game)
+    copy.act(0, {"type": "setup_settlement", "vertex": vertex})
+    return copy
+
+
+def test_trade_detail_flags_trade_to_build_and_the_public_leader():
+    game = position(phase="action")
+    vertices = sorted(game.board.vertices)
+    game.board.buildings.update({vertices[0]: Building(1, SETTLEMENT), vertices[10]: Building(1, SETTLEMENT),
+                                 vertices[30]: Building(2, SETTLEMENT)})  # public VP: 0, 2, 1
+    game.players[0].resources.update({Resource.BRICK: 6, Resource.WOOL: 1})
+    game.players[1].resources[Resource.ORE] = 1
+    game.players[2].resources[Resource.WOOL] = 1
+    decisions = [act(0, type="propose_trade", to=1, give={"BRICK": 1}, receive={"ORE": 1}),
+                 act(1, type="accept_trade", id=1),
+                 act(0, type="maritime_trade", give="BRICK", get="GRAIN", ratio=4),
+                 act(0, type="buy_development"),
+                 act(0, type="propose_trade", to=2, give={"BRICK": 1}, receive={"WOOL": 1}),
+                 act(2, type="accept_trade", id=2), act(0, type="end_turn")]
+    box = assert_exact(gs.analyze_position(game, decisions))
+    detail = box["seats"][0]["trading"]["detail"]
+    assert [(t["partner"], t["role"], t["given"], t["received"], t["trade_to_build"], t["partner_was_leader"])
+            for t in detail["player_trades"]] == [
+        (1, "proposer", {"BRICK": 1}, {"ORE": 1}, True, True),     # bought a card later this turn; seat 1 leads
+        (2, "proposer", {"BRICK": 1}, {"WOOL": 1}, False, False)]  # nothing bought afterwards
+    assert detail["bank_trades"] == [{"step": 2, "turn": 10, "rate": "4:1", "given": {"BRICK": 4},
+                                      "received": {"GRAIN": 1}, "trade_to_build": True}]
+    assert detail["partners"] == {"1": {"trades": 1, "given": {"BRICK": 1}, "received": {"ORE": 1}},
+                                  "2": {"trades": 1, "given": {"BRICK": 1}, "received": {"WOOL": 1}}}
+    assert (detail["player_trade_to_build"], detail["player_trades_with_leader"], detail["bank_trade_to_build"]) == (
+        1, 1, 1)
+    responder = box["seats"][1]["trading"]["detail"]["player_trades"]
+    # Seat 0 (0 VP) is not seat 1's leading opponent (seat 2 has 1 VP); the responder bought nothing.
+    assert [(t["partner"], t["role"], t["trade_to_build"], t["partner_was_leader"]) for t in responder] == [
+        (0, "responder", False, False)]
+
+
+def test_round_snapshots_and_action_mix_by_game_third():
+    game = position()
+    decisions = []
+    for index in range(16):  # 5 complete rounds of 3 seats, then the first roll of round 6
+        seat = index % 3
+        decisions.append(roll(seat, 2))
+        if index < 15:
+            decisions.append(act(seat, type="end_turn"))
+    hex_ = land(game, number=6)
+    vertex = private_vertices(game, hex_)[0]
+    game.board.buildings[vertex] = Building(1, SETTLEMENT)
+    box = assert_exact(gs.analyze_position(game, decisions))
+    snapshots = box["seats"][1]["rounds"]
+    assert [s["round"] for s in snapshots] == [1, 2, 3, 4, 5]
+    resource = TERRAIN_RESOURCE[hex_.terrain].name
+    assert snapshots[0] == {"round": 1, "vp": 1, "public_vp": 1, "hand": {}, "settlements": 1, "cities": 0,
+                            "routes": 0, "development_cards": 0,
+                            "income": {name: round(value, 4) for name, value in sorted(
+                                _income(game, vertex).items())}}
+    assert snapshots[0]["income"][resource] >= round(5 / 36, 4)
+    # 16 rolls = 6 rounds started: thirds are rounds 0-1, 2-3 and 4-5. Seat 0 rolled in every round.
+    mix = box["seats"][0]["behavior"]["phase_mix"]
+    assert {name: (mix[name]["rounds"], mix[name]["own_turns"], mix[name]["actions"]) for name in mix} == {
+        "early": (2, 2, {"end_turn": 2, "roll": 2}), "mid": (2, 2, {"end_turn": 2, "roll": 2}),
+        "late": (2, 2, {"end_turn": 1, "roll": 2})}
+    assert mix["late"]["per_turn"] == {"end_turn": 0.5, "roll": 1.0}
+
+
+def _income(game, vertex):
+    from collections import Counter
+    income = Counter()
+    for hex_ in game.board.hexes.values():
+        if vertex in hex_.vertices and hex_.terrain in TERRAIN_RESOURCE:
+            income[TERRAIN_RESOURCE[hex_.terrain].name] += gs.pips(hex_.number) / 36
+    return income
+
+
+def test_dice_fairness_chi_square_against_two_dice():
+    exact = {total: 6 - abs(7 - total) for total in range(2, 13)}  # 36 rolls in exact proportion
+    assert gs.dice_fairness(exact) == {"rolls": 36, "chi_square": 0.0, "p_value": 1.0, "sevens": 6,
+                                       "sevens_expected": 6.0}
+    sevens = gs.dice_fairness({"7": 36})
+    assert sevens["chi_square"] == 180.0 and sevens["p_value"] < 1e-6 and sevens["sevens"] == 36
+    # The 5% critical value of chi-square with 10 degrees of freedom is 18.307.
+    x = 18.307 / 2
+    import math
+    assert abs(math.exp(-x) * sum(x ** k / math.factorial(k) for k in range(5)) - 0.05) < 1e-4
+    assert gs.dice_fairness({})["p_value"] is None
+    box = assert_exact(gs.analyze(gs.record_from_replay(play("base", 3, seed=11, max_steps=500).replay_record())))
+    fairness = box["game"]["dice"]["fairness"]
+    assert fairness["rolls"] == box["game"]["rolls"] and 0 <= fairness["p_value"] <= 1
+
+
+def test_web_redaction_sends_none_of_the_experiment_records():
+    from catan_engine.seafarers_room_stats import public_box_score
+    box = assert_exact(gs.analyze(gs.record_from_replay(play("base", 3, seed=11, max_steps=900).replay_record())))
+    assert box["seats"][0]["trading"]["detail"] is not None and box["game"]["placements"]
+    for viewer in (None, 0, 1):
+        public = public_box_score(box, viewer)
+        assert not {"board", "placements", "dice"} & set(public["game"])
+        for seat in public["seats"]:
+            assert not {"placements", "rounds", "behavior"} & set(seat)
+            assert "detail" not in seat["trading"]
+        text = json.dumps(public)
+        assert "partner_was_leader" not in text and "phase_mix" not in text and "layout_hash" not in text

@@ -35,11 +35,19 @@ from .visibility import filter_event
 
 SCENARIOS = tuple(item["id"] for item in SCENARIO_METADATA)
 PolicyFactory = Callable[[int], Policy]
+
+
+def _builder(seed: int) -> Policy:
+    from .builder import builder_factory  # base-game Builder; imported only when named
+    return builder_factory(seed)
+
+
 # Extend with factory(seed) -> Policy. Workers re-import this module, so add
 # entries at import time (or pass "module:factory") rather than at runtime.
 POLICIES: dict[str, PolicyFactory] = {
     "random": RandomPolicy,
     "weighted": lambda seed: RandomPolicy(seed, favor_building=True),
+    "builder": _builder,
 }
 EXTERNAL_POLICIES = {"jev"}  # paid API; only when named explicitly
 TERRAIN_CODE = {Terrain.HILLS: "bri", Terrain.FOREST: "lum", Terrain.PASTURE: "woo", Terrain.FIELDS: "gra",
@@ -49,8 +57,12 @@ VERTEX_KEYS = ("vertex", "from_vertex", "to_vertex", "knight_vertex")
 
 def make_env(scenario: str = "base", players: int = 3, *, cities_knights: bool = False,
              target_score: int | None = None, domestic_trade: bool = True, max_steps: int = 5000,
-             fast: bool = True, turn_rule: str = "paired", backend: str = "python") -> SeafarersEnv:
-    """Fast (in-place) env by default: identical results, no rollback on engine errors."""
+             fast: bool = True, turn_rule: str = "paired", backend: str = "python",
+             board_seed: int | None = None) -> SeafarersEnv:
+    """Fast (in-place) env by default: identical results, no rollback on engine errors.
+
+    ``board_seed`` (base only) plays on that seeded random board, on either backend.
+    """
     if scenario not in SCENARIOS:
         raise ValueError(f"unknown scenario {scenario!r}; choose from {', '.join(SCENARIOS)}")
     if backend not in ("python", "rust"):
@@ -61,8 +73,8 @@ def make_env(scenario: str = "base", players: int = 3, *, cities_knights: bool =
     else:
         env_class = SeafarersEnv
     return env_class(scenario, players, max_steps, cities_knights=cities_knights,
-                        target_score=target_score, domestic_trade=domestic_trade, fast=fast,
-                        turn_rule=turn_rule)
+                     target_score=target_score, domestic_trade=domestic_trade, fast=fast,
+                     turn_rule=turn_rule, board_seed=board_seed)
 
 
 def resolve_policy(name: str, *, jev_max_requests: int = 100,
@@ -101,7 +113,7 @@ def play_game(seed: int, policies: list[str], *, rotation: int = 0, scenario: st
               domestic_trade: bool = True, max_steps: int = 5000, fast: bool = True,
               jev_max_requests: int = 100, jev_state_format: str = "structured",
               keep_replay: bool = False, turn_rule: str = "paired", backend: str = "python",
-              stats: bool = True) -> dict[str, Any]:
+              stats: bool = True, board_seed: int | None = None, timing: bool = False) -> dict[str, Any]:
     """Play one game; any failure, including setup, becomes an ``error`` row.
 
     Randomness depends only on the seed and seat, never on worker or order
@@ -109,23 +121,33 @@ def play_game(seed: int, policies: list[str], *, rotation: int = 0, scenario: st
     completed or truncated game also gets ``stats``, its verified box score
     (``game_stats``); errored games get ``stats: None``. A failed analysis is
     recorded as ``stats: {"status": "error", ...}`` and never fails the game.
+    ``board_seed`` (base only) plays on that seeded random board and is added to
+    the row. ``timing=True`` adds ``timing``: live seconds per policy decision,
+    per seat. Timing varies between runs; keep it out of every comparison.
     """
     seats = seat_assignment(policies, rotation)
     if players is not None and players != len(seats):
         raise ValueError("one policy per seat is required")
     actions: Counter = Counter()
+    decision_seconds: list[list[float]] = [[] for _ in seats]
     env, ready, error, stage, actor = None, False, None, "setup", None
     started = time.perf_counter()
     try:
         env = make_env(scenario, len(seats), cities_knights=cities_knights, target_score=target_score,
-                       domestic_trade=domestic_trade, max_steps=max_steps, fast=fast, turn_rule=turn_rule, backend=backend)
+                       domestic_trade=domestic_trade, max_steps=max_steps, fast=fast, turn_rule=turn_rule,
+                       backend=backend, board_seed=board_seed)
         observation = env.reset(seed=seed)
         ready = True
         agents = [resolve_policy(name, jev_max_requests=jev_max_requests, jev_state_format=jev_state_format)(
             seed * 1009 + seat) for seat, name in enumerate(seats)]
         while env.actor is not None:
             actor, stage = env.actor, "policy"
-            action = agents[actor].choose_action(observation)
+            if timing:
+                chosen = time.perf_counter()
+                action = agents[actor].choose_action(observation)
+                decision_seconds[actor].append(time.perf_counter() - chosen)
+            else:
+                action = agents[actor].choose_action(observation)
             stage = "engine"
             observation = env.step(actor, action)["observation"]
             actions[action["type"]] += 1
@@ -147,6 +169,10 @@ def play_game(seed: int, policies: list[str], *, rotation: int = 0, scenario: st
            "actions": dict(sorted(actions.items())), "seconds": round(seconds, 3)}
     if backend == "rust":
         row["engine"] = "rust-catan-v1"
+    if board_seed is not None:
+        row["board_seed"] = board_seed
+    if timing:
+        row["timing"] = [_timing(values) for values in decision_seconds]
     if keep_replay:
         try:
             row["replay"] = env.replay_record() if ready else None
@@ -165,6 +191,14 @@ def play_game(seed: int, policies: list[str], *, rotation: int = 0, scenario: st
             row["stats"] = _box_score(env, row, seats)
             row["stats_seconds"] = round(time.perf_counter() - started, 3)
     return row
+
+
+def _timing(values: list[float]) -> dict[str, Any]:
+    """One seat's live decision times: count, total, p50, p95 and max seconds."""
+    ordered = sorted(values)
+    at = lambda q: round(game_stats._quantile(ordered, q), 6) if ordered else None
+    return {"decisions": len(ordered), "total": round(sum(ordered), 6), "p50": at(0.5), "p95": at(0.95),
+            "max": round(ordered[-1], 6) if ordered else None}
 
 
 def _box_score(env: SeafarersEnv, row: dict[str, Any], seats: list[str]) -> dict[str, Any]:
@@ -804,7 +838,7 @@ def main(argv: list[str] | None = None) -> int:
     run.add_argument("--seeds", type=int, nargs="+")
     run.add_argument("--seed-range", type=_seed_range, action="append", metavar="START:STOP")
     run.add_argument("--policies", help="comma list, one per seat (default weighted,random,...); "
-                                        "names: random, weighted, jev (paid, opt-in), module:factory")
+                                        "names: random, weighted, builder, jev (paid, opt-in), module:factory")
     run.add_argument("--rotate", action="store_true", help="play every cyclic seat rotation per seed")
     run.add_argument("--workers", type=int, help="processes (default: all cores; 1 with jev)")
     run.add_argument("--output", type=Path, help="new directory for summary.json and games.jsonl")

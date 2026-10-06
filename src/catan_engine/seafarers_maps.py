@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, field, replace
+import hashlib
 import math
 import random
 from typing import Any
@@ -624,6 +625,42 @@ def relocate_desert(scenario: Scenario, destination: str) -> None:
     for tile in (board.hexes[source.id], board.hexes[target.id]):
         scenario.layout["hexes"][tile.id].update(terrain=tile.terrain.name.lower(), number=tile.number)
     board.robber_hex = destination
+
+
+# Bump the version when the algorithm changes: a board seed must always mean one layout.
+BOARD_SALT = "terrain-and-numbers-v1"
+
+
+def randomize_base_board(scenario: Scenario, board_seed: int) -> None:
+    """Seeded terrain shuffle, then number shuffle with no two red tokens (6/8) touching.
+
+    The algorithm (and salt) of the research ``randomize_board`` copies in
+    ``scripts/experiment_trader.py``: the layout depends only on ``board_seed``,
+    never on the game seed. Ports keep the scenario's own seeded placement and
+    the robber starts on the desert (the first one, as the scenario places it).
+    """
+    if scenario.scenario_id != "base":
+        raise ValueError("random boards are only available for the base scenario")
+    board = scenario.board
+    tiles = sorted(board.hexes.values(), key=lambda h: h.id)
+    terrains = [h.terrain for h in tiles]
+    numbers = [h.number for h in tiles if h.number is not None]
+    rng = random.Random(int(hashlib.sha256(f"{board_seed}|{BOARD_SALT}".encode()).hexdigest()[:16], 16))
+    rng.shuffle(terrains)
+    productive = [h for h, terrain in zip(tiles, terrains) if terrain is not Terrain.DESERT]
+    for _ in range(10000):
+        rng.shuffle(numbers)
+        red = [h for h, number in zip(productive, numbers) if number in (6, 8)]
+        if all(len(set(a.vertices) & set(b.vertices)) < 2 for i, a in enumerate(red) for b in red[i + 1:]):
+            break
+    else:
+        raise ValueError("could not generate a non-touching red-token layout")
+    remaining = iter(numbers)
+    for tile, terrain in zip(tiles, terrains):
+        number = None if terrain is Terrain.DESERT else next(remaining)
+        board.hexes[tile.id] = replace(tile, terrain=terrain, number=number)
+        scenario.layout["hexes"][tile.id].update(terrain=terrain.name.lower(), number=number)
+    board.robber_hex = next(h.id for h in board.hexes.values() if h.terrain is Terrain.DESERT)
 
 
 def build_scenario(scenario_id: str, player_count: int, seed: int | None = None) -> Scenario:

@@ -327,7 +327,9 @@ PUBLIC_FIELDS: dict[str, tuple[str, ...] | None] = {
                  "pirate_placed_on_you", "shortage_misses", "cards_missed_shortage"),
     "transfers": ("random_theft", "random_theft_origin", "coercive", "card_theft_spy", "forced_discards",
                   "robber_moves", "pirate_moves"),
-    "trading": None,
+    # Explicit: trading.detail (per-trade research records) stays on the server.
+    "trading": ("bank_by_rate", "bank_cards_given", "bank_cards_received", "discount_saved", "player",
+                "player_cards_given", "player_cards_received", "harbor_exchanges"),
     "building": ("counts", "paid_routes", "free_routes", "roads_on_board", "ships_on_board", "settlements_on_board",
                  "cities_on_board", "new_islands", "first_island_turn", "fog_revealed", "longest_route"),
     "inventory": None,

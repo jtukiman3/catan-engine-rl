@@ -134,6 +134,56 @@ def building_yield(game: Any, hex_: Any, building: Any) -> list[tuple[str, int]]
     return [(resource.name, 2 if city else 1)]
 
 
+def port_label(game: Any, vertex: str) -> str | None:
+    for port in game.scenario.ports:
+        if vertex in port.vertices:
+            return f"{port.ratio}:1 {port.resource.name}" if port.resource else f"{port.ratio}:1"
+    return None
+
+
+def board_block(game: Any) -> dict[str, Any]:
+    """The layout a game started on: seed, hash, land hexes, ports and pips per resource.
+
+    ``layout_hash`` is sha256 over every hex's (id, terrain, number), the
+    ``board_fingerprint`` of the research scripts. ``pips_by_resource`` sums the
+    number-token pips on each resource's hexes (gold as ``GOLD``): the board's scarcity.
+    """
+    hexes = sorted(game.board.hexes.values(), key=lambda h: h.id)
+    by_resource = Counter()
+    for hex_ in hexes:
+        resource = _rules.TERRAIN_RESOURCE.get(hex_.terrain)
+        name = GOLD if hex_.terrain is Terrain.GOLD else resource.name if resource else None
+        if name and pips(hex_.number):
+            by_resource[name] += pips(hex_.number)
+    return {"board_seed": game.board_seed,
+            "layout_hash": hashlib.sha256(json.dumps([(h.id, h.terrain.name, h.number) for h in hexes]).encode()
+                                          ).hexdigest(),
+            "hexes": [[h.id, h.terrain.name, h.number] for h in hexes if h.terrain is not Terrain.SEA],
+            "ports": [{"vertices": list(port.vertices), "ratio": port.ratio,
+                       "resource": port.resource.name if port.resource else None} for port in game.scenario.ports],
+            "pips_by_resource": {r.name: by_resource[r.name] for r in RESOURCES}
+                                | ({GOLD: by_resource[GOLD]} if by_resource[GOLD] else {}),
+            "robber_hex": game.board.robber_hex}
+
+
+def dice_fairness(histogram: Counter | dict[Any, int]) -> dict[str, Any]:
+    """How unusual one game's dice were: chi-square of the sum histogram against 2d6.
+
+    Ten degrees of freedom (11 sums), so the p-value is the closed-form upper
+    tail exp(-x) * sum_{k<5} x^k / k! at x = chi2 / 2. With few rolls the
+    chi-square approximation is rough; read it as a screen, not a test.
+    """
+    counts = {total: int(histogram.get(total, histogram.get(str(total), 0))) for total in range(2, 13)}
+    rolls = sum(counts.values())
+    if not rolls:
+        return {"rolls": 0, "chi_square": None, "p_value": None, "sevens": 0, "sevens_expected": 0.0}
+    chi = sum((counts[t] - rolls * (6 - abs(7 - t)) / 36) ** 2 / (rolls * (6 - abs(7 - t)) / 36) for t in counts)
+    x = chi / 2
+    tail = math.exp(-x) * sum(x ** k / math.factorial(k) for k in range(5))
+    return {"rolls": rolls, "chi_square": round(chi, 4), "p_value": round(min(1.0, tail), 6),
+            "sevens": counts[7], "sevens_expected": round(rolls / 6, 4)}
+
+
 # ---------- records ----------
 
 @dataclass
@@ -145,6 +195,7 @@ class GameRecord:
     ``expected`` may hold winner, turns, true_scores, steps, fingerprint
     (Python state), native_fingerprint (replay schema), native_state_hash
     (sha256 of ``native.state()``), native_end_state and focal_island_bonus.
+    ``board_seed`` is the seeded random base layout (``SeafarersGame(board_seed=...)``).
     """
     scenario: str
     players: int
@@ -161,11 +212,14 @@ class GameRecord:
     source: str = ""
     adapter: str = ""
     max_steps: int | None = None
+    board_seed: int | None = None
 
     def key(self) -> str:
         """Identity of the game itself: configuration and decisions, not labels or source."""
         payload = [self.scenario, self.players, self.seed, self.cities_knights, self.target_score,
                    self.domestic_trade, self.turn_rule, sorted(self.options.items()), self.decisions]
+        if self.board_seed is not None:  # absent before random boards: older keys stay valid
+            payload.append(["board_seed", self.board_seed])
         return hashlib.sha256(json.dumps(payload, sort_keys=True).encode()).hexdigest()
 
 
@@ -192,7 +246,8 @@ def record_from_replay(obj: dict[str, Any], *, labels: list[str] | None = None,
                       domestic_trade=obj.get("domestic_trade", True), turn_rule=obj.get("turn_rule", "paired"),
                       options={k: v for k, v in (obj.get("options") or {}).items() if v},
                       labels=list(labels) if labels else None, expected={**known, **(expected or {})},
-                      engine=engine, source=source, adapter="replay", max_steps=obj.get("max_steps"))
+                      engine=engine, source=source, adapter="replay", max_steps=obj.get("max_steps"),
+                      board_seed=obj.get("board_seed"))
 
 
 def record_from_trace(obj: dict[str, Any], *, source: str = "") -> GameRecord:
@@ -573,6 +628,13 @@ class _Analysis:
         for hex_ in game.board.hexes.values():
             for vertex in hex_.vertices:
                 self.vertex_hexes[vertex].append(hex_.id)
+        # experiment records: board, setup picks, round snapshots, trades and actions by round
+        self.board = board_block(game)
+        self.picks: list[dict[str, Any]] = []
+        self.rounds: list[list[dict[str, Any]]] = [[] for _ in range(n)]
+        self.player_trades: list[dict[str, Any]] = []
+        self.bank_trades: list[dict[str, Any]] = []
+        self.step_rounds: list[tuple[int, int, str]] = []
 
     # -- hooks: instance attributes of the private replay game only --
 
@@ -621,9 +683,11 @@ class _Analysis:
         if self.start is None:
             self.start = [self._start_placement(seat) for seat in range(self.n)]
         done = len(self.rolls)
-        if done and done % self.n == 0 and done // self.n in ROUND_CHECKPOINTS:
-            for seat in range(self.n):
-                self.vp_after_round[seat][done // self.n] = self.vp[seat]  # r complete rounds
+        if done and done % self.n == 0:
+            if done // self.n in ROUND_CHECKPOINTS:
+                for seat in range(self.n):
+                    self.vp_after_round[seat][done // self.n] = self.vp[seat]  # r complete rounds
+            self._snapshot_round(done // self.n)
         robber = g.board.hexes.get(g.board.robber_hex) if g.board.robber_hex else None
         if robber is not None and pips(robber.number):
             for seat in {b.owner for v in robber.vertices if (b := g.board.buildings.get(v))}:
@@ -853,6 +917,10 @@ class _Analysis:
         new_dev = len(me.new_development)
         inactive = sum(k.owner == player and not k.active for k in g.board.knights.values())
         own_route = g.board.routes.get(action.get("edge")) if card == "DIPLOMAT" else None
+        candidates = self._setup_candidates(player) if kind == "setup_settlement" else None
+        pick, second_round = g.setup_index + 1, g.setup_index >= len(g.players)
+        public = ([g._score(i, reveal_vp=False) for i in range(self.n)]
+                  if kind in ("accept_trade", "maritime_trade") else None)
         self.step_entries = []
         before, banks_before = _hands(g), _banks(g)
         if injected:
@@ -873,6 +941,19 @@ class _Analysis:
         self._gold_cleanup()
         self._observe(player, action, pre_phase, island_points, settled, new_dev, inactive, choice, trade,
                       own_route, before)
+        if candidates is not None:
+            self._record_pick(player, action.get("vertex"), candidates, pick, second_round)
+        elif kind == "accept_trade" and trade:
+            self.player_trades.append({
+                "step": self.step, "turn": self.step_turn, "proposer": trade["from"], "responder": player,
+                "proposer_gives": _sparse({m.name: n for m, n in trade["give"].items()}),
+                "responder_gives": _sparse({m.name: n for m, n in trade["receive"].items()}), "public_vp": public})
+        elif kind == "maritime_trade" and rate is not None:
+            count = action.get("count", 1)
+            self.bank_trades.append({"step": self.step, "turn": self.step_turn, "seat": player, "rate": rate[1],
+                                     "given": {action["give"]: rate[0] * count}, "received": {action["get"]: count}})
+        if self.rolls:  # setup is covered by the placements
+            self.step_rounds.append(((len(self.rolls) - 1) // self.n, player, kind))
         if g.board.robber_hex != robber and g.board.robber_hex:
             self._token_moved(player, "robber")
         if g.board.pirate_hex != pirate and g.board.pirate_hex:
@@ -1216,6 +1297,126 @@ class _Analysis:
         return {"buildings": len(vertices), "pips": total, "resources": len(kinds),
                 "resource_types": sorted(kinds), "ports": ports, "coastal": coastal}
 
+    # -- experiment records: placements, round snapshots --
+
+    def _land(self, vertex: str) -> list[Any]:
+        hexes = self.game.board.hexes
+        return [hexes[h] for h in self.vertex_hexes.get(vertex, ()) if hexes[h].terrain is not Terrain.SEA]
+
+    def _setup_candidates(self, player: int) -> dict[str, int]:
+        """Pips of every legal setup vertex before the pick (pure: setup legality draws nothing)."""
+        return {a["vertex"]: sum(pips(h.number) for h in self._land(a["vertex"]))
+                for a in self.game._legal_actions(player) if a["type"] == "setup_settlement"}
+
+    def _record_pick(self, player: int, vertex: str, candidates: dict[str, int], pick: int,
+                     second_round: bool) -> None:
+        land = self._land(vertex)
+        mine = sum(pips(h.number) for h in land)
+        self.picks.append({
+            "pick": pick, "seat": player, "vertex": vertex,
+            "hexes": [{"hex": h.id, "terrain": h.terrain.name, "number": h.number, "pips": pips(h.number)}
+                      for h in land],
+            "pips": mine, "port": port_label(self.game, vertex), "grants_resources": second_round,
+            # Competition rank: 1 + legal vertices with strictly more pips (ties share a rank).
+            "rank": 1 + sum(value > mine for value in candidates.values()) if vertex in candidates else None,
+            "candidates": len(candidates), "best_pips": max(candidates.values(), default=None)})
+
+    def _income_by_material(self) -> list[Counter]:
+        """Expected cards per roll by material: pips/36 x yield, robber ignored (as ``expected``)."""
+        g, income = self.game, [Counter() for _ in range(self.n)]
+        for vertex, building in g.board.buildings.items():
+            for hex_ in self._land(vertex):
+                chance = pips(hex_.number) / 36
+                if chance:
+                    for name, amount in building_yield(g, hex_, building):
+                        income[building.owner][name] += chance * amount
+        return income
+
+    def _snapshot_round(self, number: int) -> None:
+        """Every seat after ``number`` complete rounds, just before the next round's first roll."""
+        g = self.game
+        hands, income = _hands(g), self._income_by_material()
+        for seat in range(self.n):
+            p = g.players[seat]
+            owned = Counter(b.kind for b in g.board.buildings.values() if b.owner == seat)
+            self.rounds[seat].append({
+                "round": number, "vp": self.vp[seat], "public_vp": g._score(seat, reveal_vp=False),
+                "hand": _sparse(hands[seat]),
+                "income": {name: round(value, 4) for name, value in sorted(income[seat].items()) if value},
+                "settlements": owned[BuildingKind.SETTLEMENT],
+                "cities": owned[BuildingKind.CITY] + owned[BuildingKind.METROPOLIS],
+                "routes": sum(r.owner == seat for r in g.board.routes.values()),
+                "development_cards": len(p.development) + len(p.new_development),
+                **({"progress_cards": len(p.progress_cards)} if g.cities_knights else {})})
+
+    def _seat_placements(self, seat: int) -> dict[str, Any]:
+        picks = [pick for pick in self.picks if pick["seat"] == seat]
+        by_resource = Counter()
+        for pick in picks:
+            for hex_ in pick["hexes"]:
+                terrain = Terrain[hex_["terrain"]]
+                name = GOLD if terrain is Terrain.GOLD else getattr(_rules.TERRAIN_RESOURCE.get(terrain), "name", None)
+                if name and hex_["pips"]:
+                    by_resource[name] += hex_["pips"]
+        return {"picks": [pick["pick"] for pick in picks], "pips": sum(pick["pips"] for pick in picks),
+                "pips_by_resource": dict(sorted(by_resource.items())), "diversity": len(by_resource),
+                "ports": sorted({pick["port"] for pick in picks if pick["port"]})}
+
+    def _trade_detail(self, seat: int, last_purchase: dict[int, int]) -> dict[str, Any]:
+        """Player trades (both sides) and bank trades, with trade->build and traded-with-leader flags.
+
+        trade->build: this seat paid for a purchase later in the same game turn.
+        Leader: the partner had the most public VP among this seat's opponents at
+        trade time (ties count).
+        """
+        built_after = lambda step, turn: last_purchase.get(turn, -1) > step
+        partners: dict[str, dict[str, Any]] = {}
+        trades = []
+        for trade in self.player_trades:
+            if seat not in (trade["proposer"], trade["responder"]):
+                continue
+            proposer = seat == trade["proposer"]
+            partner = trade["responder"] if proposer else trade["proposer"]
+            given = trade["proposer_gives"] if proposer else trade["responder_gives"]
+            received = trade["responder_gives"] if proposer else trade["proposer_gives"]
+            public = trade["public_vp"]
+            leader = public[partner] == max(public[i] for i in range(self.n) if i != seat)
+            trades.append({"step": trade["step"], "turn": trade["turn"], "partner": partner,
+                           "role": "proposer" if proposer else "responder", "given": given, "received": received,
+                           "trade_to_build": built_after(trade["step"], trade["turn"]), "partner_was_leader": leader})
+            entry = partners.setdefault(str(partner), {"trades": 0, "given": Counter(), "received": Counter()})
+            entry["trades"] += 1
+            entry["given"].update(given)
+            entry["received"].update(received)
+        bank = [{"step": t["step"], "turn": t["turn"], "rate": t["rate"], "given": t["given"],
+                 "received": t["received"], "trade_to_build": built_after(t["step"], t["turn"])}
+                for t in self.bank_trades if t["seat"] == seat]
+        return {"partners": {key: {"trades": value["trades"], "given": dict(sorted(value["given"].items())),
+                                   "received": dict(sorted(value["received"].items()))}
+                             for key, value in sorted(partners.items())},
+                "player_trades": trades, "bank_trades": bank,
+                "player_trade_to_build": sum(t["trade_to_build"] for t in trades),
+                "player_trades_with_leader": sum(t["partner_was_leader"] for t in trades),
+                "bank_trade_to_build": sum(t["trade_to_build"] for t in bank)}
+
+    def _phase_mix(self) -> list[dict[str, Any]]:
+        """Action counts per seat in early/mid/late thirds of the game's rounds, per own turn."""
+        rounds = -(-len(self.rolls) // self.n)
+        third = lambda index: min(2, 3 * index // rounds) if rounds else 0
+        names = ("early", "mid", "late")
+        actions = [[Counter() for _ in names] for _ in range(self.n)]
+        turns = [[0] * len(names) for _ in range(self.n)]
+        spans = Counter(third(index) for index in range(rounds))
+        for index, seat, kind in self.step_rounds:
+            actions[seat][third(index)][kind] += 1
+        for roll in self.rolls:
+            turns[roll.roller][third(roll.index // self.n)] += 1
+        return [{name: {"rounds": spans[i], "own_turns": turns[seat][i],
+                        "actions": dict(sorted(actions[seat][i].items())),
+                        "per_turn": {k: round(v / turns[seat][i], 4) for k, v in sorted(actions[seat][i].items())}
+                        if turns[seat][i] else {}}
+                 for i, name in enumerate(names)} for seat in range(self.n)]
+
     # -- result --
 
     def finish(self) -> None:
@@ -1255,6 +1456,12 @@ class _Analysis:
                     bank[entry.target][entry.detail]["received"] += entry.count
                 else:
                     bank[entry.source][entry.detail]["given"] += entry.count
+        last_purchase: list[dict[int, int]] = [{} for _ in range(self.n)]  # turn -> last purchase step
+        for entry in self.ledger:
+            if entry.cause in SPEND_CAUSES and isinstance(entry.source, int):
+                turns = last_purchase[entry.source]
+                turns[entry.turn] = max(turns.get(entry.turn, -1), entry.step)
+        phase_mix = self._phase_mix()
         result = []
         for seat in range(self.n):
             p = g.players[seat]
@@ -1355,7 +1562,8 @@ class _Analysis:
                                 "responses_accepted", "responses_rejected")},
                             "player_cards_given": total_out(("player_trade",)),
                             "player_cards_received": total_in(("player_trade",)),
-                            "harbor_exchanges": total_in(("commercial_harbor",))},
+                            "harbor_exchanges": total_in(("commercial_harbor",)),
+                            "detail": self._trade_detail(seat, last_purchase[seat])},
                 "building": {
                     "counts": dict(sorted(builds.items())),
                     "first_turn": dict(sorted(self.build_first[seat].items())),
@@ -1385,6 +1593,9 @@ class _Analysis:
                     "forced_loss_share": round(forced / total_in(BANK_CREATED + RANDOM_THEFT + COERCIVE), 4)
                                          if total_in(BANK_CREATED + RANDOM_THEFT + COERCIVE) else None,
                 },
+                "placements": self._seat_placements(seat),
+                "rounds": self.rounds[seat],
+                "behavior": {"phase_mix": phase_mix[seat]},
             }
             if g.cities_knights:
                 seat_box["cards"].update({
@@ -1436,6 +1647,8 @@ def _new_game(record: GameRecord) -> SeafarersGame:
         options["turn_rule"] = record.turn_rule
     if record.domestic_trade is False:
         options["domestic_trade"] = False
+    if record.board_seed is not None:
+        options["board_seed"] = record.board_seed
     options.update({k: v for k, v in record.options.items() if v})
     try:
         game = SeafarersGame(record.scenario, record.players, seed=record.seed, **options)
@@ -1488,6 +1701,7 @@ def _native_replay(record: GameRecord) -> tuple[dict[str, Any] | None, str]:
             initial = SeafarersGame(record.scenario, record.players, seed=record.seed,
                                     cities_knights=record.cities_knights, domestic_trade=record.domestic_trade,
                                     **({"turn_rule": record.turn_rule} if record.turn_rule != "paired" else {}),
+                                    **({"board_seed": record.board_seed} if record.board_seed is not None else {}),
                                     **{k: v for k, v in record.options.items() if v})
             if record.target_score is not None:
                 initial.target_score = record.target_score
@@ -1505,6 +1719,7 @@ def _native_replay(record: GameRecord) -> tuple[dict[str, Any] | None, str]:
                         "fingerprint": record.expected["native_fingerprint"], "options": dict(record.options),
                         **({"target_score": record.target_score} if record.target_score is not None else {}),
                         **({"domestic_trade": False} if record.domestic_trade is False else {}),
+                        **({"board_seed": record.board_seed} if record.board_seed is not None else {}),
                         **({"turn_rule": record.turn_rule} if record.players >= 5 else {})}
             env = RustSeafarersEnv.replay(document, fast=True, verify=True)
             return native_end_state(env.game, record.players), "native_fingerprint"
@@ -1589,7 +1804,7 @@ def analyze_position(game: SeafarersGame, decisions: list[dict[str, Any]], *, la
     record = GameRecord(scenario=game.scenario.scenario_id, players=len(game.players), seed=0,
                         decisions=list(decisions), cities_knights=game.cities_knights,
                         target_score=game.target_score, domestic_trade=game.domestic_trade,
-                        turn_rule=game.turn_rule, labels=labels, adapter="position")
+                        turn_rule=game.turn_rule, labels=labels, adapter="position", board_seed=game.board_seed)
     return _run(record, deepcopy(game), verify=False, ledger=ledger, started=time.perf_counter())
 
 
@@ -1644,6 +1859,8 @@ def _run(record: GameRecord, game: SeafarersGame | None, *, verify: bool, ledger
         "rolls": len(analysis.rolls), "winner": game.winner,
         "winner_label": None if game.winner is None else labels[game.winner], "truncated": game.winner is None,
         "dice_histogram": {str(k): analysis.dice[k] for k in range(2, 13)},
+        "dice": {"fairness": dice_fairness(analysis.dice)},
+        "board": analysis.board, "placements": analysis.picks,
         "barbarian_attacks": analysis.barbarian_attacks if record.cities_knights else None,
         "ledger_entries": len(analysis.ledger), "reconciled": reconciled,
         "unattributed_cards": analysis.unattributed_cards,

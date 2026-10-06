@@ -169,7 +169,7 @@ class RustSeafarersEnv(SeafarersEnv):
     """
     def __init__(self, scenario="base", players=3, max_steps=5000, *, cities_knights=False,
                  target_score=None, domestic_trade=True, fast=True, turn_rule="paired",
-                 random_desert=False, friendly_robber=False, random_start=False):
+                 random_desert=False, friendly_robber=False, random_start=False, board_seed=None):
 
         if type(cities_knights) is not bool:
             raise ValueError("cities_knights must be boolean")
@@ -183,13 +183,15 @@ class RustSeafarersEnv(SeafarersEnv):
         self.cities_knights, self.fast = cities_knights, fast
         self.target_score, self.domestic_trade, self.turn_rule = target_score, domestic_trade, turn_rule
         self.options = dict(random_desert=random_desert, friendly_robber=friendly_robber, random_start=random_start)
+        self.board_seed = board_seed  # the native engine takes the layout from the initial Python game
         self.reset(seed=0)
 
     def reset(self, *, seed):
         if type(seed) is not int:
             raise ValueError("an integer seed is required for replay")
         initial = SeafarersGame(self.scenario, self.players, seed=seed, turn_rule=self.turn_rule,
-                                domestic_trade=self.domestic_trade, cities_knights=self.cities_knights, **self.options)
+                                domestic_trade=self.domestic_trade, cities_knights=self.cities_knights,
+                                board_seed=self.board_seed, **self.options)
         for p in initial.players:
             p.is_bot = False
         if self.target_score is not None:
@@ -240,6 +242,7 @@ class RustSeafarersEnv(SeafarersEnv):
                   "options": self.options.copy()}
         if self.target_score is not None: record["target_score"] = self.target_score
         if not self.domestic_trade: record["domestic_trade"] = False
+        if self.board_seed is not None: record["board_seed"] = self.board_seed
         if self.players >= 5: record["turn_rule"] = self.turn_rule
         return record
 
@@ -250,7 +253,7 @@ class RustSeafarersEnv(SeafarersEnv):
         env = cls(record["scenario"], record["players"], record["max_steps"],
                   cities_knights=record.get("cities_knights", False), target_score=record.get("target_score"),
                   domestic_trade=record.get("domestic_trade", True), turn_rule=record.get("turn_rule", "paired"),
-                  fast=fast, **record.get("options", {}))
+                  fast=fast, board_seed=record.get("board_seed"), **record.get("options", {}))
         env.reset(seed=record["seed"])
         for decision in record["decisions"]:
             env.step(decision["player"], decision["action"])

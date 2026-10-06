@@ -20,7 +20,8 @@ from .model import (
     Board, Building, BuildingKind, Commodity, Edge, EventDie, GameState, Hex, Knight,
     KnightLevel, Resource, Route, RouteKind, Terrain,
 )
-from .seafarers_maps import relocate_desert, supports_random_desert, Port, Scenario, build_scenario
+from .seafarers_maps import (randomize_base_board, relocate_desert, supports_random_desert, Port, Scenario,
+                             build_scenario)
 
 
 RESOURCES = tuple(Resource)
@@ -121,11 +122,16 @@ class SeafarersGame:
 
     ``act`` is intentionally the only mutation entry point.  Resource names,
     route kinds and development card names in actions are uppercase enum names.
+    ``board_seed`` (base scenario only) builds a seeded random terrain/number
+    layout (``randomize_base_board``); it is game state only when set, so games
+    without it keep their exact fingerprints.
     """
+
+    board_seed: int | None = None  # an instance attribute only when a random board was requested
 
     def __init__(self, scenario_id: str, player_count: int = 4, seed: int | None = None,
                  *, cities_knights: bool = False, random_desert: bool = False, friendly_robber: bool = False, random_start: bool = False,
-                 turn_rule: str = "paired", domestic_trade: bool = True):
+                 turn_rule: str = "paired", domestic_trade: bool = True, board_seed: int | None = None):
         if type(player_count) is not int or player_count not in (3, 4, 5, 6):
             raise ValueError("CATAN requires 3 to 6 players")
         if any(type(option) is not bool for option in (random_desert, friendly_robber, random_start, domestic_trade)):
@@ -135,6 +141,13 @@ class SeafarersGame:
         self.turn_rule = turn_rule
         if random_desert and not supports_random_desert(scenario_id, player_count):
             raise ValueError("this map has no movable desert")
+        if board_seed is not None:
+            if type(board_seed) is not int:
+                raise ValueError("board_seed must be an integer")
+            if scenario_id != "base":
+                raise ValueError("random boards are only available for the base scenario")
+            if random_desert:
+                raise ValueError("a random board already places the desert; drop random_desert")
         self.random_start = random_start
         self.random_desert = random_desert
         self.friendly_robber = friendly_robber
@@ -147,6 +160,9 @@ class SeafarersGame:
                                     self.scenario.island_by_vertex.get(v) in self.scenario.start_islands
                                     for v in h.vertices))
             relocate_desert(self.scenario, random.Random(seed).choice(candidates))
+        if board_seed is not None:
+            randomize_base_board(self.scenario, board_seed)
+            self.board_seed = board_seed
         self.board: Board = self.scenario.board
         # Layout discovery is match state. Never mutate/share the scenario's
         # public template, especially across rooms or checkpoints.
