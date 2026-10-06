@@ -675,3 +675,16 @@ def test_placement_trade_and_dice_summaries_keep_truncated_games_apart(tmp_path)
     assert stratum["placements"]["builder"]["seat_games"] == truncated
     assert stratum["trades"]["policies"]["builder"]["seat_games"] == truncated and stratum["dice"]["games"] == truncated
     assert f"Truncated games ({truncated}" in (tmp_path / "capped" / "report.md").read_text()
+
+
+
+def test_resume_recomputes_the_stored_identity(parallel_run, tmp_path):
+    import shutil
+    directory, _ = parallel_run
+    edited = tmp_path / "edited"
+    shutil.copytree(directory, edited)
+    stored = json.loads((edited / "spec.json").read_text())
+    stored["rules"]["max_steps"] = 4000  # identity left as it was
+    (edited / "spec.json").write_text(json.dumps(stored))
+    with pytest.raises(ex.ExperimentError, match="spec.json was edited"):
+        ex.run(spec(), edited)

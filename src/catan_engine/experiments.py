@@ -603,6 +603,13 @@ def prepare(resolved: dict[str, Any], directory: Path, *, spec: dict[str, Any], 
             stored = json.loads(stored_path.read_text())
         except ValueError as error:
             raise ExperimentError(f"{stored_path} is unreadable: {error}") from None
+        try:
+            intact = identity(stored) == stored.get("identity")
+        except (TypeError, ValueError):
+            intact = False
+        if not intact:
+            raise ExperimentError(f"{stored_path} was edited after the run started (its content no longer matches "
+                                  "its identity); restore it or use another --output")
         if stored.get("identity") != resolved["identity"]:
             differing = sorted(key for key in set(stored) | set(resolved)
                                if key not in ("identity", "provenance", "workers", "behavior")
