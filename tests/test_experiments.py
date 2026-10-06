@@ -16,6 +16,7 @@ from catan_engine.rl import RandomPolicy, SeafarersEnv
 from catan_engine.seafarers import SeafarersGame
 
 ROOT = Path(__file__).resolve().parents[1]
+IN_GIT = (ROOT / ".git").exists()
 
 
 def _native_built() -> bool:
@@ -276,7 +277,8 @@ def test_rows_carry_tasks_box_scores_replays_and_timing(parallel_run):
     assert stored["question"] == "Does it run?" and stored["provenance"]["runs"][0]["finished"]
     assert stored["provenance"]["runs"][0]["workers"] == 3 and stored["tasks"] == 6
     git = stored["provenance"]["git"]  # dirty runs are allowed and marked, with the dirty paths under src/
-    assert set(git) == {"commit", "dirty", "dirty_src"} and isinstance(git["dirty_src"], list)
+    assert set(git) == {"commit", "dirty", "dirty_src"}
+    assert isinstance(git["dirty_src"], list) or not IN_GIT  # None outside a git checkout
 
 
 def test_one_worker_gives_identical_rows_and_report(parallel_run, tmp_path):
@@ -465,6 +467,9 @@ def test_rules_ids_round_trip():
         assert fp.rules_id(fp.parse_rules_id(text)) == text
     with pytest.raises(ValueError, match="unknown rules"):
         fp.parse_rules_id("chess2p")
+    for impossible in ("oceania5p", "base3p-classic"):
+        with pytest.raises(ValueError, match="unsupported rules"):
+            fp.parse_rules_id(impossible)
 
 
 def test_committed_banks_regenerate_and_fingerprints_are_deterministic():
@@ -493,6 +498,13 @@ def test_a_ruleset_without_a_committed_bank_gets_an_ad_hoc_one(tmp_path, monkeyp
     assert (tmp_path / "banks" / "base3p-notrade.json").exists() and len(found["positions"]) == 20
     monkeypatch.setattr(fp, "fingerprint", lambda *a, **k: pytest.fail("cached by (policy_hash, bank)"))
     assert fp.cached_fingerprints({"random": "r0"}, rules, cache=tmp_path)["random"] == found
+    # A cut cache entry is a miss, recomputed, never an error.
+    entry = next(tmp_path.glob("random@r0__*.json"))
+    entry.write_text(entry.read_text()[:40])
+    monkeypatch.undo()
+    monkeypatch.setattr(fp, "REFERENCE_GAMES", 2)
+    assert fp.cached_fingerprints({"random": "r0"}, rules, cache=tmp_path, workers=2)["random"] == found
+    assert not list(tmp_path.rglob("*.tmp"))
 
 
 def test_runs_record_behaviour_status_and_an_index_line(parallel_run, experiments_home):
@@ -515,6 +527,7 @@ def test_runs_record_behaviour_status_and_an_index_line(parallel_run, experiment
     assert builder["interval"] == "board bootstrap" and len(builder["excess_ci95"]) == 2
 
 
+@pytest.mark.skipif(not IN_GIT, reason="needs a git checkout")
 def test_official_needs_clean_src_and_a_committed_spec():
     committed = "experiments/specs/smoke-base3p.json"
     assert ex._status({"dirty_src": []}, str(ROOT / committed)) == ("official", "clean src/ and committed spec")

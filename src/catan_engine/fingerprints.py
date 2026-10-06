@@ -60,8 +60,13 @@ def parse_rules_id(text: str) -> dict[str, Any]:
     if not match or match["scenario"] not in headless.SCENARIOS:
         raise ValueError(f"unknown rules {text!r}: use e.g. base3p, base4p-ck, new-shores4p-notrade")
     flags = match["flags"]
-    return {"scenario": match["scenario"], "players": int(match["players"]), "cities_knights": "-ck" in flags,
-            "domestic_trade": "-notrade" not in flags, "turn_rule": "classic" if "-classic" in flags else "paired"}
+    rules = {"scenario": match["scenario"], "players": int(match["players"]), "cities_knights": "-ck" in flags,
+             "domestic_trade": "-notrade" not in flags, "turn_rule": "classic" if "-classic" in flags else "paired"}
+    try:  # the engine's own checks: player counts per scenario, classic turns for 5-6 players
+        _reference_env(rules, None)
+    except ValueError as error:
+        raise ValueError(f"unsupported rules {text!r}: {error}") from None
+    return rules
 
 
 # ---------- banks ----------
@@ -142,13 +147,31 @@ def generate_bank(rules: dict[str, Any], *, workers: int | None = None, ad_hoc: 
 def load_bank(rules: dict[str, Any], *, cache: Path, workers: int | None = None) -> dict[str, Any]:
     """The committed bank for these rules, else an ad hoc one (generated once, kept in ``cache``)."""
     name = rules_id(rules)
-    for path in (BANK_DIR / f"{name}.json", cache / "banks" / f"{name}.json"):
-        if path.exists():
-            return json.loads(path.read_text())
+    committed = BANK_DIR / f"{name}.json"
+    if committed.exists():
+        return json.loads(committed.read_text())
+    cached = _read_cache(cache / "banks" / f"{name}.json")
+    if cached is not None:
+        return cached
     bank = generate_bank(rules, workers=workers, ad_hoc=True)
-    (cache / "banks").mkdir(parents=True, exist_ok=True)
-    (cache / "banks" / f"{name}.json").write_text(json.dumps(bank, indent=1) + "\n")
+    _write_cache(cache / "banks" / f"{name}.json", bank)
     return bank
+
+
+def _read_cache(path: Path) -> dict[str, Any] | None:
+    """A derived cache entry, or None when missing or unreadable (it is recomputed)."""
+    try:
+        return json.loads(path.read_text())
+    except (OSError, ValueError):
+        return None
+
+
+def _write_cache(path: Path, value: Any) -> None:
+    """Atomic, so a concurrent reader or an interrupted writer never sees half a file."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    temporary = path.with_name(f"{path.name}.{os.getpid()}.tmp")
+    temporary.write_text(json.dumps(value) + "\n")
+    os.replace(temporary, path)
 
 
 # ---------- fingerprints ----------
@@ -218,13 +241,12 @@ def cached_fingerprints(policies: dict[str, str], rules: dict[str, Any], *, cach
     """``policies``: name -> policy_hash. Cached by (policy_hash, bank id): a version pays once."""
     bank = load_bank(rules, cache=cache, workers=workers)
     paths = {name: cache / f"{_safe(name)}@{policy_hash}__{bank['id']}.json" for name, policy_hash in policies.items()}
-    result = {name: json.loads(path.read_text()) for name, path in paths.items() if path.exists()}
+    result = {name: value for name, path in paths.items() if (value := _read_cache(path)) is not None}
     missing = sorted(set(policies) - set(result))
     if missing:
-        cache.mkdir(parents=True, exist_ok=True)
         for name, value in fingerprint(missing, bank, workers=workers).items():
             value["policy_hash"] = policies[name]
-            paths[name].write_text(json.dumps(value) + "\n")
+            _write_cache(paths[name], value)
             result[name] = value
     return result
 
