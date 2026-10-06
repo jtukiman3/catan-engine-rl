@@ -702,11 +702,12 @@ def run(spec: dict[str, Any], output: str | Path | None = None, *, workers: int 
 # ---------- the run index ----------
 
 def _run_status(spec: dict[str, Any]) -> tuple[str, str]:
-    """A directory is official only if every run that added games to it was."""
-    runs = spec["provenance"]["runs"]
+    """A directory is official only if every run that added games to it was (no-op invocations do not count)."""
+    runs = [run for run in spec["provenance"]["runs"] if run.get("tasks_run")]
+    if not runs:
+        return "exploratory", "no games played yet"
     reasons = sorted({run.get("status_reason", "") for run in runs if run.get("status") != "official"})
-    return ("official", "clean src/ and committed spec") if runs and not reasons else ("exploratory",
-                                                                                       "; ".join(reasons))
+    return ("exploratory", "; ".join(reasons)) if reasons else ("official", "clean src/ and committed spec")
 
 
 def index_entry(spec: dict[str, Any], report: dict[str, Any], directory: Path) -> dict[str, Any]:

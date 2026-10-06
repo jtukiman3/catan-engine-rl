@@ -740,3 +740,12 @@ def test_official_needs_the_run_spec_to_equal_the_committed_file():
     changed = {**committed, "boards": {**committed["boards"], "count": 1}}
     assert ex._status({"dirty_src": []}, str(path), changed) == (
         "exploratory", "spec differs from the committed file")
+
+
+def test_no_op_invocations_do_not_change_the_status():
+    runs = [{"status": "official", "status_reason": "clean src/ and committed spec", "tasks_run": 6},
+            {"status": "exploratory", "status_reason": "spec file not committed", "tasks_run": 0}]
+    assert ex._run_status({"provenance": {"runs": runs}})[0] == "official"
+    runs[1]["tasks_run"] = 1  # it played a game: now it counts
+    assert ex._run_status({"provenance": {"runs": runs}}) == ("exploratory", "spec file not committed")
+    assert ex._run_status({"provenance": {"runs": [{**runs[0], "tasks_run": 0}]}})[0] == "exploratory"
