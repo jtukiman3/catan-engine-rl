@@ -122,7 +122,9 @@ function boardLayout(game,colors){
    intervals.sort((x,y)=>(y[1]-y[0])-(x[1]-x[0]));
    const interval=intervals[0];return {interval,shift,offset,length:interval?(interval[1]-interval[0])*length:0};
   };
-  let chosen=lane(0);
+  // Roads always span the same centered stretch of their edge; buildings and
+  // knights are painted afterwards and cover the ends, as on the real board.
+  let chosen=piece.kind==='SHIP'?lane(0):{interval:[.12,.88],shift:{x:0,y:0},offset:0,length:.76*length};
   if(chosen.length<12){
    for(const offset of [6,-6,10,-10,14,-14,18,-18]){const candidate=lane(offset);if(candidate.length>chosen.length)chosen=candidate;if(chosen.length>=12)break;}
   }
@@ -136,8 +138,10 @@ function boardLayout(game,colors){
    body=`<g class="island-art" transform="translate(${center.x} ${center.y}) rotate(${angle*180/Math.PI}) scale(${scale})">${paths(model('ship',colors[piece.owner]),0,.65)}</g>`;
   }else{
    // A pale rim separates every owner color from both terrain and tile seams.
+   // The shadow is painted here: an SVG filter's default region is the bare
+   // line's box, which slices the stroke off near-vertical roads.
    const d=`M${start.x} ${start.y}L${end.x} ${end.y}`;
-   body=`<g class="road-art" fill="none" stroke-linecap="round"><path d="${d}" stroke="#29444c" stroke-width="14"/><path d="${d}" stroke="#fff0ce" stroke-width="11.5"/><path d="${d}" stroke="${color}" stroke-width="8.5"/><path d="${d}" stroke="${shade(color,1.18)}" stroke-width="1.3" transform="translate(0 -1)"/></g>`;
+   body=`<g class="road-art" fill="none" stroke-linecap="round"><path d="${d}" stroke="#10262b" stroke-opacity=".32" stroke-width="15" transform="translate(0 2)"/><path d="${d}" stroke="#29444c" stroke-width="14"/><path d="${d}" stroke="#fff0ce" stroke-width="11.5"/><path d="${d}" stroke="${color}" stroke-width="8.5"/><path d="${d}" stroke="${shade(color,1.18)}" stroke-width="1.3" transform="translate(0 -1)"/></g>`;
   }
   routes.set(id,{svg:body,start,end,center,offset:chosen.offset,length:chosen.length,segments:[[start,end]],bounds:{left:Math.min(start.x,end.x)-7,right:Math.max(start.x,end.x)+7,top:Math.min(start.y,end.y)-7,bottom:Math.max(start.y,end.y)+7}});
  }
@@ -1648,7 +1652,7 @@ function terrainArt(kind,c){if(kind==="hidden")return `<g class="fog-art" transf
 function probabilityPips(number){let n=6-Math.abs(7-number);return n>0?"•".repeat(n):""}
 function routeVisual(id,e,piece,verts,legal,layout){
   if(!piece)return "";const a=point(verts[e.a]),b=point(verts[e.b]);
-  return `<g class="ship-piece" data-kind="edge" data-id="${id}" data-route="${id}"><title>${esc(view.seats[piece.owner]?.name||`Player ${piece.owner+1}`)} · ${pretty(piece.kind)}</title>${layout.routes.get(id)?.svg||''}${legal?`<path data-kind="edge" data-id="${id}" class="ship-hit legal" d="M${a.x} ${a.y}L${b.x} ${b.y}" fill="none" stroke="transparent" stroke-width="22"/>`:''}</g>`;
+  return `<g class="ship-piece${piece.kind==="SHIP"?"":" road-route"}" data-kind="edge" data-id="${id}" data-route="${id}"><title>${esc(view.seats[piece.owner]?.name||`Player ${piece.owner+1}`)} · ${pretty(piece.kind)}</title>${layout.routes.get(id)?.svg||''}${legal?`<path data-kind="edge" data-id="${id}" class="ship-hit legal" d="M${a.x} ${a.y}L${b.x} ${b.y}" fill="none" stroke="transparent" stroke-width="22"/>`:''}</g>`;
 }
 function buildingVisual(id,piece,p,track,art){
   const kind=String(piece.kind||"settlement").toLowerCase();
