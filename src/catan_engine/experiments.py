@@ -929,6 +929,8 @@ def _trades(entries: list[tuple[str, dict, dict]]) -> dict[str, Any]:
             "player_trades_per_game": _round(len(player) / len(mine)) if mine else None,
             "player_trade_to_build_rate": _round(sum(t["trade_to_build"] for t in player) / len(player)) if player else None,
             "traded_with_leader_rate": _round(sum(t["partner_was_leader"] for t in player) / len(player)) if player else None,
+            "traded_with_tied_leader_rate": (_round(sum(t.get("partner_tied_leader", False) for t in player)
+                                                    / len(player)) if player else None),
             "proposed_share": _round(sum(t["role"] == "proposer" for t in player) / len(player)) if player else None,
             "bank_trades_per_game": _round(len(bank) / len(mine)) if mine else None,
             "bank_trades_per_game_by_rate": {rate: _round(count / len(mine)) for rate, count in sorted(rates.items())},
@@ -1179,10 +1181,12 @@ def format_report(report: dict[str, Any]) -> str:
                      for name, p in report["placements"].items()])
     trades = report["trades"]
     lines += ["", "## Trades", ""]
-    lines += _table(["policy", "player trades/game", "trade->build", "with leader", "proposed", "bank trades/game",
+    lines += _table(["policy", "player trades/game", "trade->build", "with leader", "tied leader", "proposed",
+                     "bank trades/game",
                      "bank by rate", "bank->build"],
                     [[tag(name), p["player_trades_per_game"], _pct(p["player_trade_to_build_rate"]),
-                      _pct(p["traded_with_leader_rate"]), _pct(p["proposed_share"]), p["bank_trades_per_game"],
+                      _pct(p["traded_with_leader_rate"]), _pct(p["traded_with_tied_leader_rate"]),
+                      _pct(p["proposed_share"]), p["bank_trades_per_game"],
                       " ".join(f"{r} {v}" for r, v in p["bank_trades_per_game_by_rate"].items()) or "-",
                       _pct(p["bank_trade_to_build_rate"])] for name, p in trades["policies"].items()])
     if trades["partner_matrix"]:

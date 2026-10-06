@@ -324,11 +324,14 @@ replay, so they work on any replayable archive:
     - `player_trades`: each completed trade from this seat's side: `step`,
       `turn`, `partner`, `role` (proposer or responder), `given`, `received`,
       `trade_to_build` (this seat paid for a purchase later in the same game
-      turn) and `partner_was_leader` (the partner had the most public VP among
-      this seat's opponents at trade time; ties count)
+      turn), `partner_was_leader` (the partner had strictly more public VP than
+      each of this seat's other opponents at trade time) and
+      `partner_tied_leader` (it shared that lead; early in a game everyone
+      ties, so ties are kept apart)
     - `bank_trades`: `step`, `turn`, `rate` label, `given`, `received`,
       `trade_to_build`; plus the counts `player_trade_to_build`,
-      `player_trades_with_leader` and `bank_trade_to_build`
+      `player_trades_with_leader`, `player_trades_with_tied_leader` and
+      `bank_trade_to_build`
 16. **Action mix by phase** (`behavior.phase_mix`): `early`, `mid` and `late`
     thirds of the game's rounds (rounds started = rolls / players, rounded up):
     `rounds`, `own_turns` (rolls), `actions` (this seat's decisions by type,

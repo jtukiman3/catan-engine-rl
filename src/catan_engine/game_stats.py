@@ -1376,9 +1376,9 @@ class _Analysis:
     def _trade_detail(self, seat: int, last_purchase: dict[int, int]) -> dict[str, Any]:
         """Player trades (both sides) and bank trades, with trade->build and traded-with-leader flags.
 
-        trade->build: this seat paid for a purchase later in the same game turn.
-        Leader: the partner had the most public VP among this seat's opponents at
-        trade time (ties count).
+        trade->build: this seat paid for a purchase later in the same game
+        turn. Leader: the partner had strictly more public VP than each of this
+        seat's other opponents at trade time; tied: it shared that lead.
         """
         built_after = lambda step, turn: last_purchase.get(turn, -1) > step
         partners: dict[str, dict[str, Any]] = {}
@@ -1391,10 +1391,12 @@ class _Analysis:
             given = trade["proposer_gives"] if proposer else trade["responder_gives"]
             received = trade["responder_gives"] if proposer else trade["proposer_gives"]
             public = trade["public_vp"]
-            leader = public[partner] == max(public[i] for i in range(self.n) if i != seat)
+            best = max((public[i] for i in range(self.n) if i not in (seat, partner)), default=-1)
+            leader, tied = public[partner] > best, public[partner] == best
             trades.append({"step": trade["step"], "turn": trade["turn"], "partner": partner,
                            "role": "proposer" if proposer else "responder", "given": given, "received": received,
-                           "trade_to_build": built_after(trade["step"], trade["turn"]), "partner_was_leader": leader})
+                           "trade_to_build": built_after(trade["step"], trade["turn"]), "partner_was_leader": leader,
+                           "partner_tied_leader": tied})
             entry = partners.setdefault(str(partner), {"trades": 0, "given": Counter(), "received": Counter()})
             entry["trades"] += 1
             entry["given"].update(given)
@@ -1408,6 +1410,7 @@ class _Analysis:
                 "player_trades": trades, "bank_trades": bank,
                 "player_trade_to_build": sum(t["trade_to_build"] for t in trades),
                 "player_trades_with_leader": sum(t["partner_was_leader"] for t in trades),
+                "player_trades_with_tied_leader": sum(t["partner_tied_leader"] for t in trades),
                 "bank_trade_to_build": sum(t["trade_to_build"] for t in bank)}
 
     def _phase_mix(self) -> list[dict[str, Any]]:

@@ -307,6 +307,8 @@ def test_report_rebuilds_identically_with_every_section(parallel_run):
     assert first["strength"]["bootstrap"]["boards"] == 2 and set(first["strength"]["pairs"]) == {
         "builder - random", "builder - weighted", "random - weighted"}
     assert [b["board_index"] for b in first["per_board"]] == [0, 1] and first["warnings"] == []
+    weighted = first["trades"]["policies"]["weighted"]  # strict leader and tied leader are reported apart
+    assert {"traded_with_leader_rate", "traded_with_tied_leader_rate"} <= set(weighted) and "| tied leader |" in text
     builder = f"builder@{first['header']['policy_hashes']['builder']}"
     assert f"| {builder} | 6 | 6 | 100.0% |" in text and f"{builder} wins" in text
     for heading in ("## Integrity", "## Strength", "## Seat position", "## Per board", "## Box score",

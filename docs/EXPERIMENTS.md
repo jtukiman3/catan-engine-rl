@@ -363,8 +363,10 @@ root. `workers` (spec or `--workers`) is not part of the experiment's identity.
   shows the layout hash (terrain and numbers) and each box score's `board.ports`
   has the ports.
 - Placement rank is a competition rank: 1 + the number of legal setup vertices
-  with strictly more pips (ties share a rank). "Traded with leader" counts ties
-  for the lead among the trader's opponents.
+  with strictly more pips (ties share a rank). "Traded with leader" means the
+  partner was strictly ahead of the trader's other opponents in public VP;
+  sharing the lead is reported separately ("tied leader"), because early in a
+  game everyone ties.
 - Report timing per policy: pooled mean seconds per decision, and the median
   over seat-games of each game's own p95 (rows keep per-seat p50/p95/max, not
   every decision).

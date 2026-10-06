@@ -894,6 +894,17 @@ def test_traded_with_leader_is_strict_and_ties_are_reported_apart():
     assert (trade["partner_was_leader"], trade["partner_tied_leader"]) == (False, True)
     assert (detail["player_trades_with_leader"], detail["player_trades_with_tied_leader"]) == (0, 1)
 
+def test_traded_with_leader_is_strict_and_ties_are_reported_apart():
+    game = position(phase="action")  # empty board: everyone has 0 public VP, a three-way tie
+    game.players[0].resources[Resource.BRICK] = 1
+    game.players[1].resources[Resource.ORE] = 1
+    box = assert_exact(gs.analyze_position(game, [act(0, type="propose_trade", to=1, give={"BRICK": 1},
+                                                      receive={"ORE": 1}), act(1, type="accept_trade", id=1)]))
+    detail = box["seats"][0]["trading"]["detail"]
+    trade = detail["player_trades"][0]
+    assert (trade["partner_was_leader"], trade["partner_tied_leader"]) == (False, True)
+    assert (detail["player_trades_with_leader"], detail["player_trades_with_tied_leader"]) == (0, 1)
+
 
 def test_a_truncated_gzip_replay_is_one_unsupported_record(tmp_path):
     data = gzip.compress(json.dumps({"x": 1}).encode())
