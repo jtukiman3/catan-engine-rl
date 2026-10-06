@@ -13,7 +13,7 @@
   },
   "boards": {
     "mode": "random",
-    "count": 250,
+    "count": 125,
     "seed": 20261064
   },
   "dice_per_board": 1,
