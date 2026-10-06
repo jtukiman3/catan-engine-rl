@@ -1,0 +1,723 @@
+{
+ "name": "base3p",
+ "version": 1,
+ "rules": {
+  "scenario": "base",
+  "players": 3,
+  "cities_knights": false,
+  "domestic_trade": true,
+  "turn_rule": "paired"
+ },
+ "lineup": [
+  "weighted",
+  "weighted",
+  "weighted"
+ ],
+ "board_algorithm": "terrain-and-numbers-v1",
+ "reference_cap": 3000,
+ "bank_seed": 2026100600,
+ "ad_hoc": false,
+ "positions": [
+  {
+   "board_seed": 183781657774060,
+   "seed": 75796060629539,
+   "step": 3,
+   "phase": "setup",
+   "check": "b3276531185c124c"
+  },
+  {
+   "board_seed": 183781657774060,
+   "seed": 75796060629539,
+   "step": 9,
+   "phase": "setup",
+   "check": "c700dbc3bad33e1b"
+  },
+  {
+   "board_seed": 183781657774060,
+   "seed": 75796060629539,
+   "step": 126,
+   "phase": "early",
+   "check": "4d879ceac0f42634"
+  },
+  {
+   "board_seed": 183781657774060,
+   "seed": 75796060629539,
+   "step": 340,
+   "phase": "early",
+   "check": "62d637d9eb10de5c"
+  },
+  {
+   "board_seed": 183781657774060,
+   "seed": 75796060629539,
+   "step": 541,
+   "phase": "early",
+   "check": "bf1f21bb54c9edcd"
+  },
+  {
+   "board_seed": 183781657774060,
+   "seed": 75796060629539,
+   "step": 759,
+   "phase": "mid",
+   "check": "787a8f9c0723782f"
+  },
+  {
+   "board_seed": 183781657774060,
+   "seed": 75796060629539,
+   "step": 982,
+   "phase": "mid",
+   "check": "177ccdac45b247da"
+  },
+  {
+   "board_seed": 183781657774060,
+   "seed": 75796060629539,
+   "step": 1216,
+   "phase": "mid",
+   "check": "49b6c844988ab733"
+  },
+  {
+   "board_seed": 183781657774060,
+   "seed": 75796060629539,
+   "step": 1506,
+   "phase": "late",
+   "check": "d61630c110d0a383"
+  },
+  {
+   "board_seed": 183781657774060,
+   "seed": 75796060629539,
+   "step": 1870,
+   "phase": "late",
+   "check": "6fb7f57e71acb627"
+  },
+  {
+   "board_seed": 50193148556007,
+   "seed": 90158129979534,
+   "step": 3,
+   "phase": "setup",
+   "check": "e590cc9ea0e0431e"
+  },
+  {
+   "board_seed": 50193148556007,
+   "seed": 90158129979534,
+   "step": 9,
+   "phase": "setup",
+   "check": "b30bc750d1f2bc75"
+  },
+  {
+   "board_seed": 50193148556007,
+   "seed": 90158129979534,
+   "step": 76,
+   "phase": "early",
+   "check": "9310d2f5d463fb7e"
+  },
+  {
+   "board_seed": 50193148556007,
+   "seed": 90158129979534,
+   "step": 197,
+   "phase": "early",
+   "check": "982a6a576ecf7efd"
+  },
+  {
+   "board_seed": 50193148556007,
+   "seed": 90158129979534,
+   "step": 319,
+   "phase": "early",
+   "check": "a0a117691df24938"
+  },
+  {
+   "board_seed": 50193148556007,
+   "seed": 90158129979534,
+   "step": 447,
+   "phase": "mid",
+   "check": "32863832233c8651"
+  },
+  {
+   "board_seed": 50193148556007,
+   "seed": 90158129979534,
+   "step": 570,
+   "phase": "mid",
+   "check": "f4b270109725de53"
+  },
+  {
+   "board_seed": 50193148556007,
+   "seed": 90158129979534,
+   "step": 698,
+   "phase": "mid",
+   "check": "acf76cd02a6790bf"
+  },
+  {
+   "board_seed": 50193148556007,
+   "seed": 90158129979534,
+   "step": 872,
+   "phase": "late",
+   "check": "de1c39ae24fa8ef1"
+  },
+  {
+   "board_seed": 50193148556007,
+   "seed": 90158129979534,
+   "step": 1084,
+   "phase": "late",
+   "check": "7141d12b048a20d4"
+  },
+  {
+   "board_seed": 201503763603074,
+   "seed": 239322236588762,
+   "step": 3,
+   "phase": "setup",
+   "check": "d9f67647f8052265"
+  },
+  {
+   "board_seed": 201503763603074,
+   "seed": 239322236588762,
+   "step": 9,
+   "phase": "setup",
+   "check": "2908df418ca42d3b"
+  },
+  {
+   "board_seed": 201503763603074,
+   "seed": 239322236588762,
+   "step": 49,
+   "phase": "early",
+   "check": "3f8b83199eb58a6c"
+  },
+  {
+   "board_seed": 201503763603074,
+   "seed": 239322236588762,
+   "step": 126,
+   "phase": "early",
+   "check": "506e700a200df01c"
+  },
+  {
+   "board_seed": 201503763603074,
+   "seed": 239322236588762,
+   "step": 204,
+   "phase": "early",
+   "check": "0a06f45e0186b628"
+  },
+  {
+   "board_seed": 201503763603074,
+   "seed": 239322236588762,
+   "step": 283,
+   "phase": "mid",
+   "check": "913630794daa821f"
+  },
+  {
+   "board_seed": 201503763603074,
+   "seed": 239322236588762,
+   "step": 367,
+   "phase": "mid",
+   "check": "ce8586382b82bc53"
+  },
+  {
+   "board_seed": 201503763603074,
+   "seed": 239322236588762,
+   "step": 451,
+   "phase": "mid",
+   "check": "a3544db7fc316ab1"
+  },
+  {
+   "board_seed": 201503763603074,
+   "seed": 239322236588762,
+   "step": 557,
+   "phase": "late",
+   "check": "f46272e78ca5585d"
+  },
+  {
+   "board_seed": 201503763603074,
+   "seed": 239322236588762,
+   "step": 684,
+   "phase": "late",
+   "check": "7047569944d66e03"
+  },
+  {
+   "board_seed": 31934497389068,
+   "seed": 32164032469371,
+   "step": 3,
+   "phase": "setup",
+   "check": "a20bbe5016d08e9b"
+  },
+  {
+   "board_seed": 31934497389068,
+   "seed": 32164032469371,
+   "step": 9,
+   "phase": "setup",
+   "check": "72f95572cea1a07f"
+  },
+  {
+   "board_seed": 31934497389068,
+   "seed": 32164032469371,
+   "step": 135,
+   "phase": "early",
+   "check": "1dda874e8ae749fb"
+  },
+  {
+   "board_seed": 31934497389068,
+   "seed": 32164032469371,
+   "step": 392,
+   "phase": "early",
+   "check": "208b06323b0b01f1"
+  },
+  {
+   "board_seed": 31934497389068,
+   "seed": 32164032469371,
+   "step": 642,
+   "phase": "early",
+   "check": "9f064ce70eb2c54e"
+  },
+  {
+   "board_seed": 31934497389068,
+   "seed": 32164032469371,
+   "step": 904,
+   "phase": "mid",
+   "check": "7b1863721b2e6774"
+  },
+  {
+   "board_seed": 31934497389068,
+   "seed": 32164032469371,
+   "step": 1164,
+   "phase": "mid",
+   "check": "4c4f8f4b728c3c1b"
+  },
+  {
+   "board_seed": 31934497389068,
+   "seed": 32164032469371,
+   "step": 1421,
+   "phase": "mid",
+   "check": "f67718574955aab4"
+  },
+  {
+   "board_seed": 31934497389068,
+   "seed": 32164032469371,
+   "step": 1731,
+   "phase": "late",
+   "check": "5e8fd4f9116bad7e"
+  },
+  {
+   "board_seed": 31934497389068,
+   "seed": 32164032469371,
+   "step": 2094,
+   "phase": "late",
+   "check": "da02b883532b3eda"
+  },
+  {
+   "board_seed": 135865893521946,
+   "seed": 141156249268789,
+   "step": 3,
+   "phase": "setup",
+   "check": "4932f279f1c3d051"
+  },
+  {
+   "board_seed": 135865893521946,
+   "seed": 141156249268789,
+   "step": 9,
+   "phase": "setup",
+   "check": "a6827f6713194688"
+  },
+  {
+   "board_seed": 135865893521946,
+   "seed": 141156249268789,
+   "step": 71,
+   "phase": "early",
+   "check": "1c7a6a3844fe8985"
+  },
+  {
+   "board_seed": 135865893521946,
+   "seed": 141156249268789,
+   "step": 192,
+   "phase": "early",
+   "check": "f0fd1788a261f060"
+  },
+  {
+   "board_seed": 135865893521946,
+   "seed": 141156249268789,
+   "step": 309,
+   "phase": "early",
+   "check": "987f4ad2bbb7e92f"
+  },
+  {
+   "board_seed": 135865893521946,
+   "seed": 141156249268789,
+   "step": 427,
+   "phase": "mid",
+   "check": "6222f9ab2fc31760"
+  },
+  {
+   "board_seed": 135865893521946,
+   "seed": 141156249268789,
+   "step": 561,
+   "phase": "mid",
+   "check": "e5640d438aaf06d2"
+  },
+  {
+   "board_seed": 135865893521946,
+   "seed": 141156249268789,
+   "step": 680,
+   "phase": "mid",
+   "check": "cd219a9c6e29252c"
+  },
+  {
+   "board_seed": 135865893521946,
+   "seed": 141156249268789,
+   "step": 821,
+   "phase": "late",
+   "check": "97be7435c890ebee"
+  },
+  {
+   "board_seed": 135865893521946,
+   "seed": 141156249268789,
+   "step": 982,
+   "phase": "late",
+   "check": "b01bce79491766b1"
+  },
+  {
+   "board_seed": 240358550544327,
+   "seed": 147580933128867,
+   "step": 3,
+   "phase": "setup",
+   "check": "0ee3d76282e69fef"
+  },
+  {
+   "board_seed": 240358550544327,
+   "seed": 147580933128867,
+   "step": 9,
+   "phase": "setup",
+   "check": "ff421ef934ffbe8f"
+  },
+  {
+   "board_seed": 240358550544327,
+   "seed": 147580933128867,
+   "step": 54,
+   "phase": "early",
+   "check": "75ab65801fb26d67"
+  },
+  {
+   "board_seed": 240358550544327,
+   "seed": 147580933128867,
+   "step": 133,
+   "phase": "early",
+   "check": "5842823af5ea3f8b"
+  },
+  {
+   "board_seed": 240358550544327,
+   "seed": 147580933128867,
+   "step": 211,
+   "phase": "early",
+   "check": "8a35a37188265652"
+  },
+  {
+   "board_seed": 240358550544327,
+   "seed": 147580933128867,
+   "step": 289,
+   "phase": "mid",
+   "check": "36f75411c9317658"
+  },
+  {
+   "board_seed": 240358550544327,
+   "seed": 147580933128867,
+   "step": 370,
+   "phase": "mid",
+   "check": "cf3633373084d668"
+  },
+  {
+   "board_seed": 240358550544327,
+   "seed": 147580933128867,
+   "step": 445,
+   "phase": "mid",
+   "check": "3da5846f0c41beb2"
+  },
+  {
+   "board_seed": 240358550544327,
+   "seed": 147580933128867,
+   "step": 542,
+   "phase": "late",
+   "check": "9b5465004819b843"
+  },
+  {
+   "board_seed": 240358550544327,
+   "seed": 147580933128867,
+   "step": 676,
+   "phase": "late",
+   "check": "713c214075bce04e"
+  },
+  {
+   "board_seed": 23370921334143,
+   "seed": 111894372380352,
+   "step": 3,
+   "phase": "setup",
+   "check": "dfeb27b3cf924dc6"
+  },
+  {
+   "board_seed": 23370921334143,
+   "seed": 111894372380352,
+   "step": 9,
+   "phase": "setup",
+   "check": "0cdfd9bc7e5aeee1"
+  },
+  {
+   "board_seed": 23370921334143,
+   "seed": 111894372380352,
+   "step": 66,
+   "phase": "early",
+   "check": "efde7c31c53c838a"
+  },
+  {
+   "board_seed": 23370921334143,
+   "seed": 111894372380352,
+   "step": 161,
+   "phase": "early",
+   "check": "beeb99699498cb74"
+  },
+  {
+   "board_seed": 23370921334143,
+   "seed": 111894372380352,
+   "step": 257,
+   "phase": "early",
+   "check": "b6e6fd589df62699"
+  },
+  {
+   "board_seed": 23370921334143,
+   "seed": 111894372380352,
+   "step": 352,
+   "phase": "mid",
+   "check": "6d9f87821106f44c"
+  },
+  {
+   "board_seed": 23370921334143,
+   "seed": 111894372380352,
+   "step": 449,
+   "phase": "mid",
+   "check": "961f9eb2d72a1269"
+  },
+  {
+   "board_seed": 23370921334143,
+   "seed": 111894372380352,
+   "step": 546,
+   "phase": "mid",
+   "check": "6c4abfeff087f433"
+  },
+  {
+   "board_seed": 23370921334143,
+   "seed": 111894372380352,
+   "step": 678,
+   "phase": "late",
+   "check": "306eed4ba66c9726"
+  },
+  {
+   "board_seed": 23370921334143,
+   "seed": 111894372380352,
+   "step": 845,
+   "phase": "late",
+   "check": "7c8713b4b3184535"
+  },
+  {
+   "board_seed": 67435619838387,
+   "seed": 132738242145094,
+   "step": 3,
+   "phase": "setup",
+   "check": "2814d6915864d676"
+  },
+  {
+   "board_seed": 67435619838387,
+   "seed": 132738242145094,
+   "step": 9,
+   "phase": "setup",
+   "check": "4f6085f487192a19"
+  },
+  {
+   "board_seed": 67435619838387,
+   "seed": 132738242145094,
+   "step": 20,
+   "phase": "early",
+   "check": "e77eb02dd7c78c40"
+  },
+  {
+   "board_seed": 67435619838387,
+   "seed": 132738242145094,
+   "step": 35,
+   "phase": "early",
+   "check": "e15091d1a118258f"
+  },
+  {
+   "board_seed": 67435619838387,
+   "seed": 132738242145094,
+   "step": 49,
+   "phase": "early",
+   "check": "fef79b027d66b80f"
+  },
+  {
+   "board_seed": 67435619838387,
+   "seed": 132738242145094,
+   "step": 69,
+   "phase": "mid",
+   "check": "f0e305e7dffde933"
+  },
+  {
+   "board_seed": 67435619838387,
+   "seed": 132738242145094,
+   "step": 91,
+   "phase": "mid",
+   "check": "29f217138de741b3"
+  },
+  {
+   "board_seed": 67435619838387,
+   "seed": 132738242145094,
+   "step": 114,
+   "phase": "mid",
+   "check": "b7c0aa791d8c35b0"
+  },
+  {
+   "board_seed": 67435619838387,
+   "seed": 132738242145094,
+   "step": 137,
+   "phase": "late",
+   "check": "94eb5290eff45ea2"
+  },
+  {
+   "board_seed": 67435619838387,
+   "seed": 132738242145094,
+   "step": 168,
+   "phase": "late",
+   "check": "70507bb80a0286bb"
+  },
+  {
+   "board_seed": 225097665848745,
+   "seed": 118971729970960,
+   "step": 3,
+   "phase": "setup",
+   "check": "98cbb4be4ed7ba5f"
+  },
+  {
+   "board_seed": 225097665848745,
+   "seed": 118971729970960,
+   "step": 9,
+   "phase": "setup",
+   "check": "cd35e95db26c0621"
+  },
+  {
+   "board_seed": 225097665848745,
+   "seed": 118971729970960,
+   "step": 160,
+   "phase": "early",
+   "check": "2d0b5aefefbe41b1"
+  },
+  {
+   "board_seed": 225097665848745,
+   "seed": 118971729970960,
+   "step": 466,
+   "phase": "early",
+   "check": "52057d3d8a793cb1"
+  },
+  {
+   "board_seed": 225097665848745,
+   "seed": 118971729970960,
+   "step": 751,
+   "phase": "early",
+   "check": "d924c92169d58efb"
+  },
+  {
+   "board_seed": 225097665848745,
+   "seed": 118971729970960,
+   "step": 1048,
+   "phase": "mid",
+   "check": "b4bbcf278e8a3ccf"
+  },
+  {
+   "board_seed": 225097665848745,
+   "seed": 118971729970960,
+   "step": 1367,
+   "phase": "mid",
+   "check": "135c56ec4a95093b"
+  },
+  {
+   "board_seed": 225097665848745,
+   "seed": 118971729970960,
+   "step": 1668,
+   "phase": "mid",
+   "check": "9a1535644fef0a7c"
+  },
+  {
+   "board_seed": 225097665848745,
+   "seed": 118971729970960,
+   "step": 2071,
+   "phase": "late",
+   "check": "8e3f18645a1b9394"
+  },
+  {
+   "board_seed": 225097665848745,
+   "seed": 118971729970960,
+   "step": 2549,
+   "phase": "late",
+   "check": "2ad52ac648fe0bf6"
+  },
+  {
+   "board_seed": 184816599126572,
+   "seed": 182412644584777,
+   "step": 3,
+   "phase": "setup",
+   "check": "c3e0b26c4712db24"
+  },
+  {
+   "board_seed": 184816599126572,
+   "seed": 182412644584777,
+   "step": 9,
+   "phase": "setup",
+   "check": "3de3c5fe7bbcab4f"
+  },
+  {
+   "board_seed": 184816599126572,
+   "seed": 182412644584777,
+   "step": 54,
+   "phase": "early",
+   "check": "679b054170953f3e"
+  },
+  {
+   "board_seed": 184816599126572,
+   "seed": 182412644584777,
+   "step": 139,
+   "phase": "early",
+   "check": "36f19046db38394e"
+  },
+  {
+   "board_seed": 184816599126572,
+   "seed": 182412644584777,
+   "step": 221,
+   "phase": "early",
+   "check": "3d6ff97336ae2e42"
+  },
+  {
+   "board_seed": 184816599126572,
+   "seed": 182412644584777,
+   "step": 304,
+   "phase": "mid",
+   "check": "a3b6549cdf5189fc"
+  },
+  {
+   "board_seed": 184816599126572,
+   "seed": 182412644584777,
+   "step": 397,
+   "phase": "mid",
+   "check": "574655809d47d967"
+  },
+  {
+   "board_seed": 184816599126572,
+   "seed": 182412644584777,
+   "step": 476,
+   "phase": "mid",
+   "check": "04f6cf680d12c6ce"
+  },
+  {
+   "board_seed": 184816599126572,
+   "seed": 182412644584777,
+   "step": 588,
+   "phase": "late",
+   "check": "a67342226cd9443e"
+  },
+  {
+   "board_seed": 184816599126572,
+   "seed": 182412644584777,
+   "step": 720,
+   "phase": "late",
+   "check": "79f27ba9e5a9c3ff"
+  }
+ ],
+ "id": "base3p-v1-d9d13d93"
+}

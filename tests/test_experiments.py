@@ -1,6 +1,7 @@
 """Experiment framework: seeded random boards, spec validation, resumable runs and the standard report."""
 from __future__ import annotations
 
+from collections import Counter
 import hashlib
 import importlib.util
 import json
@@ -166,6 +167,17 @@ def test_headless_rows_carry_the_board_seed_and_optional_timing():
 # ---------- specs ----------
 
 from catan_engine import experiments as ex  # noqa: E402
+from catan_engine import fingerprints as fp  # noqa: E402
+
+
+@pytest.fixture(scope="module", autouse=True)
+def experiments_home(tmp_path_factory):
+    """Fingerprint cache and run index go to a temporary experiments directory."""
+    with pytest.MonkeyPatch.context() as patch:
+        home = tmp_path_factory.mktemp("home")
+        patch.setenv(ex.HOME_ENV, str(home))
+        patch.delenv(ex.INDEX_ENV, raising=False)
+        yield home
 
 
 def spec(**overrides):
@@ -356,7 +368,8 @@ def test_cli_run_report_verify(tmp_path):
     import sys
     path = tmp_path / "spec.json"
     path.write_text(json.dumps(spec(boards={"count": 1, "seed": 5}, seating="fixed")))
-    env = {"PYTHONPATH": str(ROOT / "src"), "PATH": "/usr/bin:/bin"}
+    import os
+    env = {"PYTHONPATH": str(ROOT / "src"), "PATH": "/usr/bin:/bin", ex.HOME_ENV: os.environ[ex.HOME_ENV]}
     command = [sys.executable, "-m", "catan_engine.experiments"]
     first = subprocess.run([*command, "run", str(path), "--output", str(tmp_path / "out"), "--workers", "1"],
                            capture_output=True, text=True, env=env, timeout=300)
@@ -443,3 +456,95 @@ def test_random_board_records_name_their_board_algorithm():
     assert gs.analyze(gs.record_from_replay(record))["status"] == "ok"
     with pytest.raises(gs.Unsupported, match="board algorithm"):
         gs.record_from_replay(other)
+
+
+# ---------- policy versions: behaviour fingerprints, the run index, official runs ----------
+
+def test_rules_ids_round_trip():
+    for text in ("base3p", "base4p-ck", "new-shores5p-notrade-classic"):
+        assert fp.rules_id(fp.parse_rules_id(text)) == text
+    with pytest.raises(ValueError, match="unknown rules"):
+        fp.parse_rules_id("chess2p")
+
+
+def test_committed_banks_regenerate_and_fingerprints_are_deterministic():
+    bank = json.loads((ROOT / "experiments" / "banks" / "base3p.json").read_text())
+    assert bank["id"] == fp.bank_id(bank) and len(bank["positions"]) == 100 and not bank["ad_hoc"]
+    assert Counter(p["phase"] for p in bank["positions"]) == {"setup": 20, "early": 30, "mid": 30, "late": 20}
+    first = fp.fingerprint(["builder", "weighted", "jev"], bank, workers=4)  # every position's state check passes
+    again = fp.fingerprint(["builder"], bank, workers=2)
+    assert first["builder"]["behavior_hash"] == again["builder"]["behavior_hash"]
+    assert first["builder"]["errors"] == 0 and len(first["builder"]["positions"]) == 100
+    assert first["builder"]["behavior_hash"] != first["weighted"]["behavior_hash"]
+    assert "skipped" in first["jev"]  # a decision would be a paid request
+    same = fp.diff({**first["builder"], "policy_hash": "a"}, {**again["builder"], "policy_hash": "b"})
+    assert same["agreement"] == 1.0 and not same["differing"]
+    other = fp.diff({**first["builder"], "policy_hash": "a"}, {**first["weighted"], "policy_hash": "b"})
+    assert other["agreement"] < 1 and set(other["phases"]) == {"setup", "early", "mid", "late"}
+    assert sum(p["positions"] for p in other["phases"].values()) == 100
+    assert "% agreement" in fp.format_diff(other)
+
+
+def test_a_ruleset_without_a_committed_bank_gets_an_ad_hoc_one(tmp_path, monkeypatch):
+    monkeypatch.setattr(fp, "REFERENCE_GAMES", 2)
+    rules = fp.parse_rules_id("base3p-notrade")
+    found = fp.cached_fingerprints({"random": "r0"}, rules, cache=tmp_path, workers=2)["random"]
+    assert found["bank_ad_hoc"] and found["bank"].startswith("base3p-notrade-v1-")
+    assert (tmp_path / "banks" / "base3p-notrade.json").exists() and len(found["positions"]) == 20
+    monkeypatch.setattr(fp, "fingerprint", lambda *a, **k: pytest.fail("cached by (policy_hash, bank)"))
+    assert fp.cached_fingerprints({"random": "r0"}, rules, cache=tmp_path)["random"] == found
+
+
+def test_runs_record_behaviour_status_and_an_index_line(parallel_run, experiments_home):
+    directory, result = parallel_run
+    stored = json.loads((directory / "spec.json").read_text())
+    behavior = stored["behavior"]
+    assert set(behavior) == {"builder", "weighted", "random"} and behavior["builder"]["bank"].startswith("base3p-v1-")
+    assert behavior["builder"]["bank_ad_hoc"] is False
+    assert list((experiments_home / ".fingerprints").glob("builder@*__base3p-v1-*.json"))
+    run = stored["provenance"]["runs"][0]
+    assert run["status"] == "exploratory" and "spec file not committed" in run["status_reason"]
+    report = result["report"]
+    assert report["header"]["status"]["status"] == "exploratory"
+    text = (directory / "report.md").read_text()
+    assert f"builder@{stored['code']['policies']['builder']['policy_hash']} {behavior['builder']['behavior_hash']}" in text
+    entries = [e for e in ex.read_index() if e["directory"] == str(directory.resolve())]
+    assert entries and entries[0]["rules"] == "base3p" and entries[0]["games"] == 6
+    builder = next(p for p in entries[0]["policies"] if p["name"] == "builder")
+    assert builder["behavior_hash"] == behavior["builder"]["behavior_hash"] and builder["win_rate"] == 1.0
+    assert builder["interval"] == "board bootstrap" and len(builder["excess_ci95"]) == 2
+
+
+def test_official_needs_clean_src_and_a_committed_spec():
+    committed = "experiments/specs/smoke-base3p.json"
+    assert ex._status({"dirty_src": []}, str(ROOT / committed)) == ("official", "clean src/ and committed spec")
+    assert ex._status({"dirty_src": ["src/catan_engine/builder.py"]}, str(ROOT / committed))[0] == "exploratory"
+    assert ex._status({"dirty_src": []}, None) == ("exploratory", "spec file not committed")
+
+
+def test_index_lists_runs_and_flags_one_name_with_several_hashes(tmp_path):
+    def entry(name, policy_hash, rules="base3p"):
+        return {"name": name, "finished": "2026-10-06T00:00:00+00:00", "status": "exploratory", "rules": rules,
+                "games": 6, "policies": [{"name": "builder", "policy_hash": policy_hash, "behavior_hash": "b" * 12,
+                                          "win_rate": 0.5, "excess": 0.1667, "excess_ci95": [0.1, 0.2]}]}
+    path = tmp_path / "index.jsonl"
+    for item in (entry("one", "aaaaaaaaaaaa"), entry("two", "bbbbbbbbbbbb"), entry("three", "cccccccccccc", "base4p")):
+        ex.append_index(item, path)
+    text = ex.format_index(ex.read_index(path), policy="builder", rules="base3p")
+    assert "*builder@aaaaaaaaaaaa" in text and "*builder@bbbbbbbbbbbb" in text and "three" not in text
+    assert "builder has 2 versions here" in text
+    assert "builder has" not in ex.format_index(ex.read_index(path), rules="base4p")
+
+
+def test_resume_refusal_names_the_policy_whose_code_changed(parallel_run, tmp_path):
+    import shutil
+    directory, _ = parallel_run
+    changed = tmp_path / "changed"
+    shutil.copytree(directory, changed)
+    stored = json.loads((changed / "spec.json").read_text())
+    old = stored["code"]["policies"]["builder"]["policy_hash"]
+    stored["code"]["policies"]["builder"]["policy_hash"] = "000000000000"
+    stored["identity"] = ex.identity(stored)
+    (changed / "spec.json").write_text(json.dumps(stored))
+    with pytest.raises(ex.ExperimentError, match=f"policy code changed since the run started: builder 000000000000 -> {old}"):
+        ex.run(spec(), changed)

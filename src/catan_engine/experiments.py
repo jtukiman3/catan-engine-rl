@@ -37,13 +37,14 @@ import sysconfig
 import time
 from typing import Any, Callable, Iterator
 
-from . import game_stats, headless
+from . import fingerprints, game_stats, headless
 from .benchmark import source_fingerprints
 from .seafarers import SeafarersGame
 from .seafarers_maps import BOARD_SALT, SCENARIO_METADATA
 
 SCHEMA_VERSION = 1
 ROOT = Path(__file__).resolve().parents[2]
+HOME_ENV, INDEX_ENV = "CATAN_EXPERIMENTS_DIR", "CATAN_EXPERIMENTS_INDEX"
 SPEC_KEYS = {"name", "question", "primary_metric", "rules", "boards", "dice_per_board", "lineup", "seating",
              "backend", "workers", "record", "artifacts"}
 RULE_KEYS = {"scenario", "players", "cities_knights", "target_vp", "domestic_trade", "turn_rule", "max_steps"}
@@ -336,7 +337,9 @@ def resolve(spec: dict[str, Any]) -> dict[str, Any]:
 
 
 def identity(resolved: dict[str, Any]) -> str:
-    payload = {key: value for key, value in resolved.items() if key not in ("identity", "provenance", "workers")}
+    """sha256 over the experiment; provenance and behaviour fingerprints (derived, cached) are not part of it."""
+    payload = {key: value for key, value in resolved.items()
+               if key not in ("identity", "provenance", "workers", "behavior")}
     return hashlib.sha256(json.dumps(payload, sort_keys=True).encode()).hexdigest()
 
 
@@ -421,7 +424,8 @@ def _parallel(function: Callable[..., Any], items: list[Any], workers: int, *arg
     if not items:
         return
     # Submit by importable name: under ``python -m`` this module is __main__.
-    worker = getattr(importlib.import_module(f"{__package__}.experiments"), function.__name__)
+    module = f"{__package__}.experiments" if function.__module__ == "__main__" else function.__module__
+    worker = getattr(importlib.import_module(module), function.__name__)
     context = multiprocessing.get_context("spawn")
     with _hash_seed_zero(), ProcessPoolExecutor(max_workers=min(workers, len(items)), mp_context=context) as pool:
         futures = [pool.submit(worker, item, *args) for item in items]
@@ -462,8 +466,44 @@ def _provenance(spec: dict[str, Any], spec_path: str | None) -> dict[str, Any]:
             "cpus": os.cpu_count(), "spec_file": spec_path, "spec_as_given": spec, "runs": []}
 
 
+def home() -> Path:
+    """Default outputs, the run index and the fingerprint cache (``$CATAN_EXPERIMENTS_DIR`` overrides)."""
+    return Path(os.environ.get(HOME_ENV) or ROOT / "work" / "experiments")
+
+
 def default_output(name: str) -> Path:
-    return ROOT / "work" / "experiments" / name
+    return home() / name
+
+
+def index_path() -> Path:
+    return Path(os.environ.get(INDEX_ENV) or home() / "index.jsonl")
+
+
+def _spec_committed(spec_path: str | None) -> bool:
+    """The spec file is tracked in this repository and unchanged."""
+    if not spec_path:
+        return False
+    path = Path(spec_path).resolve()
+    if not path.is_relative_to(ROOT):
+        return False
+    run_git = lambda *args: subprocess.run(["git", *args], cwd=ROOT, capture_output=True, text=True, timeout=30)
+    try:
+        tracked = run_git("ls-files", "--error-unmatch", str(path)).returncode == 0
+        return tracked and not run_git("status", "--porcelain", "--", str(path)).stdout.strip()
+    except (OSError, subprocess.SubprocessError):
+        return False
+
+
+def _status(git: dict[str, Any], spec_path: str | None) -> tuple[str, str]:
+    """``official`` needs a clean ``src/`` and a committed spec; anything else is exploratory (never refused)."""
+    reasons = []
+    if git.get("dirty_src") is None:
+        reasons.append("no git")
+    elif git["dirty_src"]:
+        reasons.append(f"{len(git['dirty_src'])} dirty path(s) under src/")
+    if not _spec_committed(spec_path):
+        reasons.append("spec file not committed")
+    return ("exploratory", "; ".join(reasons)) if reasons else ("official", "clean src/ and committed spec")
 
 
 def _read_rows(directory: Path) -> list[dict[str, Any]]:
@@ -520,10 +560,16 @@ def prepare(resolved: dict[str, Any], directory: Path, *, spec: dict[str, Any], 
             raise ExperimentError(f"{stored_path} is unreadable: {error}") from None
         if stored.get("identity") != resolved["identity"]:
             differing = sorted(key for key in set(stored) | set(resolved)
-                               if key not in ("identity", "provenance", "workers")
+                               if key not in ("identity", "provenance", "workers", "behavior")
                                and stored.get(key) != resolved.get(key))
+            old = (stored.get("code") or {}).get("policies", {})
+            changed = [f"{name} {old[name]['policy_hash']} -> {policy['policy_hash']}"
+                       for name, policy in resolved["code"]["policies"].items()
+                       if name in old and old[name].get("policy_hash") != policy["policy_hash"]]
             raise ExperimentError(f"{directory} holds a different experiment (differs in: "
-                                  f"{', '.join(differing) or 'identity'}); use another --output")
+                                  f"{', '.join(differing) or 'identity'})"
+                                  + (f"; policy code changed since the run started: {', '.join(changed)}"
+                                     if changed else "") + "; use another --output")
         return stored
     if directory.exists() and any(directory.iterdir()):
         raise ExperimentError(f"{directory} exists and is not an experiment directory")
@@ -557,8 +603,15 @@ def run(spec: dict[str, Any], output: str | Path | None = None, *, workers: int 
                                           else os.cpu_count() or 1)
     if type(workers) is not int or workers < 1:
         raise ValueError("workers must be a positive integer")
+    if "behavior" not in stored:  # once per directory; cached per (policy_hash, bank) across experiments
+        hashes = {name: policy["policy_hash"] for name, policy in resolved["code"]["policies"].items()}
+        found = fingerprints.cached_fingerprints(hashes, resolved["rules"], cache=home() / ".fingerprints",
+                                                 workers=workers)
+        stored["behavior"] = {name: fingerprints.summary(value) for name, value in sorted(found.items())}
+    git = _git()
+    status, reason = _status(git, spec_path)
     entry = {"started": _now(), "finished": None, "workers": workers, "tasks_run": 0,
-             "tasks_skipped": len(tasks) - len(pending), "git": _git()}
+             "tasks_skipped": len(tasks) - len(pending), "git": git, "status": status, "status_reason": reason}
     stored["provenance"]["runs"].append(entry)
     _write_json(directory / "spec.json", stored)
     replays = resolved["record"]["replays"]
@@ -575,8 +628,88 @@ def run(spec: dict[str, Any], output: str | Path | None = None, *, workers: int 
     _write_archive(directory, sorted(_read_rows(directory), key=lambda row: order[row["task_id"]]))
     entry["finished"] = _now()
     _write_json(directory / "spec.json", stored)
+    report = write_report(directory)
+    append_index(index_entry(stored, report, directory))
     return {"directory": str(directory), "tasks": len(tasks), "run": len(pending),
-            "skipped": len(tasks) - len(pending), "spec": stored}
+            "skipped": len(tasks) - len(pending), "spec": stored, "report": report}
+
+
+# ---------- the run index ----------
+
+def _run_status(spec: dict[str, Any]) -> tuple[str, str]:
+    """A directory is official only if every run that added games to it was."""
+    runs = spec["provenance"]["runs"]
+    reasons = sorted({run.get("status_reason", "") for run in runs if run.get("status") != "official"})
+    return ("official", "clean src/ and committed spec") if runs and not reasons else ("exploratory",
+                                                                                       "; ".join(reasons))
+
+
+def index_entry(spec: dict[str, Any], report: dict[str, Any], directory: Path) -> dict[str, Any]:
+    runs = spec["provenance"]["runs"]
+    status, reason = _run_status(spec)
+    behavior = spec.get("behavior", {})
+    strength = report["strength"]
+    return {
+        "name": spec["name"], "directory": str(Path(directory).resolve()), "identity": spec["identity"][:16],
+        "started": runs[0]["started"], "finished": runs[-1]["finished"],
+        "commit": (runs[-1]["git"] or {}).get("commit"), "dirty": (runs[-1]["git"] or {}).get("dirty"),
+        "status": status, "status_reason": reason, "rules": fingerprints.rules_id(spec["rules"]),
+        "target_vp": spec["rules"]["target_vp"], "board_mode": spec["boards"]["mode"],
+        "games": report["integrity"]["finished"], "decided_games": strength["games"],
+        "policies": [{"name": name, "policy_hash": spec["code"]["policies"][name]["policy_hash"],
+                      "behavior_hash": behavior.get(name, {}).get("behavior_hash"),
+                      "win_rate": p["win_rate"], "excess": p["excess"],
+                      "excess_ci95": p["excess_board_bootstrap95"] or p["excess_wilson95"],
+                      "interval": "board bootstrap" if p["excess_board_bootstrap95"] else
+                                  "wilson" if p["excess_wilson95"] else None}
+                     for name, p in strength["policies"].items()]}
+
+
+def append_index(entry: dict[str, Any], path: Path | None = None) -> None:
+    path = path or index_path()
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with open(path, "a") as stream:
+        stream.write(json.dumps(entry, sort_keys=True) + "\n")
+
+
+def read_index(path: Path | None = None) -> list[dict[str, Any]]:
+    path = path or index_path()
+    if not path.exists():
+        return []
+    entries = []
+    for line in path.read_text().splitlines():
+        try:
+            entries.append(json.loads(line))
+        except ValueError:
+            continue
+    return entries
+
+
+def format_index(entries: list[dict[str, Any]], *, policy: str | None = None, rules: str | None = None) -> str:
+    """One line per run and policy; a policy name seen with several hashes is flagged (``*``)."""
+    shown = [e for e in entries if (rules is None or e["rules"] == rules)
+             and (policy is None or any(p["name"] == policy for p in e["policies"]))]
+    versions: dict[str, Counter] = defaultdict(Counter)
+    for entry in shown:
+        for p in entry["policies"]:
+            versions[p["name"]][p["policy_hash"]] += 1
+    lines = [f"{'finished':<26}{'name':<24}{'status':<12}{'rules':<12}{'games':>6}  {'policy@hash':<34}"
+             f"{'behaviour':<14}{'win%':>7}{'excess':>8}  95%"]
+    for entry in shown:
+        for p in entry["policies"]:
+            if policy is not None and p["name"] != policy:
+                continue
+            flag = "*" if len(versions[p["name"]]) > 1 else " "
+            ci = p.get("excess_ci95")
+            lines.append(f"{str(entry['finished']):<26}{entry['name'][:23]:<24}{entry['status']:<12}"
+                         f"{entry['rules']:<12}{entry['games']:>6} {flag}{(p['name'] + '@' + p['policy_hash'])[:33]:<34}"
+                         f"{str(p.get('behavior_hash')):<14}{_pct(p['win_rate']):>7}{_signed(p['excess']):>8}  "
+                         f"{_signed_ci(ci)}")
+    for name, hashes in sorted(versions.items()):
+        if len(hashes) > 1:
+            lines.append(f"* {name} has {len(hashes)} versions here: "
+                         + ", ".join(f"{h} ({n} run{'s' if n > 1 else ''})" for h, n in hashes.most_common()))
+    return "\n".join(lines)
 
 
 # ---------- verification ----------
@@ -900,6 +1033,8 @@ def build_report(directory: str | Path) -> dict[str, Any]:
                    "lineup": spec["lineup"], "seating": spec["seating"], "backend": spec["backend"],
                    "tasks": spec["tasks"], "identity": spec["identity"],
                    "policy_hashes": {name: policy["policy_hash"] for name, policy in spec["code"]["policies"].items()},
+                   "behavior": spec.get("behavior", {}),
+                   "status": dict(zip(("status", "reason"), _run_status(spec))),
                    "provenance": {"git": spec["provenance"]["git"], "python": spec["provenance"]["python"],
                                   "cpus": spec["provenance"]["cpus"], "engine": spec["code"]["engine"],
                                   "first_started": runs[0]["started"] if runs else None,
@@ -969,6 +1104,12 @@ def format_report(report: dict[str, Any]) -> str:
              f"- Provenance: git {str(git.get('commit'))[:12]}{dirty}, Python {prov['python']}, "
              f"{prov['cpus']} CPUs, engine {prov['engine']['version']}, PYTHONHASHSEED=0, "
              f"started {prov['first_started']}, finished {prov['last_finished']} ({prov['runs']} run(s))",
+             f"- Status: **{h['status']['status']}** ({h['status']['reason']})",
+             "- Behaviour: " + (", ".join(f"{tag(name)} {b.get('behavior_hash') or b.get('skipped')}"
+                                          for name, b in h["behavior"].items())
+                                + f" (bank {next(iter(h['behavior'].values()))['bank']}"
+                                + (", ad hoc" if any(b.get("bank_ad_hoc") for b in h["behavior"].values()) else "")
+                                + ")" if h["behavior"] else "not computed"),
              f"- Spec identity: {h['identity'][:16]}", ""]
     if report["warnings"]:
         lines += ["## Warnings", "", *(f"- **{w}**" for w in report["warnings"]), ""]
@@ -1107,22 +1248,65 @@ def _healthy(report: dict[str, Any]) -> bool:
             and not any(integrity["checks"].values()) and integrity["completed"] > 0)
 
 
+def _fingerprint_command(args: argparse.Namespace) -> int:
+    rules = fingerprints.parse_rules_id(args.rules)
+    try:
+        headless.resolve_policy(args.policy)
+    except ValueError as error:
+        raise SpecError([str(error)]) from None
+    game = {"backend": "python", "scenario": rules["scenario"], "players": rules["players"],
+            "cities_knights": rules["cities_knights"]}
+    policy_hash = policy_hashes([args.policy], game, [])[args.policy]["policy_hash"]
+    value = fingerprints.cached_fingerprints({args.policy: policy_hash}, rules, cache=home() / ".fingerprints",
+                                             workers=args.workers)[args.policy]
+    if args.output:
+        args.output.write_text(json.dumps(value, indent=1) + "\n")
+    if "skipped" in value:
+        print(f"{args.policy}@{policy_hash}: skipped ({value['skipped']})")
+        return 0
+    print(f"{args.policy}@{policy_hash} behaviour {value['behavior_hash']} on bank {value['bank']}"
+          f"{' (ad hoc)' if value['bank_ad_hoc'] else ''}: {len(value['positions'])} positions, "
+          f"{value['errors']} errors" + (f" -> {args.output}" if args.output else ""))
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="python -m catan_engine.experiments", description=__doc__,
                                      formatter_class=argparse.RawDescriptionHelpFormatter)
     commands = parser.add_subparsers(dest="command", required=True)
     run_parser = commands.add_parser("run", help="run or resume a spec, then write the report")
     run_parser.add_argument("spec", type=Path)
-    run_parser.add_argument("--output", type=Path, help="output directory (default work/experiments/<name>)")
+    run_parser.add_argument("--output", type=Path, help=f"output directory (default ${HOME_ENV} or "
+                                                         "work/experiments, then /<name>)")
     run_parser.add_argument("--workers", type=int, help="processes (default: the spec's, else all cores)")
+    run_parser.add_argument("--index", type=Path, help=f"run index to append to (default ${INDEX_ENV} or "
+                                                        "<experiments dir>/index.jsonl)")
     report_parser = commands.add_parser("report", help="rebuild report.json and report.md from stored games")
     report_parser.add_argument("directory", type=Path)
     verify_parser = commands.add_parser("verify", help="re-replay every stored game and check its box score")
     verify_parser.add_argument("directory", type=Path)
     verify_parser.add_argument("--workers", type=int)
+    fingerprint_parser = commands.add_parser("fingerprint", help="a policy's behaviour hash on a position bank")
+    fingerprint_parser.add_argument("policy")
+    fingerprint_parser.add_argument("--rules", default="base3p", help="bank rules, e.g. base3p, base4p, base3p-ck")
+    fingerprint_parser.add_argument("--output", type=Path, help="also write the fingerprint (with actions) here")
+    fingerprint_parser.add_argument("--workers", type=int)
+    diff_parser = commands.add_parser("fingerprint-diff", help="compare two fingerprint files by phase")
+    diff_parser.add_argument("a", type=Path)
+    diff_parser.add_argument("b", type=Path)
+    bank_parser = commands.add_parser("bank", help="generate a position bank (maintainers: commit it)")
+    bank_parser.add_argument("rules", help="e.g. base3p")
+    bank_parser.add_argument("--output", type=Path, help="default experiments/banks/<rules>.json")
+    bank_parser.add_argument("--workers", type=int)
+    index_parser = commands.add_parser("index", help="list finished runs from the run index")
+    index_parser.add_argument("--policy", help="only runs with this policy name")
+    index_parser.add_argument("--rules", help="only runs with these rules, e.g. base3p")
+    index_parser.add_argument("--index", type=Path)
     args = parser.parse_args(argv)
     if getattr(args, "workers", None) is not None and args.workers < 1:
         parser.error("--workers must be positive")
+    if getattr(args, "index", None) is not None:
+        os.environ[INDEX_ENV] = str(args.index)
     try:
         if args.command == "run":
             spec = load_spec(args.spec)
@@ -1131,20 +1315,35 @@ def main(argv: list[str] | None = None) -> int:
                          progress=_progress(started))
             print(f"[run] {result['run']} new games, {result['skipped']} already finished, "
                   f"{time.perf_counter() - started:.1f}s -> {result['directory']}", file=sys.stderr)
-            report = write_report(result["directory"])
-            print(format_report(report))
-            return 0 if _healthy(report) else 1
+            print(format_report(result["report"]))
+            return 0 if _healthy(result["report"]) else 1
         if args.command == "report":
             report = write_report(args.directory)
             print(format_report(report))
             return 0 if _healthy(report) else 1
-        result = verify(args.directory, workers=args.workers)
-        print(f"verify: {result['games']} games | ok {result['ok']} | failed {result['failed']} | "
-              f"skipped {result['skipped']}")
-        for problem in result["problems"][:20]:
-            print(f"  {problem['task_id']}: {problem['status']}: {problem.get('reason')}")
-        return 0 if not result["failed"] and result["ok"] else 1
-    except SpecError as error:
+        if args.command == "verify":
+            result = verify(args.directory, workers=args.workers)
+            print(f"verify: {result['games']} games | ok {result['ok']} | failed {result['failed']} | "
+                  f"skipped {result['skipped']}")
+            for problem in result["problems"][:20]:
+                print(f"  {problem['task_id']}: {problem['status']}: {problem.get('reason')}")
+            return 0 if not result["failed"] and result["ok"] else 1
+        if args.command == "fingerprint":
+            return _fingerprint_command(args)
+        if args.command == "fingerprint-diff":
+            print(fingerprints.format_diff(fingerprints.diff(json.loads(args.a.read_text()),
+                                                             json.loads(args.b.read_text()))))
+            return 0
+        if args.command == "bank":
+            bank = fingerprints.generate_bank(fingerprints.parse_rules_id(args.rules), workers=args.workers)
+            output = args.output or fingerprints.BANK_DIR / f"{bank['name']}.json"
+            output.parent.mkdir(parents=True, exist_ok=True)
+            output.write_text(json.dumps(bank, indent=1) + "\n")
+            print(f"bank {bank['id']}: {len(bank['positions'])} positions -> {output}")
+            return 0
+        print(format_index(read_index(), policy=args.policy, rules=args.rules))
+        return 0
+    except (SpecError, ValueError) as error:
         parser.error(str(error))
     except ExperimentError as error:
         print(f"error: {error}", file=sys.stderr)
