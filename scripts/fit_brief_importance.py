@@ -60,13 +60,13 @@ def seed_hash(*parts) -> int:
 
 def board_fingerprint(game) -> str:
     """Terrain/token identity, excluding ports: catch accidental repeated maps."""
-    tiles = [(h.id, h.terrain.name, h.number) for h in sorted(game.board.hexes.values(), key=lambda h: h.id)]
+    tiles = [(h.id, h.terrain.name, h.number) for h in sorted((h for h in game.board.hexes.values() if h.terrain is not Terrain.SEA), key=lambda h: h.id)]
     return hashlib.sha256(json.dumps(tiles).encode()).hexdigest()
 
 
 def randomize_board(game, board_seed: int) -> None:
     """Research-only base layouts; the shipped base scenario has fixed tiles."""
-    tiles = sorted(game.board.hexes.values(), key=lambda h: h.id)
+    tiles = sorted((h for h in game.board.hexes.values() if h.terrain is not Terrain.SEA), key=lambda h: h.id)
     terrains = [h.terrain for h in tiles]
     numbers = [h.number for h in tiles if h.number is not None]
     rng = random.Random(seed_hash(board_seed, "terrain-and-numbers-v1"))

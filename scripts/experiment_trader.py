@@ -77,7 +77,7 @@ def randomize_board(game, board_seed):
     from dataclasses import replace
     from catan_engine.model import Terrain
 
-    tiles = sorted(game.board.hexes.values(), key=lambda h: h.id)
+    tiles = sorted((h for h in game.board.hexes.values() if h.terrain is not Terrain.SEA), key=lambda h: h.id)
     terrains = [h.terrain for h in tiles]
     numbers = [h.number for h in tiles if h.number is not None]
     rng = random.Random(int(sha256(f"{board_seed}|terrain-and-numbers-v1".encode()).hexdigest()[:16], 16))
@@ -103,7 +103,9 @@ def randomize_board(game, board_seed):
 
 
 def board_fingerprint(game):
-    tiles = [(h.id, h.terrain.name, h.number) for h in sorted(game.board.hexes.values(), key=lambda h: h.id)]
+    from catan_engine.model import Terrain
+
+    tiles = [(h.id, h.terrain.name, h.number) for h in sorted((h for h in game.board.hexes.values() if h.terrain is not Terrain.SEA), key=lambda h: h.id)]
     return sha256(json.dumps(tiles).encode()).hexdigest()
 
 

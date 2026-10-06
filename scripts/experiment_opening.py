@@ -87,7 +87,7 @@ def synthetic_contexts(example, count):
     contexts = []
     for seed in range(80001, 80001 + count):
         view = deepcopy(example["view"])
-        tiles = [tile for tile in view["layout"]["hexes"].values() if tile["terrain"] != "desert"]
+        tiles = [tile for tile in view["layout"]["hexes"].values() if tile["terrain"] not in ("desert", "sea")]
         terrain = [tile["terrain"] for tile in tiles]
         random.Random(seed).shuffle(terrain)
         for tile, kind in zip(tiles, terrain):

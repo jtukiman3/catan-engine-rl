@@ -195,3 +195,22 @@ def test_history_supply_and_award_recalculation():
     control(room, "apply", player=0, phase="action")
     assert room.game.largest_army_owner == 0
     assert room.game.view(0)["players"][0]["score"] == 4
+
+
+def test_base_sea_ring_rejects_pirates_and_ocean_knights():
+    from catan_engine.model import Terrain
+    from catan_engine.seafarers import SeafarersGame
+    from catan_engine.seafarers_snapshot import export_snapshot, import_snapshot
+    from catan_engine.seafarers_testing import edit_position
+
+    game = SeafarersGame("base", 4, seed=3, cities_knights=True)
+    sea = next(h for h in game.board.hexes.values() if h.terrain is Terrain.SEA)
+    with pytest.raises(ValueError, match="no pirate"):
+        edit_position(game, {"kind": "pirate", "target": sea.id})
+    ocean = next(v for v in sea.vertices if v not in game.scenario.island_by_vertex)
+    with pytest.raises(ValueError, match="touch land"):
+        edit_position(game, {"kind": "STRONG", "target": ocean})
+    plain = SeafarersGame("base", 4, seed=3)
+    plain.board.pirate_hex = sea.id
+    with pytest.raises(ValueError, match="no pirate"):
+        import_snapshot(export_snapshot(plain))

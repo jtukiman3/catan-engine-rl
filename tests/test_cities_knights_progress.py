@@ -189,7 +189,7 @@ def test_cities_knights_test_checkpoint_preserves_private_and_board_state():
     _control(room, "enable")
     _control(room, "edit")
 
-    vertices = sorted(room.test_draft.board.vertices)
+    vertices = sorted(room.test_draft.scenario.island_by_vertex)
     city, knight = vertices[0], vertices[-1]
     resources = {material.name: 1 for material in Resource}
     commodities = {material.name: 2 for material in Commodity}

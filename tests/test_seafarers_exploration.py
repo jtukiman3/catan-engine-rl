@@ -234,7 +234,8 @@ def test_base_map_has_no_ship_routes_or_pirate():
     assert scenario.target_score == 10
     assert scenario.board.pirate_hex is None
     assert all(RouteKind.SHIP not in edge.allows for edge in scenario.board.edges.values())
-    assert Counter(h.terrain for h in scenario.board.hexes.values()) == Counter({
+    frame = set(scenario.layout["frame_hex_ids"])
+    assert Counter(h.terrain for h in scenario.board.hexes.values() if h.id not in frame) == Counter({
         Terrain.FOREST: 4, Terrain.PASTURE: 4, Terrain.FIELDS: 4,
         Terrain.HILLS: 3, Terrain.MOUNTAINS: 3, Terrain.DESERT: 1,
     })

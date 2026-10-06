@@ -143,7 +143,8 @@ default and can be customized before play.
 its diagonal islands, sea channels, fog, and face-up tiles; its harbors remain
 seeded coastal placements. The other four Seafarers maps transcribe their printed layouts
 and add a ring of open sea outside them: ships may sail there, and the pirate may stop
-there to block coasts on the printed map's edge.
+there to block coasts on the printed map's edge. Base and C&K boards sit in the same
+ring so their harbors are on water; there it has no ships or pirate.
 Scroll over the board to zoom around the cursor, drag to pan, or select **Fit map** to reset.
 Double right-click also fits and recenters the map in either view, resetting zoom
 and the 3D angle. Right-drag still rotates the 3D board.

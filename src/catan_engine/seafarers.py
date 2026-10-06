@@ -451,7 +451,8 @@ class SeafarersGame:
             actions += [{"type": "move_token", "token": "pirate", "hex": h.id}
                         for h in self.board.hexes.values()
                         if h.id not in self.fog_truth or h.id in self.discovered_fog
-                        if h.terrain is Terrain.SEA and h.id != self.board.pirate_hex
+                        if self.scenario.allow_ships  # Base has sea but no pirate.
+                        and h.terrain is Terrain.SEA and h.id != self.board.pirate_hex
                         and self._friendly_destination(player_id, "pirate", h.id)]
             if not actions and self.friendly_robber:
                 deserts = [h.id for h in self.board.hexes.values() if h.terrain is Terrain.DESERT]
