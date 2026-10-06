@@ -564,3 +564,58 @@ def test_resume_refusal_names_the_policy_whose_code_changed(parallel_run, tmp_pa
     (changed / "spec.json").write_text(json.dumps(stored))
     with pytest.raises(ex.ExperimentError, match=f"policy code changed since the run started: builder 000000000000 -> {old}"):
         ex.run(spec(), changed)
+
+
+# ---------- Sol review: probe coverage and policy identity ----------
+
+PROBE_GAME = {"backend": "python", "scenario": "base", "players": 3, "cities_knights": False}
+
+
+def test_the_probe_plays_past_setup_so_lazy_imports_count(tmp_path, monkeypatch):
+    (tmp_path / "late_helper.py").write_text("VALUE = 1\n")
+    (tmp_path / "lazy_policy.py").write_text(
+        "from catan_engine.rl import RandomPolicy\n\n"
+        "class Lazy(RandomPolicy):\n"
+        "    def choose_action(self, observation):\n"
+        "        if not observation['view']['phase'].startswith('setup'):\n"
+        "            import late_helper  # first needed in the main game\n"
+        "        return super().choose_action(observation)\n\n"
+        "def factory(seed):\n    return Lazy(seed)\n")
+    monkeypatch.syspath_prepend(str(tmp_path))
+    probe = ex._probe_processes(["lazy_policy:factory"], PROBE_GAME)[0]
+    assert "late_helper" in probe["modules"] and probe["probe_error"] is None
+    assert probe["decisions_after_setup"] > 0
+
+
+@needs_native
+def test_search_policy_native_simulator_is_in_its_hash():
+    probe = ex._probe_processes(["catan_engine.expansion_mcts:SearchPolicy"], PROBE_GAME)[0]
+    assert "catan_engine._catan_native" in probe["modules"]
+
+
+def test_catan_environment_and_files_read_are_part_of_the_policy_hash(tmp_path, monkeypatch):
+    weights = tmp_path / "weights.json"
+    weights.write_text('{"w": 1}')
+    (tmp_path / "file_policy.py").write_text(
+        "import json, os\nfrom catan_engine.rl import RandomPolicy\n\n"
+        "def factory(seed):\n"
+        "    json.loads(open(os.environ['CATAN_TEST_WEIGHTS']).read())\n"
+        "    return RandomPolicy(seed)\n")
+    monkeypatch.syspath_prepend(str(tmp_path))
+    monkeypatch.setenv("CATAN_TEST_WEIGHTS", str(weights))
+    lineup = ["file_policy:factory", "random", "random"]
+    first = ex.resolve(spec(lineup=lineup))["code"]["policies"]["file_policy:factory"]
+    assert first["environment"] == {"CATAN_TEST_WEIGHTS": str(weights)}
+    assert first["files_read"] == {str(weights): hashlib.sha256(b'{"w": 1}').hexdigest()}
+    weights.write_text('{"w": 2}')  # a new checkpoint at the same path
+    second = ex.resolve(spec(lineup=lineup))["code"]["policies"]["file_policy:factory"]
+    assert second["policy_hash"] != first["policy_hash"]
+    other = tmp_path / "other.json"
+    other.write_text('{"w": 2}')
+    monkeypatch.setenv("CATAN_TEST_WEIGHTS", str(other))  # the same bytes elsewhere: the variable still counts
+    third = ex.resolve(spec(lineup=lineup))["code"]["policies"]["file_policy:factory"]
+    assert third["policy_hash"] != second["policy_hash"]
+    # The experiments' own variables are orchestration, not policy configuration.
+    random_hash = ex.resolve(spec())["code"]["policies"]["random"]["policy_hash"]
+    monkeypatch.setenv(ex.INDEX_ENV, str(tmp_path / "elsewhere.jsonl"))
+    assert ex.resolve(spec())["code"]["policies"]["random"]["policy_hash"] == random_hash

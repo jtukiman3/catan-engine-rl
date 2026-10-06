@@ -185,22 +185,54 @@ def _sha256(path: Path) -> str:
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
-def probe_policy(name: str, game: dict[str, Any], baseline: frozenset[str] = frozenset()) -> dict[str, Any]:
-    """Worker entry point, one fresh process per policy: build it, let it make one decision, hash what loaded.
+PROBE_DECISIONS, PROBE_CAP = 40, 200  # decisions after setup, and in all, of the probe game
 
-    Returns the file and sha256 of every loaded module outside the standard
-    library (engine, policy code, any package it imports, native modules),
-    sorted by name, except the orchestration modules (``ORCHESTRATION``) and
-    the interpreter's startup modules (``baseline``). External policies
-    (``jev``) are only imported: a decision would be a paid request.
+
+def _policy_environment() -> dict[str, str]:
+    """``CATAN_*`` variables, which select checkpoints and options; the experiments' own are excluded."""
+    return {key: value for key, value in sorted(os.environ.items())
+            if key.startswith("CATAN_") and key not in (HOME_ENV, INDEX_ENV)}
+
+
+def _outside_python(path: Path) -> bool:
+    """Not part of the interpreter, its standard library or installed packages."""
+    text = str(path)
+    return not text.startswith(STDLIB) and not {"site-packages", "dist-packages"} & set(path.parts)
+
+
+def probe_policy(name: str, game: dict[str, Any], baseline: frozenset[str] = frozenset()) -> dict[str, Any]:
+    """Worker entry point, one fresh process per policy: play a short game with it, hash what it used.
+
+    The policy takes every seat for setup and up to ``PROBE_DECISIONS``
+    decisions of the main game (``PROBE_CAP`` in all), so code it imports
+    lazily (e.g. a native simulator first used after setup) loads. Returns
+    the file and sha256 of every loaded module outside the standard library
+    (engine, policy code, any package it imports, native extension modules),
+    except the orchestration modules (``ORCHESTRATION``) and the interpreter's
+    startup modules (``baseline``); every other file it opened for reading
+    outside the interpreter (checkpoints, tables), with its sha256; and the
+    ``CATAN_*`` environment. External policies (``jev``) are only imported: a
+    decision would be a paid request.
     """
+    opened: set[str] = set()
+
+    def audit(event: str, args: tuple) -> None:
+        if event == "open" and args and isinstance(args[0], (str, bytes, os.PathLike)):
+            mode = args[1] if len(args) > 1 else None
+            if not isinstance(mode, str) or not any(flag in mode for flag in "wax+"):
+                opened.add(os.fsdecode(args[0]))
+    sys.addaudithook(audit)
     factory = headless.resolve_policy(name)
-    problem = None
+    problem, after_setup = None, 0
     if name not in headless.EXTERNAL_POLICIES:
         try:
             env = headless.make_env(game["scenario"], game["players"], cities_knights=game["cities_knights"],
-                                    backend=game["backend"])
-            factory(0).choose_action(env.reset(seed=0))
+                                    backend=game["backend"], max_steps=PROBE_CAP)
+            observation = env.reset(seed=0)
+            agents = [factory(seat) for seat in range(game["players"])]
+            while env.actor is not None and after_setup < PROBE_DECISIONS:
+                after_setup += not env.game.phase.startswith("setup")
+                observation = env.step(env.actor, agents[env.actor].choose_action(observation))["observation"]
         except Exception as error:  # still hash what loaded; the games will report the failure
             problem = f"{type(error).__name__}: {str(error)[:200]}"
     modules, paths = {}, {}
@@ -209,10 +241,16 @@ def probe_policy(name: str, game: dict[str, Any], baseline: frozenset[str] = fro
         if module_name in baseline or module_name in ORCHESTRATION or not path:
             continue
         resolved = Path(path).resolve()
-        stdlib = str(resolved).startswith(STDLIB) and not {"site-packages", "dist-packages"} & set(resolved.parts)
-        if resolved.is_file() and not stdlib:
+        if resolved.is_file() and _outside_python(resolved):
             modules[module_name], paths[module_name] = _sha256(resolved), str(resolved)
-    return {"name": name, "modules": modules, "paths": paths, "probe_error": problem}
+    files = {}
+    for text in sorted(opened):
+        resolved = Path(text).resolve()
+        if (resolved.is_file() and _outside_python(resolved) and resolved.suffix not in (".py", ".pyc")
+                and str(resolved) not in paths.values() and not str(resolved).startswith(("/proc/", "/dev/"))):
+            files[str(resolved)] = _sha256(resolved)
+    return {"name": name, "modules": modules, "paths": paths, "files_read": files,
+            "environment": _policy_environment(), "decisions_after_setup": after_setup, "probe_error": problem}
 
 
 _PROBE_SCRIPT = (
@@ -241,9 +279,12 @@ def _probe_processes(names: list[str], game: dict[str, Any]) -> list[dict[str, A
 
 
 def _probe_current(probe: dict[str, Any]) -> bool:
-    """Every file a cached probe hashed is unchanged (a changed import line changes its file too)."""
+    """Every file a cached probe hashed is unchanged (a changed import line changes its file too),
+    and so is the ``CATAN_*`` environment."""
     try:
-        return all(_sha256(Path(probe["paths"][name])) == digest for name, digest in probe["modules"].items())
+        return (probe["environment"] == _policy_environment()
+                and all(_sha256(Path(probe["paths"][name])) == digest for name, digest in probe["modules"].items())
+                and all(_sha256(Path(path)) == digest for path, digest in probe["files_read"].items()))
     except OSError:
         return False
 
@@ -255,7 +296,8 @@ def _tree_sha256(directory: Path) -> str:
 
 
 def policy_hashes(names: list[str], game: dict[str, Any], artifacts: list[dict[str, str]]) -> dict[str, Any]:
-    """Per policy: a hash of its loaded code, its (empty) factory config, the artifacts and ``models/``.
+    """Per policy: a hash of its loaded code, files read, ``CATAN_*`` environment, its (empty) factory
+    config, the artifacts and ``models/``.
 
     ``policy_hash`` (12 hex) is what rows and report labels carry (``name@hash``).
     """
@@ -267,12 +309,14 @@ def policy_hashes(names: list[str], game: dict[str, Any], artifacts: list[dict[s
     result = {}
     for name in sorted(set(names)):
         probe = _PROBES[key(name)]
-        payload = {"policy": name, "config": {}, "modules": probe["modules"],
+        payload = {"policy": name, "config": {}, "modules": probe["modules"], "files_read": probe["files_read"],
+                   "environment": probe["environment"],
                    "artifacts": [artifact["sha256"] for artifact in artifacts], "models": models}
         digest = hashlib.sha256(json.dumps(payload, sort_keys=True).encode()).hexdigest()
         result[name] = {"policy_hash": digest[:12], "sha256": digest, "config": {}, "models_sha256": models,
-                        "modules": probe["modules"], **({"probe_error": probe["probe_error"]}
-                                                        if probe["probe_error"] else {})}
+                        "modules": probe["modules"], "files_read": probe["files_read"],
+                        "environment": probe["environment"],
+                        **({"probe_error": probe["probe_error"]} if probe["probe_error"] else {})}
     return result
 
 

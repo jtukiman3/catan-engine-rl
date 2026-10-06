@@ -296,15 +296,22 @@ root. `workers` (spec or `--workers`) is not part of the experiment's identity.
   (policy_hash, bank). Derived data, so not part of the identity.
 - `code.policies`: per lineup policy a `policy_hash` (12 hex) and its inputs.
   A clean interpreter (`python -c`, not a multiprocessing child, which would
-  re-import the caller's `__main__`) builds the policy, lets it make one setup
-  decision (so lazily imported code loads too; external policies such as `jev`
-  are only imported, since a decision would be a paid request), then hashes the
-  file of every module loaded after interpreter startup outside the standard
-  library: the engine, the policy, any package it imports (site-packages
-  included) and native modules, except the orchestration modules
-  (`experiments.py`, `fingerprints.py`). A cached probe
-  is reused within one process only while every hashed file is unchanged. The
-  hash also covers the factory config
+  re-import the caller's `__main__`) plays a short game with the policy in
+  every seat: setup and up to 40 main-game decisions (200 in all), so code it
+  imports lazily, such as the native simulator `expansion_mcts` uses after
+  setup, loads too. External policies such as `jev` are only imported, since a
+  decision would be a paid request. It then hashes the file of every module
+  loaded after interpreter startup outside the standard library: the engine,
+  the policy, any package it imports (site-packages included) and native
+  extension modules, except the orchestration modules (`experiments.py`,
+  `fingerprints.py`). An audit hook records every other file the probe opened
+  for reading outside the interpreter and its packages (checkpoints, tables);
+  their sha256s are hashed in and listed as `files_read`. Every `CATAN_*`
+  environment variable (except `CATAN_EXPERIMENTS_DIR` and
+  `CATAN_EXPERIMENTS_INDEX`) is hashed in and listed as `environment`, so
+  `CATAN_OPENING_MODEL=...` selects a different version. A cached probe is
+  reused within one process only while every hashed file and the `CATAN_*`
+  environment are unchanged. The hash also covers the factory config
   (always `{}` today: specs take no policy arguments), the `artifacts` hashes
   and the whole `src/catan_engine/models/` directory. Every game row carries
   `policy_hashes` (one per seat) and report.md labels policies `name@hash`.
@@ -386,8 +393,9 @@ root. `workers` (spec or `--workers`) is not part of the experiment's identity.
 
 - Tasks of one board share a dice seed across rotations (the paired design),
   so per-game dice p-values and luck are correlated within a board.
-- The policy probe sees modules imported while building the policy and during
-  one setup decision. A module first imported later in a game is missed by the
-  policy hash (the engine files in `code.source_fingerprints` are always covered).
+- The policy probe plays one short game (setup plus 40 main-game decisions). A
+  module or file first used later than that (say, only in the endgame) is
+  missed by the policy hash; the engine files in `code.source_fingerprints`
+  are always covered.
 - `verify` needs `record.replays` (the default); without replays it reports
   every game as skipped.
