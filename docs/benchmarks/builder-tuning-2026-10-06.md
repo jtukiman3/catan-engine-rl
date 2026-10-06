@@ -80,9 +80,28 @@ Holdout (THE result), fresh boards disjoint from training and validation
 - Outside the framework (different engine): pinned Catanatron, every seat,
   vs ValueFunction 3p (150 boards) and 4p (100), vs AlphaBeta 3p (80), each
   game replay-verified.
-- Primary statistic: paired gain in focal win rate vs the default Builder,
-  board-clustered bootstrap 95% CI (10000 draws). Phased minus fixed is
-  reported the same way. Behaviour from the framework's box scores.
+- Statistic: paired gain in focal win rate vs the default Builder,
+  board-clustered bootstrap 95% CI (10000 draws). Behaviour from the
+  framework's box scores.
+
+Decision rule (registered before any holdout game, after Codex review):
+
+- Two primary contrasts, each on the *composite* = mean of the four framework
+  holdout panels (3p and 4p, Builder rivals and MCTS rivals), bootstrapping
+  boards independently per player count: **P1** tuned fixed (A) minus default;
+  **P2** phased (B) minus fixed (A). A claim needs the 95% CI above 0.
+- Everything else (each panel alone, Catanatron ValueFunction/AlphaBeta, the
+  prior weights, phased minus default) is secondary and descriptive; marginal
+  intervals there are not multiplicity-adjusted.
+- A promotion recommendation additionally requires that no secondary panel's
+  CI lies entirely below 0.
+- P2 is "does phasing win under this fixed search budget"; 20 parameters get
+  the same games as 10, so a null P2 is inconclusive about phase schedules in
+  general, not evidence that they cannot help.
+- Truncated games (5000-step cap locally, 500 turns externally) are non-wins
+  in the training fitness; the holdout follows the framework (truncated games
+  censored and counted). Truncation rates are reported per candidate; more
+  than 1% would be investigated before any claim.
 
 Budget: about 5 generations per arm (wall clock), 5 workers on a shared 8-core
 machine.

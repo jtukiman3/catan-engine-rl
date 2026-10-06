@@ -24,7 +24,7 @@ it changes):
 
     train [--generations G] [--workers W]   interleaves the arms, resumable
     validate [--workers W]                  references + per-arm finalists
-    external-holdout [--workers W]          VF 3p/4p and AlphaBeta 3p holdout
+    external-holdout [--manifest M]         VF 3p/4p and AlphaBeta 3p holdout (sealed)
     status
 """
 from __future__ import annotations
@@ -32,6 +32,7 @@ from __future__ import annotations
 import argparse
 from concurrent.futures import ProcessPoolExecutor
 import gzip
+import hashlib
 import json
 import math
 import multiprocessing
@@ -173,6 +174,12 @@ def check_disjoint():
 
 # ---------- playing ----------
 
+def job_id(task, cand, verify=False):
+    """Content address of one game: the full task, the candidate's exact weights and the verify mode."""
+    key = {"task": task, "early": cand["early"], "late": cand["late"], "verify": verify}
+    return hashlib.sha256(json.dumps(key, sort_keys=True).encode()).hexdigest()[:24]
+
+
 def play_local(job):
     """One game in this engine; mirrors headless.play_game seeding (policy seed = seed*1009+seat)."""
     from collections import Counter
@@ -206,7 +213,7 @@ def play_local(job):
         turns, error = game.turn, None
     except Exception as exc:  # recorded, counted as a non-win
         outcome, winner, scores, turns, error = "error", None, None, None, f"{type(exc).__name__}: {exc}"[:300]
-    return {"cand": cand["index"], **{k: task[k] for k in ("panel", "players", "board", "seed", "seat")},
+    return {"job": job_id(task, cand), **{k: task[k] for k in ("panel", "players", "board", "seed", "seat")},
             "board_seed": task["board_seed"], "outcome": outcome, "won": winner == focal, "winner": winner,
             "scores": scores, "turns": turns, "actions": dict(actions), "discard_cards": discards,
             "mean_end_hand": sum(ends) / len(ends) if ends else None, "error": error,
@@ -214,6 +221,8 @@ def play_local(job):
 
 
 def run_local(jobs, workers, partial):
+    """Rows for ``jobs`` in order; a cached row is reused only for the identical job (content address)."""
+    ids = [job_id(t, c) for t, c in jobs]
     done = {}
     if partial.exists():
         for line in partial.read_text().splitlines():
@@ -221,40 +230,49 @@ def run_local(jobs, workers, partial):
                 row = json.loads(line)
             except json.JSONDecodeError:
                 continue
-            done[(row["cand"], row["panel"], row["board"], row["seat"])] = row
-    todo = [j for j in jobs if (j[1]["index"], j[0]["panel"], j[0]["board"], j[0]["seat"]) not in done]
+            done[row["job"]] = row
+    todo, queued = [], set()
+    for job, key in zip(jobs, ids):
+        if key not in done and key not in queued:
+            queued.add(key)
+            todo.append(job)
     if todo:
         os.environ["PYTHONHASHSEED"] = "0"
         with partial.open("a") as sink, ProcessPoolExecutor(
                 max_workers=workers, mp_context=multiprocessing.get_context("spawn")) as pool:
             for k, row in enumerate(pool.map(play_local, todo, chunksize=8)):
-                done[(row["cand"], row["panel"], row["board"], row["seat"])] = row
+                done[row["job"]] = row
                 sink.write(json.dumps(row) + "\n")
                 if k % 200 == 0:
                     sink.flush()
-    return [done[(j[1]["index"], j[0]["panel"], j[0]["board"], j[0]["seat"])] for j in jobs]
+    return [{"cand": cand["index"], **done[key]} for (task, cand), key in zip(jobs, ids)]
 
 
 def run_external(jobs, workers, stem, verify=False):
+    """Rows for ``jobs`` in order from the external engine; the batch file is content-addressed per game."""
     tasks = stem.with_suffix(".tasks.jsonl")
     out = stem.with_suffix(".out.jsonl")
+    ids = [job_id(t, c, verify) for t, c in jobs]
+    lines = [json.dumps({"id": key, "seed": task["seed"], "count": task["players"], "seat": task["seat"],
+                         "opponent": task.get("opponent", "value"), "early": cand["early"], "late": cand["late"]})
+             for (task, cand), key in zip(jobs, ids)]
+    if out.exists() and [json.loads(x)["id"] for x in out.read_text().splitlines() if x.strip()] != ids:
+        raise SystemExit(f"{out} holds a different job list; refusing to reuse it (move it away)")
     if not out.exists():
-        lines = []
-        for task, cand in jobs:
-            lines.append(json.dumps({"id": f"{cand['index']}|{task['panel']}|{task['board']}|{task['seat']}",
-                                     "seed": task["seed"], "count": task["players"], "seat": task["seat"],
-                                     "opponent": task.get("opponent", "value"),
-                                     "early": cand["early"], "late": cand["late"]}))
         tasks.write_text("\n".join(lines) + "\n")
         cmd = [str(EXT_PY), str(EXT_SCRIPT), "batch", str(tasks), str(out), "--workers", str(workers)]
         if verify:
             cmd.append("--verify")
         subprocess.run(cmd, check=True, env={**os.environ, "PYTHONHASHSEED": "0"})
     rows = [json.loads(line) for line in out.read_text().splitlines() if line.strip()]
+    if len(rows) != len(jobs):
+        raise SystemExit(f"{out}: {len(rows)} rows for {len(jobs)} jobs")
     result = []
-    for (task, cand), row in zip(jobs, rows):
-        assert row["id"] == f"{cand['index']}|{task['panel']}|{task['board']}|{task['seat']}"
-        result.append({"cand": cand["index"], **{k: task[k] for k in ("panel", "players", "board", "seed", "seat")},
+    for (task, cand), key, row in zip(jobs, ids, rows):
+        assert row["id"] == key and row["seed"] == task["seed"] and row["seat"] == task["seat"]
+        assert row["count"] == task["players"] and row["verified"] == verify
+        result.append({"cand": cand["index"], "job": key,
+                       **{k: task[k] for k in ("panel", "players", "board", "seed", "seat")},
                        "outcome": "completed" if row["complete"] else "truncated", **{
                            k: row[k] for k in ("won", "winner", "scores", "turns", "actions", "discard_cards",
                                                "mean_end_hand", "trace_sha256", "seconds")}})
@@ -415,18 +433,58 @@ def validate(workers):
         print(c["label"], round(s["fitness"], 4), {k: round(v["excess"], 3) for k, v in s["panels"].items()})
 
 
-def external_holdout(workers, focals):
-    """Focal policies from bundled weight files vs ValueFunction (3p, 4p) and AlphaBeta (3p)."""
+def _tree_digest(folder):
+    h = hashlib.sha256()
+    for f in sorted(folder.rglob("*.py")):
+        h.update(str(f.relative_to(folder)).encode() + b"\0" + hashlib.sha256(f.read_bytes()).digest())
+    return h.hexdigest()
+
+
+def external_holdout(workers, manifest_path):
+    """Focal policies of a committed manifest vs ValueFunction (3p, 4p) and AlphaBeta (3p), sealed.
+
+    Refuses unless src/, scripts/ and the manifest are committed and clean, and every weight
+    file matches its sha256; a seal (manifest + commit + adapter hashes) is written before the
+    first game and a later invocation must match it exactly (resume only).
+    """
     register()
     from catan_engine.builder_params import load_weights, WEIGHTS_DIR
+    manifest_path = Path(manifest_path).resolve()
+    rel = str(manifest_path.relative_to(TREE))
+    dirty = subprocess.run(["git", "-C", str(TREE), "status", "--porcelain", "--", "src", "scripts", rel],
+                           capture_output=True, text=True, check=True).stdout.strip()
+    tracked = subprocess.run(["git", "-C", str(TREE), "ls-files", "--error-unmatch", rel], capture_output=True)
+    if dirty or tracked.returncode:
+        raise SystemExit(f"commit src/, scripts/ and {rel} first:\n{dirty}")
+    manifest = json.loads(manifest_path.read_text())
     candidates = []
-    for i, (label, filename) in enumerate(focals):
-        if filename is None:
-            early, late = None, None  # the stock BuildPolicy in the adapter
+    for i, focal in enumerate(manifest["focals"]):
+        if focal["file"] == "stock":
+            early, late = None, None  # the adapter's own BuildPolicy
         else:
-            data = load_weights(WEIGHTS_DIR / filename)
+            path = WEIGHTS_DIR / focal["file"]
+            if hashlib.sha256(path.read_bytes()).hexdigest() != focal["sha256"]:
+                raise SystemExit(f"{path} does not match the manifest sha256")
+            data = load_weights(path)
             early, late = data["early"], data["late"]
-        candidates.append({"index": i, "label": label, "file": filename, "early": early, "late": late})
+        candidates.append({"index": i, "label": focal["label"], "file": focal["file"], "early": early, "late": late})
+    ext = TREE / "work/external-benchmark-20261005"
+    seal = {"manifest": manifest, "manifest_sha256": hashlib.sha256(manifest_path.read_bytes()).hexdigest(),
+            "git_commit": subprocess.run(["git", "-C", str(TREE), "rev-parse", "HEAD"], capture_output=True,
+                                         text=True, check=True).stdout.strip(),
+            "scripts_sha256": {n: hashlib.sha256((TREE / "scripts" / n).read_bytes()).hexdigest() for n in
+                               ("benchmark_external_catan.py", "benchmark_player_counts.py",
+                                "builder_tuning_external.py", "tune_builder_cma.py")},
+            "frozen_source_digest": _tree_digest(ext / "source/src"),
+            "upstream_digest": _tree_digest(ext / "upstream/catanatron"),
+            "holdout": {k: v for k, v in PROTOCOL["holdout"].items() if k.startswith("external")}}
+    folder = OUT / "external-holdout"
+    folder.mkdir(parents=True, exist_ok=True)
+    if (folder / "seal.json").exists():
+        if json.loads((folder / "seal.json").read_text()) != json.loads(json.dumps(seal)):
+            raise SystemExit("external holdout already sealed with a different manifest/code; refusing")
+    else:
+        write_json(folder / "seal.json", seal)
     holdout = PROTOCOL["holdout"]
     tasks = []
     for key, opponent, n in (("external_value3", "value", 3), ("external_value4", "value", 4),
@@ -434,10 +492,10 @@ def external_holdout(workers, focals):
         base, boards = holdout[key]
         tasks += [{"panel": key, "players": n, "board": i, "seed": base + i, "seat": s, "opponent": opponent}
                   for i in range(boards) for s in range(n)]
-    folder = OUT / "external-holdout"
     jobs = [(t, c) for c in candidates for t in tasks]
     rows = run_external(jobs, workers, folder / "holdout", verify=True)
-    write_json(folder / "holdout.json", {"candidates": candidates, "tasks": len(tasks), "games": len(rows)})
+    write_json(folder / "holdout.json", {"candidates": candidates, "tasks": len(tasks), "games": len(rows),
+                                         "seal_sha256": hashlib.sha256((folder / "seal.json").read_bytes()).hexdigest()})
     with gzip.open(folder / "rows.jsonl.gz", "wt") as f:
         f.writelines(json.dumps(r) + "\n" for r in rows)
     print(json.dumps({"games": len(rows)}))
@@ -448,16 +506,15 @@ def main():
     parser.add_argument("command", choices=["train", "validate", "external-holdout", "status", "check-seeds"])
     parser.add_argument("--generations", type=int, default=6)
     parser.add_argument("--workers", type=int, default=5)
-    parser.add_argument("--focal", nargs="*", default=[],
-                        help="external-holdout focal policies as LABEL=FILE (FILE in builder_weights/, or 'stock')")
+    parser.add_argument("--manifest", default="experiments/builder-tuning-external-holdout.json",
+                        help="external-holdout: committed manifest of focal policies")
     args = parser.parse_args()
     if args.command == "train":
         train(args.generations, args.workers)
     elif args.command == "validate":
         validate(args.workers)
     elif args.command == "external-holdout":
-        focals = [(s.split("=")[0], None if s.split("=")[1] == "stock" else s.split("=")[1]) for s in args.focal]
-        external_holdout(args.workers, focals)
+        external_holdout(args.workers, args.manifest)
     elif args.command == "check-seeds":
         print(check_disjoint())
     else:

@@ -57,3 +57,13 @@ def test_local_worker_matches_headless_for_the_default_candidate():
         assert row["outcome"] == ref["outcome"] == "completed"
         assert row["winner"] == ref["winner"] and row["scores"] == ref["true_scores"] and row["turns"] == ref["turns"]
         assert row["won"] == (ref["winner"] == task["seat"])
+
+
+def test_cached_games_are_keyed_by_exact_weights_not_candidate_index():
+    task = tune.training_tasks(0)[0]
+    a = {"index": 0, **tune.decode("fixed", np.zeros(10))}
+    b = {"index": 0, **tune.decode("fixed", np.full(10, .1))}
+    assert tune.job_id(task, a) != tune.job_id(task, b)
+    assert tune.job_id(task, a) == tune.job_id(dict(task), dict(a))
+    assert tune.job_id(task, a) != tune.job_id(task, a, verify=True)
+    assert tune.job_id(task, a) != tune.job_id({**task, "seat": 1}, a)
