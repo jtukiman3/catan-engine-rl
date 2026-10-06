@@ -88,11 +88,13 @@ def load_panel(n, focal_key, rival_key):
         for seat in focal_seats(row, focal, rival):
             per_board[row["board_index"]].append(float(row["winner"] == seat))
             behaviour.append(seat_metrics(row["stats"]["seats"][seat]))
-    status = spec["provenance"]["invocations"][-1]["status"] if "invocations" in spec["provenance"] else None
+    runs = spec["provenance"].get("runs", [])
+    status = "official" if runs and all(r["status"] == "official" for r in runs if r["tasks_run"]) else "exploratory"
+    commits = sorted({r["git"]["commit"][:12] for r in runs})
     return {"name": name, "dir": str(directory.relative_to(TREE)), "per_board": {b: float(np.mean(v)) for b, v in per_board.items()},
             "seat_games": sum(len(v) for v in per_board.values()), "wins": int(sum(sum(v) for v in per_board.values())),
             "truncated_games": truncated, "errored_games": errored, "behaviour": behaviour,
-            "status": status, "boards": spec["boards"]["count"],
+            "status": status, "commits": commits, "boards": spec["boards"]["count"],
             "policy_hash": spec.get("code", {}).get("policies", {}).get(focal, {}).get("policy_hash")}
 
 
@@ -132,7 +134,7 @@ def framework_analysis():
     results = {"panels": {}, "composite": {}}
     for (n, focal, rival), p in sorted(panels.items()):
         entry = {k: p[k] for k in ("name", "dir", "seat_games", "wins", "truncated_games", "errored_games", "status",
-                                   "policy_hash")}
+                                   "commits", "policy_hash")}
         entry["win_rate"] = float(np.nanmean(vector(n, focal, rival)))
         if focal != "default":
             d = gain(n, focal, rival)
