@@ -301,7 +301,8 @@ root. `workers` (spec or `--workers`) is not part of the experiment's identity.
   are only imported, since a decision would be a paid request), then hashes the
   file of every module loaded after interpreter startup outside the standard
   library: the engine, the policy, any package it imports (site-packages
-  included) and native modules, except `experiments.py` itself. A cached probe
+  included) and native modules, except the orchestration modules
+  (`experiments.py`, `fingerprints.py`). A cached probe
   is reused within one process only while every hashed file is unchanged. The
   hash also covers the factory config
   (always `{}` today: specs take no policy arguments), the `artifacts` hashes

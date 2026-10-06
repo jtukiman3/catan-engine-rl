@@ -405,7 +405,7 @@ def test_identity_covers_game_code_but_not_report_code():
     assert resolved["row_schema"] == ex.ROW_SCHEMA
     assert "experiments.py" not in resolved["code"]["source_fingerprints"]
     assert {"headless.py", "game_stats.py", "seafarers.py"} <= set(resolved["code"]["source_fingerprints"])
-    assert not any(name.endswith("experiments") for p in resolved["code"]["policies"].values() for name in p["modules"])
+    assert not any(name in ex.ORCHESTRATION for p in resolved["code"]["policies"].values() for name in p["modules"])
 
 
 def test_policy_hash_follows_imported_code_outside_the_engine(tmp_path, monkeypatch):

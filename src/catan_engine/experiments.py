@@ -60,6 +60,8 @@ MODELS = Path(__file__).with_name("models")
 # experiments.py itself is not (report-only edits must not block a resume).
 ROW_SCHEMA = 1
 STDLIB = tuple(str(Path(sysconfig.get_paths()[key]).resolve()) for key in ("stdlib", "platstdlib"))
+# Tooling around games, never inside a policy's decision: left out of policy hashes.
+ORCHESTRATION = frozenset({"__main__", "catan_engine.experiments", "catan_engine.fingerprints"})
 # Per process, re-used only while every probed file is unchanged: key -> probe.
 _PROBES: dict[tuple, dict[str, Any]] = {}
 
@@ -188,8 +190,8 @@ def probe_policy(name: str, game: dict[str, Any], baseline: frozenset[str] = fro
 
     Returns the file and sha256 of every loaded module outside the standard
     library (engine, policy code, any package it imports, native modules),
-    sorted by name, except this orchestration module and the interpreter's
-    startup modules (``baseline``). External policies
+    sorted by name, except the orchestration modules (``ORCHESTRATION``) and
+    the interpreter's startup modules (``baseline``). External policies
     (``jev``) are only imported: a decision would be a paid request.
     """
     factory = headless.resolve_policy(name)
@@ -204,8 +206,7 @@ def probe_policy(name: str, game: dict[str, Any], baseline: frozenset[str] = fro
     modules, paths = {}, {}
     for module_name, module in sorted(sys.modules.items()):
         path = getattr(module, "__file__", None)
-        if (module_name in baseline or module_name in (__name__, f"{__package__}.experiments", "__main__")
-                or not path):
+        if module_name in baseline or module_name in ORCHESTRATION or not path:
             continue
         resolved = Path(path).resolve()
         stdlib = str(resolved).startswith(STDLIB) and not {"site-packages", "dist-packages"} & set(resolved.parts)
