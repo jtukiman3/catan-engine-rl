@@ -423,6 +423,7 @@ def references():
 
 def validate(workers):
     register()
+    (OUT / "validation").mkdir(parents=True, exist_ok=True)
     candidates = [{**c, "index": i} for i, c in enumerate(references() + finalists())]
     rows = evaluate(candidates, validation_tasks(), workers, OUT / "validation" / "validation")
     scores = fitness(rows, candidates)
@@ -440,7 +441,7 @@ def _tree_digest(folder):
     return h.hexdigest()
 
 
-def external_holdout(workers, manifest_path):
+def external_holdout(workers, manifest_path, opponents=("value", "alphabeta")):
     """Focal policies of a committed manifest vs ValueFunction (3p, 4p) and AlphaBeta (3p), sealed.
 
     Refuses unless src/, scripts/ and the manifest are committed and clean, and every weight
@@ -486,19 +487,23 @@ def external_holdout(workers, manifest_path):
     else:
         write_json(folder / "seal.json", seal)
     holdout = PROTOCOL["holdout"]
-    tasks = []
-    for key, opponent, n in (("external_value3", "value", 3), ("external_value4", "value", 4),
-                             ("external_alphabeta3", "alphabeta", 3)):
-        base, boards = holdout[key]
-        tasks += [{"panel": key, "players": n, "board": i, "seed": base + i, "seat": s, "opponent": opponent}
-                  for i in range(boards) for s in range(n)]
-    jobs = [(t, c) for c in candidates for t in tasks]
-    rows = run_external(jobs, workers, folder / "holdout", verify=True)
-    write_json(folder / "holdout.json", {"candidates": candidates, "tasks": len(tasks), "games": len(rows),
-                                         "seal_sha256": hashlib.sha256((folder / "seal.json").read_bytes()).hexdigest()})
-    with gzip.open(folder / "rows.jsonl.gz", "wt") as f:
-        f.writelines(json.dumps(r) + "\n" for r in rows)
-    print(json.dumps({"games": len(rows)}))
+    for group in opponents:  # one sealed batch per opponent family, run in the given order
+        tasks = []
+        for key, opponent, n in (("external_value3", "value", 3), ("external_value4", "value", 4),
+                                 ("external_alphabeta3", "alphabeta", 3)):
+            if opponent != group:
+                continue
+            base, boards = holdout[key]
+            tasks += [{"panel": key, "players": n, "board": i, "seed": base + i, "seat": s, "opponent": opponent}
+                      for i in range(boards) for s in range(n)]
+        jobs = [(t, c) for c in candidates for t in tasks]
+        rows = run_external(jobs, workers, folder / f"holdout-{group}", verify=True)
+        write_json(folder / f"holdout-{group}.json", {
+            "candidates": candidates, "tasks": len(tasks), "games": len(rows),
+            "seal_sha256": hashlib.sha256((folder / "seal.json").read_bytes()).hexdigest()})
+        with gzip.open(folder / f"rows-{group}.jsonl.gz", "wt") as f:
+            f.writelines(json.dumps(r) + "\n" for r in rows)
+        print(json.dumps({"opponent": group, "games": len(rows)}), flush=True)
 
 
 def main():
@@ -506,6 +511,7 @@ def main():
     parser.add_argument("command", choices=["train", "validate", "external-holdout", "status", "check-seeds"])
     parser.add_argument("--generations", type=int, default=6)
     parser.add_argument("--workers", type=int, default=5)
+    parser.add_argument("--opponents", nargs="+", choices=["value", "alphabeta"], default=["value", "alphabeta"])
     parser.add_argument("--manifest", default="experiments/builder-tuning-external-holdout.json",
                         help="external-holdout: committed manifest of focal policies")
     args = parser.parse_args()
@@ -514,7 +520,7 @@ def main():
     elif args.command == "validate":
         validate(args.workers)
     elif args.command == "external-holdout":
-        external_holdout(args.workers, args.manifest)
+        external_holdout(args.workers, args.manifest, tuple(args.opponents))
     elif args.command == "check-seeds":
         print(check_disjoint())
     else:
