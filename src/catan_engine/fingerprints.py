@@ -29,6 +29,8 @@ from . import headless
 from .seafarers_maps import BOARD_SALT
 
 BANK_VERSION = 1
+# The evaluator's own version: results cached by an older fingerprints.py are never reused.
+EVALUATOR = hashlib.sha256(Path(__file__).read_bytes()).hexdigest()[:8]
 BANK_DIR = Path(__file__).resolve().parents[2] / "experiments" / "banks"
 REFERENCE = "weighted"
 REFERENCE_GAMES = 10
@@ -149,12 +151,19 @@ def load_bank(rules: dict[str, Any], *, cache: Path, workers: int | None = None)
     name = rules_id(rules)
     committed = BANK_DIR / f"{name}.json"
     if committed.exists():
-        return json.loads(committed.read_text())
+        return _checked(json.loads(committed.read_text()), committed)
     cached = _read_cache(cache / "banks" / f"{name}.json")
-    if cached is not None:
-        return cached
+    if cached is not None and cached.get("id") == bank_id(cached):
+        return cached  # a damaged ad hoc bank is regenerated
     bank = generate_bank(rules, workers=workers, ad_hoc=True)
     _write_cache(cache / "banks" / f"{name}.json", bank)
+    return bank
+
+
+def _checked(bank: dict[str, Any], path: Path) -> dict[str, Any]:
+    if bank.get("id") != bank_id(bank):
+        raise ValueError(f"bank {path} does not match its content (id {bank.get('id')}, content "
+                         f"{bank_id(bank)}): regenerate it with `experiments bank` instead of editing it")
     return bank
 
 
@@ -222,7 +231,7 @@ def fingerprint(policies: list[str], bank: dict[str, Any], *, workers: int | Non
     result = {}
     for name in names:
         actions = [found[index][name] for index in range(len(bank["positions"]))]
-        result[name] = {"policy": name, "bank": bank["id"], "bank_ad_hoc": bank["ad_hoc"],
+        result[name] = {"policy": name, "bank": bank["id"], "bank_ad_hoc": bank["ad_hoc"], "evaluator": EVALUATOR,
                         "behavior_hash": hashlib.sha256(json.dumps(actions).encode()).hexdigest()[:12],
                         "errors": sum(a.startswith("ERROR ") for a in actions),
                         "positions": [{"index": i, "phase": p["phase"], "action": a}
@@ -238,9 +247,10 @@ def _safe(name: str) -> str:
 
 def cached_fingerprints(policies: dict[str, str], rules: dict[str, Any], *, cache: Path,
                         workers: int | None = None) -> dict[str, Any]:
-    """``policies``: name -> policy_hash. Cached by (policy_hash, bank id): a version pays once."""
+    """``policies``: name -> policy_hash. Cached by (policy_hash, validated bank id, evaluator): a version pays once."""
     bank = load_bank(rules, cache=cache, workers=workers)
-    paths = {name: cache / f"{_safe(name)}@{policy_hash}__{bank['id']}.json" for name, policy_hash in policies.items()}
+    paths = {name: cache / f"{_safe(name)}@{policy_hash}__{bank['id']}__{EVALUATOR}.json"
+             for name, policy_hash in policies.items()}
     result = {name: value for name, path in paths.items() if (value := _read_cache(path)) is not None}
     missing = sorted(set(policies) - set(result))
     if missing:
@@ -253,7 +263,8 @@ def cached_fingerprints(policies: dict[str, str], rules: dict[str, Any], *, cach
 
 def summary(value: dict[str, Any]) -> dict[str, Any]:
     """What a resolved spec records: the hash and where it came from, not the action list."""
-    return {key: value[key] for key in ("behavior_hash", "bank", "bank_ad_hoc", "errors", "skipped") if key in value}
+    return {key: value[key] for key in ("behavior_hash", "bank", "bank_ad_hoc", "evaluator", "errors", "skipped")
+            if key in value}
 
 
 def diff(a: dict[str, Any], b: dict[str, Any]) -> dict[str, Any]:

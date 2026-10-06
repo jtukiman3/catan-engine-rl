@@ -619,3 +619,24 @@ def test_catan_environment_and_files_read_are_part_of_the_policy_hash(tmp_path, 
     random_hash = ex.resolve(spec())["code"]["policies"]["random"]["policy_hash"]
     monkeypatch.setenv(ex.INDEX_ENV, str(tmp_path / "elsewhere.jsonl"))
     assert ex.resolve(spec())["code"]["policies"]["random"]["policy_hash"] == random_hash
+
+
+def test_banks_are_validated_and_the_cache_key_includes_the_evaluator(tmp_path, monkeypatch):
+    bank = json.loads((ROOT / "experiments" / "banks" / "base3p.json").read_text())
+    bank["positions"][0]["step"] += 1  # edited by hand, id left alone
+    monkeypatch.setattr(fp, "BANK_DIR", tmp_path / "banks")
+    (tmp_path / "banks").mkdir()
+    (tmp_path / "banks" / "base3p.json").write_text(json.dumps(bank))
+    with pytest.raises(ValueError, match="does not match its content"):
+        fp.load_bank(fp.parse_rules_id("base3p"), cache=tmp_path / "cache")
+    monkeypatch.setattr(fp, "BANK_DIR", ROOT / "experiments" / "banks")
+    calls = []
+    real = fp.fingerprint
+    monkeypatch.setattr(fp, "fingerprint", lambda *a, **k: calls.append(1) or real(*a, **k))
+    first = fp.cached_fingerprints({"random": "r1"}, fp.parse_rules_id("base3p"), cache=tmp_path / "cache")
+    assert first["random"]["evaluator"] == fp.EVALUATOR and len(calls) == 1
+    fp.cached_fingerprints({"random": "r1"}, fp.parse_rules_id("base3p"), cache=tmp_path / "cache")
+    assert len(calls) == 1  # cached
+    monkeypatch.setattr(fp, "EVALUATOR", "0" * 8)  # a changed evaluator never reuses old results
+    fp.cached_fingerprints({"random": "r1"}, fp.parse_rules_id("base3p"), cache=tmp_path / "cache")
+    assert len(calls) == 2

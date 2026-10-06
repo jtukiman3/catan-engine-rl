@@ -45,8 +45,13 @@ PYTHONPATH=src python -m catan_engine.experiments index --policy builder --rules
 ```
 
 `fingerprint` prints `name@policy_hash behaviour <hash> on bank <id>`;
-results are cached by (policy_hash, bank) in `work/experiments/.fingerprints/`
-(`$CATAN_EXPERIMENTS_DIR` moves it), so a slow policy pays once per version.
+results are cached by (policy_hash, bank id, evaluator) in
+`work/experiments/.fingerprints/` (`$CATAN_EXPERIMENTS_DIR` moves it), so a
+slow policy pays once per version. The evaluator is a hash of
+`fingerprints.py`, so a changed evaluator never reuses old results. A bank's
+id includes a digest of its content and is checked on load: a hand-edited
+committed bank is refused (regenerate it with `experiments bank RULES`), and
+a damaged ad hoc bank is regenerated.
 `fingerprint-diff` prints % agreement overall and per phase plus the differing
 positions. `index` lists finished experiment runs (from
 `work/experiments/index.jsonl`) and marks a policy name that appears with
