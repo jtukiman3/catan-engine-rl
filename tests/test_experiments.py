@@ -45,22 +45,22 @@ def tiles(game):
 
 # ---------- the board as a game option ----------
 
-# Captured from the engine before board_seed existed (commit 94e109c): weighted
-# policies, seed 11, 400-decision cap. (scenario, players, C&K, backend) ->
-# (state fingerprint, sha256 of the sorted replay record JSON).
+# Captured on a clean export of main at 5d12cd3 (Base sea ring), which has no board_seed at all; this
+# branch must match it byte for byte. Weighted policies, seed 11, 400-decision cap.
+# (scenario, players, C&K, backend) -> (state fingerprint, sha256 of the sorted replay record JSON).
 GOLDEN = {
-    ("base", 3, False, "python"): ("3af14e434121ff5842d9b86cd2a1455bc0d857147ca9e65a884d0fe728dcc30e",
-                                   "adcb49e4c6c03f6efccd5e491ef2155c2fbe3121a14ed074a720d03092f599a1"),
-    ("base", 4, False, "python"): ("bf0a866228c30fb1a9e5a1e80ea5001b8e991f9ae41fa2fd26062aacdc14aa96",
-                                   "06ad2addcd5d7a8f6fa6b562b422d613b330ef495538f93c080ad9ddc006cd39"),
-    ("new-shores", 4, False, "python"): ("9c192d4118c1933faec5d8293f74a4d7acb65a1a70e891b58fb9f7ba49c6fe08",
-                                         "d77e4c0da8f93db3b334b8f1fc2164c2417113f2eb031a197b2bbcb4a12025e9"),
-    ("base", 3, True, "python"): ("2356af7d87f6b0723b3d418e7e992a249513556c6106e503f2b5fb0ebada0816",
-                                  "f34241c6dec4ef9130bac88687aa1920dd33e3e54d466f92505d8ab36bbfd168"),
-    ("base", 5, False, "python"): ("75894019641809402c30594d5603540f78e7900b99c529749bbac6d527e1089b",
-                                   "e984aef05f3c4463e53ddbeb9d1b5f62cf3ce55be1f34d5a7f3a861cc2b914cb"),
-    ("base", 3, False, "rust"): ("d6de854dabfb6b66c999b4fc73c39de52595a60067d9d183c229105f2ab5d6c6",
-                                 "36b1bd21941beb663252a9481726c406c47939ac9ff74e9f796a7c0eb2f55cf8"),
+    ('base', 3, False, 'python'): ('246e3b96e085be766b947b35cabe4d48289cc9b1cf89cd27851d1568567f23a1',
+                                   'abbb7eef93a7508415e3c469d4e219e9652d80b41dfa53cbffe3aa84ad4e27f7'),
+    ('base', 4, False, 'python'): ('1caae18f3403c8a69ffaa442275de61a358f1ac9a79d1b1859997f0e5ae02c54',
+                                   '6f442f070d5962c12dd4bb08685a0549df0da91aa65b92a25bb785725fced680'),
+    ('new-shores', 4, False, 'python'): ('13e44a6f1b19cc3f4e2a554ada95781a1ad3bfac01f700ccd0407f0b1651659d',
+                                         'fe0d0bb338399a7e9611282886a93c4bd67fa255319486609027a0411c2777ac'),
+    ('base', 3, True, 'python'): ('e1a3753fa04a2914ff9ee7c8c8420e65c06e0212b1223dada02eb1811c684a27',
+                                  '3a90719265768d156d3c31b987c80ef7e940e3c868670562ab880d1965465965'),
+    ('base', 5, False, 'python'): ('6774334e34b954ba40011e511a2703838a38fa064efbe83520ac699ec2e15b46',
+                                   '85fc177abc75a7d8b395aedd684fac4d49a65a0fed77eedd958939d52782141b'),
+    ('base', 3, False, 'rust'): ('331e754e234492433bb94d94a5b1981d88a91ede0a6047ed01f6d1f92cdb04cb',
+                                 'ae5f4814e204af65dbf7ee61d95843850bd392a74c391bf45b8d821204ee3ca9'),
 }
 
 
@@ -85,7 +85,7 @@ def test_headless_rows_and_game_keys_without_a_board_seed_are_unchanged():
         row.pop(key)
     assert "board_seed" not in row and "timing" not in row
     assert hashlib.sha256(json.dumps(row, sort_keys=True).encode()).hexdigest() == (
-        "b797ed1956e714db82ec7d3cb3d6c9ef868742e63ea3a872776e092f0ec1f6b7")
+        "3f972a2759bced56659c96f76714a10adfaba9ba589458a042e8c2785e19e38c")
     assert stats["status"] == "ok" and stats["game"]["game_key"] == "464afbed8ca2c48a"
 
 
@@ -856,7 +856,6 @@ def test_legacy_rows_without_final_state_make_trajectories_unavailable(parallel_
     assert report["trajectories"]["builder"] is None
     assert report["trajectories_unavailable"]["builder"].startswith("6 seat-games")
     assert "unavailable" in (copy / "report.md").read_text()
-
 
 
 # Land layouts of board seed 7 captured before Base had a sea ring (commit fd27fb8): sha256 of the land hexes'
