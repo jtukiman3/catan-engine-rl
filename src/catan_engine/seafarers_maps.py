@@ -667,11 +667,14 @@ def randomize_base_board(scenario: Scenario, board_seed: int) -> None:
     ``scripts/experiment_trader.py``: the layout depends only on ``board_seed``,
     never on the game seed. Ports keep the scenario's own seeded placement and
     the robber starts on the desert (the first one, as the scenario places it).
+    Only land hexes are shuffled; sea stays where the scenario put it.
     """
     if scenario.scenario_id != "base":
         raise ValueError("random boards are only available for the base scenario")
     board = scenario.board
-    tiles = sorted(board.hexes.values(), key=lambda h: h.id)
+    # Land only: the sea ring (and any frame sea) stays put. Printed hexes keep their pre-ring IDs, order and
+    # vertices, so this is the same layout v1 produced before Base had a ring.
+    tiles = sorted((h for h in board.hexes.values() if h.terrain is not Terrain.SEA), key=lambda h: h.id)
     terrains = [h.terrain for h in tiles]
     numbers = [h.number for h in tiles if h.number is not None]
     rng = random.Random(int(hashlib.sha256(f"{board_seed}|{BOARD_SALT}".encode()).hexdigest()[:16], 16))

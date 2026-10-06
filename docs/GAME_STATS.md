@@ -299,7 +299,8 @@ replay, so they work on any replayable archive:
 
 12. **Board** (`game.board`) [game]
     - `board_seed` (null for shipped layouts), `layout_hash` (sha256 of every
-      hex's id, terrain and number: the research scripts' `board_fingerprint`),
+      land hex's id, terrain and number: the research scripts' land-only
+      `board_fingerprint`, unchanged by Base's sea ring),
       land `hexes` as `[id, terrain, number]`, `ports`, `robber_hex`
     - `pips_by_resource`: number-token pips on each resource's hexes (gold as
       `GOLD`): the board's resource scarcity

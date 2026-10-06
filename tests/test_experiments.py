@@ -856,3 +856,25 @@ def test_legacy_rows_without_final_state_make_trajectories_unavailable(parallel_
     assert report["trajectories"]["builder"] is None
     assert report["trajectories_unavailable"]["builder"].startswith("6 seat-games")
     assert "unavailable" in (copy / "report.md").read_text()
+
+
+
+# Land layouts of board seed 7 captured before Base had a sea ring (commit fd27fb8): sha256 of the land hexes'
+# [id, terrain, number] in id order, and the robber hex. The land-only shuffle must keep them.
+PRE_RING_BOARD_7 = {3: ("b38e4bb4a4521b787e92fba70ba54eabddefbf368dc43ec8e28911044ecef6a0", "h_q3_r3"),
+                    4: ("b38e4bb4a4521b787e92fba70ba54eabddefbf368dc43ec8e28911044ecef6a0", "h_q3_r3"),
+                    5: ("ee6e9c151a68e5db91de2f72aa7a37b7a7b12f95a7f560e2e240b887b1b3425b", "h_q3_r2"),
+                    6: ("ee6e9c151a68e5db91de2f72aa7a37b7a7b12f95a7f560e2e240b887b1b3425b", "h_q3_r2")}
+
+
+@pytest.mark.parametrize("players", [3, 4, 5, 6])
+def test_random_boards_shuffle_land_only_and_keep_their_pre_ring_layouts(players):
+    shipped = SeafarersGame("base", players, seed=49)
+    game = SeafarersGame("base", players, seed=49, board_seed=7)
+    sea = lambda g: sorted((h.id, h.number, h.vertices) for h in g.board.hexes.values() if h.terrain is Terrain.SEA)
+    assert sea(game) == sea(shipped) and sea(game)  # the ring exists and never moves
+    land = [[h.id, h.terrain.name, h.number] for h in sorted(game.board.hexes.values(), key=lambda h: h.id)
+            if h.terrain is not Terrain.SEA]
+    assert (hashlib.sha256(json.dumps(land).encode()).hexdigest(), game.board.robber_hex) == PRE_RING_BOARD_7[players]
+    box = gs.analyze_position(game, [])
+    assert box["game"]["board"]["layout_hash"] == PRE_RING_BOARD_7[players][0]  # land-only, like the scripts

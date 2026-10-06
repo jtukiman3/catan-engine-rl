@@ -377,6 +377,12 @@ root. `workers` (spec or `--workers`) is not part of the experiment's identity.
 - `board_seed` is a game attribute only when set (a class default of `None`
   otherwise), so `vars(game)`, fingerprints and replay records of every other
   game are byte-identical; the tests pin fingerprints captured before the change.
+- The board shuffle is land only: since 5d12cd3 Base has a one-hex sea ring,
+  which stays put. Printed hexes keep their pre-ring IDs, order and vertices,
+  so the land-only shuffle on the ringed board produces exactly the layouts v1
+  produced before the ring (checked for 3-6 players x 300 board seeds,
+  including the robber), and the salt stays `terrain-and-numbers-v1`.
+  `layout_hash` is over land hexes only, like the scripts' `board_fingerprint`.
 - The board algorithm and salt are exactly the research `randomize_board`
   (`terrain-and-numbers-v1`); for 3-4 players a board seed gives the same
   layout as `scripts/experiment_trader.py` (tested). With two deserts (5-6

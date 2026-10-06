@@ -144,11 +144,12 @@ def port_label(game: Any, vertex: str) -> str | None:
 def board_block(game: Any) -> dict[str, Any]:
     """The layout a game started on: seed, hash, land hexes, ports and pips per resource.
 
-    ``layout_hash`` is sha256 over every hex's (id, terrain, number), the
-    ``board_fingerprint`` of the research scripts. ``pips_by_resource`` sums the
+    ``layout_hash`` is sha256 over every land hex's (id, terrain, number), the
+    ``board_fingerprint`` of the research scripts (land only, so the sea ring
+    Base gained does not change it). ``pips_by_resource`` sums the
     number-token pips on each resource's hexes (gold as ``GOLD``): the board's scarcity.
     """
-    hexes = sorted(game.board.hexes.values(), key=lambda h: h.id)
+    hexes = sorted((h for h in game.board.hexes.values() if h.terrain is not Terrain.SEA), key=lambda h: h.id)
     by_resource = Counter()
     for hex_ in hexes:
         resource = _rules.TERRAIN_RESOURCE.get(hex_.terrain)
@@ -158,7 +159,7 @@ def board_block(game: Any) -> dict[str, Any]:
     return {"board_seed": game.board_seed,
             "layout_hash": hashlib.sha256(json.dumps([(h.id, h.terrain.name, h.number) for h in hexes]).encode()
                                           ).hexdigest(),
-            "hexes": [[h.id, h.terrain.name, h.number] for h in hexes if h.terrain is not Terrain.SEA],
+            "hexes": [[h.id, h.terrain.name, h.number] for h in hexes],
             "ports": [{"vertices": list(port.vertices), "ratio": port.ratio,
                        "resource": port.resource.name if port.resource else None} for port in game.scenario.ports],
             "pips_by_resource": {r.name: by_resource[r.name] for r in RESOURCES}
