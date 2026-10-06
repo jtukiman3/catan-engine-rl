@@ -37,14 +37,16 @@ assert.equal(empty.kept.length,5,'unoccupied terrain keeps its original trees');
 console.log('Normal artwork: full centered roads in six directions, scenery clearance, and state preservation passed');
 
 
-// Model geometry: square roofs follow their walls, and painted doors/windows
-// stay attached to their wall in the painter's order from any camera angle.
+// Model geometry: the tower's gable roof sits on its square eave, and painted
+// doors/windows stay attached to their wall in the painter's order from any camera angle.
 {
  const city=A.model('city','#e9785c'),apex=Math.max(...city.flatMap(f=>f.v.map(p=>p[2])));
- const roof=city.filter(f=>f.v.length===3&&f.v.some(p=>p[2]===apex));
- assert.equal(roof.length,4,'the tower has a four-sided roof');
+ const roof=city.filter(f=>f.v.some(p=>p[2]===apex));
+ assert.equal(roof.length,4,'the tower has a gable roof: two ends and two slopes');
+ const ridge=[...new Set(roof.flatMap(f=>f.v.filter(p=>p[2]===apex).map(p=>`${p[0].toFixed(3)},${p[1].toFixed(3)}`)))].sort();
+ assert.deepEqual(ridge,['-10.000,-12.000','-10.000,6.000'],'the ridge runs front to back over the tower center');
  const corners=[...new Set(roof.flatMap(f=>f.v.filter(p=>p[2]<apex).map(p=>`${p[0].toFixed(3)},${p[1].toFixed(3)}`)))].sort();
- assert.deepEqual(corners,['-1.000,-12.000','-1.000,6.000','-19.000,-12.000','-19.000,6.000'],'roof corners sit on the square eave corners, not on its edge midpoints');
+ assert.deepEqual(corners,['-1.000,-12.000','-1.000,6.000','-19.000,-12.000','-19.000,6.000'],'roof eaves sit on the square eave corners');
  for(const [kind,panels] of [['settlement',1],['city',3]]){
   const faces=A.model(kind,'#55a9d1');assert.equal(faces.filter(f=>f.over).length,panels,`${kind} doors and windows are wall panels`);
   for(let yaw=-3;yaw<=3;yaw+=.25){
@@ -61,5 +63,5 @@ console.log('Normal artwork: full centered roads in six directions, scenery clea
   if(points.some(p=>p[2]>7))continue; // the hills themselves
   for(const [x,y,r] of cones)assert.ok(points.every(p=>Math.hypot(p[0]-x,p[1]-y)>r-2),'bricks stand clear of the hills');
  }
- console.log('Model geometry: aligned tower roof, attached door and window panels, clear brick row passed');
+ console.log('Model geometry: gable tower roof, attached door and window panels, clear brick row passed');
 }
