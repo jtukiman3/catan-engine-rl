@@ -4,8 +4,9 @@ Status: design approved 2026-10-06 (user: "create a standardized framework for
 experimenting and running the simulations"). Built on branch
 `experiment-framework` (not yet merged): the engine's `board_seed`, headless
 decision timing, the new box-score sections, `catan_engine.experiments`
-(`run`/`report`/`verify`) and `experiments/specs/smoke-base3p.json`. See "How to
-run" and "Decisions made while building" at the end.
+(`run`/`report`/`verify`/`index`/`fingerprint`), policy version tracking
+(docs/POLICIES.md) and `experiments/specs/smoke-base3p.json`. See "How to run"
+and "Decisions made while building" at the end.
 
 ## Why
 
@@ -214,35 +215,63 @@ per-game rows for later analysis.
 
 ## How to run
 
-From the repository root (or any checkout; paths are relative to it):
+Everything runs from the repository root with `PYTHONPATH=src` (no install).
+Policy names are `headless.resolve_policy` names: `random`, `weighted`,
+`builder`, `jev` (paid, opt-in) or `module:factory`, for example
+`catan_engine.trader:trader_factory`. How policy versions are identified and
+named: [docs/POLICIES.md](POLICIES.md).
+
+1. Write a spec (copy `experiments/specs/smoke-base3p.json`; the fields are in
+   "The experiment spec" above). Commit it if the run should be **official**.
+2. Run it, then read `report.md`:
 
 ```
 PYTHONPATH=src python -m catan_engine.experiments run experiments/specs/smoke-base3p.json
 PYTHONPATH=src python -m catan_engine.experiments report work/experiments/smoke-base3p
 PYTHONPATH=src python -m catan_engine.experiments verify work/experiments/smoke-base3p
+PYTHONPATH=src python -m catan_engine.experiments index --policy builder --rules base3p
 ```
 
-- `run SPEC [--output DIR] [--workers N]` validates the spec (every problem is
-  listed; nothing runs), resolves it, plays the missing tasks and writes the
-  report. The default directory is `work/experiments/<name>/`. Rerunning resumes:
-  finished tasks are skipped (`0 new games, N already finished`). A directory
-  holding a different resolved spec is refused, naming what differs (`rules`,
-  `lineup`, `code`, ...); use another `--output`. Exit code 1 when a game
-  errored, a finished game has no `ok` box score, or a ledger check is nonzero.
+- `run SPEC [--output DIR] [--workers N] [--index FILE]` validates the spec
+  (every problem is listed; nothing runs), resolves it, computes each policy's
+  behaviour fingerprint (cached), plays the missing tasks, writes the report
+  and appends a line to the run index. The default directory is
+  `work/experiments/<name>/`. Rerunning resumes: finished tasks are skipped
+  (`0 new games, N already finished`). A directory holding a different
+  resolved spec is refused, naming what differs (`rules`, `lineup`, `code`,
+  ...) and any policy whose `policy_hash` changed; use another `--output`.
+  Exit code 1 when a game errored, a finished game has no `ok` box score, a
+  ledger check is nonzero or no game was decided; 2 for a refused directory.
 - `report DIR` rebuilds `report.json` and `report.md` from `spec.json` and
   `games.jsonl.gz` only.
 - `verify DIR [--workers N]` re-replays every stored replay in the Python
   engine and checks that the box score equals the stored one (exit 1 on any
-  mismatch).
+  mismatch; a missing or corrupt replay fails that game).
+- `index [--policy NAME] [--rules base3p] [--index FILE]` lists finished runs:
+  status, rules, games, `name@policy_hash`, behaviour hash, win rate and
+  excess over fair share with its interval. A name seen with several
+  `policy_hash` values is marked `*`.
+- `fingerprint POLICY [--rules base3p] [--output FILE]`,
+  `fingerprint-diff A.json B.json` and `bank RULES`: behaviour fingerprints
+  and position banks, see docs/POLICIES.md.
 - `python -m catan_engine.game_stats DIR` also reads an experiment directory
   (`games.jsonl.gz` plus gzip replays).
+- `$CATAN_EXPERIMENTS_DIR` moves the default output root, the fingerprint
+  cache (`.fingerprints/`) and the index (`index.jsonl`);
+  `$CATAN_EXPERIMENTS_INDEX` (or `--index`) moves only the index.
 - Python API: `experiments.validate(spec)`, `resolve(spec)`, `expand(resolved)`,
   `run(spec, output, workers=...)`, `build_report(dir)`, `write_report(dir)`,
-  `verify(dir)`; `comparable(value)` strips timing fields for comparisons.
+  `verify(dir)`, `read_index()`; `comparable(value)` strips timing fields for
+  comparisons.
+
+**Official vs exploratory.** A run is official only with a clean tree under
+`src/` and a committed, unchanged spec file; otherwise it is exploratory. Both
+run; the status is in the report header, `spec.json` (per run) and the index.
 
 The smoke spec (12 random boards x 3 rotations of `builder`, `weighted`,
-`random`) runs in about 15 s on 8 cores. The Builder wins every game against
-the two random baselines, so its numbers check the plumbing, not a research
+`random`) runs in about 15 s of games on 8 cores, plus a few seconds the first
+time for the behaviour fingerprints. The Builder wins every game against the
+two random baselines, so its numbers check the plumbing, not a research
 question.
 
 Spec rules beyond the design above: `name` (also the directory name, letters,
@@ -259,8 +288,12 @@ root. `workers` (spec or `--workers`) is not part of the experiment's identity.
   provenance) and `provenance`: git commit, `dirty` and `dirty_src` (the dirty
   paths under `src/`; dirty runs are allowed and marked), Python, platform, CPU
   count, the spec as given and one entry per `run` invocation (start, finish,
-  workers, tasks run and skipped). It is written before the first game, so the
+  workers, tasks run and skipped, git state, `status` official or exploratory
+  and why). It is written before the first game, so the
   question and primary metric are fixed first.
+- `behavior`: per lineup policy its `behavior_hash` and bank id
+  (docs/POLICIES.md), computed once per directory and cached per
+  (policy_hash, bank). Derived data, so not part of the identity.
 - `code.policies`: per lineup policy a `policy_hash` (12 hex) and its inputs.
   A clean interpreter (`python -c`, not a multiprocessing child, which would
   re-import the caller's `__main__`) builds the policy, lets it make one setup

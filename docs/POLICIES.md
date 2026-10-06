@@ -1,0 +1,94 @@
+# Policies: versions, baselines and the changelog
+
+Status: conventions adopted 2026-10-06 with the experiment framework
+(docs/EXPERIMENTS.md, branch `experiment-framework`). The tooling is
+`python -m catan_engine.experiments` (`fingerprint`, `fingerprint-diff`,
+`index`, `run`); freezing a baseline is a manual procedure (below).
+
+A policy is anything `headless.resolve_policy` accepts: a short name
+(`random`, `weighted`, `builder`, `jev`) or `module:factory` (for example
+`catan_engine.trader:trader_factory`). Every command below runs from the
+repository root with `PYTHONPATH=src`.
+
+## How a version is identified
+
+Two hashes, both 12 hex characters. Experiments record both; report labels are
+`name@policy_hash`.
+
+| | `policy_hash` | `behavior_hash` |
+|---|---|---|
+| What it covers | The code and data the policy runs on: every non-stdlib module loaded while a clean interpreter builds the policy and lets it make one decision (engine, `headless`, `game_stats`, the policy's own modules and anything they import, native modules), its factory config, the spec's `artifacts` and the whole `src/catan_engine/models/` directory | What the policy does: its action at each of 100 fixed positions of a committed bank (`experiments/banks/<rules>.json`), built fresh with a fixed seed per position |
+| Changes when | Any of those files changes, even a comment or an engine edit that never affects this policy | A choice changes at one of the bank positions |
+| Use it for | "Is this exactly the code that produced that result?" Resume refuses a changed `policy_hash` | "Did this edit change how it plays?" Two policy hashes with one behaviour hash played the same on the bank |
+| Depends on | Backend (a `rust` run also loads the native module) | The bank (rules: `base3p`, `base4p`, ...) |
+
+Limits of the behaviour hash:
+- It measures stateless choice from a fresh policy. A policy with in-game
+  memory is approximated: it sees the observation's recent public events, not
+  its own earlier decisions.
+- 100 positions sample setup, early, mid and late game of weighted-policy
+  reference games; a change that only matters elsewhere can keep the hash.
+- External policies (`jev`) are skipped: a decision is a paid request.
+- Rulesets without a committed bank (`base3p` and `base4p` are committed) get
+  an ad hoc bank, generated once and cached in the experiments directory, and
+  the result says `ad hoc`. Commit a bank with `experiments bank RULES` when a
+  ruleset becomes routine.
+
+Commands:
+
+```
+PYTHONPATH=src python -m catan_engine.experiments fingerprint builder --rules base3p --output /tmp/builder-old.json
+# ... edit the policy ...
+PYTHONPATH=src python -m catan_engine.experiments fingerprint builder --rules base3p --output /tmp/builder-new.json
+PYTHONPATH=src python -m catan_engine.experiments fingerprint-diff /tmp/builder-old.json /tmp/builder-new.json
+PYTHONPATH=src python -m catan_engine.experiments index --policy builder --rules base3p
+```
+
+`fingerprint` prints `name@policy_hash behaviour <hash> on bank <id>`;
+results are cached by (policy_hash, bank) in `work/experiments/.fingerprints/`
+(`$CATAN_EXPERIMENTS_DIR` moves it), so a slow policy pays once per version.
+`fingerprint-diff` prints % agreement overall and per phase plus the differing
+positions. `index` lists finished experiment runs (from
+`work/experiments/index.jsonl`) and marks a policy name that appears with
+several `policy_hash` values (`*`).
+
+## Official and exploratory runs
+
+A run is **official** only if, when it ran, the tree was clean under `src/`
+and the spec file was committed and unchanged. Anything else is
+**exploratory**: shown in the report header and the index, never refused. A
+directory resumed by several runs is official only if every run was. Cite
+official runs as evidence; use exploratory ones for development.
+
+## Naming baselines: `name@label`
+
+When a policy version becomes a reference (a baseline other results are
+compared with), give it a human label, for example `builder@2026-10-a`:
+
+1. Run an official experiment with it (clean `src/`, committed spec) and keep
+   the output directory.
+2. Freeze its data: copy any weights, tables or models it loads into
+   `work/policies/<name>@<label>/` (`work/` is not committed; keep the copy).
+3. Write `work/policies/<name>@<label>/CARD.md`: the policy name and how to
+   build it (`module:factory`), `policy_hash`, `behavior_hash` and bank id,
+   the git commit, the source experiment directory and its headline result.
+4. Tag the commit: `git tag policy/<name>/<label> <commit>`.
+5. Add a row to the changelog below.
+
+Later results then say "vs `builder@2026-10-a`" and anyone can rebuild it from
+the tag and the frozen data.
+
+## Changelog
+
+One row per labelled baseline or behaviour change worth remembering. Hashes
+are from `experiments fingerprint NAME --rules base3p` (behaviour on bank
+`base3p-v1-d9d13d93`; `base4p-v1-e5603cbd` in brackets). `policy_hash`
+values depend on every loaded file, so recompute them after a merge; the
+behaviour hashes should not move unless a choice changed.
+
+| Date | Policy | Label | policy_hash | behavior_hash base3p [base4p] | What changed | Evidence |
+|---|---|---|---|---|---|---|
+| 2026-10-06 | `builder` | - | `fd62b53b7709` | `5bbf7563f44f` [`6276739b514c`] | First recorded state (commit 610987d on `experiment-framework`); no history before this | `experiments fingerprint` |
+| 2026-10-06 | `weighted` | - | `359e49440c9c` | `f8763ad43d1a` [`255cbeeded26`] | First recorded state (commit 610987d) | `experiments fingerprint` |
+| 2026-10-06 | `random` | - | `13388e791772` | `6bc9707ce22f` [`7c1735c861af`] | First recorded state (commit 610987d) | `experiments fingerprint` |
+| 2026-10-06 | `catan_engine.trader:trader_factory` | - | `7f3c380cd40b` | `26c06dfcad17` [`8ad3b255f330`] | First recorded state (commit 610987d) | `experiments fingerprint` |
