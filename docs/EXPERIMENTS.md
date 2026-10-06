@@ -1,8 +1,11 @@
 # Experiments: one standard way to run and record bot comparisons
 
 Status: design approved 2026-10-06 (user: "create a standardized framework for
-experimenting and running the simulations"). Being built on branch
-`experiment-framework`.
+experimenting and running the simulations"). Built on branch
+`experiment-framework` (not yet merged): the engine's `board_seed`, headless
+decision timing, the new box-score sections, `catan_engine.experiments`
+(`run`/`report`/`verify`) and `experiments/specs/smoke-base3p.json`. See "How to
+run" and "Decisions made while building" at the end.
 
 ## Why
 
@@ -120,9 +123,10 @@ work/experiments/<name>/          (default; --output overrides)
 The board must be part of game construction, not a post-hoc mutation, so a
 random-board game replays from its record and `game_stats` can verify it.
 
-- `SeafarersGame`/`SeafarersEnv` gain a `board_seed: int | None = None` option
-  (python backend; Rust too if the native engine can accept a layout, else
-  `random` + `rust` is a validation error with a clear message).
+- `SeafarersGame`/`SeafarersEnv` gain a `board_seed: int | None = None` option.
+  It works on both backends: the native engine takes its whole initial state,
+  layout included, from the Python game, and random-board native games
+  replay-verify (native fingerprint, then the Python cross-check).
 - `None` leaves every existing game, fingerprint and frozen result unchanged.
 - The algorithm follows the existing `randomize_board` (terrain shuffle, then
   number shuffle with non-touching red tokens, ports keep the scenario's own
@@ -207,3 +211,128 @@ per-game rows for later analysis.
   full existing test suite pass.
 - Not in this milestone: rerunning the 3-player base study (another session is
   running it), random Seafarers boards, plots, migrating old scripts.
+
+## How to run
+
+From the repository root (or any checkout; paths are relative to it):
+
+```
+PYTHONPATH=src python -m catan_engine.experiments run experiments/specs/smoke-base3p.json
+PYTHONPATH=src python -m catan_engine.experiments report work/experiments/smoke-base3p
+PYTHONPATH=src python -m catan_engine.experiments verify work/experiments/smoke-base3p
+```
+
+- `run SPEC [--output DIR] [--workers N]` validates the spec (every problem is
+  listed; nothing runs), resolves it, plays the missing tasks and writes the
+  report. The default directory is `work/experiments/<name>/`. Rerunning resumes:
+  finished tasks are skipped (`0 new games, N already finished`). A directory
+  holding a different resolved spec is refused, naming what differs (`rules`,
+  `lineup`, `code`, ...); use another `--output`. Exit code 1 when a game
+  errored, a finished game has no `ok` box score, or a ledger check is nonzero.
+- `report DIR` rebuilds `report.json` and `report.md` from `spec.json` and
+  `games.jsonl.gz` only.
+- `verify DIR [--workers N]` re-replays every stored replay in the Python
+  engine and checks that the box score equals the stored one (exit 1 on any
+  mismatch).
+- `python -m catan_engine.game_stats DIR` also reads an experiment directory
+  (`games.jsonl.gz` plus gzip replays).
+- Python API: `experiments.validate(spec)`, `resolve(spec)`, `expand(resolved)`,
+  `run(spec, output, workers=...)`, `build_report(dir)`, `write_report(dir)`,
+  `verify(dir)`; `comparable(value)` strips timing fields for comparisons.
+
+The smoke spec (12 random boards x 3 rotations of `builder`, `weighted`,
+`random`) runs in about 15 s on 8 cores. The Builder wins every game against
+the two random baselines, so its numbers check the plumbing, not a research
+question.
+
+Spec rules beyond the design above: `name` (also the directory name, letters,
+digits, `.`, `_`, `-`), `question`, `primary_metric` (`win_rate_excess`,
+`win_rate` or `mean_vp`), `rules.scenario`, `rules.players`, `boards.count`,
+`boards.seed` and `lineup` are required; everything else has the default shown
+in the resolved `spec.json`. `boards.mode` defaults to `random` for `base` and
+`scenario` otherwise. Relative `artifacts` paths are relative to the repository
+root. `workers` (spec or `--workers`) is not part of the experiment's identity.
+
+### Output details
+
+- `spec.json`: the resolved spec plus `identity` (sha256 over everything except
+  provenance) and `provenance`: git commit, `dirty` and `dirty_src` (the dirty
+  paths under `src/`; dirty runs are allowed and marked), Python, platform, CPU
+  count, the spec as given and one entry per `run` invocation (start, finish,
+  workers, tasks run and skipped). It is written before the first game, so the
+  question and primary metric are fixed first.
+- `code.policies`: per lineup policy a `policy_hash` (12 hex) and its inputs.
+  A fresh worker process builds the policy, lets it make one setup decision
+  (so lazily imported code loads too; external policies such as `jev` are only
+  imported, since a decision would be a paid request), then hashes the file of
+  every loaded `catan_engine` module, plus every module of a `module:factory`
+  policy's own top-level package. The hash also covers the factory config
+  (always `{}` today: specs take no policy arguments), the `artifacts` hashes
+  and the whole `src/catan_engine/models/` directory. Every game row carries
+  `policy_hashes` (one per seat) and report.md labels policies `name@hash`.
+- `code.source_fingerprints` (engine, `headless.py`, `game_stats.py`,
+  `experiments.py`) and `code.engine` (backend; for `rust` the native module's
+  sha256). Because the code is part of the identity, changing any of it
+  refuses a resume: finish the run first, or start a new directory.
+- `games.jsonl.gz`: one row per task in canonical task order: the headless row
+  (`seed`, `rotation`, `seats`, `outcome`, `winner`, scores, `actions`, `stats`
+  = the verified box score, `timing`) plus `task_id`, `board_index`,
+  `dice_index`, `board_seed`, `policy_hashes` and `replay_file`. Rows are
+  appended to `games.partial.jsonl` as games finish and merged at the end (or
+  at the start of a resumed run); a line cut short by a stop is ignored and its
+  game replayed.
+- `replays/<task_id>.json.gz`: the replay records.
+- Live timing (`seconds`, `stats_seconds`, `timing`) is the only part of a row
+  that changes between runs; `experiments.comparable()` drops it.
+
+### Reproducibility
+
+- Seeds: board *i* gets `sha256("{boards.seed}|board|{i}")` and dice seed *j*
+  of board *i* `sha256("{boards.seed}|dice|{i}|{j}")`, 31 bits each, re-drawn
+  deterministically on a collision. Adding boards or dice seeds keeps the
+  existing tasks and their seeds. Policy seeds follow headless
+  (`seed * 1009 + seat`).
+- Every game runs in a spawned worker process with `PYTHONHASHSEED=0`, also
+  with one worker, so the Builder replays exactly whatever the calling
+  process's hash seed is. Rows are identical for 1 and N workers (tested).
+- The report is a pure function of `spec.json` and the rows: `report` twice
+  gives the same `report.json`; 1-worker and N-worker directories give the
+  same report except provenance and timing (tested).
+
+### Decisions made while building
+
+- Random boards work on the Rust backend too (see above), so `random` + `rust`
+  is not a validation error.
+- `builder` is now a `headless` policy name (lazy import of
+  `catan_engine.builder.builder_factory`), as the spec's example lineup assumed.
+- `board_seed` is a game attribute only when set (a class default of `None`
+  otherwise), so `vars(game)`, fingerprints and replay records of every other
+  game are byte-identical; the tests pin fingerprints captured before the change.
+- The board algorithm and salt are exactly the research `randomize_board`
+  (`terrain-and-numbers-v1`); for 3-4 players a board seed gives the same
+  layout as `scripts/experiment_trader.py` (tested). With two deserts (5-6
+  players) the robber starts on the first desert, as the scenario does.
+- Ports keep the scenario's own seeded placement, as designed, so they follow
+  the *game* seed: with `dice_per_board` > 1 one board index has the same
+  terrain and numbers but different ports per dice seed. The per-board report
+  shows the layout hash (terrain and numbers) and each box score's `board.ports`
+  has the ports.
+- Placement rank is a competition rank: 1 + the number of legal setup vertices
+  with strictly more pips (ties share a rank). "Traded with leader" counts ties
+  for the lead among the trader's opponents.
+- Report timing per policy: pooled mean seconds per decision, and the median
+  over seat-games of each game's own p95 (rows keep per-seat p50/p95/max, not
+  every decision).
+- Trajectories use completed games; later rounds have fewer games (`n`).
+- The board-clustered bootstrap resamples board indices (all dice seeds and
+  rotations of a board together). With one board it degenerates to a point.
+
+### Known limitations
+
+- Tasks of one board share a dice seed across rotations (the paired design),
+  so per-game dice p-values and luck are correlated within a board.
+- The policy probe sees modules imported while building the policy and during
+  one setup decision. A module first imported later in a game is missed by the
+  policy hash (the engine files in `code.source_fingerprints` are always covered).
+- `verify` needs `record.replays` (the default); without replays it reports
+  every game as skipped.

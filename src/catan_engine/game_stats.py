@@ -319,7 +319,7 @@ def record_from_headless_row(row: dict[str, Any], *, base: Path | None = None, s
         raise Unsupported("errored game (excluded)")
     replay = row.get("replay")
     if replay is None and row.get("replay_file"):
-        replay = json.loads(((base or Path(".")) / row["replay_file"]).read_text())
+        replay = _read_json_documents((base or Path(".")) / row["replay_file"])[0]  # plain or gzip JSON
     if replay is None:
         raise Unsupported("row has no saved replay (run with --save-replays)")
     return record_from_replay(replay, labels=row.get("seats"), expected=_row_expected(row), source=source)
@@ -424,8 +424,9 @@ def _records_from_dir(directory: Path) -> list[GameRecord | dict[str, Any]]:
             return [_failure(str(directory), "unsupported", str(error))]
         except (KeyError, TypeError, ValueError, OSError) as error:
             return [_failure(str(directory), "unsupported", f"malformed session: {type(error).__name__}: {error}")]
-    if (directory / "games.jsonl").exists():
-        return _records_from_file(directory / "games.jsonl", explicit=True)
+    for name in ("games.jsonl", "games.jsonl.gz"):  # headless run --output, experiments run
+        if (directory / name).exists():
+            return _records_from_file(directory / name, explicit=True)
     result: list[GameRecord | dict[str, Any]] = []
     for child in sorted(directory.iterdir()):
         if child.is_dir():

@@ -1,0 +1,1084 @@
+"""Standard bot experiments: one spec, varied boards, resumable runs and one report.
+
+``run SPEC`` validates and resolves a JSON spec (docs/EXPERIMENTS.md), expands
+it into tasks ``(board_index, dice_index, rotation)`` and plays each one with
+``headless.play_game`` (verified box score included) in worker processes that
+always use ``PYTHONHASHSEED=0``. Rows go to ``games.jsonl.gz`` in the output
+directory as they finish; rerunning the same spec resumes, a changed spec is
+refused. ``report DIR`` rebuilds ``report.json`` and ``report.md`` from the
+stored rows only, so the same games always give the same report (decision
+timing aside). ``verify DIR`` re-replays every stored game and checks its box
+score.
+
+Command line: ``python -m catan_engine.experiments run SPEC [--output DIR]
+[--workers N]``, ``report DIR`` and ``verify DIR [--workers N]``.
+"""
+from __future__ import annotations
+
+import argparse
+from collections import Counter, defaultdict
+from concurrent.futures import ProcessPoolExecutor, as_completed
+from contextlib import contextmanager
+import datetime
+import gzip
+import hashlib
+import importlib
+import json
+import multiprocessing
+import os
+from pathlib import Path
+import platform
+import random
+import re
+import statistics
+import subprocess
+import sys
+import time
+from typing import Any, Callable, Iterator
+
+from . import game_stats, headless
+from .benchmark import source_fingerprints
+from .seafarers import SeafarersGame
+from .seafarers_maps import BOARD_SALT
+
+SCHEMA_VERSION = 1
+ROOT = Path(__file__).resolve().parents[2]
+SPEC_KEYS = {"name", "question", "primary_metric", "rules", "boards", "dice_per_board", "lineup", "seating",
+             "backend", "workers", "record", "artifacts"}
+RULE_KEYS = {"scenario", "players", "cities_knights", "target_vp", "domestic_trade", "turn_rule", "max_steps"}
+BOARD_KEYS = {"mode", "count", "seed"}
+RECORD_KEYS = {"replays", "decision_timing"}
+PRIMARY_METRICS = ("win_rate_excess", "win_rate", "mean_vp")
+# Live measurements: reported, never compared (worker count, load and order change them).
+TIMING_FIELDS = ("seconds", "stats_seconds", "timing")
+BOOTSTRAP_DRAWS = 10000
+BOOTSTRAP_SEED = 20261006
+MODELS = Path(__file__).with_name("models")
+_PROBES: dict[tuple, dict[str, str]] = {}  # per process: (policy, backend, scenario, players, C&K) -> modules
+
+
+class SpecError(ValueError):
+    """The spec cannot run; ``errors`` lists every problem found."""
+
+    def __init__(self, errors: list[str]):
+        super().__init__("invalid experiment spec:\n  " + "\n  ".join(errors))
+        self.errors = errors
+
+
+class ExperimentError(RuntimeError):
+    """The output directory cannot take this run (a different experiment, unreadable files)."""
+
+
+# ---------- spec: validation and resolution ----------
+
+def _is_int(value: Any) -> bool:
+    return type(value) is int
+
+
+def validate(spec: Any) -> list[str]:
+    """Every problem with ``spec``; empty when it can run. Checked before any game is played."""
+    if not isinstance(spec, dict):
+        return ["the spec must be a JSON object"]
+    errors = [f"unknown key {key!r}" for key in sorted(set(spec) - SPEC_KEYS)]
+    name = spec.get("name")
+    if not isinstance(name, str) or not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._-]*", name):
+        errors.append("name must be a non-empty string of letters, digits, '.', '_' or '-' (it names the directory)")
+    for key in ("question",):
+        if not isinstance(spec.get(key), str) or not spec[key].strip():
+            errors.append(f"{key} must be a non-empty string, recorded before the first game")
+    if spec.get("primary_metric") not in PRIMARY_METRICS:
+        errors.append(f"primary_metric must be one of {', '.join(PRIMARY_METRICS)}")
+    rules = spec.get("rules")
+    scenario, players = None, None
+    if not isinstance(rules, dict):
+        errors.append("rules must be an object")
+    else:
+        errors += [f"unknown rules key {key!r}" for key in sorted(set(rules) - RULE_KEYS)]
+        scenario, players = rules.get("scenario"), rules.get("players")
+        if scenario not in headless.SCENARIOS:
+            errors.append(f"rules.scenario must be one of {', '.join(headless.SCENARIOS)}")
+        if not _is_int(players) or players not in (3, 4, 5, 6):
+            errors.append("rules.players must be 3, 4, 5 or 6")
+            players = None
+        for key in ("cities_knights", "domestic_trade"):
+            if key in rules and type(rules[key]) is not bool:
+                errors.append(f"rules.{key} must be true or false")
+        target = rules.get("target_vp")
+        if target is not None and (not _is_int(target) or not 5 <= target <= 30):
+            errors.append("rules.target_vp must be null (scenario standard) or an integer from 5 to 30")
+        turn_rule = rules.get("turn_rule", "paired")
+        if turn_rule not in ("paired", "classic") or (turn_rule == "classic" and players is not None and players < 5):
+            errors.append("rules.turn_rule must be paired, or classic for 5-6 players")
+        if "max_steps" in rules and (not _is_int(rules["max_steps"]) or rules["max_steps"] < 1):
+            errors.append("rules.max_steps must be a positive integer")
+    boards = spec.get("boards")
+    if not isinstance(boards, dict):
+        errors.append("boards must be an object with count and seed (and optionally mode)")
+    else:
+        errors += [f"unknown boards key {key!r}" for key in sorted(set(boards) - BOARD_KEYS)]
+        mode = boards.get("mode", "random" if scenario == "base" else "scenario")
+        if mode not in ("random", "scenario"):
+            errors.append("boards.mode must be random or scenario")
+        elif mode == "random" and scenario is not None and scenario != "base":
+            errors.append("boards.mode random is only available for the base scenario "
+                          "(random Seafarers boards are out of scope); use mode scenario")
+        if not _is_int(boards.get("count")) or boards["count"] < 1:
+            errors.append("boards.count must be a positive integer")
+        if not _is_int(boards.get("seed")):
+            errors.append("boards.seed must be an integer")
+    if "dice_per_board" in spec and (not _is_int(spec["dice_per_board"]) or spec["dice_per_board"] < 1):
+        errors.append("dice_per_board must be a positive integer")
+    lineup = spec.get("lineup")
+    if not isinstance(lineup, list) or not lineup or not all(isinstance(n, str) and n for n in lineup):
+        errors.append("lineup must be a list of policy names, one per seat")
+    else:
+        if players is not None and len(lineup) != players:
+            errors.append(f"lineup has {len(lineup)} policies for {players} players (one per seat)")
+        for policy in sorted(set(lineup)):
+            try:
+                headless.resolve_policy(policy)
+            except ValueError as error:
+                errors.append(str(error))
+    if spec.get("seating", "all_rotations") not in ("all_rotations", "fixed"):
+        errors.append("seating must be all_rotations or fixed")
+    if spec.get("backend", "python") not in ("python", "rust"):
+        errors.append("backend must be python or rust")
+    elif spec.get("backend") == "rust":
+        try:
+            from ._catan_native import NativeGame  # noqa: F401
+        except ImportError:
+            errors.append("backend rust needs the native module: python scripts/build_native.py")
+    workers = spec.get("workers")
+    if workers is not None and (not _is_int(workers) or workers < 1):
+        errors.append("workers must be null (all cores) or a positive integer")
+    record = spec.get("record", {})
+    if not isinstance(record, dict):
+        errors.append("record must be an object")
+    else:
+        errors += [f"unknown record key {key!r}" for key in sorted(set(record) - RECORD_KEYS)]
+        errors += [f"record.{key} must be true or false" for key in RECORD_KEYS
+                   if key in record and type(record[key]) is not bool]
+    artifacts = spec.get("artifacts", [])
+    if not isinstance(artifacts, list) or not all(isinstance(path, str) for path in artifacts):
+        errors.append("artifacts must be a list of file paths")
+    else:
+        errors += [f"artifact {path!r} is not a file" for path in artifacts if not _artifact_path(path).is_file()]
+    return errors
+
+
+def _artifact_path(path: str) -> Path:
+    """Relative artifact paths are relative to the repository root."""
+    return Path(path) if Path(path).is_absolute() else ROOT / path
+
+
+def _sha256(path: Path) -> str:
+    return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+def probe_policy(name: str, game: dict[str, Any]) -> dict[str, Any]:
+    """Worker entry point, one fresh process per policy: build it, let it make one decision, hash what loaded.
+
+    Returns sha256 of the file behind every loaded ``catan_engine`` module (and
+    every module of a ``module:factory`` policy's own top-level package), sorted
+    by module name. External policies (``jev``) are only imported: a decision
+    would be a paid request.
+    """
+    factory = headless.resolve_policy(name)
+    problem = None
+    if name not in headless.EXTERNAL_POLICIES:
+        try:
+            env = headless.make_env(game["scenario"], game["players"], cities_knights=game["cities_knights"],
+                                    backend=game["backend"])
+            factory(0).choose_action(env.reset(seed=0))
+        except Exception as error:  # still hash what loaded; the games will report the failure
+            problem = f"{type(error).__name__}: {str(error)[:200]}"
+    roots = {"catan_engine"} | ({name.partition(":")[0].split(".")[0]} if ":" in name else set())
+    modules = {}
+    for module_name, module in sorted(sys.modules.items()):
+        path = getattr(module, "__file__", None)
+        if module_name.split(".")[0] in roots and path and Path(path).is_file():
+            modules[module_name] = _sha256(Path(path))
+    return {"name": name, "modules": modules, "probe_error": problem}
+
+
+def _tree_sha256(directory: Path) -> str:
+    files = sorted(path for path in directory.rglob("*") if path.is_file() and "__pycache__" not in path.parts)
+    entries = [[str(path.relative_to(directory)), _sha256(path)] for path in files]
+    return hashlib.sha256(json.dumps(entries).encode()).hexdigest()
+
+
+def policy_hashes(names: list[str], game: dict[str, Any], artifacts: list[dict[str, str]]) -> dict[str, Any]:
+    """Per policy: a hash of its loaded code, its (empty) factory config, the artifacts and ``models/``.
+
+    ``policy_hash`` (12 hex) is what rows and report labels carry (``name@hash``).
+    """
+    key = lambda name: (name, game["backend"], game["scenario"], game["players"], game["cities_knights"])
+    missing = sorted({name for name in names if key(name) not in _PROBES})
+    probes: list[dict[str, Any]] = []
+    _parallel(probe_policy, missing, len(missing), game, done=probes.append, fresh=True)
+    for probe in probes:
+        _PROBES[key(probe["name"])] = {"modules": probe["modules"], "probe_error": probe["probe_error"]}
+    models = _tree_sha256(MODELS) if MODELS.is_dir() else None
+    result = {}
+    for name in sorted(set(names)):
+        probe = _PROBES[key(name)]
+        payload = {"policy": name, "config": {}, "modules": probe["modules"],
+                   "artifacts": [artifact["sha256"] for artifact in artifacts], "models": models}
+        digest = hashlib.sha256(json.dumps(payload, sort_keys=True).encode()).hexdigest()
+        result[name] = {"policy_hash": digest[:12], "sha256": digest, "config": {}, "models_sha256": models,
+                        "modules": probe["modules"], **({"probe_error": probe["probe_error"]}
+                                                        if probe["probe_error"] else {})}
+    return result
+
+
+def _engine(backend: str) -> dict[str, Any]:
+    if backend == "python":
+        return {"backend": "python", "version": "python-engine"}
+    from . import _catan_native
+    from .rust_backend import ENGINE
+    return {"backend": "rust", "version": ENGINE, "native_module_sha256": _sha256(Path(_catan_native.__file__))}
+
+
+def _code_fingerprints(backend: str) -> dict[str, str]:
+    fingerprints = source_fingerprints(backend=backend)
+    for module in (headless, game_stats, sys.modules[__name__]):
+        fingerprints[Path(module.__file__).name] = _sha256(Path(module.__file__))
+    return dict(sorted(fingerprints.items()))
+
+
+def resolve(spec: dict[str, Any]) -> dict[str, Any]:
+    """The explicit experiment: every rule and default written out, plus the code it runs.
+
+    Raises ``SpecError`` for an invalid spec. The result's ``identity`` (sha256
+    over everything but provenance and workers) decides whether a run may resume.
+    """
+    errors = validate(spec)
+    if errors:
+        raise SpecError(errors)
+    rules = spec["rules"]
+    scenario, players = rules["scenario"], rules["players"]
+    cities_knights = rules.get("cities_knights", False)
+    standard = SeafarersGame(scenario, players, seed=0, cities_knights=cities_knights).target_score
+    backend = spec.get("backend", "python")
+    record = spec.get("record", {})
+    boards = spec["boards"]
+    artifacts = [{"path": path, "sha256": _sha256(_artifact_path(path))} for path in spec.get("artifacts", [])]
+    probe = {"backend": backend, "scenario": scenario, "players": players, "cities_knights": cities_knights}
+    mode = boards.get("mode", "random" if scenario == "base" else "scenario")
+    resolved = {
+        "schema_version": SCHEMA_VERSION, "name": spec["name"], "question": spec["question"],
+        "primary_metric": spec["primary_metric"],
+        "rules": {"scenario": scenario, "players": players, "cities_knights": cities_knights,
+                  "target_vp": rules.get("target_vp") or standard,
+                  "domestic_trade": rules.get("domestic_trade", True),
+                  "turn_rule": rules.get("turn_rule", "paired"), "max_steps": rules.get("max_steps", 5000)},
+        "boards": {"mode": mode, "count": boards["count"], "seed": boards["seed"],
+                   "algorithm": BOARD_SALT if mode == "random" else None},
+        "dice_per_board": spec.get("dice_per_board", 1),
+        "lineup": list(spec["lineup"]),
+        "seating": spec.get("seating", "all_rotations"),
+        "backend": backend,
+        "record": {"replays": record.get("replays", True), "decision_timing": record.get("decision_timing", True)},
+        "artifacts": artifacts,
+        "seeds": {"derivation": "sha256('{boards.seed}|board|{i}') and sha256('{boards.seed}|dice|{i}|{j}'), "
+                                "31 bits, re-drawn on a collision",
+                  "policy": "game seed * 1009 + seat (headless convention)", "pythonhashseed": "0"},
+        "code": {"engine": _engine(backend), "source_fingerprints": _code_fingerprints(backend),
+                 "policies": policy_hashes(spec["lineup"], probe, artifacts)},
+    }
+    resolved["tasks"] = len(expand(resolved))
+    resolved["identity"] = identity(resolved)
+    return resolved
+
+
+def identity(resolved: dict[str, Any]) -> str:
+    payload = {key: value for key, value in resolved.items() if key not in ("identity", "provenance", "workers")}
+    return hashlib.sha256(json.dumps(payload, sort_keys=True).encode()).hexdigest()
+
+
+def load_spec(path: str | Path) -> dict[str, Any]:
+    try:
+        spec = json.loads(Path(path).read_text())
+    except (OSError, ValueError) as error:
+        raise SpecError([f"cannot read {path}: {error}"]) from None
+    return spec
+
+
+# ---------- tasks ----------
+
+def _derive(base: int, label: str, used: set[int]) -> int:
+    """A 31-bit seed from ``base`` and ``label``; deterministic re-draws avoid duplicates."""
+    for attempt in range(1000):
+        text = f"{base}|{label}" + (f"|{attempt}" if attempt else "")
+        value = int(hashlib.sha256(text.encode()).hexdigest()[:8], 16) & 0x7FFFFFFF
+        if value not in used:
+            used.add(value)
+            return value
+    raise RuntimeError("could not derive a unique seed")
+
+
+def expand(resolved: dict[str, Any]) -> list[dict[str, Any]]:
+    """Tasks in canonical order. A task's seeds depend only on the spec, never on workers or order."""
+    lineup = resolved["lineup"]
+    rotations, seen = [], set()
+    for rotation in range(len(lineup) if resolved["seating"] == "all_rotations" else 1):
+        seating = tuple(headless.seat_assignment(lineup, rotation))
+        if seating not in seen:  # all-same lineups: rotations would be identical games
+            seen.add(seating)
+            rotations.append(rotation)
+    base, random_boards = resolved["boards"]["seed"], resolved["boards"]["mode"] == "random"
+    board_seeds, game_seeds = set(), set()
+    tasks = []
+    for board in range(resolved["boards"]["count"]):
+        board_seed = _derive(base, f"board|{board}", board_seeds) if random_boards else None
+        for dice in range(resolved["dice_per_board"]):
+            seed = _derive(base, f"dice|{board}|{dice}", game_seeds)
+            for rotation in rotations:
+                tasks.append({"task_id": f"b{board}-d{dice}-r{rotation}", "board_index": board, "dice_index": dice,
+                              "rotation": rotation, "seed": seed, "board_seed": board_seed,
+                              "seats": headless.seat_assignment(lineup, rotation)})
+    return tasks
+
+
+def run_task(task: dict[str, Any], resolved: dict[str, Any]) -> dict[str, Any]:
+    """Play one task (worker entry point): the headless row plus the task's coordinates."""
+    rules = resolved["rules"]
+    row = headless.play_game(task["seed"], resolved["lineup"], rotation=task["rotation"], scenario=rules["scenario"],
+                             players=rules["players"], cities_knights=rules["cities_knights"],
+                             target_score=rules["target_vp"], domestic_trade=rules["domestic_trade"],
+                             max_steps=rules["max_steps"], turn_rule=rules["turn_rule"], backend=resolved["backend"],
+                             board_seed=task["board_seed"], keep_replay=True,
+                             timing=resolved["record"]["decision_timing"])
+    row.setdefault("board_seed", None)
+    hashes = resolved["code"]["policies"]
+    return {"task_id": task["task_id"], "board_index": task["board_index"], "dice_index": task["dice_index"],
+            "policy_hashes": [hashes[name]["policy_hash"] for name in row["seats"]], **row}
+
+
+@contextmanager
+def _hash_seed_zero() -> Iterator[None]:
+    """Spawned workers inherit PYTHONHASHSEED=0 (the Builder iterates string sets)."""
+    previous = os.environ.get("PYTHONHASHSEED")
+    os.environ["PYTHONHASHSEED"] = "0"
+    try:
+        yield
+    finally:
+        if previous is None:
+            os.environ.pop("PYTHONHASHSEED", None)
+        else:
+            os.environ["PYTHONHASHSEED"] = previous
+
+
+def _parallel(function: Callable[..., Any], items: list[Any], workers: int, *args: Any,
+              done: Callable[[Any], None], fresh: bool = False) -> None:
+    """Run ``function(item, *args)`` in spawned processes (even for one worker) with hash seed 0.
+
+    ``fresh=True`` gives every item its own new process.
+    """
+    if not items:
+        return
+    # Submit by importable name: under ``python -m`` this module is __main__.
+    worker = getattr(importlib.import_module(f"{__package__}.experiments"), function.__name__)
+    context = multiprocessing.get_context("spawn")
+    with _hash_seed_zero(), ProcessPoolExecutor(max_workers=min(workers, len(items)), mp_context=context,
+                                                max_tasks_per_child=1 if fresh else None) as pool:
+        futures = [pool.submit(worker, item, *args) for item in items]
+        try:
+            for future in as_completed(futures):
+                done(future.result())
+        except BaseException:
+            # Ctrl-C: stop queued and running games; finished rows are already on disk.
+            processes = list((pool._processes or {}).values())
+            pool.shutdown(wait=False, cancel_futures=True)
+            for process in processes:
+                process.terminate()
+            raise
+
+
+# ---------- the output directory ----------
+
+def _now() -> str:
+    return datetime.datetime.now(datetime.timezone.utc).isoformat(timespec="seconds")
+
+
+def _git() -> dict[str, Any]:
+    def git(*args: str) -> str | None:
+        try:
+            result = subprocess.run(["git", *args], cwd=ROOT, capture_output=True, text=True, timeout=30)
+        except (OSError, subprocess.SubprocessError):
+            return None
+        return result.stdout.strip() if result.returncode == 0 else None
+    status = git("status", "--porcelain")
+    source = git("status", "--porcelain", "--", "src")
+    # Dirty runs are allowed, only marked: policy hashes identify the code that actually ran.
+    return {"commit": git("rev-parse", "HEAD"), "dirty": None if status is None else bool(status),
+            "dirty_src": None if source is None else sorted(line[3:] for line in source.splitlines() if line)}
+
+
+def _provenance(spec: dict[str, Any], spec_path: str | None) -> dict[str, Any]:
+    return {"git": _git(), "python": platform.python_version(), "platform": platform.platform(),
+            "cpus": os.cpu_count(), "spec_file": spec_path, "spec_as_given": spec, "runs": []}
+
+
+def default_output(name: str) -> Path:
+    return ROOT / "work" / "experiments" / name
+
+
+def _read_rows(directory: Path) -> list[dict[str, Any]]:
+    """Finished rows: the merged archive plus any rows a stopped run left in the partial file."""
+    rows = []
+    archive = directory / "games.jsonl.gz"
+    if archive.exists():
+        with gzip.open(archive, "rt") as stream:
+            rows += [json.loads(line) for line in stream if line.strip()]
+    partial = directory / "games.partial.jsonl"
+    if partial.exists():
+        for line in partial.read_text().splitlines():
+            try:
+                rows.append(json.loads(line))
+            except ValueError:  # a line cut short when the run was stopped
+                continue
+    unique = {row["task_id"]: row for row in rows}
+    return list(unique.values())
+
+
+def _task_order(tasks: list[dict[str, Any]]) -> dict[str, int]:
+    return {task["task_id"]: index for index, task in enumerate(tasks)}
+
+
+def _write_archive(directory: Path, rows: list[dict[str, Any]]) -> None:
+    """Rows in canonical task order, byte-stable (gzip mtime 0), replaced atomically."""
+    temporary = directory / "games.jsonl.gz.tmp"
+    with open(temporary, "wb") as raw, gzip.GzipFile(fileobj=raw, mode="wb", mtime=0, filename="") as stream:
+        for row in rows:
+            stream.write((json.dumps(row, sort_keys=True) + "\n").encode())
+    os.replace(temporary, directory / "games.jsonl.gz")
+    (directory / "games.partial.jsonl").unlink(missing_ok=True)
+
+
+def _store(directory: Path, row: dict[str, Any], replays: bool) -> dict[str, Any]:
+    replay = row.pop("replay", None)
+    if replays and replay is not None:
+        row["replay_file"] = f"replays/{row['task_id']}.json.gz"
+        (directory / row["replay_file"]).write_bytes(gzip.compress(json.dumps(replay).encode(), mtime=0))
+    return row
+
+
+def prepare(resolved: dict[str, Any], directory: Path, *, spec: dict[str, Any], spec_path: str | None
+            ) -> dict[str, Any]:
+    """Create the directory, or check that it holds this same experiment; returns the stored spec."""
+    stored_path = directory / "spec.json"
+    if stored_path.exists():
+        try:
+            stored = json.loads(stored_path.read_text())
+        except ValueError as error:
+            raise ExperimentError(f"{stored_path} is unreadable: {error}") from None
+        if stored.get("identity") != resolved["identity"]:
+            differing = sorted(key for key in set(stored) | set(resolved)
+                               if key not in ("identity", "provenance", "workers")
+                               and stored.get(key) != resolved.get(key))
+            raise ExperimentError(f"{directory} holds a different experiment (differs in: "
+                                  f"{', '.join(differing) or 'identity'}); use another --output")
+        return stored
+    if directory.exists() and any(directory.iterdir()):
+        raise ExperimentError(f"{directory} exists and is not an experiment directory")
+    directory.mkdir(parents=True, exist_ok=True)
+    stored = {**resolved, "provenance": _provenance(spec, spec_path)}
+    _write_json(stored_path, stored)  # question and primary metric are on disk before the first game
+    return stored
+
+
+def _write_json(path: Path, value: Any) -> None:
+    temporary = path.with_name(path.name + ".tmp")
+    temporary.write_text(json.dumps(value, indent=2, sort_keys=False) + "\n")
+    os.replace(temporary, path)
+
+
+def run(spec: dict[str, Any], output: str | Path | None = None, *, workers: int | None = None,
+        spec_path: str | None = None, progress: Callable[[int, int], None] | None = None) -> dict[str, Any]:
+    """Run (or resume) an experiment; returns the stored spec plus this run's counts."""
+    resolved = resolve(spec)
+    directory = Path(output) if output is not None else default_output(resolved["name"])
+    stored = prepare(resolved, directory, spec=spec, spec_path=spec_path)
+    tasks = expand(resolved)
+    order = _task_order(tasks)
+    existing = _read_rows(directory)
+    if (directory / "games.partial.jsonl").exists():  # a stopped run: merge first, so appends start clean
+        _write_archive(directory, sorted(existing, key=lambda row: order[row["task_id"]]))
+    finished = {row["task_id"] for row in existing}
+    pending = [task for task in tasks if task["task_id"] not in finished]
+    if workers is None:
+        workers = spec.get("workers") or (1 if headless.EXTERNAL_POLICIES & set(resolved["lineup"])
+                                          else os.cpu_count() or 1)
+    if type(workers) is not int or workers < 1:
+        raise ValueError("workers must be a positive integer")
+    entry = {"started": _now(), "finished": None, "workers": workers, "tasks_run": 0,
+             "tasks_skipped": len(tasks) - len(pending), "git": _git()}
+    stored["provenance"]["runs"].append(entry)
+    _write_json(directory / "spec.json", stored)
+    replays = resolved["record"]["replays"]
+    if replays:
+        (directory / "replays").mkdir(exist_ok=True)
+    with open(directory / "games.partial.jsonl", "a") as partial:
+        def done(row: dict[str, Any]) -> None:
+            partial.write(json.dumps(_store(directory, row, replays), sort_keys=True) + "\n")
+            partial.flush()
+            entry["tasks_run"] += 1
+            if progress:
+                progress(entry["tasks_run"], len(pending))
+        _parallel(run_task, pending, workers, resolved, done=done)
+    _write_archive(directory, sorted(_read_rows(directory), key=lambda row: order[row["task_id"]]))
+    entry["finished"] = _now()
+    _write_json(directory / "spec.json", stored)
+    return {"directory": str(directory), "tasks": len(tasks), "run": len(pending),
+            "skipped": len(tasks) - len(pending), "spec": stored}
+
+
+# ---------- verification ----------
+
+def verify_task(row: dict[str, Any], directory: str) -> dict[str, Any]:
+    """Re-replay one stored game (worker entry point) and compare its box score with the stored one."""
+    result = {"task_id": row["task_id"]}
+    try:
+        record = game_stats.record_from_headless_row(row, base=Path(directory))
+    except game_stats.Unsupported as error:
+        return {**result, "status": "skipped", "reason": str(error)}
+    box = game_stats.analyze(record)
+    if box["status"] != "ok":
+        return {**result, "status": "failed", "reason": f"{box['status']}: {box.get('reason')}"}
+    if _box_content(json.loads(json.dumps(box))) != _box_content(row.get("stats")):
+        return {**result, "status": "failed", "reason": "the replayed box score differs from the stored one"}
+    return {**result, "status": "ok", "verified": box["verified"]}
+
+
+def _box_content(box: Any) -> Any:
+    """A box score without how it was checked (a live native game vs a native replay) or its timing."""
+    if not isinstance(box, dict):
+        return box
+    game = {k: v for k, v in (box.get("game") or {}).items() if k != "native_check"}
+    return {**{k: v for k, v in box.items() if k not in ("verified", "analysis_seconds")}, "game": game}
+
+
+def verify(directory: str | Path, *, workers: int | None = None) -> dict[str, Any]:
+    directory = Path(directory)
+    rows = _read_rows(directory)
+    results: list[dict[str, Any]] = []
+    _parallel(verify_task, rows, workers or os.cpu_count() or 1, str(directory), done=results.append)
+    results.sort(key=lambda item: item["task_id"])
+    counts = Counter(item["status"] for item in results)
+    return {"games": len(rows), "ok": counts["ok"], "failed": counts["failed"], "skipped": counts["skipped"],
+            "problems": [item for item in results if item["status"] != "ok"]}
+
+
+# ---------- the report ----------
+
+def _load(directory: Path) -> tuple[dict[str, Any], list[dict[str, Any]]]:
+    try:
+        spec = json.loads((directory / "spec.json").read_text())
+    except (OSError, ValueError) as error:
+        raise ExperimentError(f"{directory} has no readable spec.json: {error}") from None
+    order = _task_order(expand(spec))
+    rows = sorted(_read_rows(directory), key=lambda row: order.get(row["task_id"], len(order)))
+    return spec, rows
+
+
+def _round(value: float | None, digits: int = 4) -> float | None:
+    return None if value is None else round(value, digits)
+
+
+def _mean(values: list[float]) -> float | None:
+    return round(statistics.fmean(values), 4) if values else None
+
+
+def _boards_of(rows: list[dict[str, Any]]) -> list[int]:
+    return sorted({row["board_index"] for row in rows})
+
+
+def _bootstrap(rows: list[dict[str, Any]], policies: list[str], fair: float) -> dict[str, Any]:
+    """Board-clustered percentile intervals: resample boards with replacement (fixed seed)."""
+    boards = _boards_of(rows)
+    wins = {p: defaultdict(int) for p in policies}
+    seats = {p: defaultdict(int) for p in policies}
+    for row in rows:
+        for name in row["seats"]:
+            seats[name][row["board_index"]] += 1
+        if row["winner_policy"] is not None:
+            wins[row["winner_policy"]][row["board_index"]] += 1
+    rng = random.Random(BOOTSTRAP_SEED)
+    samples: dict[str, list[float]] = {p: [] for p in policies}
+    for _ in range(BOOTSTRAP_DRAWS if boards else 0):
+        drawn = Counter(rng.choices(boards, k=len(boards)))
+        for p in policies:
+            n = sum(seats[p][b] * k for b, k in drawn.items())
+            samples[p].append(sum(wins[p][b] * k for b, k in drawn.items()) / n if n else float("nan"))
+
+    def interval(values: list[float]) -> list[float] | None:
+        values = sorted(v for v in values if v == v)
+        if not values:
+            return None
+        return [round(game_stats._quantile(values, 0.025), 4), round(game_stats._quantile(values, 0.975), 4)]
+
+    single = {p: interval(samples[p]) for p in policies}
+    pairs = {}
+    for i, a in enumerate(policies):
+        for b in policies[i + 1:]:
+            pairs[f"{a} - {b}"] = interval([x - y for x, y in zip(samples[a], samples[b])])
+    return {"boards": len(boards), "draws": BOOTSTRAP_DRAWS if boards else 0, "seed": BOOTSTRAP_SEED,
+            "win_rate": single,
+            "excess": {p: None if ci is None else [round(ci[0] - fair, 4), round(ci[1] - fair, 4)]
+                       for p, ci in single.items()},
+            "pairs": pairs}
+
+
+def _strength(spec: dict[str, Any], valid: list[dict[str, Any]]) -> dict[str, Any]:
+    players = spec["rules"]["players"]
+    policies = sorted(set(spec["lineup"]))
+    fair = 1 / players
+    boot = _bootstrap(valid, policies, fair)
+    result = {"fair_share": round(fair, 4), "bootstrap": {k: boot[k] for k in ("boards", "draws", "seed")},
+              "policies": {}, "pairs": {}}
+    rates = {}
+    for name in policies:
+        seat_games = sum(row["seats"].count(name) for row in valid)
+        wins = sum(row["winner_policy"] == name for row in valid)
+        scores = [row["true_scores"][s] for row in valid for s, sat in enumerate(row["seats"]) if sat == name]
+        rate = wins / seat_games if seat_games else None
+        rates[name] = rate
+        wilson = headless.wilson_interval(wins, seat_games)
+        result["policies"][name] = {
+            "seat_games": seat_games, "wins": wins, "win_rate": _round(rate),
+            "excess": None if rate is None else round(rate - fair, 4),
+            "win_rate_wilson95": wilson,
+            "excess_wilson95": None if wilson is None else [round(wilson[0] - fair, 4), round(wilson[1] - fair, 4)],
+            "win_rate_board_bootstrap95": boot["win_rate"][name],
+            "excess_board_bootstrap95": boot["excess"][name],
+            "mean_vp": _mean(scores)}
+    for key, ci in boot["pairs"].items():
+        a, b = key.split(" - ")
+        diff = None if rates[a] is None or rates[b] is None else round(rates[a] - rates[b], 4)
+        result["pairs"][key] = {"win_rate_difference": diff, "board_bootstrap95": ci}
+    return result
+
+
+def _seat_position(spec: dict[str, Any], valid: list[dict[str, Any]]) -> dict[str, Any]:
+    players = spec["rules"]["players"]
+    by_seat = [{"games": len(valid), "wins": sum(row["winner"] == s for row in valid)} for s in range(players)]
+    for entry in by_seat:
+        entry["win_rate"] = _round(entry["wins"] / entry["games"]) if entry["games"] else None
+    by_policy = {}
+    for name in sorted(set(spec["lineup"])):
+        cells = []
+        for seat in range(players):
+            sat = [row for row in valid if row["seats"][seat] == name]
+            wins = sum(row["winner"] == seat for row in sat)
+            cells.append({"seat_games": len(sat), "wins": wins, "win_rate": _round(wins / len(sat)) if sat else None})
+        by_policy[name] = cells
+    return {"by_seat": by_seat, "by_policy": by_policy}
+
+
+def _per_board(spec: dict[str, Any], valid: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    result = []
+    for board in _boards_of(valid):
+        rows = [row for row in valid if row["board_index"] == board]
+        boxes = [row["stats"] for row in rows if (row.get("stats") or {}).get("status") == "ok"]
+        first = boxes[0]["game"]["board"] if boxes else {}
+        result.append({
+            "board_index": board, "board_seed": rows[0].get("board_seed"), "games": len(rows),
+            "wins": dict(sorted(Counter(row["winner_policy"] for row in rows if row["winner_policy"]).items())),
+            "seat_wins": [sum(row["winner"] == s for row in rows) for s in range(spec["rules"]["players"])],
+            "truncated": sum(row["outcome"] == "truncated" for row in rows),
+            "pips_by_resource": first.get("pips_by_resource"),
+            "layout_hashes": sorted({box["game"]["board"]["layout_hash"][:12] for box in boxes})})
+    return result
+
+
+def _seat_entries(rows: list[dict[str, Any]], *, completed_only: bool = False) -> list[tuple[str, dict, dict]]:
+    """(policy label, seat box, whole box score) for every seat of every ok box score."""
+    result = []
+    for row in rows:
+        box = row.get("stats") or {}
+        if box.get("status") != "ok" or (completed_only and box["game"]["truncated"]):
+            continue
+        for seat in box["seats"]:
+            result.append((seat["label"], seat, box))
+    return result
+
+
+def _placements(entries: list[tuple[str, dict, dict]]) -> dict[str, Any]:
+    result = {}
+    for name in sorted({label for label, _, _ in entries}):
+        mine = [(seat, box) for label, seat, box in entries if label == name]
+        by_pick: dict[int, list[int]] = defaultdict(list)
+        lost: list[int] = []
+        for seat, box in mine:
+            for pick in box["game"]["placements"]:
+                if pick["seat"] == seat["seat"] and pick["rank"] is not None:
+                    by_pick[pick["pick"]].append(pick["rank"])
+                    lost.append(pick["best_pips"] - pick["pips"])
+        placements = [seat["placements"] for seat, _ in mine]
+        result[name] = {
+            "seat_games": len(mine),
+            "mean_rank_by_pick": {str(k): _mean(v) for k, v in sorted(by_pick.items())},
+            "mean_pips_below_best": _mean(lost),
+            "start_pips": _mean([p["pips"] for p in placements]),
+            "start_diversity": _mean([p["diversity"] for p in placements]),
+            "port_rate": _mean([float(bool(p["ports"])) for p in placements])}
+    return result
+
+
+def _trades(entries: list[tuple[str, dict, dict]]) -> dict[str, Any]:
+    policies, matrix = {}, defaultdict(Counter)
+    for name in sorted({label for label, _, _ in entries}):
+        mine = [(seat, game) for label, seat, game in entries if label == name]
+        player = [t for seat, _ in mine for t in seat["trading"]["detail"]["player_trades"]]
+        bank = [t for seat, _ in mine for t in seat["trading"]["detail"]["bank_trades"]]
+        rates = Counter(t["rate"] for t in bank)
+        policies[name] = {
+            "seat_games": len(mine),
+            "player_trades_per_game": _round(len(player) / len(mine)) if mine else None,
+            "player_trade_to_build_rate": _round(sum(t["trade_to_build"] for t in player) / len(player)) if player else None,
+            "traded_with_leader_rate": _round(sum(t["partner_was_leader"] for t in player) / len(player)) if player else None,
+            "proposed_share": _round(sum(t["role"] == "proposer" for t in player) / len(player)) if player else None,
+            "bank_trades_per_game": _round(len(bank) / len(mine)) if mine else None,
+            "bank_trades_per_game_by_rate": {rate: _round(count / len(mine)) for rate, count in sorted(rates.items())},
+            "bank_trade_to_build_rate": _round(sum(t["trade_to_build"] for t in bank) / len(bank)) if bank else None}
+    for label, seat, box in entries:  # partner matrix by policy pair, seen from the row policy's side
+        for t in seat["trading"]["detail"]["player_trades"]:
+            matrix[label][box["labels"][t["partner"]]] += 1
+    return {"policies": policies, "partner_matrix": {a: dict(sorted(b.items())) for a, b in sorted(matrix.items())}}
+
+
+def _trajectories(entries: list[tuple[str, dict, dict]]) -> dict[str, Any]:
+    result = {}
+    for name in sorted({label for label, _, _ in entries}):
+        rounds: dict[int, list[dict]] = defaultdict(list)
+        for label, seat, _ in entries:
+            if label == name:
+                for snapshot in seat["rounds"]:
+                    rounds[snapshot["round"]].append(snapshot)
+        result[name] = [{"round": r, "n": len(s), "vp": _mean([x["vp"] for x in s]),
+                         "hand": _mean([sum(x["hand"].values()) for x in s]),
+                         "income": _mean([sum(x["income"].values()) for x in s])}
+                        for r, s in sorted(rounds.items())]
+    return result
+
+
+def _dice(rows: list[dict[str, Any]], aggregate: dict[str, Any]) -> dict[str, Any]:
+    fairness = [row["stats"]["game"]["dice"]["fairness"] for row in rows
+                if (row.get("stats") or {}).get("status") == "ok"]
+    values = [f["p_value"] for f in fairness if f["p_value"] is not None]
+    bins = (("p<0.01", 0, 0.01), ("0.01-0.05", 0.01, 0.05), ("0.05-0.25", 0.05, 0.25), ("0.25-1", 0.25, 1.01))
+    luck = {name: {"mean_luck": policy["metrics"]["luck"]["mean"], "win_rate_by_luck": policy["win_rate_by_luck"]}
+            for name, policy in aggregate["policies"].items()}
+    return {"games": len(values), "p_value_bins": {label: sum(lo <= v < hi for v in values) for label, lo, hi in bins},
+            "share_below_0.05": _round(sum(v < 0.05 for v in values) / len(values)) if values else None,
+            "mean_sevens": _mean([f["sevens"] for f in fairness]),
+            "mean_sevens_expected": _mean([f["sevens_expected"] for f in fairness]),
+            "luck_by_policy": luck}
+
+
+def _timing(rows: list[dict[str, Any]]) -> dict[str, Any]:
+    per_policy: dict[str, list[dict]] = defaultdict(list)
+    for row in rows:
+        for name, entry in zip(row["seats"], row.get("timing") or []):
+            if entry["decisions"]:
+                per_policy[name].append(entry)
+    return {name: {"decisions": sum(e["decisions"] for e in entries),
+                   "mean_seconds": round(sum(e["total"] for e in entries) / sum(e["decisions"] for e in entries), 6),
+                   "p95_seconds_median_game": round(statistics.median(e["p95"] for e in entries), 6),
+                   "max_seconds": round(max(e["max"] for e in entries), 6)}
+            for name, entries in sorted(per_policy.items())}
+
+
+def _game_rows(rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    result = []
+    for row in rows:
+        box = row.get("stats") or {}
+        ok = box.get("status") == "ok"
+        result.append({key: row.get(key) for key in ("task_id", "board_index", "dice_index", "rotation", "seed",
+                                                      "board_seed", "seats", "outcome", "winner", "winner_policy",
+                                                      "turns", "steps", "true_scores")}
+                      | {"stats_status": box.get("status"),
+                         "layout_hash": box["game"]["board"]["layout_hash"][:12] if ok else None,
+                         "dice_p_value": box["game"]["dice"]["fairness"]["p_value"] if ok else None})
+    return result
+
+
+def build_report(directory: str | Path) -> dict[str, Any]:
+    """The standard report, from ``spec.json`` and the stored rows only."""
+    directory = Path(directory)
+    spec, rows = _load(directory)
+    valid = [row for row in rows if row["outcome"] != "error"]
+    boxes = [row["stats"] for row in valid if isinstance(row.get("stats"), dict)]
+    aggregate = game_stats.aggregate(boxes)
+    aggregate.pop("analysis_seconds", None)  # timing: rows carry stats_seconds instead
+    not_ok = [row["task_id"] for row in valid if (row.get("stats") or {}).get("status") != "ok"]
+    checks = aggregate["checks"]
+    layouts = {box["game"]["board"]["layout_hash"] for box in boxes if box.get("status") == "ok"}
+    warnings = []
+    if len(rows) < spec["tasks"]:
+        warnings.append(f"incomplete: {len(rows)} of {spec['tasks']} tasks finished (rerun `run` to resume)")
+    if spec["boards"]["mode"] == "scenario" or len(layouts) == 1:
+        warnings.append("single fixed layout: every game used one terrain/number layout, so this is a one-board "
+                        "result, not a varied-board one")
+    if len(rows) != len(valid):
+        warnings.append(f"{len(rows) - len(valid)} games errored and are excluded")
+    if not_ok:
+        warnings.append(f"{len(not_ok)} finished games have no verified box score: {', '.join(not_ok[:10])}")
+    for key in ("unattributed_cards", "bank_unattributed_cards", "waterfall_mismatches", "unreconciled_games"):
+        if checks[key]:
+            warnings.append(f"box-score check failed: {key} = {checks[key]} (must be 0)")
+    if headless.EXTERNAL_POLICIES & set(spec["lineup"]):
+        warnings.append("external policies (jev) are not seed-reproducible")
+    entries = _seat_entries(valid)
+    completed_entries = _seat_entries(valid, completed_only=True)
+    runs = spec["provenance"]["runs"]
+    return {
+        "schema_version": SCHEMA_VERSION,
+        "header": {"name": spec["name"], "question": spec["question"], "primary_metric": spec["primary_metric"],
+                   "rules": spec["rules"], "boards": spec["boards"], "dice_per_board": spec["dice_per_board"],
+                   "lineup": spec["lineup"], "seating": spec["seating"], "backend": spec["backend"],
+                   "tasks": spec["tasks"], "identity": spec["identity"],
+                   "policy_hashes": {name: policy["policy_hash"] for name, policy in spec["code"]["policies"].items()},
+                   "provenance": {"git": spec["provenance"]["git"], "python": spec["provenance"]["python"],
+                                  "cpus": spec["provenance"]["cpus"], "engine": spec["code"]["engine"],
+                                  "first_started": runs[0]["started"] if runs else None,
+                                  "last_finished": runs[-1]["finished"] if runs else None, "runs": len(runs)}},
+        "warnings": warnings,
+        "integrity": {"tasks": spec["tasks"], "finished": len(rows),
+                      "completed": sum(row["outcome"] == "completed" for row in rows),
+                      "truncated": sum(row["outcome"] == "truncated" for row in rows),
+                      "errored": len(rows) - len(valid), "box_scores": aggregate["status"],
+                      "games_without_ok_box_score": not_ok, "distinct_layouts": len(layouts),
+                      "checks": {key: checks[key] for key in ("unattributed_cards", "bank_unattributed_cards",
+                                                              "waterfall_mismatches", "unreconciled_games")}},
+        "strength": _strength(spec, valid),
+        "seat_position": _seat_position(spec, valid),
+        "per_board": _per_board(spec, valid),
+        "box_score": {"policies": aggregate["policies"], "truncated_policies": aggregate["truncated_policies"]},
+        "placements": _placements(entries),
+        "trades": _trades(entries),
+        "trajectories": _trajectories(completed_entries),
+        "dice": _dice(valid, aggregate),
+        "timing": _timing(valid),
+        "games": _game_rows(rows),
+    }
+
+
+def _pct(value: float | None) -> str:
+    return "-" if value is None else f"{100 * value:.1f}%"
+
+
+def _ci(ci: list[float] | None) -> str:
+    return "-" if ci is None else f"[{100 * ci[0]:.1f}, {100 * ci[1]:.1f}]"
+
+
+def _signed_ci(ci: list[float] | None) -> str:
+    return "-" if ci is None else f"[{100 * ci[0]:+.1f}, {100 * ci[1]:+.1f}]"
+
+
+def _table(header: list[str], rows: list[list[Any]]) -> list[str]:
+    cell = lambda value: "-" if value is None else str(value)
+    return ["| " + " | ".join(header) + " |", "|" + "---|" * len(header),
+            *("| " + " | ".join(cell(v) for v in row) + " |" for row in rows)]
+
+
+def format_report(report: dict[str, Any]) -> str:
+    h, integrity, strength = report["header"], report["integrity"], report["strength"]
+    rules, boards, prov = h["rules"], h["boards"], h["provenance"]
+    hashes = h.get("policy_hashes", {})
+    tag = lambda name: f"{name}@{hashes[name]}" if name in hashes else name  # which code played
+    git = prov["git"] or {}
+    dirty = (f" (dirty; src: {', '.join(git['dirty_src'][:5])}{' ...' if len(git['dirty_src']) > 5 else ''})"
+             if git.get("dirty_src") else " (dirty outside src/)" if git.get("dirty") else "")
+    lines = [f"# Experiment: {h['name']}", "",
+             f"**Question:** {h['question']}  ", f"**Primary metric:** {h['primary_metric']}", "",
+             f"- Rules: {rules['scenario']} {rules['players']}p{' C&K' if rules['cities_knights'] else ''}, "
+             f"target {rules['target_vp']} VP, domestic trade {'on' if rules['domestic_trade'] else 'off'}, "
+             f"turn rule {rules['turn_rule']}, cap {rules['max_steps']} decisions",
+             f"- Boards: {boards['mode']}"
+             + (f" ({boards['count']} boards from seed {boards['seed']}, algorithm {boards['algorithm']})"
+                if boards["mode"] == "random" else f" (shipped layout; {boards['count']} seed groups)")
+             + f", {h['dice_per_board']} dice seed(s) per board",
+             f"- Lineup: {', '.join(map(tag, h['lineup']))} | seating {h['seating']} | backend {h['backend']}",
+             f"- Tasks: {integrity['finished']} of {h['tasks']} finished",
+             f"- Provenance: git {str(git.get('commit'))[:12]}{dirty}, Python {prov['python']}, "
+             f"{prov['cpus']} CPUs, engine {prov['engine']['version']}, PYTHONHASHSEED=0, "
+             f"started {prov['first_started']}, finished {prov['last_finished']} ({prov['runs']} run(s))",
+             f"- Spec identity: {h['identity'][:16]}", ""]
+    if report["warnings"]:
+        lines += ["## Warnings", "", *(f"- **{w}**" for w in report["warnings"]), ""]
+    checks = integrity["checks"]
+    status = integrity["box_scores"]
+    lines += ["## Integrity", "",
+              f"completed {integrity['completed']}, truncated {integrity['truncated']}, errored {integrity['errored']} | "
+              f"box scores ok {status['ok']}, unreproducible {status['unreproducible']}, unsupported "
+              f"{status['unsupported']}, error {status['error']} | unattributed cards {checks['unattributed_cards']} "
+              f"(bank {checks['bank_unattributed_cards']}), waterfall mismatches {checks['waterfall_mismatches']}, "
+              f"unreconciled {checks['unreconciled_games']} | distinct layouts {integrity['distinct_layouts']}", ""]
+    boot = strength["bootstrap"]
+    lines += ["## Strength", "",
+              f"Fair share {_pct(strength['fair_share'])}. Wins / seat-games over completed and truncated games "
+              f"(a truncated game has no winner). Wilson 95% treats seat-games as independent; the board-clustered "
+              f"bootstrap resamples {boot['boards']} boards ({boot['draws']} draws, seed {boot['seed']}).", ""]
+    lines += _table(["policy", "seat-games", "wins", "win rate", "excess", "Wilson 95%", "excess board-bootstrap 95%",
+                     "mean VP"],
+                    [[tag(name), p["seat_games"], p["wins"], _pct(p["win_rate"]),
+                      "-" if p["excess"] is None else f"{100 * p['excess']:+.1f}%", _ci(p["win_rate_wilson95"]),
+                      _signed_ci(p["excess_board_bootstrap95"]), p["mean_vp"]]
+                     for name, p in strength["policies"].items()])
+    if strength["pairs"]:
+        lines += ["", "Head-to-head (win-rate difference, board bootstrap 95%):", ""]
+        lines += _table(["pair", "difference", "95%"],
+                        [[" - ".join(map(tag, key.split(" - "))),
+                          "-" if p["win_rate_difference"] is None else f"{100 * p['win_rate_difference']:+.1f}%",
+                          _signed_ci(p["board_bootstrap95"])] for key, p in strength["pairs"].items()])
+    seat = report["seat_position"]
+    lines += ["", "## Seat position", ""]
+    lines += _table(["", *(f"seat {s}" for s in range(len(seat["by_seat"])))],
+                    [["all", *(f"{_pct(e['win_rate'])} ({e['wins']}/{e['games']})" for e in seat["by_seat"])],
+                     *([tag(name), *(f"{_pct(c['win_rate'])} ({c['wins']}/{c['seat_games']})" for c in cells)]
+                       for name, cells in seat["by_policy"].items())])
+    lines += ["", "## Per board", ""]
+    names = sorted(strength["policies"])
+    lines += _table(["board", "games", *(f"{tag(n)} wins" for n in names), "seat wins", "truncated",
+                     "pips B/L/W/G/O", "layout"],
+                    [[b["board_index"], b["games"], *(b["wins"].get(n, 0) for n in names),
+                      "/".join(map(str, b["seat_wins"])), b["truncated"],
+                      "/".join(str((b["pips_by_resource"] or {}).get(r, "-"))
+                               for r in ("BRICK", "LUMBER", "WOOL", "GRAIN", "ORE")),
+                      ",".join(b["layout_hashes"])] for b in report["per_board"]])
+    box = report["box_score"]
+    lines += ["", "## Box score (means per seat-game)", ""]
+    for title, policies in (("completed games", box["policies"]), ("truncated games", box["truncated_policies"])):
+        if policies:
+            tagged = {tag(name): policy for name, policy in policies.items()}
+            lines += [f"[{title}]", "```", game_stats.format_policy_table(tagged),
+                      game_stats.format_build_table(tagged), "```", ""]
+    lines += ["## Placements", ""]
+    picks = sorted({k for p in report["placements"].values() for k in p["mean_rank_by_pick"]}, key=int)
+    lines += _table(["policy", *(f"rank pick {k}" for k in picks), "pips below best", "start pips", "diversity",
+                     "port rate"],
+                    [[tag(name), *(p["mean_rank_by_pick"].get(k) for k in picks), p["mean_pips_below_best"],
+                      p["start_pips"], p["start_diversity"], _pct(p["port_rate"])]
+                     for name, p in report["placements"].items()])
+    trades = report["trades"]
+    lines += ["", "## Trades", ""]
+    lines += _table(["policy", "player trades/game", "trade->build", "with leader", "proposed", "bank trades/game",
+                     "bank by rate", "bank->build"],
+                    [[tag(name), p["player_trades_per_game"], _pct(p["player_trade_to_build_rate"]),
+                      _pct(p["traded_with_leader_rate"]), _pct(p["proposed_share"]), p["bank_trades_per_game"],
+                      " ".join(f"{r} {v}" for r, v in p["bank_trades_per_game_by_rate"].items()) or "-",
+                      _pct(p["bank_trade_to_build_rate"])] for name, p in trades["policies"].items()])
+    if trades["partner_matrix"]:
+        partners = sorted({b for row in trades["partner_matrix"].values() for b in row})
+        lines += ["", "Player trades by policy pair (row policy's side):", ""]
+        lines += _table(["", *map(tag, partners)], [[tag(a), *(row.get(b, 0) for b in partners)]
+                                          for a, row in trades["partner_matrix"].items()])
+    lines += ["", "## Trajectories (completed games; mean VP / hand / expected cards per roll)", ""]
+    trajectories = report["trajectories"]
+    rounds = sorted({t["round"] for series in trajectories.values() for t in series})
+    shown = [r for r in rounds if r in (1, 2, 3, 5) or r % 5 == 0]
+    lines += _table(["policy", *(f"r{r}" for r in shown)],
+                    [[tag(name), *(next((f"{t['vp']}/{t['hand']}/{t['income']} (n{t['n']})" for t in series
+                                    if t["round"] == r), "-") for r in shown)]
+                     for name, series in trajectories.items()])
+    dice = report["dice"]
+    lines += ["", "## Dice", "",
+              f"Per-game chi-square vs 2d6 p-values over {dice['games']} games: "
+              + ", ".join(f"{k} {v}" for k, v in dice["p_value_bins"].items())
+              + f" (share below 0.05: {_pct(dice['share_below_0.05'])}, expect about 5%). "
+              f"Mean 7s per game {dice['mean_sevens']} vs {dice['mean_sevens_expected']} expected. "
+              "Seat rotations of a board share its dice seed, so these games are not independent dice draws.", ""]
+    lines += _table(["policy", "mean luck", "win rate luck>=1", "win rate luck<1"],
+                    [[tag(name), d["mean_luck"], _pct(d["win_rate_by_luck"]["luck>=1"]["win_rate"]),
+                      _pct(d["win_rate_by_luck"]["luck<1"]["win_rate"])] for name, d in dice["luck_by_policy"].items()])
+    if report["timing"]:
+        lines += ["", "## Timing (live; varies between runs)", ""]
+        lines += _table(["policy", "decisions", "mean ms", "p95 ms (median game)", "max ms"],
+                        [[tag(name), t["decisions"], f"{1000 * t['mean_seconds']:.2f}",
+                          f"{1000 * t['p95_seconds_median_game']:.2f}", f"{1000 * t['max_seconds']:.1f}"]
+                         for name, t in report["timing"].items()])
+    return "\n".join(lines) + "\n"
+
+
+def write_report(directory: str | Path) -> dict[str, Any]:
+    directory = Path(directory)
+    report = build_report(directory)
+    _write_json(directory / "report.json", report)
+    (directory / "report.md").write_text(format_report(report))
+    return report
+
+
+def comparable(value: Any) -> Any:
+    """``value`` without live timing fields, for determinism checks."""
+    if isinstance(value, dict):
+        return {k: comparable(v) for k, v in value.items() if k not in TIMING_FIELDS}
+    if isinstance(value, list):
+        return [comparable(v) for v in value]
+    return value
+
+
+# ---------- command line ----------
+
+def _progress(started: float) -> Callable[[int, int], None]:
+    def report(done: int, total: int) -> None:
+        step = max(1, total // 10)
+        if done % step == 0 or done == total:
+            print(f"[run] {done}/{total} games, {time.perf_counter() - started:.1f}s", file=sys.stderr, flush=True)
+    return report
+
+
+def _healthy(report: dict[str, Any]) -> bool:
+    integrity = report["integrity"]
+    return (not integrity["errored"] and not integrity["games_without_ok_box_score"]
+            and not any(integrity["checks"].values()))
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(prog="python -m catan_engine.experiments", description=__doc__,
+                                     formatter_class=argparse.RawDescriptionHelpFormatter)
+    commands = parser.add_subparsers(dest="command", required=True)
+    run_parser = commands.add_parser("run", help="run or resume a spec, then write the report")
+    run_parser.add_argument("spec", type=Path)
+    run_parser.add_argument("--output", type=Path, help="output directory (default work/experiments/<name>)")
+    run_parser.add_argument("--workers", type=int, help="processes (default: the spec's, else all cores)")
+    report_parser = commands.add_parser("report", help="rebuild report.json and report.md from stored games")
+    report_parser.add_argument("directory", type=Path)
+    verify_parser = commands.add_parser("verify", help="re-replay every stored game and check its box score")
+    verify_parser.add_argument("directory", type=Path)
+    verify_parser.add_argument("--workers", type=int)
+    args = parser.parse_args(argv)
+    if getattr(args, "workers", None) is not None and args.workers < 1:
+        parser.error("--workers must be positive")
+    try:
+        if args.command == "run":
+            spec = load_spec(args.spec)
+            started = time.perf_counter()
+            result = run(spec, args.output, workers=args.workers, spec_path=str(args.spec),
+                         progress=_progress(started))
+            print(f"[run] {result['run']} new games, {result['skipped']} already finished, "
+                  f"{time.perf_counter() - started:.1f}s -> {result['directory']}", file=sys.stderr)
+            report = write_report(result["directory"])
+            print(format_report(report))
+            return 0 if _healthy(report) else 1
+        if args.command == "report":
+            report = write_report(args.directory)
+            print(format_report(report))
+            return 0 if _healthy(report) else 1
+        result = verify(args.directory, workers=args.workers)
+        print(f"verify: {result['games']} games | ok {result['ok']} | failed {result['failed']} | "
+              f"skipped {result['skipped']}")
+        for problem in result["problems"][:20]:
+            print(f"  {problem['task_id']}: {problem['status']}: {problem.get('reason')}")
+        return 0 if not result["failed"] and result["ok"] else 1
+    except SpecError as error:
+        parser.error(str(error))
+    except ExperimentError as error:
+        print(f"error: {error}", file=sys.stderr)
+        return 2
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

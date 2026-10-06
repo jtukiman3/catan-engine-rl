@@ -161,3 +161,214 @@ def test_headless_rows_carry_the_board_seed_and_optional_timing():
     for entry in row["timing"]:
         assert set(entry) == {"decisions", "total", "p50", "p95", "max"}
         assert 0 <= entry["p50"] <= entry["p95"] <= entry["max"] <= entry["total"]
+
+
+# ---------- specs ----------
+
+from catan_engine import experiments as ex  # noqa: E402
+
+
+def spec(**overrides):
+    base = {"name": "t", "question": "Does it run?", "primary_metric": "win_rate_excess",
+            "rules": {"scenario": "base", "players": 3, "max_steps": 5000},
+            "boards": {"mode": "random", "count": 2, "seed": 7},
+            "lineup": ["builder", "weighted", "random"], "record": {"replays": True, "decision_timing": True}}
+    return {**base, **overrides}
+
+
+def test_spec_validation_rejects_problems_before_any_game():
+    assert ex.validate(spec()) == []
+    errors = ex.validate({**spec(), "colour": "red", "rules": {"scenario": "base", "players": 4, "speed": 1},
+                          "boards": {"mode": "random", "count": 0, "seed": 1, "shape": "x"},
+                          "lineup": ["builder", "nobody", "random"], "record": {"replays": "yes"},
+                          "primary_metric": "elo", "artifacts": ["no/such/file.npz"]})
+    for expected in ("unknown key 'colour'", "unknown rules key 'speed'", "unknown boards key 'shape'",
+                     "lineup has 3 policies for 4 players", "unknown policy 'nobody'", "record.replays must be",
+                     "primary_metric must be one of", "boards.count must be a positive integer",
+                     "artifact 'no/such/file.npz' is not a file"):
+        assert any(expected in error for error in errors), (expected, errors)
+    seafarers = ex.validate(spec(rules={"scenario": "new-shores", "players": 3},
+                                 boards={"mode": "random", "count": 1, "seed": 1}))
+    assert any("only available for the base scenario" in error for error in seafarers)
+    assert ex.validate(spec(rules={"scenario": "new-shores", "players": 3}, boards={"count": 1, "seed": 1})) == []
+    assert any("boards.mode must be" in e for e in ex.validate(spec(boards={"mode": "hex", "count": 1, "seed": 1})))
+    assert any("question" in e for e in ex.validate({k: v for k, v in spec().items() if k != "question"}))
+    with pytest.raises(ex.SpecError) as raised:
+        ex.resolve(spec(lineup=["builder", "random"]))
+    assert "lineup has 2 policies for 3 players" in str(raised.value)
+
+
+def test_resolution_makes_every_rule_explicit_and_seeds_deterministic():
+    resolved = ex.resolve(spec())
+    assert resolved["rules"] == {"scenario": "base", "players": 3, "cities_knights": False, "target_vp": 10,
+                                 "domestic_trade": True, "turn_rule": "paired", "max_steps": 5000}
+    assert resolved["boards"] == {"mode": "random", "count": 2, "seed": 7, "algorithm": "terrain-and-numbers-v1"}
+    assert (resolved["dice_per_board"], resolved["seating"], resolved["backend"]) == (1, "all_rotations", "python")
+    policies = resolved["code"]["policies"]
+    # The Builder's hash covers what it imports, found by building it in a fresh process.
+    assert {"catan_engine.builder", "catan_engine.builder_features", "catan_engine.seafarers"} <= set(
+        policies["builder"]["modules"])
+    assert "catan_engine.builder" not in policies["random"]["modules"]
+    assert len({p["policy_hash"] for p in policies.values()}) == 3 and policies["builder"]["models_sha256"]
+    assert resolved["seeds"]["pythonhashseed"] == "0"
+    tasks = ex.expand(resolved)
+    assert resolved["tasks"] == len(tasks) == 6 and tasks == ex.expand(resolved)
+    assert [t["task_id"] for t in tasks[:3]] == ["b0-d0-r0", "b0-d0-r1", "b0-d0-r2"]
+    assert len({t["board_seed"] for t in tasks}) == 2 and len({t["seed"] for t in tasks}) == 2
+    assert tasks[1]["seats"] == ["random", "builder", "weighted"]  # rotation 1: the first policy sits in seat 1
+    bigger = ex.expand(ex.resolve(spec(boards={"count": 3, "seed": 7}, dice_per_board=2)))
+    assert [t for t in bigger if t["board_index"] < 2 and t["dice_index"] == 0] == tasks  # extending keeps tasks
+    assert len({t["seed"] for t in bigger}) == 6
+    assert ex.resolve(spec(lineup=["random"] * 3))["tasks"] == 2  # identical seatings are played once
+    assert ex.resolve(spec(seating="fixed"))["tasks"] == 2
+    # Identity: explicit defaults and key order do not matter; any condition does.
+    same = ex.resolve({**spec(rules={"players": 3, "max_steps": 5000, "scenario": "base", "target_vp": None,
+                                     "domestic_trade": True}), "dice_per_board": 1})
+    assert same["identity"] == resolved["identity"]
+    assert ex.resolve(spec(rules={"scenario": "base", "players": 3, "max_steps": 4000}))["identity"] != (
+        resolved["identity"])
+    scenario = ex.resolve(spec(boards={"mode": "scenario", "count": 2, "seed": 7}))
+    assert all(t["board_seed"] is None for t in ex.expand(scenario))
+
+
+# ---------- running, resuming, reporting, verifying ----------
+
+def rows_of(directory):
+    import gzip
+    with gzip.open(directory / "games.jsonl.gz", "rt") as stream:
+        return [json.loads(line) for line in stream]
+
+
+@pytest.fixture(scope="module")
+def parallel_run(tmp_path_factory):
+    """Six Builder/weighted/random games on two random boards, three workers."""
+    directory = tmp_path_factory.mktemp("experiment") / "parallel"
+    result = ex.run(spec(), directory, workers=3)
+    return directory, result
+
+
+def test_rows_carry_tasks_box_scores_replays_and_timing(parallel_run):
+    directory, result = parallel_run
+    assert (result["run"], result["skipped"], result["tasks"]) == (6, 0, 6)
+    rows = rows_of(directory)
+    assert [row["task_id"] for row in rows] == [t["task_id"] for t in ex.expand(ex.resolve(spec()))]
+    for row in rows:
+        assert row["outcome"] == "completed" and row["stats"]["status"] == "ok", row.get("error")
+        assert row["board_seed"] is not None and row["stats"]["game"]["board"]["board_seed"] == row["board_seed"]
+        assert "fingerprint" in row["stats"]["verified"]
+        assert (directory / row["replay_file"]).exists() and "replay" not in row
+        assert len(row["timing"]) == 3 and row["stats"]["seats"][0]["rounds"]
+        hashes = json.loads((directory / "spec.json").read_text())["code"]["policies"]
+        assert row["policy_hashes"] == [hashes[name]["policy_hash"] for name in row["seats"]]
+    stored = json.loads((directory / "spec.json").read_text())
+    assert stored["question"] == "Does it run?" and stored["provenance"]["runs"][0]["finished"]
+    assert stored["provenance"]["runs"][0]["workers"] == 3 and stored["tasks"] == 6
+    git = stored["provenance"]["git"]  # dirty runs are allowed and marked, with the dirty paths under src/
+    assert set(git) == {"commit", "dirty", "dirty_src"} and isinstance(git["dirty_src"], list)
+
+
+def test_one_worker_gives_identical_rows_and_report(parallel_run, tmp_path):
+    directory, _ = parallel_run
+    ex.run(spec(), tmp_path / "serial", workers=1)
+    assert ex.comparable(rows_of(tmp_path / "serial")) == ex.comparable(rows_of(directory))
+    serial, parallel = ex.build_report(tmp_path / "serial"), ex.build_report(directory)
+    for report in (serial, parallel):
+        report["header"].pop("provenance")
+    assert ex.comparable(serial) == ex.comparable(parallel)
+
+
+def test_report_rebuilds_identically_with_every_section(parallel_run):
+    directory, _ = parallel_run
+    first = ex.write_report(directory)
+    text = (directory / "report.md").read_text()
+    second = ex.write_report(directory)
+    assert ex.comparable(json.loads((directory / "report.json").read_text())) == ex.comparable(first)
+    assert ex.comparable(first) == ex.comparable(second) and (directory / "report.md").read_text() == text
+    assert set(first) >= {"header", "warnings", "integrity", "strength", "seat_position", "per_board", "box_score",
+                          "placements", "trades", "trajectories", "dice", "timing", "games"}
+    assert first["integrity"]["checks"] == {"unattributed_cards": 0, "bank_unattributed_cards": 0,
+                                            "waterfall_mismatches": 0, "unreconciled_games": 0}
+    strength = first["strength"]["policies"]
+    assert sum(p["wins"] for p in strength.values()) == 6 and strength["builder"]["seat_games"] == 6
+    assert first["strength"]["bootstrap"]["boards"] == 2 and set(first["strength"]["pairs"]) == {
+        "builder - random", "builder - weighted", "random - weighted"}
+    assert [b["board_index"] for b in first["per_board"]] == [0, 1] and first["warnings"] == []
+    builder = f"builder@{first['header']['policy_hashes']['builder']}"
+    assert f"| {builder} | 6 | 6 | 100.0% |" in text and f"{builder} wins" in text
+    for heading in ("## Integrity", "## Strength", "## Seat position", "## Per board", "## Box score",
+                    "## Placements", "## Trades", "## Trajectories", "## Dice", "## Timing"):
+        assert heading in text
+
+
+def test_rerun_resumes_and_a_changed_spec_is_refused(parallel_run, tmp_path):
+    directory, _ = parallel_run
+    again = ex.run(spec(), directory, workers=2)
+    assert (again["run"], again["skipped"]) == (0, 6)
+    with pytest.raises(ex.ExperimentError, match="different experiment.*rules"):
+        ex.run(spec(rules={"scenario": "base", "players": 3, "max_steps": 4999}), directory)
+    with pytest.raises(ex.ExperimentError, match="not an experiment directory"):
+        (tmp_path / "other").mkdir()
+        (tmp_path / "other" / "notes.txt").write_text("x")
+        ex.run(spec(), tmp_path / "other")
+    # A stopped run: two rows merged, one in the partial file, and a line cut short.
+    import shutil
+    stopped = tmp_path / "stopped"
+    shutil.copytree(directory, stopped)
+    rows = rows_of(directory)
+    ex._write_archive(stopped, rows[:2])
+    (stopped / "games.partial.jsonl").write_text(json.dumps(rows[2]) + "\n" + json.dumps(rows[3])[:50])
+    resumed = ex.run(spec(), stopped, workers=2)
+    assert (resumed["run"], resumed["skipped"]) == (3, 3)
+    assert len(rows_of(stopped)) == 6 and not (stopped / "games.partial.jsonl").exists()
+    assert ex.comparable(rows_of(stopped)) == ex.comparable(rows)
+    assert len(json.loads((stopped / "spec.json").read_text())["provenance"]["runs"]) == 3
+
+
+def test_verify_rereplays_every_game_and_catches_tampering(parallel_run, tmp_path):
+    import shutil
+    directory, _ = parallel_run
+    assert ex.verify(directory, workers=2) | {"problems": []} == {"games": 6, "ok": 6, "failed": 0, "skipped": 0,
+                                                                  "problems": []}
+    tampered = tmp_path / "tampered"
+    shutil.copytree(directory, tampered)
+    rows = rows_of(directory)
+    rows[4]["stats"]["seats"][1]["outcome"]["vp"] += 1
+    ex._write_archive(tampered, rows)
+    result = ex.verify(tampered, workers=2)
+    assert (result["ok"], result["failed"]) == (5, 1) and result["problems"][0]["task_id"] == rows[4]["task_id"]
+    # experiment directories are game_stats archives too
+    records = [r for r in gs.load_records(directory) if isinstance(r, gs.GameRecord)]
+    assert len(records) == 6 and all(r.board_seed is not None for r in records)
+
+
+def test_single_fixed_layout_is_flagged(tmp_path):
+    fixed = spec(boards={"mode": "scenario", "count": 1, "seed": 3}, lineup=["weighted", "random", "random"],
+                 rules={"scenario": "base", "players": 3, "max_steps": 80}, seating="fixed")
+    ex.run(fixed, tmp_path / "fixed", workers=1)
+    report = ex.write_report(tmp_path / "fixed")
+    assert any("single fixed layout" in warning for warning in report["warnings"])
+    assert report["integrity"]["truncated"] == 1 and report["strength"]["policies"]["weighted"]["wins"] == 0
+    assert "single fixed layout" in (tmp_path / "fixed" / "report.md").read_text()
+
+
+def test_cli_run_report_verify(tmp_path):
+    import subprocess
+    import sys
+    path = tmp_path / "spec.json"
+    path.write_text(json.dumps(spec(boards={"count": 1, "seed": 5}, seating="fixed")))
+    env = {"PYTHONPATH": str(ROOT / "src"), "PATH": "/usr/bin:/bin"}
+    command = [sys.executable, "-m", "catan_engine.experiments"]
+    first = subprocess.run([*command, "run", str(path), "--output", str(tmp_path / "out"), "--workers", "1"],
+                           capture_output=True, text=True, env=env, timeout=300)
+    assert first.returncode == 0, first.stderr
+    assert first.stdout.startswith("# Experiment: t") and "## Strength" in first.stdout
+    again = subprocess.run([*command, "run", str(path), "--output", str(tmp_path / "out")],
+                           capture_output=True, text=True, env=env, timeout=300)
+    assert again.returncode == 0 and "0 new games, 1 already finished" in again.stderr
+    report = subprocess.run([*command, "report", str(tmp_path / "out")], capture_output=True, text=True, env=env)
+    assert report.returncode == 0 and report.stdout == again.stdout  # same games, same report
+    checked = subprocess.run([*command, "verify", str(tmp_path / "out")], capture_output=True, text=True, env=env)
+    assert checked.returncode == 0 and "ok 1 | failed 0" in checked.stdout
+    path.write_text(json.dumps(spec(lineup=["builder"])))
+    invalid = subprocess.run([*command, "run", str(path)], capture_output=True, text=True, env=env)
+    assert invalid.returncode == 2 and "lineup has 1 policies for 3 players" in invalid.stderr

@@ -1,7 +1,8 @@
 # Post-game stats: a box score for every game
 
 Status: Milestone 1 (headless runs and archives) and Milestone 2 (the web
-"Game results" dialog) are built. The design was approved on 2026-10-05 (user
+"Game results" dialog) are built. The experiment records (metric groups 12-17
+below, for docs/EXPERIMENTS.md) are built on branch `experiment-framework`. The design was approved on 2026-10-05 (user
 goal: "develop post game evaluator for headless and game UI") and amended after
 a Codex design review the same day.
 
@@ -24,6 +25,9 @@ routine reports. They should not need a one-off audit.
 `src/catan_engine/game_stats.py` holds one analyzer. Engine and bot code are
 untouched, so frozen experiment fingerprints stay valid.
 
+- **`GameRecord.board_seed`.** A seeded random base board (`SeafarersGame(board_seed=...)`)
+  is part of the game: it comes from the replay record, rebuilds the board on
+  replay and is in the record key only when set (older keys are unchanged).
 - **`analyze(record) -> box_score`.** It re-executes a recorded game in the
   Python engine on its own game instance. A causal reducer turns every card
   movement into ledger entries (see below) and derives the box score from them.
@@ -47,7 +51,8 @@ untouched, so frozen experiment fingerprints stay valid.
   - `SeafarersEnv.replay_record()` and `RustSeafarersEnv.replay_record()` JSON
     (`decisions`). Bare records carry no labels; seats are labelled `seat-N`.
   - `headless run --output` directories: `games.jsonl` rows with `replay_file`
-    (from `--save-replays`). The row's `seats` is already the rotated seating
+    (from `--save-replays`). Experiment directories (`experiments run`) are read
+    the same way: `games.jsonl.gz` rows with gzip `replay_file`s. The row's `seats` is already the rotated seating
     and is used as is. A row saved without its replay contributes its stored
     `stats`. A row with an `error` is excluded even if its replay prefix is valid.
   - Benchmark session dirs (`manifest.json` + `replay.json` + `summary.json`).
@@ -287,6 +292,54 @@ in the box score JSON.
       purchases (null when nothing was spent)
     - `forced_loss_share` = forced loss ÷ (bank-created + transfers received)
 
+Experiment records (docs/EXPERIMENTS.md), computed during the same verified
+replay, so they work on any replayable archive:
+
+12. **Board** (`game.board`) [game]
+    - `board_seed` (null for shipped layouts), `layout_hash` (sha256 of every
+      hex's id, terrain and number: the research scripts' `board_fingerprint`),
+      land `hexes` as `[id, terrain, number]`, `ports`, `robber_hex`
+    - `pips_by_resource`: number-token pips on each resource's hexes (gold as
+      `GOLD`): the board's resource scarcity
+13. **Placements** (`game.placements` [game], per setup pick in order; per-seat
+    summary in `placements`)
+    - each pick: `pick` (1..2n, snake order), `seat`, `vertex`, adjacent land
+      `hexes` (terrain, number, pips), `pips`, `port` (e.g. `2:1 ORE`, `3:1`),
+      `grants_resources` (the second-round pick), `rank` among all legal setup
+      vertices by pips at that moment (competition rank: 1 + vertices with
+      strictly more pips), `candidates` (legal vertices) and `best_pips`
+    - per seat: `picks`, `pips`, `pips_by_resource`, `diversity` (resources
+      with pips; gold counts as one) and `ports`
+14. **Round snapshots** (`rounds`): one per complete round, taken where
+    `vp_after_round` is (just before the next round's first roll): `vp` (true),
+    `public_vp`, `hand` by material, `income` (expected cards per roll by
+    material: pips/36 x yield, robber ignored), `settlements`, `cities`
+    (incl. metropolises), `routes`, `development_cards` held (and
+    `progress_cards` in C&K)
+15. **Trade detail** (`trading.detail`)
+    - `partners`: per other seat, completed player trades and cards given and
+      received by material (a row of the seat x seat matrix)
+    - `player_trades`: each completed trade from this seat's side: `step`,
+      `turn`, `partner`, `role` (proposer or responder), `given`, `received`,
+      `trade_to_build` (this seat paid for a purchase later in the same game
+      turn) and `partner_was_leader` (the partner had the most public VP among
+      this seat's opponents at trade time; ties count)
+    - `bank_trades`: `step`, `turn`, `rate` label, `given`, `received`,
+      `trade_to_build`; plus the counts `player_trade_to_build`,
+      `player_trades_with_leader` and `bank_trade_to_build`
+16. **Action mix by phase** (`behavior.phase_mix`): `early`, `mid` and `late`
+    thirds of the game's rounds (rounds started = rolls / players, rounded up):
+    `rounds`, `own_turns` (rolls), `actions` (this seat's decisions by type,
+    responses and discards included, setup excluded) and `per_turn`
+17. **Dice fairness** (`game.dice.fairness`) [game]: `chi_square` of the
+    game's dice-sum histogram against 2d6 (10 degrees of freedom), its
+    `p_value` (closed-form upper tail), `sevens` and `sevens_expected`. With
+    few rolls the approximation is rough: a screen, not a test.
+
+Decision timing (seconds per policy decision, per seat) can only be measured
+live: `headless.play_game(timing=True)` adds `timing` (decisions, total, p50,
+p95, max) to the row, never to the box score.
+
 The design review replaced the earlier "cards gained per VP", "waste" and
 "net trade gain". They penalised recycled trade cards and lumped theft
 together with unspent inventory. Their parts are reported separately instead.
@@ -406,6 +459,10 @@ Code: `src/catan_engine/seafarers_room_stats.py`, a few hooks in
     the waterfall, dice and luck, robber blocking, bank and player trades,
     builds, played cards, VP sources and efficiency. Each private breakdown
     collapses to a count (`redacted: true`).
+  - None of the experiment records (groups 12-17) is sent: `game` fields are
+    whitelisted, the `trading` group lists its fields explicitly (so
+    `trading.detail` stays on the server) and `placements`, `rounds` and
+    `behavior` are not whitelisted groups (tested).
   - A viewer without a seat (`viewer=None`) gets every seat redacted. The
     viewer may know a stolen card's identity when they were the other party;
     the count-only rule hides that too, which is conservative.
