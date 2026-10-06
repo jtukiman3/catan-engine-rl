@@ -90,13 +90,20 @@ the tag and the frozen data.
 
 One row per labelled baseline or behaviour change worth remembering. Hashes
 are from `experiments fingerprint NAME --rules base3p` (behaviour on bank
-`base3p-v1-d9d13d93`; `base4p-v1-e5603cbd` in brackets). `policy_hash`
+`base3p-v1-9e865e09`; `base4p-v1-001beb24` in brackets). `policy_hash`
 values depend on every loaded file, so recompute them after a merge; the
-behaviour hashes should not move unless a choice changed.
+behaviour hashes should not move unless a choice changed or the bank changed.
+
+A behaviour hash belongs to its bank: each position's policy seed derives
+from the bank id. Base's sea ring (5d12cd3) changed the banks' state checks
+and so their ids (`base3p-v1-d9d13d93` -> `9e865e09`, `base4p-v1-e5603cbd` ->
+`001beb24`) at the same 100 positions. Evaluated under the old ids, all four
+policies reproduce their old behaviour hashes exactly, so the ring changed no
+choice; the new hashes differ only through the seeds.
 
 | Date | Policy | Label | policy_hash | behavior_hash base3p [base4p] | What changed | Evidence |
 |---|---|---|---|---|---|---|
-| 2026-10-06 | `builder` | - | `f79227d43e80` | `5bbf7563f44f` [`6276739b514c`] | First recorded state (commit cd2fc5a on `experiment-framework`); no history before this | `experiments fingerprint` |
-| 2026-10-06 | `weighted` | - | `35c641d64d66` | `f8763ad43d1a` [`255cbeeded26`] | First recorded state (commit cd2fc5a) | `experiments fingerprint` |
-| 2026-10-06 | `random` | - | `26862fe6b9b0` | `6bc9707ce22f` [`7c1735c861af`] | First recorded state (commit cd2fc5a) | `experiments fingerprint` |
-| 2026-10-06 | `catan_engine.trader:trader_factory` | - | `a801bf802e83` | `26c06dfcad17` [`8ad3b255f330`] | First recorded state (commit cd2fc5a) | `experiments fingerprint` |
+| 2026-10-06 | `builder` | - | `e19945ce65f2` | `f800da8b0329` [`02764900fa9e`] | First recorded state (after merging main's Base sea ring into `experiment-framework`); no history before this. Before the ring: `5bbf7563f44f` [`6276739b514c`] on the old banks | `experiments fingerprint` |
+| 2026-10-06 | `weighted` | - | `e12d7d52e4fc` | `7d47372e383a` [`01a5c89e6a6d`] | First recorded state, as above. Before the ring: `f8763ad43d1a` [`255cbeeded26`] | `experiments fingerprint` |
+| 2026-10-06 | `random` | - | `0a887de66157` | `1a0621c9fc62` [`140a17263185`] | First recorded state, as above. Before the ring: `6bc9707ce22f` [`7c1735c861af`] | `experiments fingerprint` |
+| 2026-10-06 | `catan_engine.trader:trader_factory` | - | `539e2b776a51` | `0c8d20e92b9f` [`4d6822433036`] | First recorded state, as above. Before the ring: `26c06dfcad17` [`8ad3b255f330`] | `experiments fingerprint` |

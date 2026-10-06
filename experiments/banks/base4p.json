@@ -24,701 +24,701 @@
    "seed": 75796060629539,
    "step": 4,
    "phase": "setup",
-   "check": "831c0972181a0011"
+   "check": "63f952e098713376"
   },
   {
    "board_seed": 183781657774060,
    "seed": 75796060629539,
    "step": 12,
    "phase": "setup",
-   "check": "5127562fc078447d"
+   "check": "cdb8ff997963ac0a"
   },
   {
    "board_seed": 183781657774060,
    "seed": 75796060629539,
    "step": 61,
    "phase": "early",
-   "check": "d0bd7a8f9d57cf91"
+   "check": "c29dc9826da52415"
   },
   {
    "board_seed": 183781657774060,
    "seed": 75796060629539,
    "step": 146,
    "phase": "early",
-   "check": "841e4da2757e0353"
+   "check": "a8f0f4da70598b43"
   },
   {
    "board_seed": 183781657774060,
    "seed": 75796060629539,
    "step": 226,
    "phase": "early",
-   "check": "85f8d58274ba5871"
+   "check": "8ff000484d402439"
   },
   {
    "board_seed": 183781657774060,
    "seed": 75796060629539,
    "step": 307,
    "phase": "mid",
-   "check": "7473465a0f38cc91"
+   "check": "3fc7daa365ae6664"
   },
   {
    "board_seed": 183781657774060,
    "seed": 75796060629539,
    "step": 390,
    "phase": "mid",
-   "check": "cbaefadc78732f4b"
+   "check": "851f511d0820d070"
   },
   {
    "board_seed": 183781657774060,
    "seed": 75796060629539,
    "step": 474,
    "phase": "mid",
-   "check": "1cf333e0d043f1b3"
+   "check": "fb16b260cb2e0ba9"
   },
   {
    "board_seed": 183781657774060,
    "seed": 75796060629539,
    "step": 583,
    "phase": "late",
-   "check": "e2b85daa9a039b7e"
+   "check": "ae629154055a7e55"
   },
   {
    "board_seed": 183781657774060,
    "seed": 75796060629539,
    "step": 727,
    "phase": "late",
-   "check": "7c562badd8b8b182"
+   "check": "72c84b4c1cf6b07c"
   },
   {
    "board_seed": 50193148556007,
    "seed": 90158129979534,
    "step": 4,
    "phase": "setup",
-   "check": "11a22baa639579bd"
+   "check": "b3731eed9a826613"
   },
   {
    "board_seed": 50193148556007,
    "seed": 90158129979534,
    "step": 12,
    "phase": "setup",
-   "check": "6ea366defb9ff6e6"
+   "check": "a6eebb50fcbadd73"
   },
   {
    "board_seed": 50193148556007,
    "seed": 90158129979534,
    "step": 100,
    "phase": "early",
-   "check": "cb580db894b985b2"
+   "check": "73cc806e6cdbf56d"
   },
   {
    "board_seed": 50193148556007,
    "seed": 90158129979534,
    "step": 269,
    "phase": "early",
-   "check": "3c9f9539ffa58774"
+   "check": "ae46befd088330ff"
   },
   {
    "board_seed": 50193148556007,
    "seed": 90158129979534,
    "step": 435,
    "phase": "early",
-   "check": "4716daf381cd10bc"
+   "check": "fd00db23a78938c8"
   },
   {
    "board_seed": 50193148556007,
    "seed": 90158129979534,
    "step": 608,
    "phase": "mid",
-   "check": "52997e83a904933c"
+   "check": "fbb06d693bebee21"
   },
   {
    "board_seed": 50193148556007,
    "seed": 90158129979534,
    "step": 796,
    "phase": "mid",
-   "check": "e572916ad8f84a69"
+   "check": "42bda418b495508d"
   },
   {
    "board_seed": 50193148556007,
    "seed": 90158129979534,
    "step": 991,
    "phase": "mid",
-   "check": "c634fedaf061c375"
+   "check": "a675908c1f18f5fa"
   },
   {
    "board_seed": 50193148556007,
    "seed": 90158129979534,
    "step": 1212,
    "phase": "late",
-   "check": "c8c0441c5887f0f7"
+   "check": "f9307885502bdae7"
   },
   {
    "board_seed": 50193148556007,
    "seed": 90158129979534,
    "step": 1480,
    "phase": "late",
-   "check": "64ac72388fb66d14"
+   "check": "c24578acdfd7f367"
   },
   {
    "board_seed": 201503763603074,
    "seed": 239322236588762,
    "step": 4,
    "phase": "setup",
-   "check": "16e0bf7550e97da4"
+   "check": "2baedb348f74d465"
   },
   {
    "board_seed": 201503763603074,
    "seed": 239322236588762,
    "step": 12,
    "phase": "setup",
-   "check": "be6d246a6d340bc4"
+   "check": "3c3e3020256830a9"
   },
   {
    "board_seed": 201503763603074,
    "seed": 239322236588762,
    "step": 62,
    "phase": "early",
-   "check": "56bd9972b57d2f99"
+   "check": "2cf47276307e39a1"
   },
   {
    "board_seed": 201503763603074,
    "seed": 239322236588762,
    "step": 141,
    "phase": "early",
-   "check": "51275b158c907745"
+   "check": "6ab4455b30ab36dc"
   },
   {
    "board_seed": 201503763603074,
    "seed": 239322236588762,
    "step": 220,
    "phase": "early",
-   "check": "04c55bcc456be797"
+   "check": "8808d08f0f2eb8fa"
   },
   {
    "board_seed": 201503763603074,
    "seed": 239322236588762,
    "step": 306,
    "phase": "mid",
-   "check": "7c7fda61395711f3"
+   "check": "b1e137ed1dc68484"
   },
   {
    "board_seed": 201503763603074,
    "seed": 239322236588762,
    "step": 391,
    "phase": "mid",
-   "check": "80cc92f44c9bb66f"
+   "check": "e20daec7ccf3b3f1"
   },
   {
    "board_seed": 201503763603074,
    "seed": 239322236588762,
    "step": 472,
    "phase": "mid",
-   "check": "4c231b58c9e71797"
+   "check": "f1968b1c6bbc8777"
   },
   {
    "board_seed": 201503763603074,
    "seed": 239322236588762,
    "step": 585,
    "phase": "late",
-   "check": "cc70f87b982aaac9"
+   "check": "8dd5bb4462095ca1"
   },
   {
    "board_seed": 201503763603074,
    "seed": 239322236588762,
    "step": 710,
    "phase": "late",
-   "check": "e3f6fea0fec2f149"
+   "check": "ef7eb12ded28a3d8"
   },
   {
    "board_seed": 31934497389068,
    "seed": 32164032469371,
    "step": 4,
    "phase": "setup",
-   "check": "86dced1b7db25c33"
+   "check": "7983dc35ec27ddd9"
   },
   {
    "board_seed": 31934497389068,
    "seed": 32164032469371,
    "step": 12,
    "phase": "setup",
-   "check": "f60f0ba4fe7d07cb"
+   "check": "962a7011e5a98f0d"
   },
   {
    "board_seed": 31934497389068,
    "seed": 32164032469371,
    "step": 98,
    "phase": "early",
-   "check": "ee0eb17dab3030c6"
+   "check": "a1f4b20755635065"
   },
   {
    "board_seed": 31934497389068,
    "seed": 32164032469371,
    "step": 268,
    "phase": "early",
-   "check": "f98ab32c6ef9cfe3"
+   "check": "018fe1ada684f359"
   },
   {
    "board_seed": 31934497389068,
    "seed": 32164032469371,
    "step": 434,
    "phase": "early",
-   "check": "7e1f401aeb657512"
+   "check": "dd2f241030545a69"
   },
   {
    "board_seed": 31934497389068,
    "seed": 32164032469371,
    "step": 615,
    "phase": "mid",
-   "check": "d836f78502a48236"
+   "check": "2d32e909730c1518"
   },
   {
    "board_seed": 31934497389068,
    "seed": 32164032469371,
    "step": 790,
    "phase": "mid",
-   "check": "dc33c703a3c279e2"
+   "check": "bd60537cddb017fa"
   },
   {
    "board_seed": 31934497389068,
    "seed": 32164032469371,
    "step": 967,
    "phase": "mid",
-   "check": "f8ad20a5677b6b60"
+   "check": "b3d955fab22ede32"
   },
   {
    "board_seed": 31934497389068,
    "seed": 32164032469371,
    "step": 1182,
    "phase": "late",
-   "check": "3cb5da0b80019643"
+   "check": "69f717aa06bf5312"
   },
   {
    "board_seed": 31934497389068,
    "seed": 32164032469371,
    "step": 1442,
    "phase": "late",
-   "check": "aaa011dd65c70e27"
+   "check": "b74db8e07352aa88"
   },
   {
    "board_seed": 135865893521946,
    "seed": 141156249268789,
    "step": 4,
    "phase": "setup",
-   "check": "6c5692fcc868b778"
+   "check": "a994be25d167ae05"
   },
   {
    "board_seed": 135865893521946,
    "seed": 141156249268789,
    "step": 12,
    "phase": "setup",
-   "check": "0b276f8425b3a1dd"
+   "check": "841093e0543b62ea"
   },
   {
    "board_seed": 135865893521946,
    "seed": 141156249268789,
    "step": 94,
    "phase": "early",
-   "check": "8683834000a25982"
+   "check": "e0577aa199c36c7a"
   },
   {
    "board_seed": 135865893521946,
    "seed": 141156249268789,
    "step": 251,
    "phase": "early",
-   "check": "7db8235e2b33c808"
+   "check": "eb0482bbe9d0ce0f"
   },
   {
    "board_seed": 135865893521946,
    "seed": 141156249268789,
    "step": 401,
    "phase": "early",
-   "check": "2fc18b4976c1c12e"
+   "check": "518ebc1fc81342e7"
   },
   {
    "board_seed": 135865893521946,
    "seed": 141156249268789,
    "step": 565,
    "phase": "mid",
-   "check": "eb4a3f5e050b2800"
+   "check": "60b0ecfe42832e4b"
   },
   {
    "board_seed": 135865893521946,
    "seed": 141156249268789,
    "step": 733,
    "phase": "mid",
-   "check": "daba5c94d8d06410"
+   "check": "0ea48a81093d9b94"
   },
   {
    "board_seed": 135865893521946,
    "seed": 141156249268789,
    "step": 897,
    "phase": "mid",
-   "check": "940e9f1d32a952ce"
+   "check": "c3c137305993ed41"
   },
   {
    "board_seed": 135865893521946,
    "seed": 141156249268789,
    "step": 1086,
    "phase": "late",
-   "check": "23f5df2f4adc93b0"
+   "check": "206242376a32cabf"
   },
   {
    "board_seed": 135865893521946,
    "seed": 141156249268789,
    "step": 1310,
    "phase": "late",
-   "check": "697e8e7663044f39"
+   "check": "cd74691f02db94da"
   },
   {
    "board_seed": 240358550544327,
    "seed": 147580933128867,
    "step": 4,
    "phase": "setup",
-   "check": "ec4b771a2c92c1ee"
+   "check": "c6871eda65f74921"
   },
   {
    "board_seed": 240358550544327,
    "seed": 147580933128867,
    "step": 12,
    "phase": "setup",
-   "check": "73797c5fd347d664"
+   "check": "c49cc3b39dee37b9"
   },
   {
    "board_seed": 240358550544327,
    "seed": 147580933128867,
    "step": 84,
    "phase": "early",
-   "check": "11489e3c5a12a00e"
+   "check": "9c8909de60e4fe40"
   },
   {
    "board_seed": 240358550544327,
    "seed": 147580933128867,
    "step": 229,
    "phase": "early",
-   "check": "e540e1afc7005eff"
+   "check": "bef9b9e42de486d2"
   },
   {
    "board_seed": 240358550544327,
    "seed": 147580933128867,
    "step": 368,
    "phase": "early",
-   "check": "83cdb063dfa62671"
+   "check": "046910ac3f384f65"
   },
   {
    "board_seed": 240358550544327,
    "seed": 147580933128867,
    "step": 515,
    "phase": "mid",
-   "check": "6e1280962ea92b1c"
+   "check": "ee57278afaa02fb8"
   },
   {
    "board_seed": 240358550544327,
    "seed": 147580933128867,
    "step": 677,
    "phase": "mid",
-   "check": "c267c5faa91ca2e9"
+   "check": "b3e6a94243603911"
   },
   {
    "board_seed": 240358550544327,
    "seed": 147580933128867,
    "step": 842,
    "phase": "mid",
-   "check": "0519dddbe966bbfc"
+   "check": "85d256f9aede7a10"
   },
   {
    "board_seed": 240358550544327,
    "seed": 147580933128867,
    "step": 1052,
    "phase": "late",
-   "check": "39109d05a5b5211b"
+   "check": "ed2514fc1d2604f5"
   },
   {
    "board_seed": 240358550544327,
    "seed": 147580933128867,
    "step": 1300,
    "phase": "late",
-   "check": "963e436eefbbd092"
+   "check": "6686e040cc09d600"
   },
   {
    "board_seed": 23370921334143,
    "seed": 111894372380352,
    "step": 4,
    "phase": "setup",
-   "check": "86b1c01df35f6022"
+   "check": "50812a0259a217b9"
   },
   {
    "board_seed": 23370921334143,
    "seed": 111894372380352,
    "step": 12,
    "phase": "setup",
-   "check": "afab71573cdc1baa"
+   "check": "fc22bac931772101"
   },
   {
    "board_seed": 23370921334143,
    "seed": 111894372380352,
    "step": 103,
    "phase": "early",
-   "check": "c242d71ef17128ab"
+   "check": "298c392f6f472911"
   },
   {
    "board_seed": 23370921334143,
    "seed": 111894372380352,
    "step": 260,
    "phase": "early",
-   "check": "2af8df5746d7baec"
+   "check": "6bf41709cc3081c7"
   },
   {
    "board_seed": 23370921334143,
    "seed": 111894372380352,
    "step": 419,
    "phase": "early",
-   "check": "de057063b0c966e0"
+   "check": "a3824a55fd61fbbd"
   },
   {
    "board_seed": 23370921334143,
    "seed": 111894372380352,
    "step": 592,
    "phase": "mid",
-   "check": "929e314686f95675"
+   "check": "ca32910b3c8e501c"
   },
   {
    "board_seed": 23370921334143,
    "seed": 111894372380352,
    "step": 749,
    "phase": "mid",
-   "check": "5d0779d081e2b000"
+   "check": "ffd22e6ba1539375"
   },
   {
    "board_seed": 23370921334143,
    "seed": 111894372380352,
    "step": 912,
    "phase": "mid",
-   "check": "30f523950da27b38"
+   "check": "eb2c94ec60bfeabd"
   },
   {
    "board_seed": 23370921334143,
    "seed": 111894372380352,
    "step": 1137,
    "phase": "late",
-   "check": "fbe6d14884834a2e"
+   "check": "dd4f9fc602b4928a"
   },
   {
    "board_seed": 23370921334143,
    "seed": 111894372380352,
    "step": 1403,
    "phase": "late",
-   "check": "125ec7d9173e8c73"
+   "check": "00f9e7639fa512b1"
   },
   {
    "board_seed": 67435619838387,
    "seed": 132738242145094,
    "step": 4,
    "phase": "setup",
-   "check": "a6d257f323186b46"
+   "check": "148495a336af1728"
   },
   {
    "board_seed": 67435619838387,
    "seed": 132738242145094,
    "step": 12,
    "phase": "setup",
-   "check": "53cb52d24e78f544"
+   "check": "34d597dc9d05303e"
   },
   {
    "board_seed": 67435619838387,
    "seed": 132738242145094,
    "step": 78,
    "phase": "early",
-   "check": "fe9e6cf13f47d8ed"
+   "check": "3b5f9518f81e4991"
   },
   {
    "board_seed": 67435619838387,
    "seed": 132738242145094,
    "step": 197,
    "phase": "early",
-   "check": "d310eb8a3bdc76d2"
+   "check": "74230012d176398d"
   },
   {
    "board_seed": 67435619838387,
    "seed": 132738242145094,
    "step": 313,
    "phase": "early",
-   "check": "44f0e1b61b21b846"
+   "check": "14854aecb296f535"
   },
   {
    "board_seed": 67435619838387,
    "seed": 132738242145094,
    "step": 443,
    "phase": "mid",
-   "check": "1643266da0a2ab11"
+   "check": "8eb78386f1ca086b"
   },
   {
    "board_seed": 67435619838387,
    "seed": 132738242145094,
    "step": 563,
    "phase": "mid",
-   "check": "3abd963cdfff028c"
+   "check": "a1872ee6a8c3f841"
   },
   {
    "board_seed": 67435619838387,
    "seed": 132738242145094,
    "step": 683,
    "phase": "mid",
-   "check": "4c6cf823ef0319e7"
+   "check": "9a5d5cc46b39031d"
   },
   {
    "board_seed": 67435619838387,
    "seed": 132738242145094,
    "step": 838,
    "phase": "late",
-   "check": "de90bc72089c2299"
+   "check": "b42e8c46e4c4a975"
   },
   {
    "board_seed": 67435619838387,
    "seed": 132738242145094,
    "step": 1044,
    "phase": "late",
-   "check": "02860ec072452f35"
+   "check": "613e37f7d9733ffe"
   },
   {
    "board_seed": 225097665848745,
    "seed": 118971729970960,
    "step": 4,
    "phase": "setup",
-   "check": "a47fc86a0fdaf391"
+   "check": "ebc1feed9fd63981"
   },
   {
    "board_seed": 225097665848745,
    "seed": 118971729970960,
    "step": 12,
    "phase": "setup",
-   "check": "70a938c19d09d53e"
+   "check": "e24f3c082a1d5df0"
   },
   {
    "board_seed": 225097665848745,
    "seed": 118971729970960,
    "step": 170,
    "phase": "early",
-   "check": "8dacbc0ee929b91a"
+   "check": "38fab900e25da4b0"
   },
   {
    "board_seed": 225097665848745,
    "seed": 118971729970960,
    "step": 479,
    "phase": "early",
-   "check": "303baf3758427864"
+   "check": "6e62437102a8ca7c"
   },
   {
    "board_seed": 225097665848745,
    "seed": 118971729970960,
    "step": 780,
    "phase": "early",
-   "check": "6168dabc68067011"
+   "check": "6eb58fa80716c28b"
   },
   {
    "board_seed": 225097665848745,
    "seed": 118971729970960,
    "step": 1111,
    "phase": "mid",
-   "check": "74fb8053aa573f5f"
+   "check": "14db507b1b8dbcb4"
   },
   {
    "board_seed": 225097665848745,
    "seed": 118971729970960,
    "step": 1458,
    "phase": "mid",
-   "check": "8055865feffa217c"
+   "check": "83112263c301c154"
   },
   {
    "board_seed": 225097665848745,
    "seed": 118971729970960,
    "step": 1796,
    "phase": "mid",
-   "check": "f170624f61dd434c"
+   "check": "22b87adb5b4226cd"
   },
   {
    "board_seed": 225097665848745,
    "seed": 118971729970960,
    "step": 2224,
    "phase": "late",
-   "check": "18cf60d99545db95"
+   "check": "782dad6afb87503c"
   },
   {
    "board_seed": 225097665848745,
    "seed": 118971729970960,
    "step": 2738,
    "phase": "late",
-   "check": "a589b426e1ed70f3"
+   "check": "02adfa2b76d58197"
   },
   {
    "board_seed": 184816599126572,
    "seed": 182412644584777,
    "step": 4,
    "phase": "setup",
-   "check": "5b2254d6ef7e405b"
+   "check": "3592dcea506d07f5"
   },
   {
    "board_seed": 184816599126572,
    "seed": 182412644584777,
    "step": 12,
    "phase": "setup",
-   "check": "d2236bb7166f6f25"
+   "check": "0939ec44da46fa00"
   },
   {
    "board_seed": 184816599126572,
    "seed": 182412644584777,
    "step": 110,
    "phase": "early",
-   "check": "f4e4246d5c25c102"
+   "check": "ed50f91c394d7744"
   },
   {
    "board_seed": 184816599126572,
    "seed": 182412644584777,
    "step": 278,
    "phase": "early",
-   "check": "b9a8cc5422610a8c"
+   "check": "7ea1b46a619ad363"
   },
   {
    "board_seed": 184816599126572,
    "seed": 182412644584777,
    "step": 442,
    "phase": "early",
-   "check": "e9b656d1a5ce506d"
+   "check": "65a082327a6bca5d"
   },
   {
    "board_seed": 184816599126572,
    "seed": 182412644584777,
    "step": 600,
    "phase": "mid",
-   "check": "80e2ae829902c9fe"
+   "check": "5ba817c0c7ae7604"
   },
   {
    "board_seed": 184816599126572,
    "seed": 182412644584777,
    "step": 767,
    "phase": "mid",
-   "check": "5c86f728894514cb"
+   "check": "a36b6e94de0371f1"
   },
   {
    "board_seed": 184816599126572,
    "seed": 182412644584777,
    "step": 917,
    "phase": "mid",
-   "check": "c9b4a2879a0eb3e8"
+   "check": "b0e89e0439ace4aa"
   },
   {
    "board_seed": 184816599126572,
    "seed": 182412644584777,
    "step": 1140,
    "phase": "late",
-   "check": "8b6efae76d77cb7a"
+   "check": "0b7acf41ae1cb6cd"
   },
   {
    "board_seed": 184816599126572,
    "seed": 182412644584777,
    "step": 1428,
    "phase": "late",
-   "check": "153d78a0a119c8c4"
+   "check": "73ad1bb891327d5d"
   }
  ],
- "id": "base4p-v1-e5603cbd"
+ "id": "base4p-v1-001beb24"
 }
