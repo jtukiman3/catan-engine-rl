@@ -1,0 +1,17 @@
+{
+  "format": "builder-weights-v1",
+  "name": "prior-3p-20261005",
+  "source": "work/player-count-tuning-20261005/3p-model.json (sha256 91cb09a39c60c0884b051dc9c61a6380c34baee04249ad42e4eaf120e80164e4); methodology.md 'Player-count Builder tuning - completed 5 October 2026'; tuned on the pinned Catanatron engine vs frozen Builder",
+  "weights": {
+    "income": 7.4246783105276455,
+    "variety": 1.135883899039988,
+    "expansion": 0.10138739360906597,
+    "road": 0.26303674520617437,
+    "knight": 0.671178355987528,
+    "development": 0.33727231223294224,
+    "hand": 0.0649685252304374,
+    "discard": 0.3561688122651945,
+    "city": 0.10538872537966174,
+    "settlement": 0.23348966903397747
+  }
+}
