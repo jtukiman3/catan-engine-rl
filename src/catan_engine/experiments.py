@@ -213,6 +213,8 @@ VOLATILE_ROOTS = ("/proc/", "/sys/", "/dev/", "/run/", "/var/run/", "/tmp/", "/v
 
 def _volatile(path: Path) -> bool:
     text = str(path)
+    if path.is_relative_to(ROOT):  # a checkout may itself live in a temp dir (scratch exports, CI)
+        return False
     return text.startswith(VOLATILE_ROOTS) or text.startswith(str(Path(tempfile.gettempdir()).resolve()) + os.sep)
 
 

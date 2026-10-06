@@ -795,6 +795,14 @@ def test_pseudo_filesystems_and_temp_dirs_are_never_hashed():
     assert not ex._volatile(ROOT / "src" / "catan_engine" / "models" / "builder-seafarers.json")
 
 
+def test_a_checkout_inside_a_temp_dir_still_hashes_its_own_files(monkeypatch):
+    import tempfile
+    checkout = Path(tempfile.gettempdir()).resolve() / "export" / "catan"
+    monkeypatch.setattr(ex, "ROOT", checkout)
+    assert not ex._volatile(checkout / "src" / "catan_engine" / "models" / "builder-seafarers.json")
+    assert ex._volatile(checkout.parent / "model.json")
+
+
 def test_files_and_paths_are_keyed_independently_of_the_checkout_location():
     assert ex._portable(ROOT / "experiments" / "banks" / "base3p.json") == "experiments/banks/base3p.json"
     assert ex._portable(Path.home() / "models" / "w.json") == "~/models/w.json"
