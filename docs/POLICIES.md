@@ -88,7 +88,7 @@ behaviour hashes should not move unless a choice changed.
 
 | Date | Policy | Label | policy_hash | behavior_hash base3p [base4p] | What changed | Evidence |
 |---|---|---|---|---|---|---|
-| 2026-10-06 | `builder` | - | `fd62b53b7709` | `5bbf7563f44f` [`6276739b514c`] | First recorded state (commit 610987d on `experiment-framework`); no history before this | `experiments fingerprint` |
-| 2026-10-06 | `weighted` | - | `359e49440c9c` | `f8763ad43d1a` [`255cbeeded26`] | First recorded state (commit 610987d) | `experiments fingerprint` |
-| 2026-10-06 | `random` | - | `13388e791772` | `6bc9707ce22f` [`7c1735c861af`] | First recorded state (commit 610987d) | `experiments fingerprint` |
-| 2026-10-06 | `catan_engine.trader:trader_factory` | - | `7f3c380cd40b` | `26c06dfcad17` [`8ad3b255f330`] | First recorded state (commit 610987d) | `experiments fingerprint` |
+| 2026-10-06 | `builder` | - | `dbd434ccbcdf` | `5bbf7563f44f` [`6276739b514c`] | First recorded state (commit 1ddea02 on `experiment-framework`); no history before this | `experiments fingerprint` |
+| 2026-10-06 | `weighted` | - | `a2f42fe5792a` | `f8763ad43d1a` [`255cbeeded26`] | First recorded state (commit 1ddea02) | `experiments fingerprint` |
+| 2026-10-06 | `random` | - | `9de752a5064b` | `6bc9707ce22f` [`7c1735c861af`] | First recorded state (commit 1ddea02) | `experiments fingerprint` |
+| 2026-10-06 | `catan_engine.trader:trader_factory` | - | `59af559f5f27` | `26c06dfcad17` [`8ad3b255f330`] | First recorded state (commit 1ddea02) | `experiments fingerprint` |
