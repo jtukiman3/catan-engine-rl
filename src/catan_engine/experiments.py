@@ -55,6 +55,8 @@ RECORD_KEYS = {"replays", "decision_timing"}
 PRIMARY_METRICS = ("win_rate_excess", "win_rate", "mean_vp")
 # Live measurements: reported, never compared (worker count, load and order change them).
 TIMING_FIELDS = ("seconds", "stats_seconds", "timing")
+# Which ``run`` invocation played a row: provenance, different in every directory, never compared.
+VOLATILE_FIELDS = TIMING_FIELDS + ("invocation",)
 BOOTSTRAP_DRAWS = 10000
 BOOTSTRAP_SEED = 20261006
 MODELS = Path(__file__).with_name("models")
@@ -741,7 +743,8 @@ def run(spec: dict[str, Any], output: str | Path | None = None, *, workers: int 
         stored["behavior"] = {name: fingerprints.summary(value) for name, value in sorted(found.items())}
     git = _git()
     status, reason = _status(git, spec_path, spec)
-    entry = {"started": _now(), "finished": None, "workers": workers, "tasks_run": 0,
+    entry = {"id": f"run-{len(stored['provenance']['runs'])}", "started": _now(), "finished": None,
+             "workers": workers, "tasks_run": 0,
              "tasks_skipped": len(tasks) - len(pending), "git": git, "status": status, "status_reason": reason}
     stored["provenance"]["runs"].append(entry)
     _write_json(directory / "spec.json", stored)
@@ -750,6 +753,7 @@ def run(spec: dict[str, Any], output: str | Path | None = None, *, workers: int 
         (directory / "replays").mkdir(exist_ok=True)
     with open(directory / "games.partial.jsonl", "a") as partial:
         def done(row: dict[str, Any]) -> None:
+            row["invocation"] = entry["id"]  # status follows the invocations that wrote rows, even unfinished
             partial.write(json.dumps(_store(directory, row, replays), sort_keys=True) + "\n")
             partial.flush()
             entry["tasks_run"] += 1
@@ -768,9 +772,16 @@ def run(spec: dict[str, Any], output: str | Path | None = None, *, workers: int 
 
 # ---------- the run index ----------
 
-def _run_status(spec: dict[str, Any]) -> tuple[str, str]:
-    """A directory is official only if every run that added games to it was (no-op invocations do not count)."""
-    runs = [run for run in spec["provenance"]["runs"] if run.get("tasks_run")]
+def _run_status(spec: dict[str, Any], rows: list[dict[str, Any]] | None = None) -> tuple[str, str]:
+    """A directory is official only if every invocation that wrote rows to it was.
+
+    Rows name their invocation, so an interrupted invocation (``tasks_run``
+    never written) still counts; no-op invocations do not. Rows from before
+    invocation ids fall back to ``tasks_run``.
+    """
+    wrote = {row.get("invocation") for row in rows or []}
+    runs = [run for run in spec["provenance"]["runs"]
+            if run.get("id") in wrote or (None in wrote or not rows) and run.get("tasks_run")]
     if not runs:
         return "exploratory", "no games played yet"
     reasons = sorted({run.get("status_reason", "") for run in runs if run.get("status") != "official"})
@@ -779,7 +790,7 @@ def _run_status(spec: dict[str, Any]) -> tuple[str, str]:
 
 def index_entry(spec: dict[str, Any], report: dict[str, Any], directory: Path) -> dict[str, Any]:
     runs = spec["provenance"]["runs"]
-    status, reason = _run_status(spec)
+    status, reason = report["header"]["status"]["status"], report["header"]["status"]["reason"]
     behavior = spec.get("behavior", {})
     strength = report["strength"]
     return {
@@ -1224,7 +1235,7 @@ def build_report(directory: str | Path) -> dict[str, Any]:
                    "tasks": spec["tasks"], "identity": spec["identity"],
                    "policy_hashes": {name: policy["policy_hash"] for name, policy in spec["code"]["policies"].items()},
                    "behavior": spec.get("behavior", {}),
-                   "status": dict(zip(("status", "reason"), _run_status(spec))),
+                   "status": dict(zip(("status", "reason"), _run_status(spec, rows))),
                    "provenance": {"git": spec["provenance"]["git"], "python": spec["provenance"]["python"],
                                   "cpus": spec["provenance"]["cpus"], "engine": spec["code"]["engine"],
                                   "first_started": runs[0]["started"] if runs else None,
@@ -1440,7 +1451,7 @@ def write_report(directory: str | Path) -> dict[str, Any]:
 def comparable(value: Any) -> Any:
     """``value`` without live timing fields, for determinism checks."""
     if isinstance(value, dict):
-        return {k: comparable(v) for k, v in value.items() if k not in TIMING_FIELDS}
+        return {k: comparable(v) for k, v in value.items() if k not in VOLATILE_FIELDS}
     if isinstance(value, list):
         return [comparable(v) for v in value]
     return value

@@ -63,8 +63,9 @@ A run is **official** only if, when it ran, the tree was clean under `src/`
 and the spec file was committed and unchanged, and its content is the spec
 that ran (a spec changed in memory, e.g. through the Python API, is not). Anything else is
 **exploratory**: shown in the report header and the index, never refused. A
-directory resumed by several runs is official only if every run that played
-games in it was; a rerun that finds every task finished does not count. Cite
+directory resumed by several runs is official only if every invocation that
+wrote games to it was (each game row names its invocation, so an interrupted
+run counts); a rerun that finds every task finished does not count. Cite
 official runs as evidence; use exploratory ones for development.
 
 ## Naming baselines: `name@label`

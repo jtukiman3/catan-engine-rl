@@ -272,8 +272,9 @@ PYTHONPATH=src python -m catan_engine.experiments index --policy builder --rules
 
 **Official vs exploratory.** A run is official only with a clean tree under
 `src/` and a committed, unchanged spec file whose content is the spec that
-ran; otherwise it is exploratory. A directory is official only if every run
-that played games in it was (no-op reruns do not count). Both
+ran; otherwise it is exploratory. A directory is official only if every
+invocation that wrote rows to it was: each row names its `invocation`, so an
+interrupted dirty invocation still counts and no-op reruns do not. Both
 run; the status is in the report header, `spec.json` (per run) and the index.
 
 The smoke spec (12 random boards x 3 rotations of `builder`, `weighted`,

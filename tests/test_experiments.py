@@ -822,3 +822,20 @@ def test_a_policy_reading_a_checkpoint_in_the_repo_gets_a_portable_key(tmp_path,
         assert policy["environment"] == {"CATAN_TEST_CHECKPOINT": relative}
     finally:
         data.unlink()
+
+
+def test_an_interrupted_dirty_invocation_that_wrote_rows_keeps_the_directory_exploratory(parallel_run, tmp_path):
+    import shutil
+    directory, _ = parallel_run
+    copy = tmp_path / "interrupted"
+    shutil.copytree(directory, copy)
+    rows = rows_of(copy)
+    first_id = json.loads((copy / "spec.json").read_text())["provenance"]["runs"][0]["id"]
+    assert all(row["invocation"] == first_id for row in rows)
+    stored = json.loads((copy / "spec.json").read_text())
+    # As if a dirty invocation was stopped after flushing rows (tasks_run never written), then resumed clean.
+    stored["provenance"]["runs"][0].update(status="exploratory", status_reason="1 dirty path(s) under src/",
+                                           tasks_run=0, finished=None)
+    stored["provenance"]["runs"].append({"id": "run-9", "status": "official", "tasks_run": 0,
+                                         "status_reason": "clean src/ and committed spec"})
+    assert ex._run_status(stored, rows) == ("exploratory", "1 dirty path(s) under src/")
