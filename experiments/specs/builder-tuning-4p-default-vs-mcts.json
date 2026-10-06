@@ -1,0 +1,34 @@
+{
+  "name": "builder-tuning-4p-default-vs-mcts",
+  "question": "Builder value-weight tuning holdout (docs/benchmarks/builder-tuning-2026-10-06.md): win rate of the default Builder weights against 3 MCTS v2 rivals on fresh 4-player boards, every seat rotation.",
+  "primary_metric": "win_rate_excess",
+  "rules": {
+    "scenario": "base",
+    "players": 4,
+    "cities_knights": false,
+    "target_vp": null,
+    "domestic_trade": true,
+    "turn_rule": "paired",
+    "max_steps": 5000
+  },
+  "boards": {
+    "mode": "random",
+    "count": 250,
+    "seed": 20261064
+  },
+  "dice_per_board": 1,
+  "lineup": [
+    "builder",
+    "catan_engine.expansion_mcts:SearchPolicy",
+    "catan_engine.expansion_mcts:SearchPolicy",
+    "catan_engine.expansion_mcts:SearchPolicy"
+  ],
+  "seating": "all_rotations",
+  "backend": "python",
+  "workers": null,
+  "record": {
+    "replays": true,
+    "decision_timing": true
+  },
+  "artifacts": []
+}
