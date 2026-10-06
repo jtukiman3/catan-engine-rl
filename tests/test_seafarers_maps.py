@@ -105,10 +105,21 @@ def test_open_sea_ring_surrounds_the_printed_map(scenario_id, players):
         assert hex_id not in scenario.fog_truth
 
 
-@pytest.mark.parametrize(("scenario_id", "players"), [("base", 4), ("base", 6), ("oceania", 3), ("oceania", 4)])
-def test_maps_without_ships_or_with_printed_water_border_get_no_ring(scenario_id, players):
-    scenario = build_scenario(scenario_id, players, seed=3)
-    assert scenario.layout["frame_hex_ids"] == []
+@pytest.mark.parametrize("players", [3, 4])
+def test_oceania_keeps_its_printed_water_border_without_a_ring(players):
+    assert build_scenario("oceania", players, seed=3).layout["frame_hex_ids"] == []
+
+
+@pytest.mark.parametrize("players", [3, 4, 5, 6])
+def test_base_sea_ring_holds_harbors_but_no_ships(players):
+    scenario = build_scenario("base", players, seed=3)
+    frame = set(scenario.layout["frame_hex_ids"])
+    hexes = scenario.board.hexes.values()
+    assert frame == {h.id for h in hexes if h.terrain is Terrain.SEA}
+    assert Counter(h.terrain for h in hexes if h.id not in frame)[Terrain.SEA] == 0
+    assert all(RouteKind.SHIP not in edge.allows for edge in scenario.board.edges.values())
+    for port in scenario.ports:
+        assert any(h.id in frame and set(port.vertices) <= set(h.vertices) for h in hexes)
 
 
 @pytest.mark.parametrize("scenario_id", ["new-shores", "four-islands"])

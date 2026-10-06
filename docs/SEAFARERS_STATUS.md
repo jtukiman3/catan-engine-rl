@@ -11,26 +11,34 @@ Cities & Knights; the research/RL/JEV boundary now supports it as a follow-up.
 The requested initial testing, RL foundation, and JEV integration milestone is
 complete. The human checks below are explicit limitations to verify during use.
 
-## Outer sea ring for the pirate, 5 October 2026
+## Outer sea ring, 5–6 October 2026
 
 - New Shores, Four/Six Islands, Through the Desert and Fog Islands (3–6
-  players) now have a one-hex ring of ordinary sea outside the printed map,
+  players) have a one-hex ring of ordinary sea outside the printed map,
   listed in `frame_hex_ids`. Before, 21–40 coast edges per map sat on the bare
   edge, so the pirate could never block them. The user chose a fully sailable
-  ring, so ships may also sail around the outside. Base CATAN (no ships) and
-  Oceania (already printed with a water border) are unchanged.
-- Verified: tests for the ring and for blocking a former edge coast, which fail
-  on the old maps; the full Python suite passes per file (three optional
-  external-benchmark files skip) and the JS checks pass. In isolated Chromium,
-  every ring hex is a legal pirate target and a 2D click moved the pirate
-  there; 2D and HD-2D render it. Codex's adversarial review found no rules,
-  bot or native-parity regressions.
+  ring, so ships may also sail around the outside. Oceania (already printed
+  with a water border) is unchanged.
+- Base CATAN and C&K (3–6 players) have the same ring so harbors sit on water
+  instead of hanging over the frame. It allows no ships and has no pirate:
+  pirate moves are gated on `allow_ships` in Python, Rust, the test-position
+  editor and snapshot import, and editor knights must touch land. Harbors,
+  tiles and the robber are unchanged.
+- Printed hexes, vertices and edges keep their pre-ring IDs and order; ring
+  parts are numbered after them. Research layout shufflers
+  (`experiment_trader`, `experiment_jev_brief`, `fit_brief_importance`,
+  `experiment_opening`) shuffle land only; their board fingerprints match the
+  pre-ring values.
+- Verified: the full Python suite per file (three optional external-benchmark
+  files skip; `test_seafarers_saves` has one failure that predates this work)
+  and the JS checks. New tests fail on the old code. Isolated Chromium: every
+  Seafarers ring hex is a legal pirate target and a click moved the pirate
+  there; Base robber targets exclude sea; 2D and HD-2D render both. Two Codex
+  adversarial reviews; their findings are fixed.
   Evidence: `work/sea-ring-20261005/`.
-- Limitation: vertex/edge IDs on these four maps were renumbered. Test cases
-  and replay records saved earlier on them no longer load, and older
-  benchmarks on them used the smaller boards. No such saved files were found.
-  Next: a human playtest of the larger boards.
-
+- Limitation: test cases and replay records saved before the ring are rejected
+  (the board gained hexes). No such files were found; saved rooms keep their
+  stored board. Next: a human playtest of the larger boards.
 ## Playable 2D / HD-2D and compact trading, 5 October 2026
 
 - The playable game now offers **2D** and **HD-2D**. The former 3D choice and

@@ -68,10 +68,28 @@ def _sea_ring(positions: set[tuple[int, int]]) -> set[tuple[int, int]]:
     """Open sea one cell beyond the printed map.
 
     Without it, coasts on the map's edge touch no sea hex, so the pirate could
-    never block them. The ring is ordinary sailable sea. It contains the printed
-    frame sea areas where some scenarios start the pirate.
+    never block them and harbors would hang over the frame. The ring is ordinary
+    sea (sailable when the map allows ships). It contains the printed frame sea
+    areas where some scenarios start the pirate.
     """
     return {(q + dq, k + dk) for q, k in positions for dq, dk in _HALF_ROW_NEIGHBORS} - positions
+
+
+def _cell_order(original: set[tuple[int, int]], ring: set[tuple[int, int]]) -> list[tuple[int, int]]:
+    """Printed cells first, so their hex, vertex and edge IDs predate the ring."""
+    key = lambda p: (p[1], p[0])
+    return sorted(original, key=key) + sorted(ring - original, key=key)
+
+
+def _point_order(all_points: set[tuple[float, float]], printed: set[tuple[float, float]]) -> list[tuple[float, float]]:
+    """Printed vertices keep their pre-ring numbering; ring-only vertices follow."""
+    key = lambda p: (p[1], p[0])
+    return sorted(printed, key=key) + sorted(all_points - printed, key=key)
+
+
+def _edge_order(edge_hexes: dict[tuple[str, str], list[Terrain]], printed: set[str]):
+    """Printed edges keep their pre-ring numbering; edges reaching the ring follow."""
+    return sorted(edge_hexes.items(), key=lambda item: (not printed.issuperset(item[0]), item[0]))
 
 
 def _islands(specs: dict[tuple[int, int], tuple[Terrain, int | None]], scenario: str) -> dict[str, set[tuple[int, int]]]:
@@ -155,13 +173,16 @@ def _new_shores(players: int) -> tuple[set[tuple[int, int]], dict[tuple[int, int
 
 def _assemble(scenario_id: str, players: int, seed: int | None) -> Scenario:
     positions, land_specs, islands = _new_shores(players) if scenario_id == "new-shores" else _four_islands(players)
-    frame_positions = _sea_ring(positions)
-    positions |= frame_positions
+    printed_frame = {(3, -1), (3, 13) if players == 4 and scenario_id == "new-shores" else (3, 11)}
+    ring = _sea_ring(positions) - printed_frame
+    frame_positions = printed_frame | ring
+    printed_cells = positions | printed_frame
     size = 52.0
     raw: dict[tuple[int, int], tuple[str, Terrain, int | None, list[tuple[float, float]]]] = {}
     all_points: set[tuple[float, float]] = set()
+    printed_points: set[tuple[float, float]] = set()
     centers: dict[str, dict[str, float]] = {}
-    for q, r in sorted(positions, key=lambda p: (p[1], p[0])):
+    for q, r in _cell_order(printed_cells, ring):
         hex_id = f"h_q{q}_r{r}"
         terrain, number = land_specs.get((q, r), (Terrain.SEA, None))
         cx, cy = 80 + size * 1.5 * q, 80 + size * math.sqrt(3) * 0.5 * r
@@ -169,8 +190,10 @@ def _assemble(scenario_id: str, players: int, seed: int | None) -> Scenario:
                     round(cy + size * math.sin(math.radians(60 * i)), 3)) for i in range(6)]
         raw[(q, r)] = (hex_id, terrain, number, corners)
         all_points.update(corners)
+        if (q, r) in printed_cells:
+            printed_points.update(corners)
         centers[hex_id] = {"x": round(cx, 3), "y": round(cy, 3)}
-    point_ids = {p: f"v{i:03d}" for i, p in enumerate(sorted(all_points, key=lambda p: (p[1], p[0])))}
+    point_ids = {p: f"v{i:03d}" for i, p in enumerate(_point_order(all_points, printed_points))}
     edge_hexes: dict[tuple[str, str], list[Terrain]] = {}
     hexes: dict[str, Hex] = {}
     pos_hex: dict[tuple[int, int], str] = {}
@@ -185,7 +208,8 @@ def _assemble(scenario_id: str, players: int, seed: int | None) -> Scenario:
             edge_hexes.setdefault(pair, []).append(terrain)
     edges: dict[str, Edge] = {}
     edge_layout: dict[str, dict[str, str]] = {}
-    for i, (pair, adjacent) in enumerate(sorted(edge_hexes.items())):
+    printed_vertices = {point_ids[p] for p in printed_points}
+    for i, (pair, adjacent) in enumerate(_edge_order(edge_hexes, printed_vertices)):
         allows: set[RouteKind] = set()
         if any(t is not Terrain.SEA for t in adjacent):
             allows.add(RouteKind.ROAD)
@@ -324,9 +348,9 @@ def _assemble_custom(
     extra_port_resources: tuple[Resource, ...] = (),
     sea_ring: bool = False,
 ) -> Scenario:
-    if sea_ring:
-        frame_positions = set(frame_positions) | _sea_ring(set(positions))
-    positions = set(positions) | set(frame_positions)
+    printed_cells = set(positions) | set(frame_positions)
+    ring = _sea_ring(set(positions)) - printed_cells if sea_ring else set()
+    frame_positions = set(frame_positions) | ring
     rng = random.Random(seed)
     shuffled_terrain = list(fog_terrains); rng.shuffle(shuffled_terrain)
     shuffled_numbers = list(fog_numbers); rng.shuffle(shuffled_numbers)
@@ -342,8 +366,9 @@ def _assemble_custom(
     size = 52.0
     raw: dict[tuple[int, int], tuple[str, Terrain, int | None, list[tuple[float, float]]]] = {}
     all_points: set[tuple[float, float]] = set()
+    printed_points: set[tuple[float, float]] = set()
     centers: dict[str, dict[str, Any]] = {}
-    for q, r in sorted(positions, key=lambda p: (p[1], p[0])):
+    for q, r in _cell_order(printed_cells, ring):
         hex_id = f"h_q{q}_r{r}"
         terrain, number = visible_specs.get((q, r), (Terrain.SEA, None))
         cx, cy = 80 + size * 1.5 * q, 80 + size * math.sqrt(3) * 0.5 * r
@@ -354,8 +379,10 @@ def _assemble_custom(
                     round(cy + size * math.sin(math.radians(angle + 60 * i)), 3)) for i in range(6)]
         raw[(q, r)] = (hex_id, terrain, number, corners)
         all_points.update(corners)
+        if (q, r) in printed_cells:
+            printed_points.update(corners)
         centers[hex_id] = {"x": round(cx, 3), "y": round(cy, 3)}
-    point_ids = {point: f"v{i:03d}" for i, point in enumerate(sorted(all_points, key=lambda p: (p[1], p[0])))}
+    point_ids = {point: f"v{i:03d}" for i, point in enumerate(_point_order(all_points, printed_points))}
     edge_hexes: dict[tuple[str, str], list[Terrain]] = {}
     hexes: dict[str, Hex] = {}
     pos_hex: dict[tuple[int, int], str] = {}
@@ -373,7 +400,8 @@ def _assemble_custom(
             edge_hexes.setdefault(tuple(sorted((a, vertices[(i + 1) % 6]))), []).append(terrain)
     edges: dict[str, Edge] = {}
     edge_layout: dict[str, dict[str, str]] = {}
-    for i, (pair, adjacent) in enumerate(sorted(edge_hexes.items())):
+    printed_vertices = {point_ids[p] for p in printed_points}
+    for i, (pair, adjacent) in enumerate(_edge_order(edge_hexes, printed_vertices)):
         allows: set[RouteKind] = set()
         if any(t is not Terrain.SEA for t in adjacent):
             allows.add(RouteKind.ROAD)
@@ -436,7 +464,7 @@ def _base(players: int, seed: int | None) -> Scenario:
     return _assemble_custom("base", "CATAN", players, seed, _standard_19(), specs, {"main": set(specs)},
                             start_regions=frozenset({"main"}), target_score=10, bonus_points=0,
                             port_count=9, port_regions=frozenset({"main"}), pirate_position=None,
-                            allow_ships=False)
+                            allow_ships=False, sea_ring=True)
 
 
 def _base_extended(players: int, seed: int | None) -> Scenario:
@@ -458,7 +486,8 @@ def _base_extended(players: int, seed: int | None) -> Scenario:
     return _assemble_custom("base", "CATAN", players, seed, set(specs), specs, {"main": set(specs)},
                             start_regions=frozenset({"main"}), target_score=10, bonus_points=0,
                             port_count=11, port_regions=frozenset({"main"}), pirate_position=None,
-                            allow_ships=False, pointy=True, extra_port_resources=(Resource.WOOL,))
+                            allow_ships=False, pointy=True, extra_port_resources=(Resource.WOOL,),
+                            sea_ring=True)
 
 
 _FOG_TERRAINS = (Terrain.SEA, Terrain.SEA, Terrain.GOLD, Terrain.GOLD,

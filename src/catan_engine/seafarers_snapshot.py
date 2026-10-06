@@ -294,6 +294,8 @@ def _validate(game, baseline):
         hid = getattr(game.board, token)
         _require(hid is None or hid in game.board.hexes and (game.board.hexes[hid].terrain is Terrain.SEA) == terrain_check
                  and (hid not in game.fog_truth or hid in game.discovered_fog), "invalid robber/pirate location")
+    # Base's outer sea ring holds harbors only; it has no pirate.
+    _require(game.scenario.allow_ships or game.board.pirate_hex is None, "this map has no pirate")
     _require(set(game.bank) == set(Resource) and set(game.commodity_bank) == set(Commodity), "bank resource mismatch")
     islands = set(game.scenario.island_by_vertex.values())
     cards = Counter(game.development_deck)

@@ -48,11 +48,12 @@ def grant(game, pid, **resources):
 @pytest.mark.parametrize("count", [5, 6])
 def test_expanded_board_and_supplies(count):
     game = SeafarersGame("base", count, seed=1)
-    assert Counter(h.terrain for h in game.board.hexes.values()) == {
+    frame = set(game.layout["frame_hex_ids"])
+    assert Counter(h.terrain for h in game.board.hexes.values() if h.id not in frame) == {
         Terrain.FOREST: 6, Terrain.PASTURE: 6, Terrain.FIELDS: 6,
         Terrain.HILLS: 5, Terrain.MOUNTAINS: 5, Terrain.DESERT: 2,
     }
-    assert Counter(h.number for h in game.board.hexes.values()) == {
+    assert Counter(h.number for h in game.board.hexes.values() if h.id not in frame) == {
         None: 2, 2: 2, 12: 2, **{n: 3 for n in (3, 4, 5, 6, 8, 9, 10, 11)},
     }
     assert len(game.scenario.ports) == 11

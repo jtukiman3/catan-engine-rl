@@ -46,6 +46,8 @@ def edit_position(game, data):
         if kind == "remove_knight":
             g.board.knights.pop(target, None)
         else:
+            if target not in g.scenario.island_by_vertex:
+                raise ValueError("knights must touch land")
             if target in g.board.buildings:
                 raise ValueError("knights cannot share a building intersection")
             g.board.knights[target] = Knight(pid, KnightLevel[kind])
@@ -61,6 +63,8 @@ def edit_position(game, data):
             g.walls.add(target)
     elif kind in {"robber", "pirate"}:
         h = g.board.hexes.get(target)
+        if kind == "pirate" and not g.scenario.allow_ships:
+            raise ValueError("this map has no pirate")
         if h is None or (h.terrain is Terrain.SEA) != (kind == "pirate"):
             raise ValueError("pirate needs sea; robber needs land")
         setattr(g.board, kind + "_hex", target)

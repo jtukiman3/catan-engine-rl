@@ -73,6 +73,18 @@ def test_pirate_can_block_a_coast_on_the_printed_map_edge() -> None:
     assert game._can_place_route(0, edge.id, RouteKind.ROAD, setup=True)
 
 
+@pytest.mark.parametrize("players", [4, 6])
+def test_base_sea_ring_offers_no_pirate(players: int) -> None:
+    game = SeafarersGame("base", players, seed=2)
+    assert any(h.terrain is Terrain.SEA for h in game.board.hexes.values())
+    game.phase, game.acting_players = "move_token", [0]
+    tokens = {a["token"] for a in game.view(0)["legal_actions"]}
+    assert tokens == {"robber"}
+    sea = next(h.id for h in game.board.hexes.values() if h.terrain is Terrain.SEA)
+    with pytest.raises(IllegalAction):
+        game.act(0, {"type": "move_token", "token": "pirate", "hex": sea})
+
+
 def test_all_bot_match_finishes() -> None:
     game = SeafarersGame("four-islands", 3, seed=1)
     for player in game.players:

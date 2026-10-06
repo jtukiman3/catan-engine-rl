@@ -204,6 +204,10 @@ impl Game {
     pub(crate) fn token_actions(&self, pid: usize) -> Vec<Value> {
         let mut out = vec![];
         for pirate in [false, true] {
+            // Base boards have an outer sea ring but no pirate.
+            if pirate && !self.sea.allow_ships {
+                continue;
+            }
             for (i, h) in self.board.hexes.iter().enumerate() {
                 let current = if pirate { self.sea.pirate } else { self.robber };
                 if (h.terrain == "SEA") == pirate
