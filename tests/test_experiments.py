@@ -316,8 +316,9 @@ def test_report_rebuilds_identically_with_every_section(parallel_run):
 
 def test_rerun_resumes_and_a_changed_spec_is_refused(parallel_run, tmp_path):
     directory, _ = parallel_run
+    lines = len(ex.read_index())
     again = ex.run(spec(), directory, workers=2)
-    assert (again["run"], again["skipped"]) == (0, 6)
+    assert (again["run"], again["skipped"]) == (0, 6) and len(ex.read_index()) == lines  # nothing new to index
     with pytest.raises(ex.ExperimentError, match="different experiment.*rules"):
         ex.run(spec(rules={"scenario": "base", "players": 3, "max_steps": 4999}), directory)
     with pytest.raises(ex.ExperimentError, match="not an experiment directory"):

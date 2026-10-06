@@ -630,7 +630,8 @@ def run(spec: dict[str, Any], output: str | Path | None = None, *, workers: int 
     entry["finished"] = _now()
     _write_json(directory / "spec.json", stored)
     report = write_report(directory)
-    append_index(index_entry(stored, report, directory))
+    if pending:  # a rerun that found everything finished adds no line
+        append_index(index_entry(stored, report, directory))
     return {"directory": str(directory), "tasks": len(tasks), "run": len(pending),
             "skipped": len(tasks) - len(pending), "spec": stored, "report": report}
 

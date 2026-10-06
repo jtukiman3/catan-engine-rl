@@ -235,7 +235,7 @@ PYTHONPATH=src python -m catan_engine.experiments index --policy builder --rules
 - `run SPEC [--output DIR] [--workers N] [--index FILE]` validates the spec
   (every problem is listed; nothing runs), resolves it, computes each policy's
   behaviour fingerprint (cached), plays the missing tasks, writes the report
-  and appends a line to the run index. The default directory is
+  and appends a line to the run index (only when it played games). The default directory is
   `work/experiments/<name>/`. Rerunning resumes: finished tasks are skipped
   (`0 new games, N already finished`). A directory holding a different
   resolved spec is refused, naming what differs (`rules`, `lineup`, `code`,
