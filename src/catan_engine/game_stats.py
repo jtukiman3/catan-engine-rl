@@ -418,7 +418,7 @@ def _records_from_file(path: Path, *, explicit: bool) -> list[GameRecord | dict[
         except Unsupported as error:
             result.append(_failure(source, "unsupported", str(error),
                                    document.get("seats") if isinstance(document, dict) else None))
-        except (KeyError, IndexError, TypeError, ValueError, OSError) as error:
+        except (KeyError, IndexError, TypeError, ValueError, OSError, EOFError) as error:  # incl. a cut gzip replay
             result.append(_failure(source, "unsupported", f"malformed record: {type(error).__name__}: {error}"))
     return result
 
