@@ -60,7 +60,8 @@ several `policy_hash` values (`*`).
 ## Official and exploratory runs
 
 A run is **official** only if, when it ran, the tree was clean under `src/`
-and the spec file was committed and unchanged. Anything else is
+and the spec file was committed and unchanged, and its content is the spec
+that ran (a spec changed in memory, e.g. through the Python API, is not). Anything else is
 **exploratory**: shown in the report header and the index, never refused. A
 directory resumed by several runs is official only if every run was. Cite
 official runs as evidence; use exploratory ones for development.

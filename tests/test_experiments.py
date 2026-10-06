@@ -730,3 +730,13 @@ def test_resume_and_verify_check_every_row_against_its_task(parallel_run, tmp_pa
     with pytest.raises(ex.ExperimentError, match=f"{row['task_id']}: replay max_steps"):
         ex.run(spec(), tmp_path / "replay")
     assert ex.verify(tmp_path / "replay", workers=2)["failed"] == 1
+
+
+@pytest.mark.skipif(not IN_GIT, reason="needs a git checkout")
+def test_official_needs_the_run_spec_to_equal_the_committed_file():
+    path = ROOT / "experiments" / "specs" / "smoke-base3p.json"
+    committed = json.loads(path.read_text())
+    assert ex._status({"dirty_src": []}, str(path), committed)[0] == "official"
+    changed = {**committed, "boards": {**committed["boards"], "count": 1}}
+    assert ex._status({"dirty_src": []}, str(path), changed) == (
+        "exploratory", "spec differs from the committed file")

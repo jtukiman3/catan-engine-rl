@@ -539,8 +539,9 @@ def _spec_committed(spec_path: str | None) -> bool:
         return False
 
 
-def _status(git: dict[str, Any], spec_path: str | None) -> tuple[str, str]:
-    """``official`` needs a clean ``src/`` and a committed spec; anything else is exploratory (never refused)."""
+def _status(git: dict[str, Any], spec_path: str | None, spec: dict[str, Any] | None = None) -> tuple[str, str]:
+    """``official`` needs a clean ``src/`` and a committed spec file whose content is the spec that ran;
+    anything else is exploratory (never refused)."""
     reasons = []
     if git.get("dirty_src") is None:
         reasons.append("no git")
@@ -548,6 +549,13 @@ def _status(git: dict[str, Any], spec_path: str | None) -> tuple[str, str]:
         reasons.append(f"{len(git['dirty_src'])} dirty path(s) under src/")
     if not _spec_committed(spec_path):
         reasons.append("spec file not committed")
+    else:
+        try:
+            same = spec is None or json.loads(Path(spec_path).read_text()) == spec
+        except (OSError, ValueError):
+            same = False
+        if not same:
+            reasons.append("spec differs from the committed file")
     return ("exploratory", "; ".join(reasons)) if reasons else ("official", "clean src/ and committed spec")
 
 
@@ -665,7 +673,7 @@ def run(spec: dict[str, Any], output: str | Path | None = None, *, workers: int 
                                                  workers=workers)
         stored["behavior"] = {name: fingerprints.summary(value) for name, value in sorted(found.items())}
     git = _git()
-    status, reason = _status(git, spec_path)
+    status, reason = _status(git, spec_path, spec)
     entry = {"started": _now(), "finished": None, "workers": workers, "tasks_run": 0,
              "tasks_skipped": len(tasks) - len(pending), "git": git, "status": status, "status_reason": reason}
     stored["provenance"]["runs"].append(entry)
