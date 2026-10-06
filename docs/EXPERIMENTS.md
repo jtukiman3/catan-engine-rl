@@ -377,10 +377,16 @@ root. `workers` (spec or `--workers`) is not part of the experiment's identity.
 - Report timing per policy: pooled mean seconds per decision, and the median
   over seat-games of each game's own p95 (rows keep per-seat p50/p95/max, not
   every decision).
-- Trajectories use completed games; later rounds have fewer games (`n`).
+- Trajectories use completed games, and a game that has finished keeps its
+  final state (`final_state` in the box score) in every later round, so the
+  means are not conditioned on survival (fast wins would otherwise drop out
+  of later rounds). Each point shows `running`, the games still in play.
 - Strength and seat position use decided (completed) games only. Truncated
   games are censored: counted, warned about, and kept in the box score's own
   stratum, never scored as losses. A run with no decided game exits 1.
+  Placements, trades and dice also summarize completed games only;
+  `report.json` `truncated` holds the truncated games' count and the same
+  three summaries (when there are any), and report.md shows them separately.
 - Wilson intervals treat seat-games as independent; they are omitted for a
   policy that fills several seats of one game. The board-clustered bootstrap
   resamples board indices (all dice seeds and rotations of a board together)

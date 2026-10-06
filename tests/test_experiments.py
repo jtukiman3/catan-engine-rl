@@ -640,3 +640,38 @@ def test_banks_are_validated_and_the_cache_key_includes_the_evaluator(tmp_path, 
     monkeypatch.setattr(fp, "EVALUATOR", "0" * 8)  # a changed evaluator never reuses old results
     fp.cached_fingerprints({"random": "r1"}, fp.parse_rules_id("base3p"), cache=tmp_path / "cache")
     assert len(calls) == 2
+
+
+def test_trajectories_carry_finished_games_forward(parallel_run):
+    directory, _ = parallel_run
+    report = ex.build_report(directory)
+    builder = report["trajectories"]["builder"]
+    assert all(point["games"] == 6 for point in builder)  # every completed seat-game, every round
+    running = [point["running"] for point in builder]
+    assert running == sorted(running, reverse=True) and running[-1] < 6  # fast wins stop running
+    seats = [seat for row in rows_of(directory) for seat in row["stats"]["seats"] if seat["label"] == "builder"]
+    last = builder[-1]["round"]
+    states = [next((x for x in seat["rounds"] if x["round"] == last), seat["final_state"]) for seat in seats]
+    assert builder[-1]["vp"] == round(sum(x["vp"] for x in states) / len(states), 4)
+    assert sum(x is seat["final_state"] for x, seat in zip(states, seats)) == 6 - builder[-1]["running"]
+    assert all(seat["final_state"]["vp"] >= 10 for seat in seats)  # the Builder won all six: winners carry 10+
+    assert "finished games keep their final state" in (directory / "report.md").read_text()
+
+
+def test_placement_trade_and_dice_summaries_keep_truncated_games_apart(tmp_path):
+    capped = spec(boards={"count": 2, "seed": 7}, lineup=["builder", "weighted", "random"],
+                  rules={"scenario": "base", "players": 3, "max_steps": 300})
+    ex.run(capped, tmp_path / "capped", workers=3)
+    rows = rows_of(tmp_path / "capped")
+    truncated = sum(row["outcome"] == "truncated" for row in rows)
+    completed = len(rows) - truncated
+    assert truncated and completed, [row["outcome"] for row in rows]
+    report = ex.build_report(tmp_path / "capped")
+    assert report["placements"]["builder"]["seat_games"] == completed
+    assert report["trades"]["policies"]["builder"]["seat_games"] == completed
+    assert report["dice"]["games"] == completed
+    stratum = report["truncated"]
+    assert stratum["games"] == truncated
+    assert stratum["placements"]["builder"]["seat_games"] == truncated
+    assert stratum["trades"]["policies"]["builder"]["seat_games"] == truncated and stratum["dice"]["games"] == truncated
+    assert f"Truncated games ({truncated}" in (tmp_path / "capped" / "report.md").read_text()

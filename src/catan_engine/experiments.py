@@ -986,27 +986,37 @@ def _trades(entries: list[tuple[str, dict, dict]]) -> dict[str, Any]:
 
 
 def _trajectories(entries: list[tuple[str, dict, dict]]) -> dict[str, Any]:
+    """Mean VP, hand and income per round over every seat-game; a finished game keeps its final state.
+
+    Averaging only games still running would condition on survival (fast wins
+    drop out of later rounds); ``running`` counts the games still in play.
+    """
     result = {}
     for name in sorted({label for label, _, _ in entries}):
-        rounds: dict[int, list[dict]] = defaultdict(list)
-        for label, seat, _ in entries:
-            if label == name:
-                for snapshot in seat["rounds"]:
-                    rounds[snapshot["round"]].append(snapshot)
-        result[name] = [{"round": r, "n": len(s), "vp": _mean([x["vp"] for x in s]),
-                         "hand": _mean([sum(x["hand"].values()) for x in s]),
-                         "income": _mean([sum(x["income"].values()) for x in s])}
-                        for r, s in sorted(rounds.items())]
+        seats = [seat for label, seat, _ in entries if label == name]
+        last = max((snapshot["round"] for seat in seats for snapshot in seat["rounds"]), default=0)
+        points = []
+        for number in range(1, last + 1):
+            states, running = [], 0
+            for seat in seats:
+                snapshot = next((x for x in seat["rounds"] if x["round"] == number), None)
+                running += snapshot is not None
+                states.append(snapshot or seat.get("final_state") or seat["rounds"][-1])
+            points.append({"round": number, "games": len(states), "running": running,
+                           "vp": _mean([x["vp"] for x in states]),
+                           "hand": _mean([sum(x["hand"].values()) for x in states]),
+                           "income": _mean([sum(x["income"].values()) for x in states])})
+        result[name] = points
     return result
 
 
-def _dice(rows: list[dict[str, Any]], aggregate: dict[str, Any]) -> dict[str, Any]:
+def _dice(rows: list[dict[str, Any]], policies: dict[str, Any]) -> dict[str, Any]:
     fairness = [row["stats"]["game"]["dice"]["fairness"] for row in rows
                 if (row.get("stats") or {}).get("status") == "ok"]
     values = [f["p_value"] for f in fairness if f["p_value"] is not None]
     bins = (("p<0.01", 0, 0.01), ("0.01-0.05", 0.01, 0.05), ("0.05-0.25", 0.05, 0.25), ("0.25-1", 0.25, 1.01))
     luck = {name: {"mean_luck": policy["metrics"]["luck"]["mean"], "win_rate_by_luck": policy["win_rate_by_luck"]}
-            for name, policy in aggregate["policies"].items()}
+            for name, policy in policies.items()}
     return {"games": len(values), "p_value_bins": {label: sum(lo <= v < hi for v in values) for label, lo, hi in bins},
             "share_below_0.05": _round(sum(v < 0.05 for v in values) / len(values)) if values else None,
             "mean_sevens": _mean([f["sevens"] for f in fairness]),
@@ -1071,8 +1081,9 @@ def build_report(directory: str | Path) -> dict[str, Any]:
             warnings.append(f"box-score check failed: {key} = {checks[key]} (must be 0)")
     if headless.EXTERNAL_POLICIES & set(spec["lineup"]):
         warnings.append("external policies (jev) are not seed-reproducible")
-    entries = _seat_entries(valid)
-    completed_entries = _seat_entries(valid, completed_only=True)
+    completed = [row for row in valid if row["outcome"] == "completed"]
+    censored = [row for row in valid if row["outcome"] == "truncated"]
+    completed_entries, censored_entries = _seat_entries(completed), _seat_entries(censored)
     runs = spec["provenance"]["runs"]
     return {
         "schema_version": SCHEMA_VERSION,
@@ -1099,10 +1110,14 @@ def build_report(directory: str | Path) -> dict[str, Any]:
         "seat_position": _seat_position(spec, valid),
         "per_board": _per_board(spec, valid),
         "box_score": {"policies": aggregate["policies"], "truncated_policies": aggregate["truncated_policies"]},
-        "placements": _placements(entries),
-        "trades": _trades(entries),
+        "placements": _placements(completed_entries),
+        "trades": _trades(completed_entries),
         "trajectories": _trajectories(completed_entries),
-        "dice": _dice(valid, aggregate),
+        "dice": _dice(completed, aggregate["policies"]),
+        # Censored at the decision cap: the same summaries, never pooled with completed games.
+        "truncated": {"games": len(censored),
+                      **({"placements": _placements(censored_entries), "trades": _trades(censored_entries),
+                          "dice": _dice(censored, aggregate["truncated_policies"])} if censored else {})},
         "timing": _timing(valid),
         "games": _game_rows(rows),
     }
@@ -1128,6 +1143,43 @@ def _table(header: list[str], rows: list[list[Any]]) -> list[str]:
     cell = lambda value: "-" if value is None else str(value)
     return ["| " + " | ".join(header) + " |", "|" + "---|" * len(header),
             *("| " + " | ".join(cell(v) for v in row) + " |" for row in rows)]
+
+
+def _placement_lines(placements: dict[str, Any], tag: Callable[[str], str]) -> list[str]:
+    picks = sorted({k for p in placements.values() for k in p["mean_rank_by_pick"]}, key=int)
+    return _table(["policy", "seat-games", *(f"rank pick {k}" for k in picks), "pips below best", "start pips",
+                   "diversity", "port rate"],
+                  [[tag(name), p["seat_games"], *(p["mean_rank_by_pick"].get(k) for k in picks),
+                    p["mean_pips_below_best"], p["start_pips"], p["start_diversity"], _pct(p["port_rate"])]
+                   for name, p in placements.items()])
+
+
+def _trade_lines(trades: dict[str, Any], tag: Callable[[str], str]) -> list[str]:
+    lines = _table(["policy", "player trades/game", "trade->build", "with leader", "tied leader", "proposed",
+                    "bank trades/game", "bank by rate", "bank->build"],
+                   [[tag(name), p["player_trades_per_game"], _pct(p["player_trade_to_build_rate"]),
+                     _pct(p["traded_with_leader_rate"]), _pct(p["traded_with_tied_leader_rate"]),
+                     _pct(p["proposed_share"]), p["bank_trades_per_game"],
+                     " ".join(f"{r} {v}" for r, v in p["bank_trades_per_game_by_rate"].items()) or "-",
+                     _pct(p["bank_trade_to_build_rate"])] for name, p in trades["policies"].items()])
+    if trades["partner_matrix"]:
+        partners = sorted({b for row in trades["partner_matrix"].values() for b in row})
+        lines += ["", "Player trades by policy pair (row policy's side):", ""]
+        lines += _table(["", *map(tag, partners)], [[tag(a), *(row.get(b, 0) for b in partners)]
+                                                   for a, row in trades["partner_matrix"].items()])
+    return lines
+
+
+def _dice_lines(dice: dict[str, Any], tag: Callable[[str], str]) -> list[str]:
+    return [f"Per-game chi-square vs 2d6 p-values over {dice['games']} games: "
+            + ", ".join(f"{k} {v}" for k, v in dice["p_value_bins"].items())
+            + f" (share below 0.05: {_pct(dice['share_below_0.05'])}, expect about 5%). "
+            f"Mean 7s per game {dice['mean_sevens']} vs {dice['mean_sevens_expected']} expected. "
+            "Seat rotations of a board share its dice seed, so these games are not independent dice draws.", "",
+            *_table(["policy", "mean luck", "win rate luck>=1", "win rate luck<1"],
+                    [[tag(name), d["mean_luck"], _pct(d["win_rate_by_luck"]["luck>=1"]["win_rate"]),
+                      _pct(d["win_rate_by_luck"]["luck<1"]["win_rate"])]
+                     for name, d in dice["luck_by_policy"].items()])]
 
 
 def format_report(report: dict[str, Any]) -> str:
@@ -1216,46 +1268,27 @@ def format_report(report: dict[str, Any]) -> str:
             tagged = {tag(name): policy for name, policy in policies.items()}
             lines += [f"[{title}]", "```", game_stats.format_policy_table(tagged),
                       game_stats.format_build_table(tagged), "```", ""]
-    lines += ["## Placements", ""]
-    picks = sorted({k for p in report["placements"].values() for k in p["mean_rank_by_pick"]}, key=int)
-    lines += _table(["policy", *(f"rank pick {k}" for k in picks), "pips below best", "start pips", "diversity",
-                     "port rate"],
-                    [[tag(name), *(p["mean_rank_by_pick"].get(k) for k in picks), p["mean_pips_below_best"],
-                      p["start_pips"], p["start_diversity"], _pct(p["port_rate"])]
-                     for name, p in report["placements"].items()])
-    trades = report["trades"]
-    lines += ["", "## Trades", ""]
-    lines += _table(["policy", "player trades/game", "trade->build", "with leader", "tied leader", "proposed",
-                     "bank trades/game",
-                     "bank by rate", "bank->build"],
-                    [[tag(name), p["player_trades_per_game"], _pct(p["player_trade_to_build_rate"]),
-                      _pct(p["traded_with_leader_rate"]), _pct(p["traded_with_tied_leader_rate"]),
-                      _pct(p["proposed_share"]), p["bank_trades_per_game"],
-                      " ".join(f"{r} {v}" for r, v in p["bank_trades_per_game_by_rate"].items()) or "-",
-                      _pct(p["bank_trade_to_build_rate"])] for name, p in trades["policies"].items()])
-    if trades["partner_matrix"]:
-        partners = sorted({b for row in trades["partner_matrix"].values() for b in row})
-        lines += ["", "Player trades by policy pair (row policy's side):", ""]
-        lines += _table(["", *map(tag, partners)], [[tag(a), *(row.get(b, 0) for b in partners)]
-                                          for a, row in trades["partner_matrix"].items()])
-    lines += ["", "## Trajectories (completed games; mean VP / hand / expected cards per roll)", ""]
+    stratum = report["truncated"]
+    censored = (f"Truncated games ({stratum['games']}, censored at the cap; never pooled with completed games):"
+                if stratum["games"] else None)
+    lines += ["## Placements (completed games)", "", *_placement_lines(report["placements"], tag)]
+    if censored:
+        lines += ["", censored, "", *_placement_lines(stratum["placements"], tag)]
+    lines += ["", "## Trades (completed games)", "", *_trade_lines(report["trades"], tag)]
+    if censored:
+        lines += ["", censored, "", *_trade_lines(stratum["trades"], tag)]
+    lines += ["", "## Trajectories (completed games: mean VP / hand / expected cards per roll; finished games keep "
+              "their final state, `running` = games still in play)", ""]
     trajectories = report["trajectories"]
     rounds = sorted({t["round"] for series in trajectories.values() for t in series})
-    shown = [r for r in rounds if r in (1, 2, 3, 5) or r % 5 == 0]
+    shown = [r for r in rounds if r in (1, 2, 3, 5) or r % 5 == 0 or r == rounds[-1]]
     lines += _table(["policy", *(f"r{r}" for r in shown)],
-                    [[tag(name), *(next((f"{t['vp']}/{t['hand']}/{t['income']} (n{t['n']})" for t in series
-                                    if t["round"] == r), "-") for r in shown)]
+                    [[tag(name), *(next((f"{t['vp']}/{t['hand']}/{t['income']} ({t['running']}/{t['games']} running)"
+                                         for t in series if t["round"] == r), "-") for r in shown)]
                      for name, series in trajectories.items()])
-    dice = report["dice"]
-    lines += ["", "## Dice", "",
-              f"Per-game chi-square vs 2d6 p-values over {dice['games']} games: "
-              + ", ".join(f"{k} {v}" for k, v in dice["p_value_bins"].items())
-              + f" (share below 0.05: {_pct(dice['share_below_0.05'])}, expect about 5%). "
-              f"Mean 7s per game {dice['mean_sevens']} vs {dice['mean_sevens_expected']} expected. "
-              "Seat rotations of a board share its dice seed, so these games are not independent dice draws.", ""]
-    lines += _table(["policy", "mean luck", "win rate luck>=1", "win rate luck<1"],
-                    [[tag(name), d["mean_luck"], _pct(d["win_rate_by_luck"]["luck>=1"]["win_rate"]),
-                      _pct(d["win_rate_by_luck"]["luck<1"]["win_rate"])] for name, d in dice["luck_by_policy"].items()])
+    lines += ["", "## Dice (completed games)", "", *_dice_lines(report["dice"], tag)]
+    if censored:
+        lines += ["", censored, "", *_dice_lines(stratum["dice"], tag)]
     if report["timing"]:
         lines += ["", "## Timing (live; varies between runs)", ""]
         lines += _table(["policy", "decisions", "mean ms", "p95 ms (median game)", "max ms"],
