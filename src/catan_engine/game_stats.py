@@ -644,6 +644,7 @@ class _Analysis:
         self.player_trades: list[dict[str, Any]] = []
         self.bank_trades: list[dict[str, Any]] = []
         self.step_rounds: list[tuple[int, int, str]] = []
+        self.turn_round = 0  # complete rounds when the current normal turn began
 
     # -- hooks: instance attributes of the private replay game only --
 
@@ -692,11 +693,9 @@ class _Analysis:
         if self.start is None:
             self.start = [self._start_placement(seat) for seat in range(self.n)]
         done = len(self.rolls)
-        if done and done % self.n == 0:
-            if done // self.n in ROUND_CHECKPOINTS:
-                for seat in range(self.n):
-                    self.vp_after_round[seat][done // self.n] = self.vp[seat]  # r complete rounds
-            self._snapshot_round(done // self.n)
+        if done and done % self.n == 0 and done // self.n in ROUND_CHECKPOINTS:
+            for seat in range(self.n):
+                self.vp_after_round[seat][done // self.n] = self.vp[seat]  # r complete rounds
         robber = g.board.hexes.get(g.board.robber_hex) if g.board.robber_hex else None
         if robber is not None and pips(robber.number):
             for seat in {b.owner for v in robber.vertices if (b := g.board.buildings.get(v))}:
@@ -963,8 +962,13 @@ class _Analysis:
             count = action.get("count", 1)
             self.bank_trades.append({"step": self.step, "turn": self.step_turn, "seat": player, "rate": rate[1],
                                      "given": {action["give"]: rate[0] * count}, "received": {action["get"]: count}})
-        if self.rolls:  # setup is covered by the placements
-            self.step_rounds.append(((len(self.rolls) - 1) // self.n, player, kind))
+        if not pre_phase.startswith("setup"):  # setup is covered by the placements
+            self.step_rounds.append((self.turn_round, player, kind))
+        if g.phase == "roll" and not getattr(g, "special_turn", False) and g.winner is None:
+            # A normal turn begins (or continues before its roll): its round is the rolls so far.
+            self.turn_round = len(self.rolls) // self.n
+            if self.turn_round > len(self.rounds[0]):  # a round just completed: snapshot before any pre-roll play
+                self._snapshot_round(self.turn_round)
         if g.board.robber_hex != robber and g.board.robber_hex:
             self._token_moved(player, "robber")
         if g.board.pirate_hex != pirate and g.board.pirate_hex:
@@ -1343,22 +1347,26 @@ class _Analysis:
                         income[building.owner][name] += chance * amount
         return income
 
-    def _snapshot_round(self, number: int) -> None:
-        """Every seat after ``number`` complete rounds, just before the next round's first roll."""
+    def _seat_state(self, seat: int, number: int, hands: list[list[int]] | None = None,
+                    income: list[Counter] | None = None) -> dict[str, Any]:
         g = self.game
-        hands, income = _hands(g), self._income_by_material()
-        for seat in range(self.n):
-            p = g.players[seat]
-            owned = Counter(b.kind for b in g.board.buildings.values() if b.owner == seat)
-            self.rounds[seat].append({
-                "round": number, "vp": self.vp[seat], "public_vp": g._score(seat, reveal_vp=False),
+        hands, income = hands or _hands(g), income or self._income_by_material()
+        p = g.players[seat]
+        owned = Counter(b.kind for b in g.board.buildings.values() if b.owner == seat)
+        return {"round": number, "vp": g._score(seat, reveal_vp=True), "public_vp": g._score(seat, reveal_vp=False),
                 "hand": _sparse(hands[seat]),
                 "income": {name: round(value, 4) for name, value in sorted(income[seat].items()) if value},
                 "settlements": owned[BuildingKind.SETTLEMENT],
                 "cities": owned[BuildingKind.CITY] + owned[BuildingKind.METROPOLIS],
                 "routes": sum(r.owner == seat for r in g.board.routes.values()),
                 "development_cards": len(p.development) + len(p.new_development),
-                **({"progress_cards": len(p.progress_cards)} if g.cities_knights else {})})
+                **({"progress_cards": len(p.progress_cards)} if g.cities_knights else {})}
+
+    def _snapshot_round(self, number: int) -> None:
+        """Every seat after ``number`` complete rounds: when the next round's first normal turn begins."""
+        hands, income = _hands(self.game), self._income_by_material()
+        for seat in range(self.n):
+            self.rounds[seat].append(self._seat_state(seat, number, hands, income))
 
     def _seat_placements(self, seat: int) -> dict[str, Any]:
         picks = [pick for pick in self.picks if pick["seat"] == seat]
@@ -1609,6 +1617,7 @@ class _Analysis:
                 },
                 "placements": self._seat_placements(seat),
                 "rounds": self.rounds[seat],
+                "final_state": self._seat_state(seat, len(self.rolls) // self.n),
                 "behavior": {"phase_mix": phase_mix[seat]},
             }
             if g.cities_knights:

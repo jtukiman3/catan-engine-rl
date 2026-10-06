@@ -312,8 +312,12 @@ replay, so they work on any replayable archive:
       strictly more pips), `candidates` (legal vertices) and `best_pips`
     - per seat: `picks`, `pips`, `pips_by_resource`, `diversity` (resources
       with pips; gold counts as one) and `ports`
-14. **Round snapshots** (`rounds`): one per complete round, taken where
-    `vp_after_round` is (just before the next round's first roll): `vp` (true),
+14. **Round snapshots** (`rounds`): one per complete round, taken when the
+    next round's first normal turn begins, before any pre-roll card play
+    (`vp_after_round` keeps its older definition, at the next round's first
+    roll). A record that stops right after a round completes has that
+    snapshot. `final_state` has the same fields at the end of the record, with
+    `round` = complete rounds then. Fields: `vp` (true),
     `public_vp`, `hand` by material, `income` (expected cards per roll by
     material: pips/36 x yield, robber ignored), `settlements`, `cities`
     (incl. metropolises), `routes`, `development_cards` held (and
@@ -335,7 +339,9 @@ replay, so they work on any replayable archive:
 16. **Action mix by phase** (`behavior.phase_mix`): `early`, `mid` and `late`
     thirds of the game's rounds (rounds started = rolls / players, rounded up):
     `rounds`, `own_turns` (rolls), `actions` (this seat's decisions by type,
-    responses and discards included, setup excluded) and `per_turn`
+    responses and discards included, setup excluded) and `per_turn`. A step
+    belongs to the round of the normal turn it happens in, so pre-roll plays
+    count in their own round (also before the game's first roll).
 17. **Dice fairness** (`game.dice.fairness`) [game]: `chi_square` of the
     game's random dice-sum histogram against 2d6 (10 degrees of freedom), its
     `p_value` (closed-form upper tail), `sevens` and `sevens_expected`.

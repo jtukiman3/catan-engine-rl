@@ -894,17 +894,6 @@ def test_traded_with_leader_is_strict_and_ties_are_reported_apart():
     assert (trade["partner_was_leader"], trade["partner_tied_leader"]) == (False, True)
     assert (detail["player_trades_with_leader"], detail["player_trades_with_tied_leader"]) == (0, 1)
 
-def test_traded_with_leader_is_strict_and_ties_are_reported_apart():
-    game = position(phase="action")  # empty board: everyone has 0 public VP, a three-way tie
-    game.players[0].resources[Resource.BRICK] = 1
-    game.players[1].resources[Resource.ORE] = 1
-    box = assert_exact(gs.analyze_position(game, [act(0, type="propose_trade", to=1, give={"BRICK": 1},
-                                                      receive={"ORE": 1}), act(1, type="accept_trade", id=1)]))
-    detail = box["seats"][0]["trading"]["detail"]
-    trade = detail["player_trades"][0]
-    assert (trade["partner_was_leader"], trade["partner_tied_leader"]) == (False, True)
-    assert (detail["player_trades_with_leader"], detail["player_trades_with_tied_leader"]) == (0, 1)
-
 
 def test_a_truncated_gzip_replay_is_one_unsupported_record(tmp_path):
     data = gzip.compress(json.dumps({"x": 1}).encode())
@@ -915,3 +904,29 @@ def test_a_truncated_gzip_replay_is_one_unsupported_record(tmp_path):
     records = gs.load_records(tmp_path)
     assert [r["status"] for r in records] == ["unsupported", "unsupported"]
     assert "EOFError" in records[0]["reason"]
+
+
+def test_pre_roll_actions_belong_to_their_own_round_and_snapshots_precede_them():
+    game = position()
+    game.players[0].development.append("YEAR_OF_PLENTY")
+    plenty = act(0, type="play_development", card="YEAR_OF_PLENTY", resources=["ORE", "ORE"])
+    decisions = [plenty]  # before the very first roll of the game
+    for index in range(4):  # round 1 (3 seats), then seat 0 opens round 2
+        seat = index % 3
+        decisions += [roll(seat, 2), act(seat, type="end_turn")]
+    game.players[0].development.append("YEAR_OF_PLENTY")
+    decisions.insert(7, act(0, type="play_development", card="YEAR_OF_PLENTY", resources=["GRAIN", "GRAIN"]))
+    # decisions: YoP, r0 e, r1 e, r2 e, [round 1 complete] YoP, r0 e
+    box = assert_exact(gs.analyze_position(game, decisions))
+    snapshots = box["seats"][0]["rounds"]
+    assert [s["round"] for s in snapshots] == [1]
+    assert snapshots[0]["hand"] == {"ORE": 2}  # the second Year of Plenty came after the boundary
+    mix = box["seats"][0]["behavior"]["phase_mix"]
+    played = {name: block["actions"].get("play_development", 0) for name, block in mix.items()}
+    assert sum(played.values()) == 2  # the pre-first-roll play is no longer dropped
+    assert played["early"] == 1 and played["mid"] == 1  # rounds 0 and 1 of two: the first and second third
+    # A record ending right after the turn that completes a round still has that round's snapshot.
+    ended = assert_exact(gs.analyze_position(game, decisions[:7]))
+    assert [s["round"] for s in ended["seats"][1]["rounds"]] == [1]
+    final = box["seats"][0]["final_state"]
+    assert final["hand"] == {"ORE": 2, "GRAIN": 2} and final["vp"] == 0 and final["round"] == 1  # complete rounds
