@@ -858,6 +858,10 @@ def test_dice_fairness_chi_square_against_two_dice():
     import math
     assert abs(math.exp(-x) * sum(x ** k / math.factorial(k) for k in range(5)) - 0.05) < 1e-4
     assert gs.dice_fairness({})["p_value"] is None
+    chosen = assert_exact(gs.analyze_position(position(), [roll(0, 2), act(0, type="end_turn")]))
+    assert chosen["game"]["dice"]["fairness"] | {"p_value": None} == {  # injected dice are choices, not 2d6
+        "rolls": 0, "chi_square": None, "p_value": None, "sevens": 0, "sevens_expected": 0.0,
+        "chosen_rolls_excluded": 1}
     box = assert_exact(gs.analyze(gs.record_from_replay(play("base", 3, seed=11, max_steps=500).replay_record())))
     fairness = box["game"]["dice"]["fairness"]
     assert fairness["rolls"] == box["game"]["rolls"] and 0 <= fairness["p_value"] <= 1

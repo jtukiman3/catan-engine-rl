@@ -11,8 +11,9 @@ import hashlib
 import json
 
 from .engine import IllegalAction
-from .rl import SCHEMA_VERSION, SeafarersEnv, observation_from_view
+from .rl import SCHEMA_VERSION, SeafarersEnv, check_board_algorithm, observation_from_view
 from .seafarers import SeafarersGame
+from .seafarers_maps import BOARD_SALT
 
 ENGINE = "rust-catan-v1"
 
@@ -242,7 +243,7 @@ class RustSeafarersEnv(SeafarersEnv):
                   "options": self.options.copy()}
         if self.target_score is not None: record["target_score"] = self.target_score
         if not self.domestic_trade: record["domestic_trade"] = False
-        if self.board_seed is not None: record["board_seed"] = self.board_seed
+        if self.board_seed is not None: record["board_seed"], record["board_algorithm"] = self.board_seed, BOARD_SALT
         if self.players >= 5: record["turn_rule"] = self.turn_rule
         return record
 
@@ -250,6 +251,7 @@ class RustSeafarersEnv(SeafarersEnv):
     def replay(cls, record, *, fast=True, verify=True):
         if record.get("engine") != ENGINE or record.get("schema_version") != SCHEMA_VERSION:
             raise ValueError("unsupported native replay schema or engine")
+        check_board_algorithm(record)
         env = cls(record["scenario"], record["players"], record["max_steps"],
                   cities_knights=record.get("cities_knights", False), target_score=record.get("target_score"),
                   domestic_trade=record.get("domestic_trade", True), turn_rule=record.get("turn_rule", "paired"),

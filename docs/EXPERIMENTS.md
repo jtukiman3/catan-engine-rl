@@ -262,18 +262,25 @@ root. `workers` (spec or `--workers`) is not part of the experiment's identity.
   workers, tasks run and skipped). It is written before the first game, so the
   question and primary metric are fixed first.
 - `code.policies`: per lineup policy a `policy_hash` (12 hex) and its inputs.
-  A fresh worker process builds the policy, lets it make one setup decision
-  (so lazily imported code loads too; external policies such as `jev` are only
-  imported, since a decision would be a paid request), then hashes the file of
-  every loaded `catan_engine` module, plus every module of a `module:factory`
-  policy's own top-level package. The hash also covers the factory config
+  A clean interpreter (`python -c`, not a multiprocessing child, which would
+  re-import the caller's `__main__`) builds the policy, lets it make one setup
+  decision (so lazily imported code loads too; external policies such as `jev`
+  are only imported, since a decision would be a paid request), then hashes the
+  file of every module loaded after interpreter startup outside the standard
+  library: the engine, the policy, any package it imports (site-packages
+  included) and native modules, except `experiments.py` itself. A cached probe
+  is reused within one process only while every hashed file is unchanged. The
+  hash also covers the factory config
   (always `{}` today: specs take no policy arguments), the `artifacts` hashes
   and the whole `src/catan_engine/models/` directory. Every game row carries
   `policy_hashes` (one per seat) and report.md labels policies `name@hash`.
-- `code.source_fingerprints` (engine, `headless.py`, `game_stats.py`,
-  `experiments.py`) and `code.engine` (backend; for `rust` the native module's
-  sha256). Because the code is part of the identity, changing any of it
+- `code.source_fingerprints` (engine, `headless.py`, `game_stats.py`) and
+  `code.engine` (backend; for `rust` the native module's sha256). Because the
+  code that plays and analyzes games is part of the identity, changing it
   refuses a resume: finish the run first, or start a new directory.
+  `experiments.py` is not hashed (report-only edits must not block a resume);
+  its `ROW_SCHEMA` constant is in the identity instead and must be bumped when
+  `run_task` changes what a row means.
 - `games.jsonl.gz`: one row per task in canonical task order: the headless row
   (`seed`, `rotation`, `seats`, `outcome`, `winner`, scores, `actions`, `stats`
   = the verified box score, `timing`) plus `task_id`, `board_index`,
@@ -288,9 +295,13 @@ root. `workers` (spec or `--workers`) is not part of the experiment's identity.
 ### Reproducibility
 
 - Seeds: board *i* gets `sha256("{boards.seed}|board|{i}")` and dice seed *j*
-  of board *i* `sha256("{boards.seed}|dice|{i}|{j}")`, 31 bits each, re-drawn
-  deterministically on a collision. Adding boards or dice seeds keeps the
-  existing tasks and their seeds. Policy seeds follow headless
+  of board *i* `sha256("{boards.seed}|dice|{i}|{j}")`, 48 bits each. A seed
+  depends on its own label only, so adding boards or dice seeds keeps every
+  existing task and seed. Two tasks drawing one seed (astronomically unlikely)
+  is a spec error, never a silent re-draw.
+- Random-board replay records name their board algorithm (`board_algorithm`);
+  replaying one under another algorithm is refused with a clear error instead
+  of failing verification. Policy seeds follow headless
   (`seed * 1009 + seat`).
 - Every game runs in a spawned worker process with `PYTHONHASHSEED=0`, also
   with one worker, so the Builder replays exactly whatever the calling
@@ -324,8 +335,16 @@ root. `workers` (spec or `--workers`) is not part of the experiment's identity.
   over seat-games of each game's own p95 (rows keep per-seat p50/p95/max, not
   every decision).
 - Trajectories use completed games; later rounds have fewer games (`n`).
-- The board-clustered bootstrap resamples board indices (all dice seeds and
-  rotations of a board together). With one board it degenerates to a point.
+- Strength and seat position use decided (completed) games only. Truncated
+  games are censored: counted, warned about, and kept in the box score's own
+  stratum, never scored as losses. A run with no decided game exits 1.
+- Wilson intervals treat seat-games as independent; they are omitted for a
+  policy that fills several seats of one game. The board-clustered bootstrap
+  resamples board indices (all dice seeds and rotations of a board together)
+  and is omitted with fewer than two boards.
+- Dice fairness tests random rolls only; Alchemist and injected rolls are
+  choices and are counted separately (`chosen_rolls_excluded`).
+- Spec validation checks each scenario's own player counts (Oceania: 3-4).
 
 ### Known limitations
 

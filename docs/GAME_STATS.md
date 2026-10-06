@@ -28,6 +28,8 @@ untouched, so frozen experiment fingerprints stay valid.
 - **`GameRecord.board_seed`.** A seeded random base board (`SeafarersGame(board_seed=...)`)
   is part of the game: it comes from the replay record, rebuilds the board on
   replay and is in the record key only when set (older keys are unchanged).
+  Such records also name their `board_algorithm`; a record made by another
+  algorithm is `unsupported` rather than silently replayed on another board.
 - **`analyze(record) -> box_score`.** It re-executes a recorded game in the
   Python engine on its own game instance. A causal reducer turns every card
   movement into ledger entries (see below) and derives the box score from them.
@@ -332,8 +334,10 @@ replay, so they work on any replayable archive:
     `rounds`, `own_turns` (rolls), `actions` (this seat's decisions by type,
     responses and discards included, setup excluded) and `per_turn`
 17. **Dice fairness** (`game.dice.fairness`) [game]: `chi_square` of the
-    game's dice-sum histogram against 2d6 (10 degrees of freedom), its
-    `p_value` (closed-form upper tail), `sevens` and `sevens_expected`. With
+    game's random dice-sum histogram against 2d6 (10 degrees of freedom), its
+    `p_value` (closed-form upper tail), `sevens` and `sevens_expected`.
+    Alchemist and injected rolls are choices, left out and counted in
+    `chosen_rolls_excluded`. With
     few rolls the approximation is rough: a screen, not a test.
 
 Decision timing (seconds per policy decision, per seat) can only be measured

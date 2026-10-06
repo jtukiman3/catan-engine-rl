@@ -33,13 +33,14 @@ import re
 import statistics
 import subprocess
 import sys
+import sysconfig
 import time
 from typing import Any, Callable, Iterator
 
 from . import game_stats, headless
 from .benchmark import source_fingerprints
 from .seafarers import SeafarersGame
-from .seafarers_maps import BOARD_SALT
+from .seafarers_maps import BOARD_SALT, SCENARIO_METADATA
 
 SCHEMA_VERSION = 1
 ROOT = Path(__file__).resolve().parents[2]
@@ -54,7 +55,12 @@ TIMING_FIELDS = ("seconds", "stats_seconds", "timing")
 BOOTSTRAP_DRAWS = 10000
 BOOTSTRAP_SEED = 20261006
 MODELS = Path(__file__).with_name("models")
-_PROBES: dict[tuple, dict[str, str]] = {}  # per process: (policy, backend, scenario, players, C&K) -> modules
+# Bump when run_task's rows change meaning: it is part of the identity, while
+# experiments.py itself is not (report-only edits must not block a resume).
+ROW_SCHEMA = 1
+STDLIB = tuple(str(Path(sysconfig.get_paths()[key]).resolve()) for key in ("stdlib", "platstdlib"))
+# Per process, re-used only while every probed file is unchanged: key -> probe.
+_PROBES: dict[tuple, dict[str, Any]] = {}
 
 
 class SpecError(ValueError):
@@ -97,8 +103,9 @@ def validate(spec: Any) -> list[str]:
         scenario, players = rules.get("scenario"), rules.get("players")
         if scenario not in headless.SCENARIOS:
             errors.append(f"rules.scenario must be one of {', '.join(headless.SCENARIOS)}")
-        if not _is_int(players) or players not in (3, 4, 5, 6):
-            errors.append("rules.players must be 3, 4, 5 or 6")
+        counts = next((item["player_counts"] for item in SCENARIO_METADATA if item["id"] == scenario), (3, 4, 5, 6))
+        if not _is_int(players) or players not in counts:
+            errors.append(f"rules.players must be one of {', '.join(map(str, counts))} for this scenario")
             players = None
         for key in ("cities_knights", "domestic_trade"):
             if key in rules and type(rules[key]) is not bool:
@@ -175,13 +182,14 @@ def _sha256(path: Path) -> str:
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
-def probe_policy(name: str, game: dict[str, Any]) -> dict[str, Any]:
+def probe_policy(name: str, game: dict[str, Any], baseline: frozenset[str] = frozenset()) -> dict[str, Any]:
     """Worker entry point, one fresh process per policy: build it, let it make one decision, hash what loaded.
 
-    Returns sha256 of the file behind every loaded ``catan_engine`` module (and
-    every module of a ``module:factory`` policy's own top-level package), sorted
-    by module name. External policies (``jev``) are only imported: a decision
-    would be a paid request.
+    Returns the file and sha256 of every loaded module outside the standard
+    library (engine, policy code, any package it imports, native modules),
+    sorted by name, except this orchestration module and the interpreter's
+    startup modules (``baseline``). External policies
+    (``jev``) are only imported: a decision would be a paid request.
     """
     factory = headless.resolve_policy(name)
     problem = None
@@ -192,13 +200,50 @@ def probe_policy(name: str, game: dict[str, Any]) -> dict[str, Any]:
             factory(0).choose_action(env.reset(seed=0))
         except Exception as error:  # still hash what loaded; the games will report the failure
             problem = f"{type(error).__name__}: {str(error)[:200]}"
-    roots = {"catan_engine"} | ({name.partition(":")[0].split(".")[0]} if ":" in name else set())
-    modules = {}
+    modules, paths = {}, {}
     for module_name, module in sorted(sys.modules.items()):
         path = getattr(module, "__file__", None)
-        if module_name.split(".")[0] in roots and path and Path(path).is_file():
-            modules[module_name] = _sha256(Path(path))
-    return {"name": name, "modules": modules, "probe_error": problem}
+        if (module_name in baseline or module_name in (__name__, f"{__package__}.experiments", "__main__")
+                or not path):
+            continue
+        resolved = Path(path).resolve()
+        stdlib = str(resolved).startswith(STDLIB) and not {"site-packages", "dist-packages"} & set(resolved.parts)
+        if resolved.is_file() and not stdlib:
+            modules[module_name], paths[module_name] = _sha256(resolved), str(resolved)
+    return {"name": name, "modules": modules, "paths": paths, "probe_error": problem}
+
+
+_PROBE_SCRIPT = (
+    "import sys\n"
+    "baseline = frozenset(sys.modules)\n"
+    "import json\n"
+    "from catan_engine.experiments import probe_policy\n"
+    "print(json.dumps(probe_policy(sys.argv[1], json.loads(sys.argv[2]), baseline)))\n")
+
+
+def _probe_processes(names: list[str], game: dict[str, Any]) -> list[dict[str, Any]]:
+    """One clean interpreter per policy (not a multiprocessing child, which re-imports the caller's
+    ``__main__``), so the loaded set is the policy's own and the same from the CLI, a script or pytest."""
+    env = {**os.environ, "PYTHONHASHSEED": "0",
+           "PYTHONPATH": os.pathsep.join([str(Path.cwd()), *(p for p in sys.path if p)])}
+    processes = [(name, subprocess.Popen([sys.executable, "-c", _PROBE_SCRIPT, name, json.dumps(game)],
+                                         stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, env=env))
+                 for name in names]
+    probes = []
+    for name, process in processes:
+        out, err = process.communicate()
+        if process.returncode:
+            raise SpecError([f"policy {name!r} could not be probed: {(err.strip().splitlines() or ['?'])[-1]}"])
+        probes.append(json.loads(out.strip().splitlines()[-1]))
+    return probes
+
+
+def _probe_current(probe: dict[str, Any]) -> bool:
+    """Every file a cached probe hashed is unchanged (a changed import line changes its file too)."""
+    try:
+        return all(_sha256(Path(probe["paths"][name])) == digest for name, digest in probe["modules"].items())
+    except OSError:
+        return False
 
 
 def _tree_sha256(directory: Path) -> str:
@@ -213,11 +258,9 @@ def policy_hashes(names: list[str], game: dict[str, Any], artifacts: list[dict[s
     ``policy_hash`` (12 hex) is what rows and report labels carry (``name@hash``).
     """
     key = lambda name: (name, game["backend"], game["scenario"], game["players"], game["cities_knights"])
-    missing = sorted({name for name in names if key(name) not in _PROBES})
-    probes: list[dict[str, Any]] = []
-    _parallel(probe_policy, missing, len(missing), game, done=probes.append, fresh=True)
-    for probe in probes:
-        _PROBES[key(probe["name"])] = {"modules": probe["modules"], "probe_error": probe["probe_error"]}
+    missing = sorted({name for name in names if key(name) not in _PROBES or not _probe_current(_PROBES[key(name)])})
+    for probe in _probe_processes(missing, game):
+        _PROBES[key(probe["name"])] = probe
     models = _tree_sha256(MODELS) if MODELS.is_dir() else None
     result = {}
     for name in sorted(set(names)):
@@ -240,8 +283,9 @@ def _engine(backend: str) -> dict[str, Any]:
 
 
 def _code_fingerprints(backend: str) -> dict[str, str]:
+    """The code that plays and analyzes games (experiments.py is covered by ROW_SCHEMA instead)."""
     fingerprints = source_fingerprints(backend=backend)
-    for module in (headless, game_stats, sys.modules[__name__]):
+    for module in (headless, game_stats):
         fingerprints[Path(module.__file__).name] = _sha256(Path(module.__file__))
     return dict(sorted(fingerprints.items()))
 
@@ -266,7 +310,7 @@ def resolve(spec: dict[str, Any]) -> dict[str, Any]:
     probe = {"backend": backend, "scenario": scenario, "players": players, "cities_knights": cities_knights}
     mode = boards.get("mode", "random" if scenario == "base" else "scenario")
     resolved = {
-        "schema_version": SCHEMA_VERSION, "name": spec["name"], "question": spec["question"],
+        "schema_version": SCHEMA_VERSION, "row_schema": ROW_SCHEMA, "name": spec["name"], "question": spec["question"],
         "primary_metric": spec["primary_metric"],
         "rules": {"scenario": scenario, "players": players, "cities_knights": cities_knights,
                   "target_vp": rules.get("target_vp") or standard,
@@ -281,7 +325,7 @@ def resolve(spec: dict[str, Any]) -> dict[str, Any]:
         "record": {"replays": record.get("replays", True), "decision_timing": record.get("decision_timing", True)},
         "artifacts": artifacts,
         "seeds": {"derivation": "sha256('{boards.seed}|board|{i}') and sha256('{boards.seed}|dice|{i}|{j}'), "
-                                "31 bits, re-drawn on a collision",
+                                "48 bits; a collision is an error",
                   "policy": "game seed * 1009 + seat (headless convention)", "pythonhashseed": "0"},
         "code": {"engine": _engine(backend), "source_fingerprints": _code_fingerprints(backend),
                  "policies": policy_hashes(spec["lineup"], probe, artifacts)},
@@ -307,14 +351,16 @@ def load_spec(path: str | Path) -> dict[str, Any]:
 # ---------- tasks ----------
 
 def _derive(base: int, label: str, used: set[int]) -> int:
-    """A 31-bit seed from ``base`` and ``label``; deterministic re-draws avoid duplicates."""
-    for attempt in range(1000):
-        text = f"{base}|{label}" + (f"|{attempt}" if attempt else "")
-        value = int(hashlib.sha256(text.encode()).hexdigest()[:8], 16) & 0x7FFFFFFF
-        if value not in used:
-            used.add(value)
-            return value
-    raise RuntimeError("could not derive a unique seed")
+    """A 48-bit seed from ``base`` and ``label`` alone, so adding tasks never moves another task's seed.
+
+    Two labels drawing one seed would play an identical game twice; at 48 bits
+    that is astronomically unlikely, and it is an error rather than a re-draw.
+    """
+    value = int(hashlib.sha256(f"{base}|{label}".encode()).hexdigest()[:12], 16)
+    if value in used:
+        raise SpecError([f"boards.seed {base} gives two tasks the same seed ({label}); choose another boards.seed"])
+    used.add(value)
+    return value
 
 
 def expand(resolved: dict[str, Any]) -> list[dict[str, Any]]:
@@ -370,18 +416,14 @@ def _hash_seed_zero() -> Iterator[None]:
 
 
 def _parallel(function: Callable[..., Any], items: list[Any], workers: int, *args: Any,
-              done: Callable[[Any], None], fresh: bool = False) -> None:
-    """Run ``function(item, *args)`` in spawned processes (even for one worker) with hash seed 0.
-
-    ``fresh=True`` gives every item its own new process.
-    """
+              done: Callable[[Any], None]) -> None:
+    """Run ``function(item, *args)`` in spawned processes (even for one worker) with hash seed 0."""
     if not items:
         return
     # Submit by importable name: under ``python -m`` this module is __main__.
     worker = getattr(importlib.import_module(f"{__package__}.experiments"), function.__name__)
     context = multiprocessing.get_context("spawn")
-    with _hash_seed_zero(), ProcessPoolExecutor(max_workers=min(workers, len(items)), mp_context=context,
-                                                max_tasks_per_child=1 if fresh else None) as pool:
+    with _hash_seed_zero(), ProcessPoolExecutor(max_workers=min(workers, len(items)), mp_context=context) as pool:
         futures = [pool.submit(worker, item, *args) for item in items]
         try:
             for future in as_completed(futures):
@@ -460,7 +502,10 @@ def _store(directory: Path, row: dict[str, Any], replays: bool) -> dict[str, Any
     replay = row.pop("replay", None)
     if replays and replay is not None:
         row["replay_file"] = f"replays/{row['task_id']}.json.gz"
-        (directory / row["replay_file"]).write_bytes(gzip.compress(json.dumps(replay).encode(), mtime=0))
+        target = directory / row["replay_file"]
+        temporary = target.with_name(target.name + ".tmp")
+        temporary.write_bytes(gzip.compress(json.dumps(replay).encode(), mtime=0))
+        os.replace(temporary, target)  # the row is written only after its replay is complete
     return row
 
 
@@ -541,8 +586,10 @@ def verify_task(row: dict[str, Any], directory: str) -> dict[str, Any]:
     result = {"task_id": row["task_id"]}
     try:
         record = game_stats.record_from_headless_row(row, base=Path(directory))
-    except game_stats.Unsupported as error:
+    except game_stats.Unsupported as error:  # errored games and rows stored without a replay
         return {**result, "status": "skipped", "reason": str(error)}
+    except Exception as error:  # a missing, cut or corrupt replay fails this game, not the batch
+        return {**result, "status": "failed", "reason": f"unreadable replay: {type(error).__name__}: {error}"}
     box = game_stats.analyze(record)
     if box["status"] != "ok":
         return {**result, "status": "failed", "reason": f"{box['status']}: {box.get('reason')}"}
@@ -606,7 +653,8 @@ def _bootstrap(rows: list[dict[str, Any]], policies: list[str], fair: float) -> 
             wins[row["winner_policy"]][row["board_index"]] += 1
     rng = random.Random(BOOTSTRAP_SEED)
     samples: dict[str, list[float]] = {p: [] for p in policies}
-    for _ in range(BOOTSTRAP_DRAWS if boards else 0):
+    draws = BOOTSTRAP_DRAWS if len(boards) >= 2 else 0  # one board has no board-level replication
+    for _ in range(draws):
         drawn = Counter(rng.choices(boards, k=len(boards)))
         for p in policies:
             n = sum(seats[p][b] * k for b, k in drawn.items())
@@ -623,7 +671,7 @@ def _bootstrap(rows: list[dict[str, Any]], policies: list[str], fair: float) -> 
     for i, a in enumerate(policies):
         for b in policies[i + 1:]:
             pairs[f"{a} - {b}"] = interval([x - y for x, y in zip(samples[a], samples[b])])
-    return {"boards": len(boards), "draws": BOOTSTRAP_DRAWS if boards else 0, "seed": BOOTSTRAP_SEED,
+    return {"boards": len(boards), "draws": draws, "seed": BOOTSTRAP_SEED,
             "win_rate": single,
             "excess": {p: None if ci is None else [round(ci[0] - fair, 4), round(ci[1] - fair, 4)]
                        for p, ci in single.items()},
@@ -631,22 +679,29 @@ def _bootstrap(rows: list[dict[str, Any]], policies: list[str], fair: float) -> 
 
 
 def _strength(spec: dict[str, Any], valid: list[dict[str, Any]]) -> dict[str, Any]:
+    """Win rates over decided (completed) games; truncated games are censored and only counted.
+
+    Wilson intervals treat seat-games as independent, so they are omitted for a
+    policy that fills several seats of one game (its seats' outcomes are tied).
+    """
     players = spec["rules"]["players"]
     policies = sorted(set(spec["lineup"]))
     fair = 1 / players
-    boot = _bootstrap(valid, policies, fair)
-    result = {"fair_share": round(fair, 4), "bootstrap": {k: boot[k] for k in ("boards", "draws", "seed")},
-              "policies": {}, "pairs": {}}
+    decided = [row for row in valid if row["outcome"] == "completed"]
+    boot = _bootstrap(decided, policies, fair)
+    result = {"fair_share": round(fair, 4), "games": len(decided), "truncated_games": len(valid) - len(decided),
+              "bootstrap": {k: boot[k] for k in ("boards", "draws", "seed")}, "policies": {}, "pairs": {}}
     rates = {}
     for name in policies:
-        seat_games = sum(row["seats"].count(name) for row in valid)
-        wins = sum(row["winner_policy"] == name for row in valid)
-        scores = [row["true_scores"][s] for row in valid for s, sat in enumerate(row["seats"]) if sat == name]
+        seat_games = sum(row["seats"].count(name) for row in decided)
+        wins = sum(row["winner_policy"] == name for row in decided)
+        scores = [row["true_scores"][s] for row in decided for s, sat in enumerate(row["seats"]) if sat == name]
         rate = wins / seat_games if seat_games else None
         rates[name] = rate
-        wilson = headless.wilson_interval(wins, seat_games)
+        wilson = headless.wilson_interval(wins, seat_games) if spec["lineup"].count(name) == 1 else None
         result["policies"][name] = {
             "seat_games": seat_games, "wins": wins, "win_rate": _round(rate),
+            "truncated_seat_games": sum(row["seats"].count(name) for row in valid) - seat_games,
             "excess": None if rate is None else round(rate - fair, 4),
             "win_rate_wilson95": wilson,
             "excess_wilson95": None if wilson is None else [round(wilson[0] - fair, 4), round(wilson[1] - fair, 4)],
@@ -662,6 +717,7 @@ def _strength(spec: dict[str, Any], valid: list[dict[str, Any]]) -> dict[str, An
 
 def _seat_position(spec: dict[str, Any], valid: list[dict[str, Any]]) -> dict[str, Any]:
     players = spec["rules"]["players"]
+    valid = [row for row in valid if row["outcome"] == "completed"]  # decided games, as in the strength section
     by_seat = [{"games": len(valid), "wins": sum(row["winner"] == s for row in valid)} for s in range(players)]
     for entry in by_seat:
         entry["win_rate"] = _round(entry["wins"] / entry["games"]) if entry["games"] else None
@@ -823,6 +879,10 @@ def build_report(directory: str | Path) -> dict[str, Any]:
                         "result, not a varied-board one")
     if len(rows) != len(valid):
         warnings.append(f"{len(rows) - len(valid)} games errored and are excluded")
+    truncated = sum(row["outcome"] == "truncated" for row in valid)
+    if truncated:
+        warnings.append(f"{truncated} games hit the decision cap: censored, excluded from win rates and seat "
+                        "position (box-score metrics show them as their own stratum)")
     if not_ok:
         warnings.append(f"{len(not_ok)} finished games have no verified box score: {', '.join(not_ok[:10])}")
     for key in ("unattributed_cards", "bank_unattributed_cards", "waterfall_mismatches", "unreconciled_games"):
@@ -873,6 +933,10 @@ def _ci(ci: list[float] | None) -> str:
     return "-" if ci is None else f"[{100 * ci[0]:.1f}, {100 * ci[1]:.1f}]"
 
 
+def _signed(value: float | None) -> str:
+    return "-" if value is None else f"{100 * value:+.1f}%"
+
+
 def _signed_ci(ci: list[float] | None) -> str:
     return "-" if ci is None else f"[{100 * ci[0]:+.1f}, {100 * ci[1]:+.1f}]"
 
@@ -918,20 +982,28 @@ def format_report(report: dict[str, Any]) -> str:
               f"unreconciled {checks['unreconciled_games']} | distinct layouts {integrity['distinct_layouts']}", ""]
     boot = strength["bootstrap"]
     lines += ["## Strength", "",
-              f"Fair share {_pct(strength['fair_share'])}. Wins / seat-games over completed and truncated games "
-              f"(a truncated game has no winner). Wilson 95% treats seat-games as independent; the board-clustered "
-              f"bootstrap resamples {boot['boards']} boards ({boot['draws']} draws, seed {boot['seed']}).", ""]
+              f"Fair share {_pct(strength['fair_share'])}. Wins / seat-games over {strength['games']} decided "
+              f"games ({strength['truncated_games']} truncated games are censored and left out). Wilson 95% "
+              f"treats seat-games as independent (omitted for a policy in several seats); the board-clustered "
+              + (f"bootstrap resamples {boot['boards']} boards ({boot['draws']} draws, seed {boot['seed']})."
+                 if boot["draws"] else "bootstrap needs at least two boards, so it is omitted."), ""]
     lines += _table(["policy", "seat-games", "wins", "win rate", "excess", "Wilson 95%", "excess board-bootstrap 95%",
                      "mean VP"],
                     [[tag(name), p["seat_games"], p["wins"], _pct(p["win_rate"]),
-                      "-" if p["excess"] is None else f"{100 * p['excess']:+.1f}%", _ci(p["win_rate_wilson95"]),
+                      _signed(p["excess"]), _ci(p["win_rate_wilson95"]),
                       _signed_ci(p["excess_board_bootstrap95"]), p["mean_vp"]]
                      for name, p in strength["policies"].items()])
+    metric = h["primary_metric"]
+    value = {"win_rate_excess": lambda p: f"{_signed(p['excess'])} {_signed_ci(p['excess_board_bootstrap95'])}",
+             "win_rate": lambda p: f"{_pct(p['win_rate'])} {_ci(p['win_rate_board_bootstrap95'])}",
+             "mean_vp": lambda p: str(p["mean_vp"])}[metric]
+    lines += ["", f"**Primary metric ({metric}):** "
+              + "; ".join(f"{tag(name)} {value(p)}" for name, p in strength["policies"].items())]
     if strength["pairs"]:
         lines += ["", "Head-to-head (win-rate difference, board bootstrap 95%):", ""]
         lines += _table(["pair", "difference", "95%"],
                         [[" - ".join(map(tag, key.split(" - "))),
-                          "-" if p["win_rate_difference"] is None else f"{100 * p['win_rate_difference']:+.1f}%",
+                          _signed(p["win_rate_difference"]),
                           _signed_ci(p["board_bootstrap95"])] for key, p in strength["pairs"].items()])
     seat = report["seat_position"]
     lines += ["", "## Seat position", ""]
@@ -1032,7 +1104,7 @@ def _progress(started: float) -> Callable[[int, int], None]:
 def _healthy(report: dict[str, Any]) -> bool:
     integrity = report["integrity"]
     return (not integrity["errored"] and not integrity["games_without_ok_box_score"]
-            and not any(integrity["checks"].values()))
+            and not any(integrity["checks"].values()) and integrity["completed"] > 0)
 
 
 def main(argv: list[str] | None = None) -> int:

@@ -372,3 +372,74 @@ def test_cli_run_report_verify(tmp_path):
     path.write_text(json.dumps(spec(lineup=["builder"])))
     invalid = subprocess.run([*command, "run", str(path)], capture_output=True, text=True, env=env)
     assert invalid.returncode == 2 and "lineup has 1 policies for 3 players" in invalid.stderr
+
+
+# ---------- review fixes ----------
+
+def test_scenario_player_counts_and_seed_collisions_are_spec_errors(monkeypatch):
+    errors = ex.validate(spec(rules={"scenario": "oceania", "players": 5}, boards={"count": 1, "seed": 1},
+                              lineup=["random"] * 5))
+    assert any("rules.players must be one of 3, 4 for this scenario" in e for e in errors)
+    monkeypatch.setattr(ex.hashlib, "sha256", lambda data: hashlib.new("sha256", b"same"))
+    with pytest.raises(ex.SpecError, match="same seed"):
+        ex.expand({**ex.resolve(spec()), "dice_per_board": 2})
+
+
+def test_identity_covers_game_code_but_not_report_code():
+    resolved = ex.resolve(spec())
+    assert resolved["row_schema"] == ex.ROW_SCHEMA
+    assert "experiments.py" not in resolved["code"]["source_fingerprints"]
+    assert {"headless.py", "game_stats.py", "seafarers.py"} <= set(resolved["code"]["source_fingerprints"])
+    assert not any(name.endswith("experiments") for p in resolved["code"]["policies"].values() for name in p["modules"])
+
+
+def test_policy_hash_follows_imported_code_outside_the_engine(tmp_path, monkeypatch):
+    (tmp_path / "shared_strategy.py").write_text("FAVOR = True\n")
+    (tmp_path / "probe_policy_pkg.py").write_text(
+        "from catan_engine.rl import RandomPolicy\nimport shared_strategy\n\n"
+        "def factory(seed):\n    return RandomPolicy(seed, favor_building=shared_strategy.FAVOR)\n")
+    monkeypatch.syspath_prepend(str(tmp_path))
+    lineup = ["probe_policy_pkg:factory", "random", "random"]
+    first = ex.resolve(spec(lineup=lineup))["code"]["policies"]["probe_policy_pkg:factory"]
+    assert {"probe_policy_pkg", "shared_strategy"} <= set(first["modules"])
+    (tmp_path / "shared_strategy.py").write_text("FAVOR = False\n")  # same process: the cache must notice
+    second = ex.resolve(spec(lineup=lineup))["code"]["policies"]["probe_policy_pkg:factory"]
+    assert second["policy_hash"] != first["policy_hash"]
+
+
+def test_strength_uses_decided_games_and_honest_intervals(parallel_run, tmp_path):
+    directory, _ = parallel_run
+    report = ex.build_report(directory)
+    assert report["strength"]["games"] == 6 and report["strength"]["truncated_games"] == 0
+    one_board = tmp_path / "one"
+    ex.run(spec(boards={"count": 1, "seed": 7}, lineup=["builder", "random", "random"]), one_board, workers=3)
+    strength = ex.build_report(one_board)["strength"]
+    assert strength["bootstrap"]["draws"] == 0 and strength["policies"]["builder"]["win_rate_board_bootstrap95"] is None
+    assert strength["policies"]["builder"]["win_rate_wilson95"] is not None
+    assert strength["policies"]["random"]["win_rate_wilson95"] is None  # two seats per game: not independent
+
+
+def test_verify_fails_a_missing_or_corrupt_replay_without_stopping(parallel_run, tmp_path):
+    import shutil
+    directory, _ = parallel_run
+    broken = tmp_path / "broken"
+    shutil.copytree(directory, broken)
+    rows = rows_of(broken)
+    (broken / rows[0]["replay_file"]).unlink()
+    (broken / rows[1]["replay_file"]).write_bytes(b"\x1f\x8b not gzip")
+    result = ex.verify(broken, workers=2)
+    assert (result["ok"], result["failed"]) == (4, 2)
+    assert all("unreadable replay" in p["reason"] for p in result["problems"])
+    assert not list((directory / "replays").glob("*.tmp"))
+
+
+def test_random_board_records_name_their_board_algorithm():
+    env = play(headless.make_env("base", 3, max_steps=60, board_seed=3), 2, players=3)
+    record = env.replay_record()
+    assert record["board_algorithm"] == "terrain-and-numbers-v1"
+    other = {**record, "board_algorithm": "terrain-and-numbers-v0"}
+    with pytest.raises(ValueError, match="board algorithm"):
+        SeafarersEnv.replay(other)
+    assert gs.analyze(gs.record_from_replay(record))["status"] == "ok"
+    with pytest.raises(gs.Unsupported, match="board algorithm"):
+        gs.record_from_replay(other)

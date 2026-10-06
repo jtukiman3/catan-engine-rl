@@ -169,6 +169,8 @@ def board_block(game: Any) -> dict[str, Any]:
 def dice_fairness(histogram: Counter | dict[Any, int]) -> dict[str, Any]:
     """How unusual one game's dice were: chi-square of the sum histogram against 2d6.
 
+    Pass random rolls only (the box score leaves out Alchemist and injected rolls).
+
     Ten degrees of freedom (11 sums), so the p-value is the closed-form upper
     tail exp(-x) * sum_{k<5} x^k / k! at x = chi2 / 2. With few rolls the
     chi-square approximation is rough; read it as a screen, not a test.
@@ -237,6 +239,11 @@ def record_from_replay(obj: dict[str, Any], *, labels: list[str] | None = None,
     engine = obj.get("engine") or "python"
     if obj.get("schema_version") not in (None, 1, 2):
         raise Unsupported(f"unknown replay schema {obj.get('schema_version')!r}")
+    from .rl import check_board_algorithm
+    try:
+        check_board_algorithm(obj)
+    except ValueError as error:
+        raise Unsupported(str(error)) from None
     decisions = [_decision(item) for item in obj["decisions"]]
     known: dict[str, Any] = {"steps": len(decisions)}
     if obj.get("fingerprint"):
@@ -569,6 +576,7 @@ class _Analysis:
         self.rolls: list[_Roll] = []
         self.current_roll: _Roll | None = None
         self.dice = Counter()
+        self.random_dice = Counter()
         self.own_dice = [Counter() for _ in range(n)]
         self.chosen_rolls = [0] * n
         self.expected = [0.0] * n
@@ -702,6 +710,8 @@ class _Analysis:
         self.current_roll = roll
         self.episode = roll.episode
         self.dice[roll.total] += 1
+        if not roll.chosen:  # fairness is about the dice: Alchemist and injected rolls are choices
+            self.random_dice[roll.total] += 1
         self.own_dice[pid][roll.total] += 1
         self.chosen_rolls[pid] += roll.chosen
         self.own_turn_ids[pid].append(self.step_turn)
@@ -1860,7 +1870,8 @@ def _run(record: GameRecord, game: SeafarersGame | None, *, verify: bool, ledger
         "rolls": len(analysis.rolls), "winner": game.winner,
         "winner_label": None if game.winner is None else labels[game.winner], "truncated": game.winner is None,
         "dice_histogram": {str(k): analysis.dice[k] for k in range(2, 13)},
-        "dice": {"fairness": dice_fairness(analysis.dice)},
+        "dice": {"fairness": {**dice_fairness(analysis.random_dice),
+                              "chosen_rolls_excluded": sum(analysis.chosen_rolls)}},
         "board": analysis.board, "placements": analysis.picks,
         "barbarian_attacks": analysis.barbarian_attacks if record.cities_knights else None,
         "ledger_entries": len(analysis.ledger), "reconciled": reconciled,

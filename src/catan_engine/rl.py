@@ -18,6 +18,7 @@ from typing import Any, Protocol
 
 from .engine import IllegalAction
 from .seafarers import SeafarersGame
+from .seafarers_maps import BOARD_SALT
 from .visibility import VISIBILITY_VERSION, filter_event, research_value, transition_facts
 
 SCHEMA_VERSION = 2
@@ -240,7 +241,7 @@ class SeafarersEnv:
         if not self.domestic_trade:
             record["domestic_trade"] = False
         if self.board_seed is not None:
-            record["board_seed"] = self.board_seed
+            record["board_seed"], record["board_algorithm"] = self.board_seed, BOARD_SALT
         if self.players >= 5:
             record["turn_rule"] = self.turn_rule
         if self.failed is None:
@@ -257,6 +258,7 @@ class SeafarersEnv:
             raise ValueError("native replay requires RustSeafarersEnv.replay")
         if record.get("schema_version") not in (1, SCHEMA_VERSION):
             raise ValueError("unsupported replay schema")
+        check_board_algorithm(record)
         env = cls(record["scenario"], record["players"], record["max_steps"],
                   cities_knights=record.get("cities_knights", False),
                   target_score=record.get("target_score"),
@@ -269,6 +271,13 @@ class SeafarersEnv:
         if verify and env.fingerprint() != record["fingerprint"]:
             raise ValueError("replay diverged from recorded result")
         return env
+
+
+def check_board_algorithm(record: dict[str, Any]) -> None:
+    """A random-board record names its board algorithm; another algorithm would build another board."""
+    if record.get("board_seed") is not None and record.get("board_algorithm", BOARD_SALT) != BOARD_SALT:
+        raise ValueError(f"replay uses board algorithm {record['board_algorithm']!r}; "
+                         f"this engine builds {BOARD_SALT!r} boards")
 
 
 def observation_from_view(view, *, player, actor, scheduled_actor, steps,
