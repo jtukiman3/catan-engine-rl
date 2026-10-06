@@ -309,17 +309,25 @@ root. `workers` (spec or `--workers`) is not part of the experiment's identity.
   imports lazily, such as the native simulator `expansion_mcts` uses after
   setup, loads too. External policies such as `jev` are only imported, since a
   decision would be a paid request. It then hashes the file of every module
-  loaded after interpreter startup outside the standard library: the engine,
-  the policy, any package it imports (site-packages included) and native
-  extension modules, except the orchestration modules (`experiments.py`,
-  `fingerprints.py`). An audit hook records every other file the probe opened
-  for reading outside the interpreter and its packages (checkpoints, tables);
-  their sha256s are hashed in and listed as `files_read`. Every `CATAN_*`
-  environment variable (except `CATAN_EXPERIMENTS_DIR` and
-  `CATAN_EXPERIMENTS_INDEX`) is hashed in and listed as `environment`, so
-  `CATAN_OPENING_MODEL=...` selects a different version. A cached probe is
-  reused within one process only while every hashed file and the `CATAN_*`
-  environment are unchanged. The hash also covers the factory config
+  loaded after interpreter startup outside the standard library and installed
+  packages: the engine, the policy and native extension modules, except the
+  orchestration modules (`experiments.py`, `fingerprints.py`). Installed
+  packages (site-packages: numpy, torch, ...) count by distribution name and
+  version (`distributions`), which is stable across machines with the same
+  versions. An audit hook records every other file the probe opened only for
+  reading (a mode string without `w`/`a`/`x`/`+`, or `os.open` flags with
+  `O_RDONLY`), outside the interpreter, its packages and volatile places
+  (`/proc`, `/sys`, `/dev`, `/run`, `/var/run`, temp dirs): their sha256s are
+  hashed in as `files_read`, keyed repo-relative (else `~/...`) so the same
+  checkout elsewhere gets the same hash; `files_read_paths` lists the physical
+  paths for information only. Every `CATAN_*` environment variable (except
+  `CATAN_EXPERIMENTS_DIR` and `CATAN_EXPERIMENTS_INDEX`) is hashed in as
+  `environment`, path values in the same portable form, so
+  `CATAN_OPENING_MODEL=...` selects a different version. A checkpoint kept in
+  a temp dir is not tracked: keep checkpoints in the repository's `work/` or
+  pass them as `artifacts`. A cached probe is reused within one process only
+  while every hashed file, distribution version and the `CATAN_*` environment
+  are unchanged. The hash also covers the factory config
   (always `{}` today: specs take no policy arguments), the `artifacts` hashes
   and the whole `src/catan_engine/models/` directory. Every game row carries
   `policy_hashes` (one per seat) and report.md labels policies `name@hash`.

@@ -5,6 +5,7 @@ from collections import Counter
 import hashlib
 import importlib.util
 import json
+import os
 from pathlib import Path
 
 import pytest
@@ -594,31 +595,38 @@ def test_search_policy_native_simulator_is_in_its_hash():
 
 
 def test_catan_environment_and_files_read_are_part_of_the_policy_hash(tmp_path, monkeypatch):
-    weights = tmp_path / "weights.json"
+    import uuid
+    scratch = ROOT / "work" / f"test-probe-{uuid.uuid4().hex[:8]}"  # temp dirs are never hashed
+    scratch.mkdir(parents=True)
+    weights, other = scratch / "weights.json", scratch / "other.json"
     weights.write_text('{"w": 1}')
-    (tmp_path / "file_policy.py").write_text(
-        "import json, os\nfrom catan_engine.rl import RandomPolicy\n\n"
-        "def factory(seed):\n"
-        "    json.loads(open(os.environ['CATAN_TEST_WEIGHTS']).read())\n"
-        "    return RandomPolicy(seed)\n")
-    monkeypatch.syspath_prepend(str(tmp_path))
-    monkeypatch.setenv("CATAN_TEST_WEIGHTS", str(weights))
-    lineup = ["file_policy:factory", "random", "random"]
-    first = ex.resolve(spec(lineup=lineup))["code"]["policies"]["file_policy:factory"]
-    assert first["environment"] == {"CATAN_TEST_WEIGHTS": str(weights)}
-    assert first["files_read"] == {str(weights): hashlib.sha256(b'{"w": 1}').hexdigest()}
-    weights.write_text('{"w": 2}')  # a new checkpoint at the same path
-    second = ex.resolve(spec(lineup=lineup))["code"]["policies"]["file_policy:factory"]
-    assert second["policy_hash"] != first["policy_hash"]
-    other = tmp_path / "other.json"
-    other.write_text('{"w": 2}')
-    monkeypatch.setenv("CATAN_TEST_WEIGHTS", str(other))  # the same bytes elsewhere: the variable still counts
-    third = ex.resolve(spec(lineup=lineup))["code"]["policies"]["file_policy:factory"]
-    assert third["policy_hash"] != second["policy_hash"]
-    # The experiments' own variables are orchestration, not policy configuration.
-    random_hash = ex.resolve(spec())["code"]["policies"]["random"]["policy_hash"]
-    monkeypatch.setenv(ex.INDEX_ENV, str(tmp_path / "elsewhere.jsonl"))
-    assert ex.resolve(spec())["code"]["policies"]["random"]["policy_hash"] == random_hash
+    try:
+        (tmp_path / "file_policy.py").write_text(
+            "import json, os\nfrom catan_engine.rl import RandomPolicy\n\n"
+            "def factory(seed):\n"
+            "    json.loads(open(os.environ['CATAN_TEST_WEIGHTS']).read())\n"
+            "    return RandomPolicy(seed)\n")
+        monkeypatch.syspath_prepend(str(tmp_path))
+        monkeypatch.setenv("CATAN_TEST_WEIGHTS", str(weights))
+        lineup = ["file_policy:factory", "random", "random"]
+        first = ex.resolve(spec(lineup=lineup))["code"]["policies"]["file_policy:factory"]
+        key = str(weights.relative_to(ROOT))
+        assert first["environment"] == {"CATAN_TEST_WEIGHTS": key}
+        assert first["files_read"] == {key: hashlib.sha256(b'{"w": 1}').hexdigest()}
+        weights.write_text('{"w": 2}')  # a new checkpoint at the same path
+        second = ex.resolve(spec(lineup=lineup))["code"]["policies"]["file_policy:factory"]
+        assert second["policy_hash"] != first["policy_hash"]
+        other.write_text('{"w": 2}')
+        monkeypatch.setenv("CATAN_TEST_WEIGHTS", str(other))  # the same bytes elsewhere: the variable still counts
+        third = ex.resolve(spec(lineup=lineup))["code"]["policies"]["file_policy:factory"]
+        assert third["policy_hash"] != second["policy_hash"]
+        # The experiments' own variables are orchestration, not policy configuration.
+        random_hash = ex.resolve(spec())["code"]["policies"]["random"]["policy_hash"]
+        monkeypatch.setenv(ex.INDEX_ENV, str(tmp_path / "elsewhere.jsonl"))
+        assert ex.resolve(spec())["code"]["policies"]["random"]["policy_hash"] == random_hash
+    finally:
+        import shutil
+        shutil.rmtree(scratch)
 
 
 def test_banks_are_validated_and_the_cache_key_includes_the_evaluator(tmp_path, monkeypatch):
@@ -749,3 +757,68 @@ def test_no_op_invocations_do_not_change_the_status():
     runs[1]["tasks_run"] = 1  # it played a game: now it counts
     assert ex._run_status({"provenance": {"runs": runs}}) == ("exploratory", "spec file not committed")
     assert ex._run_status({"provenance": {"runs": [{**runs[0], "tasks_run": 0}]}})[0] == "exploratory"
+
+
+# ---------- Sol review 2: probe identity details, interrupted runs, legacy rows ----------
+
+def test_installed_packages_are_hashed_by_distribution_and_version(tmp_path, monkeypatch):
+    import importlib.metadata
+    (tmp_path / "dist_policy.py").write_text(
+        "import pluggy\nfrom catan_engine.rl import RandomPolicy\n\ndef factory(seed):\n    return RandomPolicy(seed)\n")
+    monkeypatch.syspath_prepend(str(tmp_path))
+    probe = ex._probe_processes(["dist_policy:factory"], PROBE_GAME)[0]
+    assert probe["distributions"]["pluggy"] == importlib.metadata.version("pluggy")
+    assert not any(name.startswith("pluggy") for name in probe["modules"])  # versions, not file bytes
+    key = ("dist_policy:factory", "python", "base", 3, False)
+    monkeypatch.setitem(ex._PROBES, key, probe)
+    monkeypatch.setattr(ex, "_probe_current", lambda probe: True)
+    before = ex.policy_hashes(["dist_policy:factory"], PROBE_GAME, [])["dist_policy:factory"]
+    monkeypatch.setitem(ex._PROBES, key, {**probe, "distributions": {**probe["distributions"], "pluggy": "0.0.1"}})
+    after = ex.policy_hashes(["dist_policy:factory"], PROBE_GAME, [])["dist_policy:factory"]
+    assert after["policy_hash"] != before["policy_hash"] and after["distributions"]["pluggy"] == "0.0.1"
+
+
+def test_only_files_opened_for_reading_count():
+    assert ex._opened_for_reading(("x", "r", 0)) and ex._opened_for_reading(("x", "rb", 0))
+    assert not ex._opened_for_reading(("x", "w", 0)) and not ex._opened_for_reading(("x", "r+", 0))
+    assert ex._opened_for_reading(("x", None, os.O_RDONLY))
+    assert not ex._opened_for_reading(("x", None, os.O_WRONLY | os.O_CREAT))  # os.open has no mode string
+    assert not ex._opened_for_reading(("x", None, os.O_RDWR))
+    assert not ex._opened_for_reading((3, "r", 0))  # a file descriptor, not a path
+
+
+def test_pseudo_filesystems_and_temp_dirs_are_never_hashed():
+    import tempfile
+    for path in ("/sys/devices/system/cpu/cpu0/cpufreq/scaling_cur_freq", "/proc/self/status", "/dev/null",
+                 "/run/user/1000/x", "/var/run/x", "/var/tmp/x", f"{tempfile.gettempdir()}/model.json"):
+        assert ex._volatile(Path(path)), path
+    assert not ex._volatile(ROOT / "src" / "catan_engine" / "models" / "builder-seafarers.json")
+
+
+def test_files_and_paths_are_keyed_independently_of_the_checkout_location():
+    assert ex._portable(ROOT / "experiments" / "banks" / "base3p.json") == "experiments/banks/base3p.json"
+    assert ex._portable(Path.home() / "models" / "w.json") == "~/models/w.json"
+    assert ex._portable(Path("/opt/models/w.json")) == "/opt/models/w.json"
+    assert ex._portable_environment({"CATAN_X": str(ROOT / "work" / "w.json"), "CATAN_Y": "fast"}) == {
+        "CATAN_X": "work/w.json", "CATAN_Y": "fast"}
+
+
+def test_a_policy_reading_a_checkpoint_in_the_repo_gets_a_portable_key(tmp_path, monkeypatch):
+    import uuid
+    data = ROOT / "work" / f"test-probe-{uuid.uuid4().hex[:8]}.json"
+    data.parent.mkdir(exist_ok=True)
+    data.write_text('{"w": 3}')
+    try:
+        (tmp_path / "repo_file_policy.py").write_text(
+            "import os\nfrom catan_engine.rl import RandomPolicy\n\n"
+            "def factory(seed):\n    open(os.environ['CATAN_TEST_CHECKPOINT']).read()\n    return RandomPolicy(seed)\n")
+        monkeypatch.syspath_prepend(str(tmp_path))
+        monkeypatch.setenv("CATAN_TEST_CHECKPOINT", str(data))
+        policy = ex.resolve(spec(lineup=["repo_file_policy:factory", "random", "random"]))["code"]["policies"][
+            "repo_file_policy:factory"]
+        relative = str(data.relative_to(ROOT))
+        assert policy["files_read"] == {relative: hashlib.sha256(b'{"w": 3}').hexdigest()}
+        assert policy["files_read_paths"] == {relative: str(data)}  # informational only
+        assert policy["environment"] == {"CATAN_TEST_CHECKPOINT": relative}
+    finally:
+        data.unlink()

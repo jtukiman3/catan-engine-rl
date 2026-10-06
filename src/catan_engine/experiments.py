@@ -23,6 +23,7 @@ import datetime
 import gzip
 import hashlib
 import importlib
+import importlib.metadata
 import json
 import multiprocessing
 import os
@@ -34,6 +35,7 @@ import statistics
 import subprocess
 import sys
 import sysconfig
+import tempfile
 import time
 from typing import Any, Callable, Iterator
 
@@ -194,10 +196,64 @@ def _policy_environment() -> dict[str, str]:
             if key.startswith("CATAN_") and key not in (HOME_ENV, INDEX_ENV)}
 
 
+def _installed(path: Path) -> bool:
+    return bool({"site-packages", "dist-packages"} & set(path.parts))
+
+
 def _outside_python(path: Path) -> bool:
     """Not part of the interpreter, its standard library or installed packages."""
+    return not str(path).startswith(STDLIB) and not _installed(path)
+
+
+# Pseudo filesystems and scratch space: what is read there changes between runs, never a policy's version.
+VOLATILE_ROOTS = ("/proc/", "/sys/", "/dev/", "/run/", "/var/run/", "/tmp/", "/var/tmp/")
+
+
+def _volatile(path: Path) -> bool:
     text = str(path)
-    return not text.startswith(STDLIB) and not {"site-packages", "dist-packages"} & set(path.parts)
+    return text.startswith(VOLATILE_ROOTS) or text.startswith(str(Path(tempfile.gettempdir()).resolve()) + os.sep)
+
+
+def _portable(path: Path) -> str:
+    """A path key that does not depend on where this checkout lives: repo-relative, else ``~/...``."""
+    path = Path(path)
+    if path.is_relative_to(ROOT):
+        return str(path.relative_to(ROOT))
+    home = Path.home()
+    return f"~/{path.relative_to(home)}" if path.is_relative_to(home) else str(path)
+
+
+def _portable_environment(environment: dict[str, str]) -> dict[str, str]:
+    """``CATAN_*`` values that are paths get the same portable form as files."""
+    return {key: _portable(Path(value).resolve()) if value.startswith(("/", "~")) else value
+            for key, value in environment.items()}
+
+
+def _opened_for_reading(args: tuple) -> bool:
+    """An audit ``open`` event (path, mode, flags) that only reads a path."""
+    if not args or not isinstance(args[0], (str, bytes, os.PathLike)):
+        return False
+    mode = args[1] if len(args) > 1 else None
+    if isinstance(mode, str):
+        return not any(flag in mode for flag in "wax+")
+    flags = args[2] if len(args) > 2 and isinstance(args[2], int) else os.O_RDONLY
+    return flags & os.O_ACCMODE == os.O_RDONLY  # os.open passes flags, not a mode string
+
+
+def _distributions(paths: list[Path]) -> dict[str, str]:
+    """Installed distributions (name -> version) owning these files: versions, not bytes, identify them."""
+    owners = importlib.metadata.packages_distributions()
+    result = {}
+    for path in paths:
+        parts = path.parts
+        index = max(i for i, part in enumerate(parts) if part in ("site-packages", "dist-packages"))
+        top = parts[index + 1].removesuffix(".py").split(".")[0] if index + 1 < len(parts) else ""
+        for name in owners.get(top, [top]):
+            try:
+                result[name] = importlib.metadata.version(name)
+            except importlib.metadata.PackageNotFoundError:
+                result[name] = "unknown"
+    return dict(sorted(result.items()))
 
 
 def probe_policy(name: str, game: dict[str, Any], baseline: frozenset[str] = frozenset()) -> dict[str, Any]:
@@ -206,21 +262,20 @@ def probe_policy(name: str, game: dict[str, Any], baseline: frozenset[str] = fro
     The policy takes every seat for setup and up to ``PROBE_DECISIONS``
     decisions of the main game (``PROBE_CAP`` in all), so code it imports
     lazily (e.g. a native simulator first used after setup) loads. Returns
-    the file and sha256 of every loaded module outside the standard library
-    (engine, policy code, any package it imports, native extension modules),
-    except the orchestration modules (``ORCHESTRATION``) and the interpreter's
-    startup modules (``baseline``); every other file it opened for reading
-    outside the interpreter (checkpoints, tables), with its sha256; and the
-    ``CATAN_*`` environment. External policies (``jev``) are only imported: a
-    decision would be a paid request.
+    the sha256 of every loaded module outside the standard library and
+    installed packages (engine, policy code, native extension modules), except
+    the orchestration modules (``ORCHESTRATION``) and the interpreter's startup
+    modules (``baseline``); the name and version of every installed
+    distribution it loaded; every other file it opened only for reading
+    outside the interpreter, packages and volatile places (``/proc``, ``/sys``,
+    temp dirs), keyed by a portable path; and the ``CATAN_*`` environment.
+    External policies (``jev``) are only imported: a decision would be a paid request.
     """
     opened: set[str] = set()
 
     def audit(event: str, args: tuple) -> None:
-        if event == "open" and args and isinstance(args[0], (str, bytes, os.PathLike)):
-            mode = args[1] if len(args) > 1 else None
-            if not isinstance(mode, str) or not any(flag in mode for flag in "wax+"):
-                opened.add(os.fsdecode(args[0]))
+        if event == "open" and _opened_for_reading(args):
+            opened.add(os.fsdecode(args[0]))
     sys.addaudithook(audit)
     factory = headless.resolve_policy(name)
     problem, after_setup = None, 0
@@ -235,22 +290,28 @@ def probe_policy(name: str, game: dict[str, Any], baseline: frozenset[str] = fro
                 observation = env.step(env.actor, agents[env.actor].choose_action(observation))["observation"]
         except Exception as error:  # still hash what loaded; the games will report the failure
             problem = f"{type(error).__name__}: {str(error)[:200]}"
-    modules, paths = {}, {}
+    modules, paths, installed = {}, {}, []
     for module_name, module in sorted(sys.modules.items()):
         path = getattr(module, "__file__", None)
         if module_name in baseline or module_name in ORCHESTRATION or not path:
             continue
         resolved = Path(path).resolve()
-        if resolved.is_file() and _outside_python(resolved):
+        if not resolved.is_file() or str(resolved).startswith(STDLIB) and not _installed(resolved):
+            continue
+        if _installed(resolved):
+            installed.append(resolved)
+        else:
             modules[module_name], paths[module_name] = _sha256(resolved), str(resolved)
-    files = {}
+    files, file_paths = {}, {}
     for text in sorted(opened):
         resolved = Path(text).resolve()
-        if (resolved.is_file() and _outside_python(resolved) and resolved.suffix not in (".py", ".pyc")
-                and str(resolved) not in paths.values() and not str(resolved).startswith(("/proc/", "/dev/"))):
-            files[str(resolved)] = _sha256(resolved)
-    return {"name": name, "modules": modules, "paths": paths, "files_read": files,
-            "environment": _policy_environment(), "decisions_after_setup": after_setup, "probe_error": problem}
+        if (resolved.is_file() and _outside_python(resolved) and not _volatile(resolved)
+                and resolved.suffix not in (".py", ".pyc") and str(resolved) not in paths.values()):
+            files[_portable(resolved)], file_paths[_portable(resolved)] = _sha256(resolved), str(resolved)
+    return {"name": name, "modules": modules, "paths": paths, "distributions": _distributions(installed),
+            "files_read": files, "files_read_paths": file_paths,
+            "environment": _portable_environment(_policy_environment()), "decisions_after_setup": after_setup,
+            "probe_error": problem}
 
 
 _PROBE_SCRIPT = (
@@ -282,9 +343,14 @@ def _probe_current(probe: dict[str, Any]) -> bool:
     """Every file a cached probe hashed is unchanged (a changed import line changes its file too),
     and so is the ``CATAN_*`` environment."""
     try:
-        return (probe["environment"] == _policy_environment()
+        return (probe["environment"] == _portable_environment(_policy_environment())
                 and all(_sha256(Path(probe["paths"][name])) == digest for name, digest in probe["modules"].items())
-                and all(_sha256(Path(path)) == digest for path, digest in probe["files_read"].items()))
+                and all(_sha256(Path(probe["files_read_paths"][key])) == digest
+                        for key, digest in probe["files_read"].items())
+                and all(importlib.metadata.version(name) == version for name, version in probe["distributions"].items()
+                        if version != "unknown"))
+    except importlib.metadata.PackageNotFoundError:
+        return False
     except OSError:
         return False
 
@@ -310,11 +376,12 @@ def policy_hashes(names: list[str], game: dict[str, Any], artifacts: list[dict[s
     for name in sorted(set(names)):
         probe = _PROBES[key(name)]
         payload = {"policy": name, "config": {}, "modules": probe["modules"], "files_read": probe["files_read"],
-                   "environment": probe["environment"],
+                   "environment": probe["environment"], "distributions": probe["distributions"],
                    "artifacts": [artifact["sha256"] for artifact in artifacts], "models": models}
         digest = hashlib.sha256(json.dumps(payload, sort_keys=True).encode()).hexdigest()
         result[name] = {"policy_hash": digest[:12], "sha256": digest, "config": {}, "models_sha256": models,
-                        "modules": probe["modules"], "files_read": probe["files_read"],
+                        "modules": probe["modules"], "distributions": probe["distributions"],
+                        "files_read": probe["files_read"], "files_read_paths": probe["files_read_paths"],
                         "environment": probe["environment"],
                         **({"probe_error": probe["probe_error"]} if probe["probe_error"] else {})}
     return result
