@@ -677,7 +677,6 @@ def test_placement_trade_and_dice_summaries_keep_truncated_games_apart(tmp_path)
     assert f"Truncated games ({truncated}" in (tmp_path / "capped" / "report.md").read_text()
 
 
-
 def test_resume_recomputes_the_stored_identity(parallel_run, tmp_path):
     import shutil
     directory, _ = parallel_run
@@ -688,3 +687,46 @@ def test_resume_recomputes_the_stored_identity(parallel_run, tmp_path):
     (edited / "spec.json").write_text(json.dumps(stored))
     with pytest.raises(ex.ExperimentError, match="spec.json was edited"):
         ex.run(spec(), edited)
+
+
+def _tampered_copy(directory, target, change):
+    import shutil
+    shutil.copytree(directory, target)
+    rows = rows_of(target)
+    change(rows)
+    ex._write_archive(target, rows)
+    return rows
+
+
+def test_resume_and_verify_check_every_row_against_its_task(parallel_run, tmp_path):
+    directory, _ = parallel_run
+
+    def wrong_seed(rows):
+        rows[2]["seed"] += 1
+    _tampered_copy(directory, tmp_path / "seed", wrong_seed)
+    with pytest.raises(ex.ExperimentError, match="b0-d0-r2: seed"):
+        ex.run(spec(), tmp_path / "seed")
+    result = ex.verify(tmp_path / "seed", workers=2)
+    assert result["failed"] == 1 and "seed" in result["problems"][0]["reason"]
+
+    def foreign(rows):
+        rows[0]["task_id"] = "b9-d0-r0"
+    _tampered_copy(directory, tmp_path / "foreign", foreign)
+    with pytest.raises(ex.ExperimentError, match="b9-d0-r0: not a task of this experiment"):
+        ex.run(spec(), tmp_path / "foreign")
+
+    def other_hash(rows):
+        rows[1]["policy_hashes"][0] = "000000000000"
+    _tampered_copy(directory, tmp_path / "hash", other_hash)
+    assert ex.verify(tmp_path / "hash", workers=2)["failed"] == 1
+
+    import gzip
+    import shutil
+    shutil.copytree(directory, tmp_path / "replay")
+    row = rows_of(tmp_path / "replay")[3]
+    path = tmp_path / "replay" / row["replay_file"]
+    replay = json.loads(gzip.decompress(path.read_bytes()))
+    path.write_bytes(gzip.compress(json.dumps({**replay, "max_steps": 99}).encode()))
+    with pytest.raises(ex.ExperimentError, match=f"{row['task_id']}: replay max_steps"):
+        ex.run(spec(), tmp_path / "replay")
+    assert ex.verify(tmp_path / "replay", workers=2)["failed"] == 1

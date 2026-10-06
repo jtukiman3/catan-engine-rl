@@ -646,6 +646,10 @@ def run(spec: dict[str, Any], output: str | Path | None = None, *, workers: int 
     tasks = expand(resolved)
     order = _task_order(tasks)
     existing = _read_rows(directory)
+    problems = [problem for row in existing for problem in row_problems(row, tasks, resolved, directory)]
+    if problems:
+        raise ExperimentError(f"{directory} holds rows that do not match this experiment's tasks: "
+                              + "; ".join(problems[:5]) + (f" (+{len(problems) - 5} more)" if len(problems) > 5 else ""))
     if (directory / "games.partial.jsonl").exists():  # a stopped run: merge first, so appends start clean
         _write_archive(directory, sorted(existing, key=lambda row: order[row["task_id"]]))
     finished = {row["task_id"] for row in existing}
@@ -767,9 +771,48 @@ def format_index(entries: list[dict[str, Any]], *, policy: str | None = None, ru
 
 # ---------- verification ----------
 
-def verify_task(row: dict[str, Any], directory: str) -> dict[str, Any]:
+def row_problems(row: dict[str, Any], tasks: list[dict[str, Any]] | dict[str, dict[str, Any]],
+                 resolved: dict[str, Any], directory: Path | None = None) -> list[str]:
+    """How a stored row differs from the task it claims to be (empty when it matches).
+
+    Checks the coordinates, seeds, board seed, seating and policy hashes, and,
+    with ``directory``, the stored replay's game configuration.
+    """
+    by_id = tasks if isinstance(tasks, dict) else {task["task_id"]: task for task in tasks}
+    task_id = row.get("task_id")
+    task = by_id.get(task_id)
+    if task is None:
+        return [f"{task_id}: not a task of this experiment"]
+    expected = {"board_index": task["board_index"], "dice_index": task["dice_index"], "rotation": task["rotation"],
+                "seed": task["seed"], "board_seed": task["board_seed"], "seats": task["seats"],
+                "policy_hashes": [resolved["code"]["policies"][name]["policy_hash"] for name in task["seats"]]}
+    problems = [f"{task_id}: {key} {row.get(key)!r}, expected {value!r}"
+                for key, value in expected.items() if row.get(key) != value]
+    if directory is not None and row.get("replay_file") and not problems:
+        try:
+            replay = game_stats._read_json_documents(Path(directory) / row["replay_file"])[0]
+        except Exception as error:
+            return [f"{task_id}: unreadable replay: {type(error).__name__}: {error}"]
+        rules = resolved["rules"]
+        config = {"scenario": rules["scenario"], "players": rules["players"], "seed": task["seed"],
+                  "board_seed": task["board_seed"], "max_steps": rules["max_steps"],
+                  "cities_knights": rules["cities_knights"], "target_score": rules["target_vp"],
+                  "domestic_trade": rules["domestic_trade"],
+                  "turn_rule": rules["turn_rule"] if rules["players"] >= 5 else None,
+                  "engine": "rust-catan-v1" if resolved["backend"] == "rust" else None}
+        actual = {**replay, "domestic_trade": replay.get("domestic_trade", True)}
+        problems += [f"{task_id}: replay {key} {actual.get(key)!r}, expected {value!r}"
+                     for key, value in config.items() if actual.get(key) != value]
+    return problems
+
+
+def verify_task(row: dict[str, Any], directory: str, tasks: dict[str, dict[str, Any]],
+                resolved: dict[str, Any]) -> dict[str, Any]:
     """Re-replay one stored game (worker entry point) and compare its box score with the stored one."""
     result = {"task_id": row["task_id"]}
+    problems = row_problems(row, tasks, resolved, Path(directory))
+    if problems:
+        return {**result, "status": "failed", "reason": "; ".join(problems)}
     try:
         record = game_stats.record_from_headless_row(row, base=Path(directory))
     except game_stats.Unsupported as error:  # errored games and rows stored without a replay
@@ -793,10 +836,15 @@ def _box_content(box: Any) -> Any:
 
 
 def verify(directory: str | Path, *, workers: int | None = None) -> dict[str, Any]:
+    """Every stored row against its task and replay configuration, then re-replayed against its box score."""
     directory = Path(directory)
-    rows = _read_rows(directory)
+    spec, rows = _load(directory)
+    if identity(spec) != spec.get("identity"):
+        raise ExperimentError(f"{directory / 'spec.json'} was edited after the run (content does not match its "
+                              "identity)")
+    tasks = {task["task_id"]: task for task in expand(spec)}
     results: list[dict[str, Any]] = []
-    _parallel(verify_task, rows, workers or os.cpu_count() or 1, str(directory), done=results.append)
+    _parallel(verify_task, rows, workers or os.cpu_count() or 1, str(directory), tasks, spec, done=results.append)
     results.sort(key=lambda item: item["task_id"])
     counts = Counter(item["status"] for item in results)
     return {"games": len(rows), "ok": counts["ok"], "failed": counts["failed"], "skipped": counts["skipped"],

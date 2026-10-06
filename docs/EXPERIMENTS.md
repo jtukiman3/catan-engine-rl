@@ -244,9 +244,15 @@ PYTHONPATH=src python -m catan_engine.experiments index --policy builder --rules
   ledger check is nonzero or no game was decided; 2 for a refused directory.
 - `report DIR` rebuilds `report.json` and `report.md` from `spec.json` and
   `games.jsonl.gz` only.
-- `verify DIR [--workers N]` re-replays every stored replay in the Python
-  engine and checks that the box score equals the stored one (exit 1 on any
-  mismatch; a missing or corrupt replay fails that game).
+- `verify DIR [--workers N]` checks every stored row against its task (the
+  same checks as a resume, below), re-replays every stored replay in the
+  Python engine and checks that the box score equals the stored one (exit 1
+  on any mismatch; a missing or corrupt replay fails that game).
+- Before resuming, `run` recomputes the stored spec's identity (an edited
+  `spec.json` is refused) and checks every stored row against the task it
+  claims to be: coordinates, game and board seeds, seating, policy hashes and
+  the replay's game configuration. Rows that do not match are refused, never
+  silently kept.
 - `index [--policy NAME] [--rules base3p] [--index FILE]` lists finished runs:
   status, rules, games, `name@policy_hash`, behaviour hash, win rate and
   excess over fair share with its interval. A name seen with several
