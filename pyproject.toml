@@ -13,6 +13,11 @@ license = { text = "MIT" }
 catan-sandbox = "catan_engine.sandbox:main"
 catan-seafarers = "catan_engine.seafarers_server:main"
 
+[project.optional-dependencies]
+# Research-only: scripts/experiment_sequence_value.py. Install the CPU wheel:
+#   pip install --user torch --index-url https://download.pytorch.org/whl/cpu
+research = ["numpy>=2", "torch>=2.9"]
+
 [tool.hatch.build.targets.wheel]
 packages = ["src/catan_engine"]
 

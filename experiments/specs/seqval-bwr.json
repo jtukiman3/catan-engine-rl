@@ -1,0 +1,14 @@
+{
+  "name": "seqval-bwr",
+  "question": "Unseen-generator test panel for the sequence value model: Builder, weighted-random and uniform-random seats; never used for training.",
+  "primary_metric": "win_rate_excess",
+  "rules": {"scenario": "base", "players": 3, "cities_knights": false, "target_vp": 10, "domestic_trade": false, "turn_rule": "paired", "max_steps": 5000},
+  "boards": {"mode": "random", "count": 300, "seed": 20261011},
+  "dice_per_board": 1,
+  "lineup": ["builder", "weighted", "random"],
+  "seating": "all_rotations",
+  "backend": "python",
+  "workers": null,
+  "record": {"replays": true, "decision_timing": false},
+  "artifacts": []
+}
