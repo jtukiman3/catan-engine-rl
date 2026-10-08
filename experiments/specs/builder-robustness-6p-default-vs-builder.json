@@ -1,0 +1,36 @@
+{
+  "name": "builder-robustness-6p-default-vs-builder",
+  "question": "Builder robustness confirmation (docs/benchmarks/builder-robustness-2026-10-08.md): panel 3 identity reference, default_params (bit-identical to builder) in the focal seat against 5 default Builders on the same 6-player boards: fair-share and seat-effect baseline.",
+  "primary_metric": "win_rate_excess",
+  "rules": {
+    "scenario": "base",
+    "players": 6,
+    "cities_knights": false,
+    "target_vp": null,
+    "domestic_trade": true,
+    "turn_rule": "paired",
+    "max_steps": 5000
+  },
+  "boards": {
+    "mode": "random",
+    "count": 100,
+    "seed": 20261094
+  },
+  "dice_per_board": 1,
+  "lineup": [
+    "catan_engine.builder_params:default_params",
+    "builder",
+    "builder",
+    "builder",
+    "builder",
+    "builder"
+  ],
+  "seating": "all_rotations",
+  "backend": "python",
+  "workers": 3,
+  "record": {
+    "replays": true,
+    "decision_timing": true
+  },
+  "artifacts": []
+}

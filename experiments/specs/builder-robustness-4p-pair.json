@@ -1,0 +1,34 @@
+{
+  "name": "builder-robustness-4p-pair",
+  "question": "Builder robustness confirmation (docs/benchmarks/builder-robustness-2026-10-08.md): panel 4(ii) crowding, two tuned fixed Builders against two default Builders on the same fresh 4-player boards, every seat rotation; the tuned pair's combined win rate vs 50%.",
+  "primary_metric": "win_rate_excess",
+  "rules": {
+    "scenario": "base",
+    "players": 4,
+    "cities_knights": false,
+    "target_vp": null,
+    "domestic_trade": true,
+    "turn_rule": "paired",
+    "max_steps": 5000
+  },
+  "boards": {
+    "mode": "random",
+    "count": 150,
+    "seed": 20261095
+  },
+  "dice_per_board": 1,
+  "lineup": [
+    "catan_engine.builder_params:tuned_fixed",
+    "catan_engine.builder_params:tuned_fixed",
+    "builder",
+    "builder"
+  ],
+  "seating": "all_rotations",
+  "backend": "python",
+  "workers": 3,
+  "record": {
+    "replays": true,
+    "decision_timing": true
+  },
+  "artifacts": []
+}
