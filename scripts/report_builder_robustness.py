@@ -48,9 +48,13 @@ PANELS = {
     "3: 6p vs Builders": dict(players=6, tuned="builder-robustness-6p-fixed-vs-builder",
                               default="builder-robustness-6p-default-vs-builder", tuned_focal=TUNED,
                               default_focal=IDENTITY, advantage="excess"),
-    "4(i): 4p lone default vs 3 tuned": dict(players=4, tuned=None, default="builder-robustness-4p-default-vs-fixed",
+    # Panels 4(i) and 4(ii) read both arms from one run (the other policy's seats of the same games), so there is
+    # no paired difference: the two arms' rates are complementary.
+    "4(i): 4p lone default vs 3 tuned": dict(players=4, tuned="builder-robustness-4p-default-vs-fixed",
+                                             default="builder-robustness-4p-default-vs-fixed",
                                              tuned_focal=TUNED, default_focal=DEFAULT, advantage="mirror"),
-    "4(ii): 4p tuned pair vs default pair": dict(players=4, tuned="builder-robustness-4p-pair", default=None,
+    "4(ii): 4p tuned pair vs default pair": dict(players=4, tuned="builder-robustness-4p-pair",
+                                                 default="builder-robustness-4p-pair",
                                                  tuned_focal=TUNED, default_focal=DEFAULT, advantage="pair"),
 }
 MEDIATORS = ["discarded_cards", "turns_over_limit", "mean_hand_end_turn", "roads_built", "longest_route",
@@ -110,6 +114,7 @@ def load_run(name: str, focal: str):
     wrote = [r for r in runs if r.get("tasks_run")]
     return {
         "name": name, "dir": str(directory.relative_to(TREE)), "focal": focal, "players": players,
+        "seats_per_game": spec["lineup"].count(focal),
         "boards_spec": spec["boards"]["count"], "boards_seed": spec["boards"]["seed"],
         "focal_policy_hash": spec.get("code", {}).get("policies", {}).get(focal, {}).get("policy_hash"),
         "status": "official" if wrote and all(r["status"] == "official" for r in wrote) else "exploratory",
@@ -180,8 +185,8 @@ def pooled_rate(g, w):
 def analyse_panel(key, cfg, runs):
     players = cfg["players"]
     fair = 1 / players
-    tuned = runs.get(cfg["tuned"]) if cfg["tuned"] else None
-    default = runs.get(cfg["default"]) if cfg["default"] else None
+    tuned = runs.get((cfg["tuned"], cfg["tuned_focal"])) if cfg["tuned"] else None
+    default = runs.get((cfg["default"], cfg["default_focal"])) if cfg["default"] else None
     entry = {"players": players, "fair_share": fair, "orientation": cfg["advantage"], "arms": {}}
     arms = {"tuned": tuned, "default": default}
     present = {k: v for k, v in arms.items() if v is not None}
@@ -193,15 +198,17 @@ def analyse_panel(key, cfg, runs):
         g, w = rates(run["per_board"], boards)
         vecs[arm] = (g, w)
         r = boot(pooled_rate(g, w), len(boards))
+        k = run["seats_per_game"]  # combined rate of all seats the focal fills (1 unless the policy is repeated)
         entry["arms"][arm] = {
             "run": run["name"], "focal": run["focal"], "status": run["status"], "commits": run["commits"],
             "focal_policy_hash": run["focal_policy_hash"], "boards": int((g > 0).sum()),
             "seat_games": int(g.sum()), "wins": int(w.sum()), "games": run["games"], "counts": run["counts"],
-            "win_rate": r["estimate"], "win_rate_ci95": r["ci95"],
-            "excess": r["estimate"] - fair, "excess_ci95": [r["ci95"][0] - fair, r["ci95"][1] - fair],
+            "seats_per_game": k, "fair_share": k * fair,
+            "win_rate": k * r["estimate"], "win_rate_ci95": [k * r["ci95"][0], k * r["ci95"][1]],
+            "excess": k * (r["estimate"] - fair), "excess_ci95": [k * (r["ci95"][0] - fair), k * (r["ci95"][1] - fair)],
             "by_seat": run["by_seat"], "mediators": run["mediators"], "mediator_seat_games": run["mediator_seat_games"],
         }
-    if tuned is not None and default is not None:
+    if tuned is not None and default is not None and cfg["tuned"] != cfg["default"]:
         gt, wt = vecs["tuned"]
         gd, wd = vecs["default"]
         both = (gt > 0) & (gd > 0)
@@ -222,7 +229,7 @@ def analyse_panel(key, cfg, runs):
                                     "estimate": fair - a["win_rate"],
                                     "ci95": [fair - a["win_rate_ci95"][1], fair - a["win_rate_ci95"][0]]}
     elif adv == "pair":
-        a = entry["arms"]["tuned"]
+        a = entry["arms"]["tuned"]  # win_rate here is the pair's combined rate (2 seats of 4)
         entry["tuned_advantage"] = {"definition": "tuned pair's combined win rate minus 1/2",
                                     "estimate": a["win_rate"] - 0.5,
                                     "ci95": [a["win_rate_ci95"][0] - 0.5, a["win_rate_ci95"][1] - 0.5]}
@@ -299,7 +306,8 @@ def markdown(result):
         games = " / ".join(str(a["games"]) if a else "-" for a in (t, d))
         paired = fmt_ci(p["paired"]) if "paired" in p else "-"
         advantage = fmt_ci(p["tuned_advantage"]) if "tuned_advantage" in p else "pending"
-        out.append(f"| {key} | {games} | {cell(t)} | {cell(d)} | {100 * p['fair_share']:.1f}% | "
+        fair = " / ".join(f"{100 * a['fair_share']:.1f}%" for a in (t, d) if a) if (t and d and t["fair_share"] != d["fair_share"]) else f"{100 * (t or d)['fair_share']:.1f}%"
+        out.append(f"| {key} | {games} | {cell(t)} | {cell(d)} | {fair} | "
                    f"{advantage} | {paired} |")
     out += ["", "### Integrity", "", "| Panel | Arm | Run | Status | Completed | Truncated | Errored | Box not ok |",
             "|---|---|---|---|---|---|---|---|"]
@@ -352,10 +360,10 @@ def main():
     for cfg in PANELS.values():
         for arm, focal in (("tuned", cfg["tuned_focal"]), ("default", cfg["default_focal"])):
             name = cfg[arm]
-            if name and name not in runs:
+            if name and (name, focal) not in runs:
                 r = load_run(name, focal)
                 if r is not None:
-                    runs[name] = r
+                    runs[(name, focal)] = r
     panels = {key: analyse_panel(key, cfg, runs) for key, cfg in PANELS.items()}
     panels["5: external AlphaBeta 3p"] = analyse_external(load_external())
     result = {"study": "builder-robustness-2026-10-08", "bootstrap": {"draws": DRAWS, "seed": SEED},
