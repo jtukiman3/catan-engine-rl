@@ -3,6 +3,7 @@ from pathlib import Path
 import sys
 
 import numpy as np
+import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
@@ -60,3 +61,22 @@ def test_render_mentions_every_model_and_the_verdict():
     for model in svr.MODELS:
         assert model in text
     assert "history matters; proceed to rung 3" in text and "gru_minus_mlp_traj" in text
+
+
+def test_auc_and_calibration_weight_games_equally():
+    # game 0: one row; game 1: ten identical rows. Game-weighting makes this equal to one row each.
+    p = np.array([0.8] + [0.3] * 10)
+    y = np.array([0.0] + [1.0] * 10)
+    gid = np.array([0] + [1] * 10)
+    rounds = np.zeros(11, dtype=int)
+    weighted = svr.metrics(p, y, gid, rounds)
+    reference = svr.metrics(p[:2], y[:2], gid[:2], rounds[:2])
+    assert weighted["auc"] == reference["auc"] == 0.0
+    assert weighted["log_loss"] == reference["log_loss"] and weighted["brier"] == reference["brier"]
+    for a, b in zip(weighted["calibration"], reference["calibration"]):
+        assert a["mean_p"] == pytest.approx(b["mean_p"]) and a["rate"] == pytest.approx(b["rate"])
+    assert weighted["calibration"][3]["rows"] == 10 and weighted["calibration"][3]["games"] == 1
+    # equal game lengths: the weighted AUC is the plain rank AUC
+    rng = np.random.default_rng(1)
+    p2, y2 = rng.random(40), (rng.random(40) < 0.5).astype(float)
+    assert svr.metrics(p2, y2, np.repeat(np.arange(4), 10), np.zeros(40, int))["auc"] == pytest.approx(svr._auc(p2, y2))

@@ -76,7 +76,7 @@ def _empty_arrays(players: int) -> dict[str, np.ndarray]:
             "true_vp": np.zeros((0, players), np.int16)}
 
 
-def _write_chunk(path: Path, results: list[dict], players: int) -> None:
+def _write_chunk(path: Path, results: list[dict], players: int, identity: str | None) -> None:
     kept = [r for r in results if r["arrays"] is not None]
     empty = _empty_arrays(players)
     arrays = {key: (np.concatenate([r["arrays"][key] for r in kept]) if kept else empty[key]) for key in empty}
@@ -84,6 +84,7 @@ def _write_chunk(path: Path, results: list[dict], players: int) -> None:
     temporary = path.with_name(path.name + ".tmp.npz")
     np.savez_compressed(temporary, offsets=offsets, **arrays)
     manifest = {"extractor_version": sr.EXTRACTOR_VERSION, "feature_version": FEATURE_VERSION,
+                "experiment_identity": identity,
                 "names": kept[0]["names"] if kept else list(sr.SNAPSHOT_FEATURES),
                 "task_ids": [r["task_id"] for r in results],
                 "games": [{k: v for k, v in r.items() if k not in ("arrays", "names", "trace")} for r in kept],
@@ -93,48 +94,80 @@ def _write_chunk(path: Path, results: list[dict], players: int) -> None:
 
 
 def extract_experiment(experiment_dir: Path, output_dir: Path, *, workers: int, chunk: int = 50) -> dict:
-    """Re-walk every completed game of one experiment into ``output_dir/rows``; resumable by chunk."""
+    """Re-walk every completed game of one experiment into ``output_dir/rows``; resumable by chunk.
+
+    The output directory is bound to one experiment (its stored ``identity``):
+    chunks written for another experiment, another chunk size or another
+    extractor version are refused rather than reused.
+    """
     experiment_dir, output_dir = Path(experiment_dir), Path(output_dir)
     spec = json.loads((experiment_dir / "spec.json").read_text())
-    spec_name, players = spec["name"], spec["rules"]["players"]
+    spec_name, players, identity = spec["name"], spec["rules"]["players"], spec.get("identity")
+    summary_path = output_dir / "extract.json"
+    if summary_path.exists():
+        previous = json.loads(summary_path.read_text())
+        if previous.get("experiment", {}).get("identity") != identity:
+            raise ValueError(f"{output_dir} holds rows of another experiment (identity "
+                             f"{previous.get('experiment', {}).get('identity')}); use another output directory")
     rows = sorted(ex._read_rows(experiment_dir), key=lambda r: r["task_id"])
     (output_dir / "rows").mkdir(parents=True, exist_ok=True)
-    written, outcomes = 0, {}
+    written, outcomes, chunk_files = 0, {}, []
     groups = [rows[i:i + chunk] for i in range(0, len(rows), chunk)]
     with ProcessPoolExecutor(max_workers=workers) as pool:
         for group in groups:
             path = output_dir / "rows" / f"chunk-{group[0]['task_id']}.npz"
+            chunk_files.append(path.name)
             if path.exists() and path.with_suffix(".json").exists():
                 manifest = json.loads(path.with_suffix(".json").read_text())
                 expected = [row["task_id"] for row in group]
-                if manifest.get("task_ids") != expected or manifest["extractor_version"] != sr.EXTRACTOR_VERSION:
-                    raise ValueError(f"{path} was written for different games or extractor version; "
-                                     f"delete {output_dir / 'rows'} or rerun with the same --chunk")
+                if (manifest.get("task_ids") != expected or manifest["extractor_version"] != sr.EXTRACTOR_VERSION
+                        or manifest.get("experiment_identity") != identity):
+                    raise ValueError(f"{path} was written for other games, another experiment identity or another "
+                                     f"extractor version; delete {output_dir / 'rows'} or rerun with the same --chunk")
                 outcomes["completed"] = outcomes.get("completed", 0) + len(manifest["games"])
                 for d in manifest["dropped"]:
                     outcomes[d["status"]] = outcomes.get(d["status"], 0) + 1
                 continue
             results = list(pool.map(_walk_task, [(row, str(experiment_dir), spec_name) for row in group]))
-            _write_chunk(path, results, players)
+            _write_chunk(path, results, players, identity)
             written += 1
             for r in results:
                 outcomes[r["status"]] = outcomes.get(r["status"], 0) + 1
             print(f"extract {spec_name}: chunk {path.name} ({len(results)} games)", flush=True)
-    summary = {"spec": spec_name, "experiment_dir": str(experiment_dir), "games": len(rows),
+    summary = {"spec": spec_name, "experiment_dir": str(experiment_dir),
+               "experiment": {"name": spec_name, "identity": identity}, "games": len(rows),
                "extracted": outcomes.get("completed", 0), "outcomes": outcomes, "chunks_written": written,
-               "chunks": len(groups), "chunk": chunk, "extractor_version": sr.EXTRACTOR_VERSION,
-               "feature_version": FEATURE_VERSION, "players": players}
-    (output_dir / "extract.json").write_text(json.dumps(summary, indent=1, sort_keys=True))
+               "chunks": len(groups), "chunk": chunk, "chunk_files": chunk_files,
+               "extractor_version": sr.EXTRACTOR_VERSION, "feature_version": FEATURE_VERSION, "players": players}
+    summary_path.write_text(json.dumps(summary, indent=1, sort_keys=True))
     return summary
 
 
 def _chunks(output_dir: Path) -> list[tuple[Path, dict]]:
-    """Chunk paths and manifests in a fixed order, checked for one extractor version and feature list."""
+    """The chunks ``extract.json`` lists, in order, checked for one extractor version, identity and feature list.
+
+    A chunk file the summary does not list (left by an earlier extraction) is an error, never silently loaded.
+    """
+    output_dir = Path(output_dir)
+    summary = json.loads((output_dir / "extract.json").read_text())
+    listed = summary.get("chunk_files")
+    if listed is None:
+        raise ValueError(f"{output_dir / 'extract.json'} predates chunk listing; re-extract")
+    present = {path.name for path in (output_dir / "rows").glob("chunk-*.npz")}
+    orphans = sorted(present - set(listed))
+    if orphans:
+        raise ValueError(f"{output_dir / 'rows'} holds chunks that extract.json does not list: {', '.join(orphans)}")
+    identity = summary.get("experiment", {}).get("identity")
     names, out = None, []
-    for path in sorted((Path(output_dir) / "rows").glob("chunk-*.npz")):
+    for name in listed:
+        path = output_dir / "rows" / name
+        if not path.exists() or not path.with_suffix(".json").exists():
+            raise ValueError(f"{path} is listed by extract.json but missing; re-extract")
         manifest = json.loads(path.with_suffix(".json").read_text())
         if manifest["extractor_version"] != sr.EXTRACTOR_VERSION:
             raise ValueError(f"{path}: extractor version {manifest['extractor_version']} is not {sr.EXTRACTOR_VERSION}")
+        if manifest.get("experiment_identity") != identity:
+            raise ValueError(f"{path}: written for another experiment than extract.json describes")
         if names is None:
             names = manifest["names"]
         elif manifest["names"] != names:

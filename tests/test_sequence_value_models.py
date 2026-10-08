@@ -112,3 +112,16 @@ def test_models_recover_a_snapshot_rule_and_the_gru_recovers_a_history_rule():
     assert results["snap", "linear"] < results["snap", "constant"] - 0.05
     # the history rule: the GRU beats the snapshot linear model clearly
     assert results["hist", "gru"] < results["hist", "linear"] - 0.03
+
+
+def test_save_keeps_metadata_and_never_leaves_a_broken_checkpoint(tmp_path):
+    data = synthetic(20, history_matters=False, seed=4)
+    traj = svd.trajectory_features(data)
+    fitted = svm.train("vp_only", data, traj, seed=0, epochs=1)
+    path = tmp_path / "vp_only.pt"
+    svm.save(fitted, path, meta={"data": "abc", "epochs": 1})
+    assert svm.load(path).meta == {"data": "abc", "epochs": 1}
+    with pytest.raises(Exception):
+        svm.save(fitted, path, meta={"bad": lambda: None})   # not serialisable: the save fails...
+    assert svm.load(path).meta == {"data": "abc", "epochs": 1}   # ...and the old checkpoint is untouched
+    assert not list(tmp_path.glob("*.tmp*"))

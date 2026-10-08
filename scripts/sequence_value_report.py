@@ -22,41 +22,40 @@ def _game_mean(values: np.ndarray, game_id: np.ndarray) -> np.ndarray:
         return total / count
 
 
-def _auc(p: np.ndarray, y: np.ndarray) -> float:
-    """Rank AUC with tie handling (Mann-Whitney)."""
-    order = np.argsort(p, kind="mergesort")
-    ranks = np.empty(len(p), dtype=np.float64)
-    sorted_p = p[order]
-    i = 0
-    while i < len(p):
-        j = i
-        while j + 1 < len(p) and sorted_p[j + 1] == sorted_p[i]:
-            j += 1
-        ranks[order[i:j + 1]] = (i + j) / 2 + 1
-        i = j + 1
+def _auc(p: np.ndarray, y: np.ndarray, w: np.ndarray | None = None) -> float:
+    """Rank AUC (Mann-Whitney) with tie handling; ``w`` weights every (positive, negative) pair by w_i * w_j."""
+    p, y = np.asarray(p, dtype=np.float64), np.asarray(y, dtype=np.float64)
+    w = np.ones(len(p)) if w is None else np.asarray(w, dtype=np.float64)
     positives = y == 1
-    n_pos, n_neg = positives.sum(), (~positives).sum()
-    if n_pos == 0 or n_neg == 0:
+    w_pos, w_neg = w[positives].sum(), w[~positives].sum()
+    if w_pos == 0 or w_neg == 0:
         return float("nan")
-    return float((ranks[positives].sum() - n_pos * (n_pos + 1) / 2) / (n_pos * n_neg))
+    _, inverse = np.unique(p, return_inverse=True)          # groups of equal p, in ascending order
+    group_pos = np.bincount(inverse, weights=w * positives)
+    group_neg = np.bincount(inverse, weights=w * ~positives)
+    below = np.cumsum(group_neg) - group_neg                 # negative weight strictly below each group
+    return float((group_pos * (below + 0.5 * group_neg)).sum() / (w_pos * w_neg))
 
 
 def metrics(p: np.ndarray, y: np.ndarray, game_id: np.ndarray, rounds: np.ndarray) -> dict:
-    """Game-weighted log loss and Brier, row AUC, decile calibration and game-weighted log loss by round bucket."""
+    """Game-weighted log loss, Brier, AUC and decile calibration (row weight 1 / rows in its game), and log loss by round bucket."""
     p = np.clip(np.asarray(p, dtype=np.float64), EPS, 1 - EPS)
     y = np.asarray(y, dtype=np.float64)
     game_id = np.asarray(game_id)
     loss = -(y * np.log(p) + (1 - y) * np.log(1 - p))
+    weight = 1.0 / np.bincount(game_id)[game_id] if len(game_id) else np.zeros(0)   # every game sums to one
     out = {"log_loss": float(np.nanmean(_game_mean(loss, game_id))),
            "brier": float(np.nanmean(_game_mean((p - y) ** 2, game_id))),
-           "auc": _auc(p, y), "rows": int(len(p)), "games": int(len(np.unique(game_id)))}
-    edges = np.linspace(0, 1, 11)
+           "auc": _auc(p, y, weight), "rows": int(len(p)), "games": int(len(np.unique(game_id)))}
+    edges = np.arange(11) / 10
     out["calibration"] = []
     for lo, hi in zip(edges[:-1], edges[1:]):
         mask = (p >= lo) & ((p < hi) if hi < 1 else (p <= hi))
+        total = weight[mask].sum()
         out["calibration"].append({"lo": float(lo), "hi": float(hi), "rows": int(mask.sum()),
-                                   "mean_p": float(p[mask].mean()) if mask.any() else None,
-                                   "rate": float(y[mask].mean()) if mask.any() else None})
+                                   "games": int(len(np.unique(game_id[mask]))),
+                                   "mean_p": float((weight[mask] * p[mask]).sum() / total) if total > 0 else None,
+                                   "rate": float((weight[mask] * y[mask]).sum() / total) if total > 0 else None})
     out["by_round_bucket"] = {}
     for label, lo, hi in ROUND_BUCKETS:
         mask = (rounds >= lo) & (rounds <= hi)

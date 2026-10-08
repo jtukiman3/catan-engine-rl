@@ -5,6 +5,7 @@ Only this module and ``experiment_sequence_value.py`` import torch; nothing unde
 from __future__ import annotations
 
 from dataclasses import dataclass, field
+import os
 from pathlib import Path
 import sys
 import warnings
@@ -54,6 +55,7 @@ class Fitted:
     train_rate: float
     history: list[float] = field(default_factory=list)   # validation game-weighted log loss per epoch
     best_epoch: int = -1
+    meta: dict = field(default_factory=dict)             # what the checkpoint was fitted on (set by save)
 
 
 def model_inputs(name: str, data: svd.Dataset, traj: np.ndarray) -> np.ndarray:
@@ -181,6 +183,7 @@ def train(name: str, data: svd.Dataset, traj: np.ndarray, *, seed: int, hidden: 
     optimizer = torch.optim.Adam(model.parameters(), lr=lr)
     by_game = _sequences_by_game(data) if name == "gru" else _rows_by_game(data.game_id)
     score_games = val_games if len(val_games) else train_games
+    score_rows = np.isin(data.game_id, score_games)
     best_state, best_loss, best_epoch, history, bad = None, float("inf"), -1, [], 0
     for epoch in range(epochs):
         model.train()
@@ -194,8 +197,8 @@ def train(name: str, data: svd.Dataset, traj: np.ndarray, *, seed: int, hidden: 
                 optimizer.zero_grad()
                 _weighted_bce(model(bx).squeeze(-1), by, bw).backward()
                 optimizer.step()
-        p = _predict_standardized(name, model, x, by_game, len(data.games))
-        per_game = game_log_loss(p, data.won, data.game_id)
+        p = _predict_standardized(name, model, x, by_game, score_games)
+        per_game = game_log_loss(p[score_rows], data.won[score_rows], data.game_id[score_rows])
         val_loss = float(np.nanmean(per_game[score_games]))
         history.append(val_loss)
         if val_loss < best_loss - 1e-6:
@@ -210,20 +213,22 @@ def train(name: str, data: svd.Dataset, traj: np.ndarray, *, seed: int, hidden: 
     return Fitted(name, seed, hidden, standardizer, best_state, rate, history, best_epoch)
 
 
-def _predict_standardized(name: str, model: nn.Module, x: np.ndarray, by_game: dict, games: int) -> np.ndarray:
+def _predict_standardized(name: str, model: nn.Module, x: np.ndarray, by_game: dict, games: np.ndarray) -> np.ndarray:
+    """P(win) for every row of the listed games (other rows stay 0); ``by_game`` maps game -> its rows/sequences."""
     model.eval()
     out = np.zeros(len(x), dtype=np.float64)
     dummy = np.zeros(len(x), np.float32)
     with torch.no_grad():
         if name == "gru":
-            for bx, _, _, index_lists in _sequence_batches(x, dummy, by_game, np.arange(games), None, PREDICT_GAMES):
+            for bx, _, _, index_lists in _sequence_batches(x, dummy, by_game, games, None, PREDICT_GAMES):
                 probs = torch.sigmoid(model(bx)).numpy()
                 for i, idx in enumerate(index_lists):
                     out[idx] = probs[i, :len(idx)]
         else:
-            for start in range(0, len(x), PREDICT_ROWS):
-                block = torch.from_numpy(x[start:start + PREDICT_ROWS])
-                out[start:start + PREDICT_ROWS] = torch.sigmoid(model(block).squeeze(-1)).numpy()
+            rows = np.sort(np.concatenate([by_game[int(g)] for g in games if int(g) in by_game])) if len(games) else []
+            for start in range(0, len(rows), PREDICT_ROWS):
+                idx = rows[start:start + PREDICT_ROWS]
+                out[idx] = torch.sigmoid(model(torch.from_numpy(x[idx])).squeeze(-1)).numpy()
     return out
 
 
@@ -234,19 +239,28 @@ def predict(fitted: Fitted, data: svd.Dataset, traj: np.ndarray) -> np.ndarray:
     x = fitted.standardizer(model_inputs(fitted.name, data, traj))
     model = build(fitted.name, x.shape[1], fitted.hidden)
     model.load_state_dict(fitted.torch_state)
-    by_game = _sequences_by_game(data) if fitted.name == "gru" else None
-    return _predict_standardized(fitted.name, model, x, by_game, len(data.games))
+    by_game = _sequences_by_game(data) if fitted.name == "gru" else _rows_by_game(data.game_id)
+    return _predict_standardized(fitted.name, model, x, by_game, np.arange(len(data.games)))
 
 
-def save(fitted: Fitted, path: Path) -> None:
-    torch.save({"name": fitted.name, "seed": fitted.seed, "hidden": fitted.hidden, "train_rate": fitted.train_rate,
-                "history": fitted.history, "best_epoch": fitted.best_epoch, "torch_state": fitted.torch_state,
-                "mean": None if fitted.standardizer is None else fitted.standardizer.mean,
-                "std": None if fitted.standardizer is None else fitted.standardizer.std}, path)
+def save(fitted: Fitted, path: Path, meta: dict | None = None) -> None:
+    """Write the checkpoint atomically; ``meta`` (data fingerprint, config) travels with it for resume checks."""
+    path = Path(path)
+    temporary = path.with_name(path.name + ".tmp")
+    try:
+        torch.save({"name": fitted.name, "seed": fitted.seed, "hidden": fitted.hidden, "train_rate": fitted.train_rate,
+                    "history": fitted.history, "best_epoch": fitted.best_epoch, "torch_state": fitted.torch_state,
+                    "mean": None if fitted.standardizer is None else fitted.standardizer.mean,
+                    "std": None if fitted.standardizer is None else fitted.standardizer.std,
+                    "meta": dict(meta or {})}, temporary)
+    except BaseException:
+        temporary.unlink(missing_ok=True)
+        raise
+    os.replace(temporary, path)
 
 
 def load(path: Path) -> Fitted:
     blob = torch.load(path, weights_only=False)
     standardizer = None if blob["mean"] is None else Standardizer(blob["mean"], blob["std"])
     return Fitted(blob["name"], blob["seed"], blob["hidden"], standardizer, blob["torch_state"], blob["train_rate"],
-                  blob["history"], blob["best_epoch"])
+                  blob["history"], blob["best_epoch"], blob.get("meta", {}))

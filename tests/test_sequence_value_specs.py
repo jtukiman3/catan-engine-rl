@@ -11,6 +11,7 @@ SPECS = {name: ROOT / "experiments" / "specs" / f"seqval-{name}.json" for name i
 EXPECTED_LINEUPS = {"bbb": ["builder", "builder", "builder"], "bww": ["builder", "weighted", "weighted"],
                     "bbw": ["builder", "builder", "weighted"], "bwr": ["builder", "weighted", "random"]}
 EXPECTED_BOARDS = {"bbb": 1200, "bww": 1200, "bbw": 1200, "bwr": 300}
+EXPECTED_GAMES = {"bbb": 3600, "bww": 3600, "bbw": 3600, "bwr": 900}
 
 
 @pytest.mark.parametrize("name", sorted(SPECS))
@@ -24,6 +25,10 @@ def test_seqval_spec_is_valid_and_uses_the_agreed_rules(name):
     assert spec["lineup"] == EXPECTED_LINEUPS[name]
     assert spec["seating"] == "all_rotations" and spec["backend"] == "python"
     assert spec["record"] == {"replays": True, "decision_timing": False}
+    # an all-Builder lineup has one distinct seating, so bbb needs three dice sequences per board
+    tasks = ex.expand(spec)
+    assert len(tasks) == EXPECTED_GAMES[name]
+    assert len({t["board_index"] for t in tasks}) == EXPECTED_BOARDS[name]
 
 
 def test_seqval_specs_use_distinct_board_seeds():

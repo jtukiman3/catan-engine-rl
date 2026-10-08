@@ -12,6 +12,7 @@ Spec: docs/superpowers/specs/2026-10-08-sequence-value-design.md
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import os
 from pathlib import Path
@@ -64,25 +65,49 @@ def _training_data(output: Path, splits: tuple[str, ...] | None = None) -> svd.D
     return _concat([svd.load_rows(output / name, splits) for name in TRAIN_SPECS])
 
 
+def _data_fingerprint(output: Path, specs: tuple[str, ...]) -> str:
+    """sha256 over what the fit consumed: each spec's extract summary minus paths and timing-free counts only."""
+    payload = []
+    for name in specs:
+        summary = json.loads((output / name / "extract.json").read_text())
+        payload.append({k: summary[k] for k in ("spec", "experiment", "extracted", "outcomes", "chunk_files",
+                                                 "extractor_version", "feature_version", "players")})
+    return hashlib.sha256(json.dumps(payload, sort_keys=True).encode()).hexdigest()
+
+
+def _check_meta(found: dict, expected: dict, path: Path) -> None:
+    """A stored artifact is reused only when it was made from the same data and configuration."""
+    differing = sorted(k for k in expected if found.get(k) != expected[k])
+    if differing:
+        raise SystemExit(f"{path} was made with different {', '.join(differing)} "
+                         f"(stored {[found.get(k) for k in differing]}, now {[expected[k] for k in differing]}); "
+                         f"delete it (or the whole fit/ directory) to refit")
+
+
 def stage_fit(args) -> None:
     import sequence_value_models as svm
     output = Path(args.output)
     (output / "fit").mkdir(parents=True, exist_ok=True)
     data = _training_data(output, ("train", "val"))
     traj = svd.trajectory_features(data)
+    fingerprint = _data_fingerprint(output, TRAIN_SPECS)
+    base_meta = {"data": fingerprint, "epochs": args.epochs, "trajectory_features": list(svd.TRAJECTORY_FEATURES)}
     sweep_path = output / "fit" / "gru-sweep.json"
     if sweep_path.exists():
         sweep = json.loads(sweep_path.read_text())
+        _check_meta(sweep.get("meta", {}), base_meta, sweep_path)
     else:
-        sweep = {"seed": 0, "epochs": args.epochs, "results": {}}
+        sweep = {"seed": 0, "epochs": args.epochs, "meta": base_meta, "results": {}}
         for hidden in svr.HIDDEN_SWEEP:
             path = output / "fit" / f"sweep-gru-h{hidden}-s0.pt"
+            meta = {**base_meta, "model": "gru", "seed": 0, "hidden": hidden}
             started = time.perf_counter()
             if path.exists():
                 fitted = svm.load(path)
+                _check_meta(fitted.meta, meta, path)
             else:
                 fitted = svm.train("gru", data, traj, seed=0, hidden=hidden, epochs=args.epochs)
-                svm.save(fitted, path)
+                svm.save(fitted, path, meta)
             sweep["results"][str(hidden)] = {"val_loss": min(fitted.history), "best_epoch": fitted.best_epoch,
                                              "epochs_run": len(fitted.history),
                                              "seconds": round(time.perf_counter() - started, 1)}
@@ -92,24 +117,29 @@ def stage_fit(args) -> None:
         sweep_path.write_text(json.dumps(sweep, indent=1, sort_keys=True))
     hidden = int(sweep["chosen"])
     summary = {"gru_hidden": hidden, "gru_sweep": sweep["results"], "epochs": args.epochs, "models": {},
+               "data_fingerprint": fingerprint,
                "train_games": int(sum(g["split"] == "train" for g in data.games)),
                "val_games": int(sum(g["split"] == "val" for g in data.games)), "rows": int(len(data.won)),
                "trajectory_features": list(svd.TRAJECTORY_FEATURES)}
     for name in svr.MODELS:
         for seed in svr.SEEDS:
             path = output / "fit" / f"{name}-s{seed}.pt"
+            meta = {**base_meta, "model": name, "seed": seed, "hidden": hidden if name == "gru" else None}
             started = time.perf_counter()
             if path.exists():
                 fitted = svm.load(path)
+                _check_meta(fitted.meta, meta, path)
                 seconds = None
             else:
                 sweep_fit = output / "fit" / f"sweep-gru-h{hidden}-s0.pt"
                 if name == "gru" and seed == 0 and sweep_fit.exists():
-                    shutil.copyfile(sweep_fit, path)  # the same seed and hidden size: identical to retraining
-                    fitted, seconds = svm.load(path), sweep["results"][str(hidden)]["seconds"]
+                    fitted = svm.load(sweep_fit)  # the same seed and hidden size: identical to retraining
+                    _check_meta(fitted.meta, meta, sweep_fit)
+                    svm.save(fitted, path, meta)
+                    seconds = sweep["results"][str(hidden)]["seconds"]
                 else:
                     fitted = svm.train(name, data, traj, seed=seed, hidden=hidden, epochs=args.epochs)
-                    svm.save(fitted, path)
+                    svm.save(fitted, path, meta)
                     seconds = round(time.perf_counter() - started, 1)
                 print(f"fit: {name} seed {seed} val {min(fitted.history) if fitted.history else None} "
                       f"{seconds}s", flush=True)
@@ -164,12 +194,23 @@ def stage_evaluate(args) -> None:
     import sequence_value_models as svm
     output = Path(args.output)
     (output / "evaluate").mkdir(parents=True, exist_ok=True)
-    fitted = {name: [svm.load(output / "fit" / f"{name}-s{seed}.pt") for seed in svr.SEEDS] for name in svr.MODELS}
+    fingerprint = _data_fingerprint(output, TRAIN_SPECS)
+    fit_summary = json.loads((output / "fit" / "summary.json").read_text())
+    _check_meta(fit_summary, {"data_fingerprint": fingerprint}, output / "fit" / "summary.json")
+    fitted = {}
+    for name in svr.MODELS:
+        fitted[name] = []
+        for seed in svr.SEEDS:
+            path = output / "fit" / f"{name}-s{seed}.pt"
+            one = svm.load(path)
+            _check_meta(one.meta, {"data": fingerprint, "model": name, "seed": seed}, path)
+            fitted[name].append(one)
     test_data = _training_data(output, ("test",))
     panel = svd.load_rows(output / PANEL_SPEC, ("test",))
     evaluation = {"in_distribution": _evaluate_block(fitted, test_data, output, "test"),
                   "panel": _evaluate_block(fitted, panel, output, "panel"),
-                  "bootstrap": {"draws": svr.BOOTSTRAP_DRAWS, "seed": svr.BOOTSTRAP_SEED}, "seeds": list(svr.SEEDS)}
+                  "bootstrap": {"draws": svr.BOOTSTRAP_DRAWS, "seed": svr.BOOTSTRAP_SEED}, "seeds": list(svr.SEEDS),
+                  "data_fingerprint": fingerprint, "panel_fingerprint": _data_fingerprint(output, (PANEL_SPEC,))}
     evaluation["verdict"] = svr.verdict(evaluation["in_distribution"]["bootstrap"], evaluation["panel"]["bootstrap"])
     (output / "evaluate" / "evaluation.json").write_text(json.dumps(evaluation, indent=1, sort_keys=True))
     print(json.dumps(evaluation["verdict"]))
@@ -179,6 +220,10 @@ def stage_report(args) -> None:
     output = Path(args.output)
     evaluation = json.loads((output / "evaluate" / "evaluation.json").read_text())
     fit = json.loads((output / "fit" / "summary.json").read_text())
+    _check_meta(evaluation, {"data_fingerprint": _data_fingerprint(output, TRAIN_SPECS),
+                             "panel_fingerprint": _data_fingerprint(output, (PANEL_SPEC,))},
+                output / "evaluate" / "evaluation.json")
+    _check_meta(fit, {"data_fingerprint": evaluation["data_fingerprint"]}, output / "fit" / "summary.json")
     games = {}
     for name in TRAIN_SPECS + (PANEL_SPEC,):
         summary = json.loads((output / name / "extract.json").read_text())

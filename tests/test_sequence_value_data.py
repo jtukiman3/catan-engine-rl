@@ -98,3 +98,26 @@ def test_trajectory_features_are_causal_and_zero_without_history():
     assert list(traj[seat0, col["production_5"]]) == [5, 10, 15, 20, 25, 30, 35]
     assert list(traj[seat0, col["losses_5"]]) == [1, 2, 3, 4, 5, 6, 7]
     assert not np.isnan(traj).any()
+
+
+def test_extract_refuses_chunks_of_another_experiment_and_orphan_chunks(experiment, tmp_path):
+    import shutil
+    out = tmp_path / "rows"
+    svd.extract_experiment(experiment, out, workers=2, chunk=4)
+    # the same output directory with a different experiment (same task ids, different identity) is refused
+    other = tmp_path / "other"
+    shutil.copytree(experiment, other)
+    spec = json.loads((other / "spec.json").read_text())
+    spec["identity"] = "0" * 64
+    (other / "spec.json").write_text(json.dumps(spec))
+    with pytest.raises(ValueError, match="identity"):
+        svd.extract_experiment(other, out, workers=2, chunk=4)
+    # a chunk file that the extract summary does not list is never loaded silently
+    stray = sorted((out / "rows").glob("chunk-*.npz"))[0]
+    shutil.copy(stray, out / "rows" / "chunk-zzz.npz")
+    shutil.copy(stray.with_suffix(".json"), out / "rows" / "chunk-zzz.json")
+    with pytest.raises(ValueError, match="chunk-zzz"):
+        svd.load_rows(out)
+    (out / "rows" / "chunk-zzz.npz").unlink()
+    (out / "rows" / "chunk-zzz.json").unlink()
+    assert len(svd.load_rows(out).games) == 9
