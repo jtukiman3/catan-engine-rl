@@ -1,7 +1,7 @@
 # Builder tuned-weight robustness confirmation — 8 October 2026
 
-Status: **registered 8 October 2026 before the first game**; results are
-filled in below as panels finish. Branch `experiments-20261008`
+Status: **completed 9 October 2026**. Registered 8 October 2026 before the
+first game (commit `32d3e3e`); results below. Branch `experiments-20261008`
 (`builder-tuning` merged with `main`). Follows the Builder tuning study
 [builder-tuning-2026-10-06.md](builder-tuning-2026-10-06.md), whose
 recommendation asked for a confirmation run before promoting the tuned fixed
@@ -184,7 +184,7 @@ several seats (panel 4) are the *combined* rate of those seats per game, with
 the matching fair share. "Tuned advantage" is oriented so that positive means
 the tuned weights did better, as registered.
 
-### Headline per panel (framework panels; panel 5 below)
+### Headline per panel (all five panels)
 
 | Panel | Games (tuned / default) | Tuned win rate [95%] | Default win rate [95%] | Fair share | Tuned advantage [95%] | Paired diff [95%] |
 |---|---|---|---|---|---|---|
@@ -194,7 +194,7 @@ the tuned weights did better, as registered.
 | 3: 6p vs Builders | 600 / 600 | 22.2% [18.7, 25.7] | 16.7% [16.7, 16.7] | 16.7% | +5.5 [+2.0, +9.0] | +5.5 [+2.0, +9.0] |
 | 4(i): 4p lone default vs 3 tuned | 600 / 600 | 82.8% [79.8, 85.7] | 17.2% [14.3, 20.2] | 75.0% / 25.0% | +7.8 [+4.8, +10.7] | - |
 | 4(ii): 4p tuned pair vs default pair | 600 / 600 | 61.8% [58.5, 65.2] | 38.2% [34.8, 41.5] | 50.0% | +11.8 [+8.5, +15.2] | - |
-| 5: external AlphaBeta 3p | 30 / 30 | 50.0% [36.7, 63.3] | 33.3% [16.7, 50.0] | 33.3% | +16.7 [+0.0, +33.3] | +16.7 [+0.0, +33.3] |
+| 5: external AlphaBeta 3p | 600 / 600 | 58.7% [54.5, 62.8] | 50.7% [46.7, 54.7] | 33.3% | +8.0 [+2.8, +13.2] | +8.0 [+2.8, +13.2] |
 
 ### Integrity
 
@@ -212,8 +212,8 @@ the tuned weights did better, as registered.
 | 4(i): 4p lone default vs 3 tuned | default | `builder-robustness-4p-default-vs-fixed` | official | 600 | 0 | 0 | 0 |
 | 4(ii): 4p tuned pair vs default pair | tuned | `builder-robustness-4p-pair` | official | 600 | 0 | 0 | 0 |
 | 4(ii): 4p tuned pair vs default pair | default | `builder-robustness-4p-pair` | official | 600 | 0 | 0 | 0 |
-| 5: external AlphaBeta 3p | tuned | `fixed` | external | 30 | 0 | 0 | 0 |
-| 5: external AlphaBeta 3p | default | `default` | external | 30 | 0 | 0 | 0 |
+| 5: external AlphaBeta 3p | tuned | `fixed` | external | 600 | 0 | 0 | 0 |
+| 5: external AlphaBeta 3p | default | `default` | external | 600 | 0 | 0 | 0 |
 
 ### Seat position (focal win rate by seat)
 
@@ -231,8 +231,8 @@ the tuned weights did better, as registered.
 | 4(i): 4p lone default vs 3 tuned | default | 24.7% (150) | 13.3% (150) | 15.3% (150) | 15.3% (150) |  |  |
 | 4(ii): 4p tuned pair vs default pair | tuned | 35.3% (300) | 32.3% (300) | 26.3% (300) | 29.7% (300) |  |  |
 | 4(ii): 4p tuned pair vs default pair | default | 24.0% (300) | 17.3% (300) | 19.7% (300) | 15.3% (300) |  |  |
-| 5: external AlphaBeta 3p | tuned | 50.0% (10) | 60.0% (10) | 40.0% (10) |  |  |  |
-| 5: external AlphaBeta 3p | default | 40.0% (10) | 30.0% (10) | 30.0% (10) |  |  |  |
+| 5: external AlphaBeta 3p | tuned | 62.5% (200) | 60.0% (200) | 53.5% (200) |  |  |  |
+| 5: external AlphaBeta 3p | default | 55.0% (200) | 49.5% (200) | 47.5% (200) |  |  |  |
 
 ### Behaviour mediators (means per focal seat-game, box scores)
 
@@ -250,15 +250,15 @@ the tuned weights did better, as registered.
 | 4(i): 4p lone default vs 3 tuned | default | 600 | 10.91 | 1.72 | 4.60 | 2.24 | 0.20 | 0.10 | 5.81 | 3.02 | 1.27 | 1.43 | 19.0 | 21.2 | 6.63 |
 | 4(ii): 4p tuned pair vs default pair | tuned | 1200 | 8.22 | 0.74 | 4.00 | 4.25 | 0.71 | 0.36 | 5.03 | 2.67 | 1.73 | 1.53 | 20.5 | 21.4 | 7.39 |
 | 4(ii): 4p tuned pair vs default pair | default | 1200 | 10.62 | 1.70 | 4.62 | 2.35 | 0.28 | 0.14 | 5.60 | 2.90 | 1.31 | 1.41 | 19.1 | 21.3 | 6.70 |
-| 5: external AlphaBeta 3p | tuned | 30 | 5.20 |  | 4.11 |  |  |  |  |  |  |  |  | 23.4 | 8.10 |
-| 5: external AlphaBeta 3p | default | 30 | 8.00 |  | 4.58 |  |  |  |  |  |  |  |  | 24.8 | 7.37 |
+| 5: external AlphaBeta 3p | tuned | 600 | 6.25 |  | 4.05 |  |  |  |  |  |  |  |  | 25.5 | 8.66 |
+| 5: external AlphaBeta 3p | default | 600 | 8.77 |  | 4.57 |  |  |  |  |  |  |  |  | 26.0 | 8.31 |
 
 ### Promotion rule
 
 - 1: 4p vs MCTS v2: paired tuned minus default +8.3 [+4.6, +11.9] -> passed
 - 2: 3p vs MCTS v2: paired tuned minus default +10.8 [+5.8, +15.8] -> passed
 - Panels with a tuned-advantage interval entirely below 0: none
-- **Recommend promotion: yes**
+- **Recommend promotion: yes** (both primary checks passed and no panel is significantly negative)
 
 
 Notes on the mediator table: external (panel 5) rows have only the
@@ -268,7 +268,22 @@ scores. Cross-engine mediator values are not comparable with each other.
 
 ### Panel 5: external AlphaBeta 3p
 
-(filled in when the 200-board batch finishes)
+Pinned Catanatron, 200 fresh boards (`Random(773000000 + i)`), both focals in
+every seat (600 games each), two upstream AlphaBeta rivals, every game
+replay-verified, none truncated; 46 min at 3 workers after the 10-board pilot
+(mean 7.4 s per game). Seal commit `381b17c`, seal sha256 `e31cf511...`,
+rows `work/builder-robustness-20261008/external/rows-alphabeta3.jsonl.gz`.
+
+| focal | games | wins | win rate [board bootstrap 95%] | excess over 1/3 | by seat 0 / 1 / 2 |
+|---|---|---|---|---|---|
+| default (stock Builder) | 600 | 304 | 50.7% [46.7, 54.7] | +17.3 | 55.0 / 49.5 / 47.5% |
+| tuned fixed | 600 | 352 | 58.7% [54.5, 62.8] | +25.3 | 62.5 / 60.0 / 53.5% |
+
+Paired tuned minus default over the 200 boards: **+8.0pp [+2.8, +13.2]**.
+The tuning study's 80-board estimate was +4.2 [-3.8, +11.7]; at 200 boards
+the sign is decided. Adapter counters: the tuned focal discards 6.2 cards per
+game to the default's 8.8 and ends turns with 4.05 cards to 4.57; final
+scores 8.66 vs 8.31.
 
 ### Reading the panels
 
@@ -296,7 +311,10 @@ scores. Cross-engine mediator values are not comparable with each other.
   a default pair wins 61.8% of games (fair 50%): **+11.8pp [+8.5, +15.2]**. The
   advantage is not an artefact of being the only deviant; it persists when
   opponents have the same weights.
-- **(d) AlphaBeta.** See panel 5.
+- **(d) AlphaBeta.** Positive and now decided: +8.0pp [+2.8, +13.2] on
+  200 boards in the other engine, with the tuned focal ahead in every seat.
+  Both Builders beat two AlphaBeta players comfortably (50.7% and 58.7% vs a
+  fair 33.3%).
 - **Mediators.** Every framework panel shows the tuning study's pattern:
   the tuned focal discards 23-35% fewer cards to 7s, ends about one fewer
   turn per game over the hand limit, holds ~0.6 fewer cards, builds 47-84%
@@ -328,4 +346,30 @@ scores. Cross-engine mediator values are not comparable with each other.
 
 ## Verdict
 
-(filled in after panel 5)
+Applying the registered promotion rule literally
+(`scripts/report_builder_robustness.py`, `verdict`):
+
+- Panel 1 (4p vs MCTS v2): paired tuned minus default **+8.3pp [+4.6,
+  +11.9]**, positive, interval excludes 0: passed.
+- Panel 2 (3p vs MCTS v2): **+10.8pp [+5.8, +15.8]**: passed.
+- No other panel has a tuned-advantage interval entirely below 0: 5p
+  -1.2 [-5.0, +2.8], 6p +5.5 [+2.0, +9.0], 4(i) +7.8 [+4.8, +10.7], 4(ii)
+  +11.8 [+8.5, +15.2], AlphaBeta 3p +8.0 [+2.8, +13.2].
+- Every registered panel ran to its registered size; no game was truncated
+  or errored anywhere (6600 framework games, 1200 external games).
+
+**Recommendation: promote `tuned_fixed` to the playable `builder` default.**
+The rule is met. Hypotheses: H1 (a) supported at both counts; H3 (c)
+supported; H4 (d) supported; H2 (b) supported at 6p but **not at 5p**
+(18.8% vs fair 20.0%, interval [-5.0, +2.8]), which the rule tolerates
+because it is not significantly negative. Promotion should therefore be
+accompanied by a note that the 5-player advantage is unshown, and a human
+playtest (the tuning study's other ask) remains outstanding. The behavioural
+story is unchanged: the tuned weights stop the Builder hoarding (fewer
+discards, smaller hands), spend on roads and Longest Road, and buy fewer
+development cards; this holds against MCTS v2, against AlphaBeta in another
+engine, against tuned opponents, and at 5-6 players.
+
+Not done here: the promotion itself (changing what `builder` resolves to,
+updating docs/BUILDER.md and the policy changelog with the new behaviour
+hashes) is a separate change for the owner to make or decline.
