@@ -211,6 +211,12 @@ def stage_evaluate(args) -> None:
                   "panel": _evaluate_block(fitted, panel, output, "panel"),
                   "bootstrap": {"draws": svr.BOOTSTRAP_DRAWS, "seed": svr.BOOTSTRAP_SEED}, "seeds": list(svr.SEEDS),
                   "data_fingerprint": fingerprint, "panel_fingerprint": _data_fingerprint(output, (PANEL_SPEC,))}
+    # Secondary, not pre-registered: the same metrics per training generator, because a lineup
+    # whose Builder seat always wins makes its labels nearly trivial.
+    evaluation["by_spec"] = {}
+    for name in TRAIN_SPECS:
+        subset = svd.load_rows(output / name, ("test",))
+        evaluation["by_spec"][name] = _evaluate_block(fitted, subset, output, f"test-{name}")
     evaluation["verdict"] = svr.verdict(evaluation["in_distribution"]["bootstrap"], evaluation["panel"]["bootstrap"])
     (output / "evaluate" / "evaluation.json").write_text(json.dumps(evaluation, indent=1, sort_keys=True))
     print(json.dumps(evaluation["verdict"]))
@@ -229,11 +235,17 @@ def stage_report(args) -> None:
         summary = json.loads((output / name / "extract.json").read_text())
         extracted = svd.load_games(output / name)
         counts = {split: sum(g["split"] == split for g in extracted) for split in svd.SPLITS}
-        games[name] = {**counts, "dropped": {k: v for k, v in summary["outcomes"].items() if k != "completed"}}
-    blocks = {key: {k: v for k, v in evaluation[key].items() if k not in ("per_game_log_loss", "game_task_ids")}
-              for key in ("in_distribution", "panel")}
+        winners = {}
+        for g in extracted:
+            policy = g["seats"][g["winner"]] if g.get("winner") is not None else "none"
+            winners[policy] = winners.get(policy, 0) + 1
+        games[name] = {**counts, "dropped": {k: v for k, v in summary["outcomes"].items() if k != "completed"},
+                       "winner_policies": winners}
+    strip = lambda block: {k: v for k, v in block.items() if k not in ("per_game_log_loss", "game_task_ids")}
+    blocks = {key: strip(evaluation[key]) for key in ("in_distribution", "panel")}
+    blocks["by_spec"] = {name: strip(block) for name, block in evaluation.get("by_spec", {}).items()}
     report = {"games": games, "features": list(svd.sr.SNAPSHOT_FEATURES), "trajectory_features": list(svd.TRAJECTORY_FEATURES),
-              "in_distribution": blocks["in_distribution"], "panel": blocks["panel"],
+              "in_distribution": blocks["in_distribution"], "panel": blocks["panel"], "by_spec": blocks["by_spec"],
               "verdict": evaluation["verdict"], "bootstrap": evaluation.get("bootstrap"), "fit": fit,
               "extractor_version": svd.sr.EXTRACTOR_VERSION, "feature_version": svd.FEATURE_VERSION,
               "commands": [f"PYTHONPATH=src python -m catan_engine.experiments run experiments/specs/{n}.json"

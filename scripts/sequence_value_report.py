@@ -114,9 +114,10 @@ def render(report: dict) -> str:
              f"**Verdict:** {v['conclusion']} (detected={v['detected']}, meaningful={v['meaningful']}, "
              f"robust={v['robust']}).", "", "## Games", ""]
     rows = [[spec, g.get("train", 0), g.get("val", 0), g.get("test", 0),
-             ", ".join(f"{k}: {n}" for k, n in g.get("dropped", {}).items()) or "—"]
+             ", ".join(f"{k}: {n}" for k, n in g.get("dropped", {}).items()) or "—",
+             ", ".join(f"{k}: {n}" for k, n in sorted(g.get("winner_policies", {}).items())) or "—"]
             for spec, g in report["games"].items()]
-    parts += [_table(rows, ["spec", "train", "val", "test", "dropped"]), ""]
+    parts += [_table(rows, ["spec", "train", "val", "test", "dropped", "winners by policy"]), ""]
     for title, key in (("In-distribution test split", "in_distribution"), ("Unseen-generator panel (seqval-bwr)", "panel")):
         block = report[key]
         metric_rows = []
@@ -132,6 +133,19 @@ def render(report: dict) -> str:
         if "per_seed" in block:
             parts += [_table([[m] + [_fmt(s["log_loss"]) for s in block["per_seed"][m]] for m in MODELS],
                              ["model"] + [f"seed {s}" for s in range(len(block["per_seed"][MODELS[0]]))]), ""]
+    by_spec = report.get("by_spec") or {}
+    if by_spec:
+        parts += ["## By training generator (test split; secondary, not pre-registered)", "",
+                  "A lineup whose Builder seat always wins gives nearly trivial labels, so the "
+                  "informative comparison is the one among equal generators.", ""]
+        header = ["model"] + [f"{spec} log loss" for spec in by_spec]
+        parts += [_table([[m] + [_fmt(block["metrics"][m]["log_loss"]) for block in by_spec.values()] for m in MODELS],
+                         header), ""]
+        key = "gru_minus_mlp_traj"
+        parts += [_table([[spec, block["games"], _fmt(block["bootstrap"][key]["mean"]),
+                           f"[{_fmt(block['bootstrap'][key]['lo'])}, {_fmt(block['bootstrap'][key]['hi'])}]"]
+                          for spec, block in by_spec.items()],
+                         ["spec", "test games", "gru − mlp_traj", "95% game bootstrap"]), ""]
     parts += ["## Setup", "", f"GRU hidden size chosen on validation: {report['fit'].get('gru_hidden')}", "",
               f"Snapshot features ({len(report['features'])}): " + ", ".join(report["features"]), "",
               f"Trajectory features ({len(report['trajectory_features'])}): " + ", ".join(report["trajectory_features"]), "",

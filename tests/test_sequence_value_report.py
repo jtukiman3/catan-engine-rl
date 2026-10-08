@@ -80,3 +80,18 @@ def test_auc_and_calibration_weight_games_equally():
     rng = np.random.default_rng(1)
     p2, y2 = rng.random(40), (rng.random(40) < 0.5).astype(float)
     assert svr.metrics(p2, y2, np.repeat(np.arange(4), 10), np.zeros(40, int))["auc"] == pytest.approx(svr._auc(p2, y2))
+
+
+def test_render_shows_the_per_generator_breakdown_and_winner_counts():
+    metric = {m: {"log_loss": 0.5, "auc": 0.7, "brier": 0.2} for m in svr.MODELS}
+    boot = {"gru_minus_mlp_traj": {"mean": -0.01, "lo": -0.02, "hi": -0.001}}
+    report = {"games": {"seqval-bbb": {"train": 1, "val": 1, "test": 1, "dropped": {},
+                                       "winner_policies": {"builder": 3}}},
+              "features": ["vp"], "trajectory_features": ["round"],
+              "in_distribution": {"metrics": metric, "bootstrap": boot}, "panel": {"metrics": metric, "bootstrap": boot},
+              "by_spec": {"seqval-bbb": {"metrics": metric, "bootstrap": boot, "games": 120}},
+              "verdict": {"detected": True, "meaningful": True, "robust": True, "conclusion": "history matters; proceed to rung 3"},
+              "fit": {"gru_hidden": 64}, "commands": ["x"]}
+    text = svr.render(report)
+    assert "By training generator" in text and "seqval-bbb log loss" in text and "| seqval-bbb | 120 |" in text
+    assert "builder: 3" in text
