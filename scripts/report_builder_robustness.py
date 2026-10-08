@@ -26,6 +26,7 @@ import numpy as np
 TREE = Path(__file__).resolve().parents[1]
 EXPERIMENTS = TREE / "work/experiments"
 EXTERNAL = TREE / "work/builder-robustness-20261008/external"
+EXTERNAL_BOARDS_REGISTERED = 200  # the registered target; fewer boards marks the panel incomplete
 TUNED = "catan_engine.builder_params:tuned_fixed"
 DEFAULT = "builder"
 IDENTITY = "catan_engine.builder_params:default_params"
@@ -93,8 +94,10 @@ def load_run(name: str, focal: str):
     by_seat = [[0, 0] for _ in range(players)]
     mediators = defaultdict(list)
     counts = {"completed": 0, "truncated": 0, "error": 0, "box_not_ok": 0}
+    seeds = defaultdict(set)  # board_index -> {(board_seed, game seed, dice_index)}: the pairing key across arms
     for row in rows_of(directory):
         counts[row["outcome"]] = counts.get(row["outcome"], 0) + 1
+        seeds[row["board_index"]].add((row["board_seed"], row["seed"], row["dice_index"]))
         box = row.get("stats") or {}
         ok = box.get("status") == "ok"
         if row["outcome"] == "completed" and not ok:
@@ -120,7 +123,7 @@ def load_run(name: str, focal: str):
         "status": "official" if wrote and all(r["status"] == "official" for r in wrote) else "exploratory",
         "commits": sorted({r["git"]["commit"][:12] for r in runs}),
         "games": sum(counts[k] for k in ("completed", "truncated", "error")), "counts": counts,
-        "per_board": dict(sorted(games.items())),
+        "per_board": dict(sorted(games.items())), "seeds": {b: sorted(v) for b, v in seeds.items()},
         "by_seat": [{"seat": s, "seat_games": g, "wins": w, "win_rate": w / g if g else None}
                     for s, (g, w) in enumerate(by_seat)],
         "mediators": {k: float(np.mean(v)) for k, v in mediators.items()},
@@ -135,6 +138,7 @@ def load_external():
     with gzip.open(path, "rt") as f:
         rows = [json.loads(line) for line in f]
     seal = json.loads((EXTERNAL / "seal.json").read_text())
+    panel = json.loads((EXTERNAL / "panel.json").read_text()) if (EXTERNAL / "panel.json").exists() else {}
     out = {}
     for label in ("fixed", "default"):
         mine = [r for r in rows if r["label"] == label]
@@ -159,8 +163,10 @@ def load_external():
                           "vp": float(np.mean([r["scores"][r["seat"]] for r in mine]))},
             "mean_seconds": float(np.mean([r["seconds"] for r in mine])),
         }
+    boards = len(out["fixed"]["per_board"])
     return {"rows": out, "seal_commit": seal["git_commit"], "seal_sha256": __import__("hashlib").sha256(
-        (EXTERNAL / "seal.json").read_bytes()).hexdigest(), "boards": len(out["fixed"]["per_board"])}
+        (EXTERNAL / "seal.json").read_bytes()).hexdigest(), "boards": boards,
+            "complete": panel.get("boards") == boards and boards >= EXTERNAL_BOARDS_REGISTERED}
 
 
 def rates(per_board, boards):
@@ -209,6 +215,10 @@ def analyse_panel(key, cfg, runs):
             "by_seat": run["by_seat"], "mediators": run["mediators"], "mediator_seat_games": run["mediator_seat_games"],
         }
     if tuned is not None and default is not None and cfg["tuned"] != cfg["default"]:
+        # Pairing invariant: board i must be the same board and dice seeds in both arms.
+        for b in boards:
+            if b in tuned["seeds"] and b in default["seeds"] and tuned["seeds"][b] != default["seeds"][b]:
+                raise SystemExit(f"{key}: board {b} has different seeds in the tuned and default arms; not paired")
         gt, wt = vecs["tuned"]
         gd, wd = vecs["default"]
         both = (gt > 0) & (gd > 0)
@@ -241,6 +251,7 @@ def analyse_external(ext):
         return None
     boards = sorted(ext["rows"]["fixed"]["per_board"])
     entry = {"players": 3, "fair_share": 1 / 3, "orientation": "paired", "boards": len(boards),
+             "complete": ext["complete"], "registered_boards": EXTERNAL_BOARDS_REGISTERED,
              "seal_commit": ext["seal_commit"], "seal_sha256": ext["seal_sha256"], "arms": {}}
     vecs = {}
     for arm, label in (("tuned", "fixed"), ("default", "default")):
@@ -261,8 +272,13 @@ def analyse_external(ext):
     return entry
 
 
-def verdict(panels):
-    """The registered promotion rule, applied literally."""
+def verdict(panels, external_unavailable=False):
+    """The registered promotion rule, applied literally.
+
+    The rule needs every registered panel. A missing or incomplete panel leaves the verdict
+    pending, except the external panel when it is declared unavailable (the registration
+    allows the rule to be evaluated on the remaining panels only in that case).
+    """
     mcts = ["1: 4p vs MCTS v2", "2: 3p vs MCTS v2"]
     checks = {}
     for key in mcts:
@@ -271,19 +287,30 @@ def verdict(panels):
         checks[key] = {"required": "paired difference > 0 with CI excluding 0", "passed": bool(ok),
                        "estimate": None if p is None or "paired" not in p else p["paired"]["estimate"],
                        "ci95": None if p is None or "paired" not in p else p["paired"]["ci95"]}
-    negatives = []
-    missing = []
+    negatives, missing, incomplete = [], [], []
     for key, p in panels.items():
-        if key in mcts:
-            continue
         if p is None or "tuned_advantage" not in p:
             missing.append(key)
             continue
-        if p["tuned_advantage"]["ci95"][1] < 0:
+        if p.get("complete") is False:
+            incomplete.append(key)
+        if key not in mcts and p["tuned_advantage"]["ci95"][1] < 0:
             negatives.append(key)
-    promote = all(c["passed"] for c in checks.values()) and not negatives
+    external = "5: external AlphaBeta 3p"
+    blocking = [k for k in missing + incomplete if not (k == external and external_unavailable)]
+    primary = all(c["passed"] for c in checks.values())
+    if blocking:
+        recommend = None
+        reason = f"pending: panels not finished: {blocking}"
+    elif not primary:
+        recommend, reason = False, "a primary MCTS check failed"
+    elif negatives:
+        recommend, reason = False, f"significantly negative panel(s): {negatives}"
+    else:
+        recommend, reason = True, "both primary checks passed and no panel is significantly negative"
     return {"primary_checks": checks, "significantly_negative_panels": negatives, "panels_missing": missing,
-            "recommend_promotion": bool(promote)}
+            "panels_incomplete": incomplete, "external_declared_unavailable": external_unavailable,
+            "recommend_promotion": recommend, "reason": reason}
 
 
 def pct(x):
@@ -302,6 +329,8 @@ def markdown(result):
         if p is None:
             out.append(f"| {key} | not run | | | | | |")
             continue
+        if p.get("complete") is False:
+            key = f"{key} (INCOMPLETE: {p['boards']}/{p['registered_boards']} boards)"
         t, d = p["arms"].get("tuned"), p["arms"].get("default")
         cell = lambda a: "-" if a is None else f"{100 * a['win_rate']:.1f}% [{100 * a['win_rate_ci95'][0]:.1f}, {100 * a['win_rate_ci95'][1]:.1f}]"  # noqa: E731
         games = " / ".join(str(a["games"]) if a else "-" for a in (t, d))
@@ -349,13 +378,18 @@ def markdown(result):
     out.append(f"- Panels with a tuned-advantage interval entirely below 0: {v['significantly_negative_panels'] or 'none'}")
     if v["panels_missing"]:
         out.append(f"- Panels not run: {v['panels_missing']}")
-    out.append(f"- **Recommend promotion: {'yes' if v['recommend_promotion'] else 'no'}**")
+    if v["panels_incomplete"]:
+        out.append(f"- Panels incomplete (fewer boards than registered): {v['panels_incomplete']}")
+    word = {True: "yes", False: "no", None: "pending"}[v["recommend_promotion"]]
+    out.append(f"- **Recommend promotion: {word}** ({v['reason']})")
     return "\n".join(out)
 
 
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--output", type=Path, default=TREE / "docs/benchmarks/builder-robustness-2026-10-08.json")
+    parser.add_argument("--external-unavailable", action="store_true",
+                        help="the pinned adapter could not run: evaluate the rule on the framework panels only")
     args = parser.parse_args()
     runs = {}
     for cfg in PANELS.values():
@@ -368,7 +402,7 @@ def main():
     panels = {key: analyse_panel(key, cfg, runs) for key, cfg in PANELS.items()}
     panels["5: external AlphaBeta 3p"] = analyse_external(load_external())
     result = {"study": "builder-robustness-2026-10-08", "bootstrap": {"draws": DRAWS, "seed": SEED},
-              "panels": panels, "verdict": verdict(panels)}
+              "panels": panels, "verdict": verdict(panels, args.external_unavailable)}
     args.output.parent.mkdir(parents=True, exist_ok=True)
     args.output.write_text(json.dumps(result, indent=1) + "\n")
     print(markdown(result))
