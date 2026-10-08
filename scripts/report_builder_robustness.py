@@ -249,7 +249,8 @@ def analyse_external(ext):
         vecs[arm] = (g, w)
         r = boot(pooled_rate(g, w), len(boards))
         entry["arms"][arm] = {"focal": label, "seat_games": int(g.sum()), "wins": int(w.sum()), "games": run["games"],
-                              "counts": run["counts"], "win_rate": r["estimate"], "win_rate_ci95": r["ci95"],
+                              "counts": run["counts"], "seats_per_game": 1, "fair_share": 1 / 3,
+                              "win_rate": r["estimate"], "win_rate_ci95": r["ci95"],
                               "excess": r["estimate"] - 1 / 3, "excess_ci95": [r["ci95"][0] - 1 / 3, r["ci95"][1] - 1 / 3],
                               "by_seat": run["by_seat"], "mediators": run["mediators"], "mean_seconds": run["mean_seconds"]}
     gt, wt = vecs["tuned"]
