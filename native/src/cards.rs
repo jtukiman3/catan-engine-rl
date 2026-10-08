@@ -1,7 +1,7 @@
 //! Progress card legality, parameter choices and effects.
 use crate::ck::{
     Choice, Knight, LEVELS, MATERIALS, Merchant, Retreat, TRACK_COMMODITY, TRACKS, all_counts,
-    all_resources, material_all, track,
+    all_resources, material_all, ordered, track,
 };
 use crate::game::{Game, RES, material};
 use serde_json::{Value, json};
@@ -847,6 +847,7 @@ impl Game {
             "DIPLOMAT" => {
                 let e = self.edge(a)?;
                 let r = self.routes[e].take().unwrap();
+                self.route_order.retain(|x| *x != e);
                 if r.owner == pid {
                     self.free_routes = 1;
                     self.free_kind = Some(r.ship);
@@ -914,43 +915,25 @@ impl Game {
             info["defender_points"] = json!(p.defender);
             info["walls"] = json!(self.wall_count(i));
             info["has_merchant"] = json!(self.ck.merchant.as_ref().is_some_and(|m| m.owner == i));
-            info["improvements"] = json!(
-                TRACKS
-                    .iter()
-                    .zip(p.improvements)
-                    .collect::<BTreeMap<_, _>>()
-            );
+            info["improvements"] = ordered(TRACKS.iter().zip(p.improvements));
         }
         let p = &self.players[pid];
-        v["you"]["commodities"] = json!(
-            MATERIALS[5..]
-                .iter()
-                .zip(p.commodities)
-                .collect::<BTreeMap<_, _>>()
-        );
+        v["you"]["commodities"] = ordered(MATERIALS[5..].iter().zip(p.commodities));
         v["you"]["progress_cards"] = json!(p.progress);
-        v["you"]["improvements"] = json!(
-            TRACKS
-                .iter()
-                .zip(p.improvements)
-                .collect::<BTreeMap<_, _>>()
-        );
+        v["you"]["improvements"] = ordered(TRACKS.iter().zip(p.improvements));
         if !self.ck.enabled {
             return;
         }
         v["event_die"] = json!(self.ck.last_event);
         v["barbarian"] = json!({"distance":self.ck.distance,"start_distance":self.ck.start_distance,"attacked":self.ck.attacked,"strength":self.buildings.iter().flatten().filter(|b|b.city).count(),"defense":self.ck.knights.iter().flatten().filter(|k|k.active).map(|k|k.level).sum::<usize>(),"resolving":!self.ck.city_losses.is_empty()});
-        v["knights"] = json!(
-            self.ck
-                .knights
-                .iter()
-                .enumerate()
-                .filter_map(|(v, k)| k.map(|k| (
-                    &self.board.vertices[v],
-                    json!({"owner":k.owner,"level":LEVELS[k.level-1],"active":k.active})
-                )))
-                .collect::<BTreeMap<_, _>>()
-        );
+        v["knights"] = ordered(self.ck.knight_order.iter().filter_map(|v| {
+            self.ck.knights[*v].map(|k| {
+                (
+                    &self.board.vertices[*v],
+                    json!({"owner":k.owner,"level":LEVELS[k.level-1],"active":k.active}),
+                )
+            })
+        }));
         v["walls"] = json!(
             self.ck
                 .walls
@@ -966,18 +949,8 @@ impl Game {
                 .collect::<BTreeMap<_, _>>()
         );
         v["merchant"]=self.ck.merchant.as_ref().map(|m|json!({"owner":m.owner,"resource":MATERIALS[m.resource],"hex":self.board.hexes[m.hex].id})).unwrap_or(Value::Null);
-        v["progress_decks"] = json!(
-            TRACKS
-                .iter()
-                .zip(self.ck.decks.iter().map(|d| d.len()))
-                .collect::<BTreeMap<_, _>>()
-        );
-        v["commodity_bank"] = json!(
-            MATERIALS[5..]
-                .iter()
-                .zip(self.ck.bank)
-                .collect::<BTreeMap<_, _>>()
-        );
+        v["progress_decks"] = ordered(TRACKS.iter().zip(self.ck.decks.iter().map(|d| d.len())));
+        v["commodity_bank"] = ordered(MATERIALS[5..].iter().zip(self.ck.bank));
         for (vertex, t) in &self.ck.metro {
             let _ = t;
             v["buildings"][&self.board.vertices[*vertex]]["kind"] = json!("METROPOLIS");

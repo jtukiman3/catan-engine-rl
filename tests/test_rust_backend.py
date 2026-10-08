@@ -11,15 +11,22 @@ from catan_engine.rl import RandomPolicy, SeafarersEnv
 from catan_engine.rust_backend import RustSeafarersEnv
 
 
-def differences(a, b, path=""):
+def differences(a, b, path="", unordered=()):
+    # Key order counts: Python policies iterate observation dicts (the Builder
+    # sums hex production in layout order), so a reordered view can change
+    # floating-point ties and decisions while every value still matches.
+    # ``unordered`` names keys compared as sets: Python's ``routes`` order is
+    # perturbed by ship-move/Diplomat legality probes, which the native engine
+    # does not imitate (Seafarers and Cities & Knights only).
     if type(a) is not type(b):
         return [(path, a, b)]
     if isinstance(a, dict):
-        if a.keys() != b.keys(): return [(path, list(a), list(b))]
-        return [d for k in a for d in differences(a[k], b[k], f"{path}/{k}")]
+        same = a.keys() == b.keys() if path.rsplit("/", 1)[-1] in unordered else list(a) == list(b)
+        if not same: return [(path, list(a), list(b))]
+        return [d for k in a for d in differences(a[k], b[k], f"{path}/{k}", unordered)]
     if isinstance(a, list):
         if len(a) != len(b): return [(path, len(a), len(b))]
-        return [d for i, (x,y) in enumerate(zip(a,b)) for d in differences(x,y,f"{path}/{i}")]
+        return [d for i, (x,y) in enumerate(zip(a,b)) for d in differences(x,y,f"{path}/{i}", unordered)]
     return [] if a == b else [(path,a,b)]
 
 
@@ -158,11 +165,12 @@ def test_seafarers_maps_match_ship_actions_pirates_island_scoring_and_fog(scenar
     rs=RustSeafarersEnv(scenario,players,500)
     a,b=py.reset(seed=seed),rs.reset(seed=seed)
     policies=[RandomPolicy(seed*1009+p,favor_building=True) for p in range(players)]
-    assert not differences(a,b),differences(a,b)[:4]
+    diff=lambda x,y:differences(x,y,unordered=("routes",))
+    assert not diff(a,b),diff(a,b)[:4]
     while py.actor is not None:
         actor=py.actor;action=policies[actor].choose_action(a)
         expected=py.step(actor,action);actual=rs.step(actor,action)
-        assert not differences(expected,actual),(scenario,players,py.steps,action,differences(expected,actual)[:5])
+        assert not diff(expected,actual),(scenario,players,py.steps,action,diff(expected,actual)[:5])
         a=expected["observation"]
     assert RustSeafarersEnv.replay(rs.replay_record()).fingerprint()==rs.fingerprint()
 
@@ -176,14 +184,16 @@ def test_all_progress_cards_have_matching_legal_choices_and_transitions(card):
     canonical=lambda a:sorted(a,key=lambda item:json.dumps(item,sort_keys=True))
     assert canonical(py._legal_actions(0))==canonical(rs._legal_actions(0))
     actions=[a for a in py._legal_actions(0) if a.get("card")==card]
+    from catan_engine._catan_native import NativeGame
     for action in actions:
         candidate=deepcopy(py);native=RustGame(candidate)
         candidate.act(0,deepcopy(action));native.act(0,action)
+        NativeGame(native.native.state())  # placement orders stay consistent after removals (Diplomat)
         for viewer in range(3):
             expected=candidate.view(viewer);actual=native.view(viewer)
             expected["legal_actions"]=canonical(expected["legal_actions"])
             actual["legal_actions"]=canonical(actual["legal_actions"])
-            assert not differences(expected,actual),(card,action,viewer,differences(expected,actual)[:5])
+            assert not differences(expected,actual,unordered=("routes",)),(card,action,viewer,differences(expected,actual,unordered=("routes",))[:5])
 
 
 @pytest.mark.parametrize("scenario,players,rule",[("base",3,"paired"),("base",6,"paired"),
@@ -195,16 +205,17 @@ def test_ck_and_combined_agent_observations_match(scenario,players,rule):
     seed=12;py=SeafarersEnv(scenario,players,cap,cities_knights=True,turn_rule=rule,fast=True)
     rs=RustSeafarersEnv(scenario,players,cap,cities_knights=True,turn_rule=rule)
     a,b=py.reset(seed=seed),rs.reset(seed=seed)
-    assert not differences(a,b),differences(a,b)[:5]
+    diff=lambda x,y:differences(x,y,unordered=("routes",))
+    assert not diff(a,b),diff(a,b)[:5]
     policies=[RandomPolicy(seed*1009+p,favor_building=True) for p in range(players)]
     while py.actor is not None:
         actor=py.actor;action=policies[actor].choose_action(a)
         expected=py.step(actor,action);actual=rs.step(actor,action)
-        assert not differences(expected,actual),(scenario,players,py.steps,action,differences(expected,actual)[:5])
+        assert not diff(expected,actual),(scenario,players,py.steps,action,diff(expected,actual)[:5])
         a=expected["observation"]
         if py.steps%250==0 or py.terminated:
             for viewer in range(players):
-                assert not differences(py.observe(viewer),rs.observe(viewer))
+                assert not diff(py.observe(viewer),rs.observe(viewer))
     if complete:assert py.terminated and rs.terminated
     assert RustSeafarersEnv.replay(rs.replay_record()).fingerprint()==rs.fingerprint()
 
@@ -293,3 +304,19 @@ def test_crane_metropolis_action_templates_and_upgrades_match_existing_contract(
             left,right=expected.view(viewer),actual.view(viewer)
             left['legal_actions']=canonical(left['legal_actions']);right['legal_actions']=canonical(right['legal_actions'])
             assert left==right
+
+
+def test_builder_games_match_across_backends_seed_102_board_502():
+    """Regression: this 4p Builder game diverged (winner 2 vs 0) when the native
+    view sorted ``layout.hexes``; the Builder's floating-point production sums
+    then broke a robber-placement tie differently at decision 240 (turn 65),
+    although the engine states agreed at every step."""
+    from catan_engine.headless import play_game
+    rows = {backend: play_game(102, ["builder"] * 4, players=4, board_seed=502, backend=backend,
+                               stats=False, keep_replay=True) for backend in ("python", "rust")}
+    for row in rows.values():
+        assert row["outcome"] == "completed", row["error"]
+    py, rs = rows["python"], rows["rust"]
+    assert (py["winner"], py["turns"], py["steps"]) == (2, 122, len(py["replay"]["decisions"]))
+    assert (rs["winner"], rs["turns"], rs["steps"], rs["true_scores"]) == (py["winner"], py["turns"], py["steps"], py["true_scores"])
+    assert rs["replay"]["decisions"] == py["replay"]["decisions"]
