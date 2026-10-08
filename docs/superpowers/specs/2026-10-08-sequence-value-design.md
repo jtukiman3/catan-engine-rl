@@ -106,13 +106,18 @@ and resumable by chunk, mirroring the importance collector.
 
 Causal, per (game, seat), from that seat's own row sequence only:
 
-- `turn` index and `turn / 60` (clipped at 1).
-- For 8 named snapshot features — own VP, `vp_margin`, `income_margin`,
-  own income per roll, hand size, route length, knights, dev cards held —
-  the difference versus 1 turn ago and versus 5 turns ago (0 when unavailable).
-- Resources gained from production over the last 5 own turns (public: the
-  dice and board are visible to all), and resources lost to robber/discard
-  over the last 5 turns, both from visible events.
+The engine's `game.turn` counts player-turns, so a *round* is `players`
+turns and rows for one seat arrive once per turn (three per round). Lags are
+stated in rounds and converted to rows with `players`.
+
+- `round = turn // players` and `round / 30` (clipped at 1).
+- For 8 named snapshot features — `vp`, `vp_margin`, `income_margin`,
+  `income_total`, `hand_size`, `route_length`, `knights`, `development_cards` —
+  the difference versus 1 round ago and versus 5 rounds ago (0 when unavailable).
+- Resources gained from production over the last 5 rounds (public: the
+  dice and board are visible to all), and this seat's resources lost to
+  robber steals and discards over the last 5 rounds, both from that seat's
+  visible events.
 
 About 18 floats appended to the 56. Exact names are fixed in code and listed in
 the report. One unit test with a hand-computed three-turn example.
@@ -147,8 +152,8 @@ linear" could just be non-linearity.
 ## Evaluation and report
 
 On the in-distribution test split and the `seqval-bwr` panel, per model:
-game-weighted log loss, AUC, Brier, calibration by decile, and log loss by turn
-bucket (≤10, 11–25, 26–40, >40). Paired bootstrap intervals for GRU − MLP+traj,
+game-weighted log loss, AUC, Brier, calibration by decile, and log loss by round
+bucket (0–5, 6–12, 13–20, 21+). Paired bootstrap intervals for GRU − MLP+traj,
 GRU − linear+traj and MLP+traj − linear. The decision rule above is applied
 mechanically in `report` and its verdict printed.
 
