@@ -163,3 +163,59 @@ def load_rows(output_dir: Path) -> Dataset:
                    keys=cat(keys, (4,), np.int32), game_id=cat(game_id, (), np.int32), won=cat(won, (), np.float32),
                    production=cat(production, (5,), np.int16), losses=cat(losses, (), np.int16),
                    games=games, players=summary["players"])
+
+
+# ---------- trajectory features (rung 1): causal, per (game, seat) ----------
+
+LAGGED = ("vp", "vp_margin", "income_margin", "income_total", "hand_size", "route_length", "knights",
+          "development_cards")
+TRAJECTORY_FEATURES = (("round", "round_frac") + tuple(f"{name}_d1" for name in LAGGED)
+                       + tuple(f"{name}_d5" for name in LAGGED) + ("production_5", "losses_5"))
+MAX_ROUNDS = 30.0
+
+
+def sequences(data: Dataset) -> list[tuple[int, int, np.ndarray]]:
+    """Row indices per (game, seat), ordered by turn; one entry per seat that has rows."""
+    if len(data.game_id) == 0:
+        return []
+    order = np.lexsort((data.keys[:, 0], data.keys[:, 1], data.game_id))
+    out, start = [], 0
+    g, s = data.game_id[order], data.keys[order, 1]
+    boundaries = np.flatnonzero((g[1:] != g[:-1]) | (s[1:] != s[:-1])) + 1
+    for end in list(boundaries) + [len(order)]:
+        idx = order[start:end]
+        out.append((int(g[start]), int(s[start]), idx))
+        start = end
+    return out
+
+
+def trajectory_features(data: Dataset) -> np.ndarray:
+    """Causal per-seat trajectory features; lags are rounds (``players`` turns = ``players`` rows of one seat).
+
+    Deltas are 0 where the lagged row does not exist; the 5-round production
+    and loss windows sum only the rows that exist (the current row included).
+    """
+    n, players = len(data.features), data.players
+    out = np.zeros((n, len(TRAJECTORY_FEATURES)), dtype=np.float32)
+    col = {name: i for i, name in enumerate(TRAJECTORY_FEATURES)}
+    lag1, lag5 = players, 5 * players
+    rounds = (data.keys[:, 0] // players).astype(np.float32)
+    out[:, col["round"]] = rounds
+    out[:, col["round_frac"]] = np.minimum(rounds / MAX_ROUNDS, 1.0)
+    lagged_cols = [data.names.index(name) for name in LAGGED]
+    d1_cols = [col[name + "_d1"] for name in LAGGED]
+    d5_cols = [col[name + "_d5"] for name in LAGGED]
+    for _, _, idx in sequences(data):
+        values = data.features[idx][:, lagged_cols]
+        for lag, columns in ((lag1, d1_cols), (lag5, d5_cols)):
+            delta = np.zeros_like(values)
+            if len(idx) > lag:
+                delta[lag:] = values[lag:] - values[:-lag]
+            out[np.ix_(idx, columns)] = delta
+        prod = np.concatenate([[0.0], np.cumsum(data.production[idx].sum(axis=1), dtype=np.float64)])
+        loss = np.concatenate([[0.0], np.cumsum(data.losses[idx], dtype=np.float64)])
+        t = np.arange(1, len(idx) + 1)
+        lo = np.maximum(t - lag5, 0)
+        out[idx, col["production_5"]] = prod[t] - prod[lo]
+        out[idx, col["losses_5"]] = loss[t] - loss[lo]
+    return out
