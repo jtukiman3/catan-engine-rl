@@ -59,8 +59,11 @@ GOLDEN = {
                                   '3a90719265768d156d3c31b987c80ef7e940e3c868670562ab880d1965465965'),
     ('base', 5, False, 'python'): ('6774334e34b954ba40011e511a2703838a38fa064efbe83520ac699ec2e15b46',
                                    '85fc177abc75a7d8b395aedd684fac4d49a65a0fed77eedd958939d52782141b'),
-    ('base', 3, False, 'rust'): ('331e754e234492433bb94d94a5b1981d88a91ede0a6047ed01f6d1f92cdb04cb',
-                                 'ae5f4814e204af65dbf7ee61d95843850bd392a74c391bf45b8d821204ee3ca9'),
+    # Native state JSON gained building_order/route_order on 2026-10-08 (docs/benchmarks/
+    # engine-divergence-2026-10-08.md); the 400 decisions are unchanged and equal the Python
+    # case's, only the native fingerprint (and so the record sha) moved from 331e754e.../ae5f4814....
+    ('base', 3, False, 'rust'): ('d70ac8d2eb86742b0324ecdf607bc0ee2909e1af8c1c6cf5cd55781f98a5a22d',
+                                 'a98b233363ebd881d2b04548939ad860faad5f359bc948ad71f369bc35531611'),
 }
 
 
