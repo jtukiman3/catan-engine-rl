@@ -52,7 +52,9 @@ target_vp 10, domestic_trade false, turn_rule paired, max_steps 5000`,
 | seqval-bwr | builder, weighted, random | 300 | 900 | unseen-generator panel only |
 
 Board seeds differ per spec (`boards.seed` 20261008, 20261009, 20261010,
-20261011). Expected cost: the importance collector did 2,000 Builder games in
+20261011). `seqval-bbb` uses `dice_per_board: 3` because the framework
+deduplicates the identical rotations of an all-Builder lineup; the other
+specs use 1 dice seed and three rotations. Splits are by board either way. Expected cost: the importance collector did 2,000 Builder games in
 671 s on this 8-core machine, so about 12,000 games with box scores is roughly
 1–2 hours. Sizes are the spec's `boards.count`; if generation is slower than
 expected, cut all three train specs equally and record the change here.
