@@ -15,14 +15,21 @@ import argparse
 import json
 import os
 from pathlib import Path
+import shutil
 import sys
+import time
+
+import numpy as np
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
 sys.path.insert(0, str(ROOT / "src"))
 import sequence_value_data as svd  # noqa: E402
+import sequence_value_report as svr  # noqa: E402
 
 SPECS = ("seqval-bbb", "seqval-bww", "seqval-bbw", "seqval-bwr")
+TRAIN_SPECS = ("seqval-bbb", "seqval-bww", "seqval-bbw")
+PANEL_SPEC = "seqval-bwr"
 DEFAULT_OUTPUT = ROOT / "work" / "sequence-value-20261008"
 
 
@@ -36,6 +43,164 @@ def stage_extract(args) -> None:
         print(json.dumps(summary, sort_keys=True))
 
 
+def _concat(datasets: list[svd.Dataset]) -> svd.Dataset:
+    """Several Dataset objects as one; game ids are re-indexed in order."""
+    offset, games, game_id = 0, [], []
+    for d in datasets:
+        games += d.games
+        game_id.append(d.game_id + offset)
+        offset += len(d.games)
+    first = datasets[0]
+    if any(d.names != first.names or d.players != first.players for d in datasets):
+        raise ValueError("datasets differ in feature names or player count")
+    return svd.Dataset(names=first.names, features=np.concatenate([d.features for d in datasets]),
+                       keys=np.concatenate([d.keys for d in datasets]), game_id=np.concatenate(game_id),
+                       won=np.concatenate([d.won for d in datasets]),
+                       production=np.concatenate([d.production for d in datasets]),
+                       losses=np.concatenate([d.losses for d in datasets]), games=games, players=first.players)
+
+
+def _training_data(output: Path, splits: tuple[str, ...] | None = None) -> svd.Dataset:
+    return _concat([svd.load_rows(output / name, splits) for name in TRAIN_SPECS])
+
+
+def stage_fit(args) -> None:
+    import sequence_value_models as svm
+    output = Path(args.output)
+    (output / "fit").mkdir(parents=True, exist_ok=True)
+    data = _training_data(output, ("train", "val"))
+    traj = svd.trajectory_features(data)
+    sweep_path = output / "fit" / "gru-sweep.json"
+    if sweep_path.exists():
+        sweep = json.loads(sweep_path.read_text())
+    else:
+        sweep = {"seed": 0, "epochs": args.epochs, "results": {}}
+        for hidden in svr.HIDDEN_SWEEP:
+            path = output / "fit" / f"sweep-gru-h{hidden}-s0.pt"
+            started = time.perf_counter()
+            if path.exists():
+                fitted = svm.load(path)
+            else:
+                fitted = svm.train("gru", data, traj, seed=0, hidden=hidden, epochs=args.epochs)
+                svm.save(fitted, path)
+            sweep["results"][str(hidden)] = {"val_loss": min(fitted.history), "best_epoch": fitted.best_epoch,
+                                             "epochs_run": len(fitted.history),
+                                             "seconds": round(time.perf_counter() - started, 1)}
+            print(f"fit: gru hidden {hidden} val {min(fitted.history):.4f} "
+                  f"{time.perf_counter() - started:.0f}s", flush=True)
+        sweep["chosen"] = int(min(sweep["results"], key=lambda h: (sweep["results"][h]["val_loss"], int(h))))
+        sweep_path.write_text(json.dumps(sweep, indent=1, sort_keys=True))
+    hidden = int(sweep["chosen"])
+    summary = {"gru_hidden": hidden, "gru_sweep": sweep["results"], "epochs": args.epochs, "models": {},
+               "train_games": int(sum(g["split"] == "train" for g in data.games)),
+               "val_games": int(sum(g["split"] == "val" for g in data.games)), "rows": int(len(data.won)),
+               "trajectory_features": list(svd.TRAJECTORY_FEATURES)}
+    for name in svr.MODELS:
+        for seed in svr.SEEDS:
+            path = output / "fit" / f"{name}-s{seed}.pt"
+            started = time.perf_counter()
+            if path.exists():
+                fitted = svm.load(path)
+                seconds = None
+            else:
+                sweep_fit = output / "fit" / f"sweep-gru-h{hidden}-s0.pt"
+                if name == "gru" and seed == 0 and sweep_fit.exists():
+                    shutil.copyfile(sweep_fit, path)  # the same seed and hidden size: identical to retraining
+                    fitted, seconds = svm.load(path), sweep["results"][str(hidden)]["seconds"]
+                else:
+                    fitted = svm.train(name, data, traj, seed=seed, hidden=hidden, epochs=args.epochs)
+                    svm.save(fitted, path)
+                    seconds = round(time.perf_counter() - started, 1)
+                print(f"fit: {name} seed {seed} val {min(fitted.history) if fitted.history else None} "
+                      f"{seconds}s", flush=True)
+            summary["models"][f"{name}-s{seed}"] = {"val_loss": min(fitted.history) if fitted.history else None,
+                                                    "best_epoch": fitted.best_epoch, "epochs_run": len(fitted.history),
+                                                    "seconds": seconds}
+    (output / "fit" / "summary.json").write_text(json.dumps(summary, indent=1, sort_keys=True))
+    print(json.dumps(summary["models"], sort_keys=True))
+
+
+def _average(values: list):
+    """Element-wise mean of equally shaped nested dicts/lists of numbers; None stays None."""
+    first = values[0]
+    if isinstance(first, dict):
+        return {k: _average([v[k] for v in values]) for k in first}
+    if isinstance(first, list):
+        return [_average([v[i] for v in values]) for i in range(len(first))]
+    if first is None or any(v is None for v in values):
+        return None
+    if isinstance(first, bool) or isinstance(first, str):
+        return first
+    return float(np.mean(values))
+
+
+def _evaluate_block(fitted_by_model: dict, data: svd.Dataset, output: Path, label: str) -> dict:
+    """Per model: seed-averaged metrics, per-seed metrics and paired game bootstraps on seed-mean per-game losses."""
+    import sequence_value_models as svm
+    traj = svd.trajectory_features(data)
+    rounds = data.keys[:, 0] // data.players
+    per_game, block = {}, {"metrics": {}, "per_seed": {}, "bootstrap": {}, "games": int(len(data.games)),
+                           "rows": int(len(data.won))}
+    for name, fits in fitted_by_model.items():
+        losses, seeds = [], []
+        for fitted in fits:
+            p = svm.predict(fitted, data, traj)
+            np.savez_compressed(output / "evaluate" / f"{label}-predictions-{name}-s{fitted.seed}.npz",
+                                p=p.astype(np.float32), game_id=data.game_id, keys=data.keys, won=data.won)
+            losses.append(svm.game_log_loss(p, data.won, data.game_id))
+            seeds.append(svr.metrics(p, data.won, data.game_id, rounds))
+        per_game[name] = np.mean(losses, axis=0)
+        block["per_seed"][name] = seeds
+        block["metrics"][name] = _average(seeds)
+        block["metrics"][name]["rows"], block["metrics"][name]["games"] = seeds[0]["rows"], seeds[0]["games"]
+    for a, b in svr.COMPARISONS:
+        block["bootstrap"][f"{a}_minus_{b}"] = svr.paired_bootstrap(per_game[a], per_game[b])
+    block["per_game_log_loss"] = {name: [float(v) for v in values] for name, values in per_game.items()}
+    block["game_task_ids"] = [f"{g['spec']}/{g['task_id']}" for g in data.games]
+    return block
+
+
+def stage_evaluate(args) -> None:
+    import sequence_value_models as svm
+    output = Path(args.output)
+    (output / "evaluate").mkdir(parents=True, exist_ok=True)
+    fitted = {name: [svm.load(output / "fit" / f"{name}-s{seed}.pt") for seed in svr.SEEDS] for name in svr.MODELS}
+    test_data = _training_data(output, ("test",))
+    panel = svd.load_rows(output / PANEL_SPEC, ("test",))
+    evaluation = {"in_distribution": _evaluate_block(fitted, test_data, output, "test"),
+                  "panel": _evaluate_block(fitted, panel, output, "panel"),
+                  "bootstrap": {"draws": svr.BOOTSTRAP_DRAWS, "seed": svr.BOOTSTRAP_SEED}, "seeds": list(svr.SEEDS)}
+    evaluation["verdict"] = svr.verdict(evaluation["in_distribution"]["bootstrap"], evaluation["panel"]["bootstrap"])
+    (output / "evaluate" / "evaluation.json").write_text(json.dumps(evaluation, indent=1, sort_keys=True))
+    print(json.dumps(evaluation["verdict"]))
+
+
+def stage_report(args) -> None:
+    output = Path(args.output)
+    evaluation = json.loads((output / "evaluate" / "evaluation.json").read_text())
+    fit = json.loads((output / "fit" / "summary.json").read_text())
+    games = {}
+    for name in TRAIN_SPECS + (PANEL_SPEC,):
+        summary = json.loads((output / name / "extract.json").read_text())
+        extracted = svd.load_games(output / name)
+        counts = {split: sum(g["split"] == split for g in extracted) for split in svd.SPLITS}
+        games[name] = {**counts, "dropped": {k: v for k, v in summary["outcomes"].items() if k != "completed"}}
+    blocks = {key: {k: v for k, v in evaluation[key].items() if k not in ("per_game_log_loss", "game_task_ids")}
+              for key in ("in_distribution", "panel")}
+    report = {"games": games, "features": list(svd.sr.SNAPSHOT_FEATURES), "trajectory_features": list(svd.TRAJECTORY_FEATURES),
+              "in_distribution": blocks["in_distribution"], "panel": blocks["panel"],
+              "verdict": evaluation["verdict"], "bootstrap": evaluation.get("bootstrap"), "fit": fit,
+              "extractor_version": svd.sr.EXTRACTOR_VERSION, "feature_version": svd.FEATURE_VERSION,
+              "commands": [f"PYTHONPATH=src python -m catan_engine.experiments run experiments/specs/{n}.json"
+                           for n in TRAIN_SPECS + (PANEL_SPEC,)]
+              + [f"python scripts/experiment_sequence_value.py --output {output} {stage}"
+                 for stage in ("extract", "fit", "evaluate", "report")]}
+    (output / "report.json").write_text(json.dumps(report, indent=1, sort_keys=True))
+    text = svr.render(report)
+    (output / "REPORT.md").write_text(text)
+    print(text)
+
+
 def main(argv=None) -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--output", default=str(DEFAULT_OUTPUT))
@@ -46,6 +211,13 @@ def main(argv=None) -> None:
     extract.add_argument("--workers", type=int, default=os.cpu_count() or 1)
     extract.add_argument("--chunk", type=int, default=50)
     extract.set_defaults(run=stage_extract)
+    fit = sub.add_parser("fit")
+    fit.add_argument("--epochs", type=int, default=40)
+    fit.set_defaults(run=stage_fit)
+    evaluate = sub.add_parser("evaluate")
+    evaluate.set_defaults(run=stage_evaluate)
+    report = sub.add_parser("report")
+    report.set_defaults(run=stage_report)
     args = parser.parse_args(argv)
     args.run(args)
 

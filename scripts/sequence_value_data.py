@@ -128,12 +128,10 @@ def extract_experiment(experiment_dir: Path, output_dir: Path, *, workers: int, 
     return summary
 
 
-def load_rows(output_dir: Path) -> Dataset:
-    """Every chunk under ``output_dir/rows`` as one in-memory dataset (label arrays other than won are not loaded)."""
-    output_dir = Path(output_dir)
-    summary = json.loads((output_dir / "extract.json").read_text())
-    features, keys, production, losses, game_id, won, games, names = [], [], [], [], [], [], [], None
-    for path in sorted((output_dir / "rows").glob("chunk-*.npz")):
+def _chunks(output_dir: Path) -> list[tuple[Path, dict]]:
+    """Chunk paths and manifests in a fixed order, checked for one extractor version and feature list."""
+    names, out = None, []
+    for path in sorted((Path(output_dir) / "rows").glob("chunk-*.npz")):
         manifest = json.loads(path.with_suffix(".json").read_text())
         if manifest["extractor_version"] != sr.EXTRACTOR_VERSION:
             raise ValueError(f"{path}: extractor version {manifest['extractor_version']} is not {sr.EXTRACTOR_VERSION}")
@@ -141,11 +139,33 @@ def load_rows(output_dir: Path) -> Dataset:
             names = manifest["names"]
         elif manifest["names"] != names:
             raise ValueError(f"{path}: feature names differ from the first chunk")
+        out.append((path, manifest))
+    return out
+
+
+def load_games(output_dir: Path, splits: tuple[str, ...] | None = None) -> list[dict]:
+    """Per-game metadata of every extracted game (no arrays), in ``load_rows`` order."""
+    return [game for _, manifest in _chunks(output_dir) for game in manifest["games"]
+            if splits is None or game["split"] in splits]
+
+
+def load_rows(output_dir: Path, splits: tuple[str, ...] | None = None) -> Dataset:
+    """Every chunk under ``output_dir/rows`` as one in-memory dataset (label arrays other than won are not loaded).
+
+    ``splits`` keeps only games of those splits; game ids are indices into the returned ``games``.
+    """
+    output_dir = Path(output_dir)
+    summary = json.loads((output_dir / "extract.json").read_text())
+    features, keys, production, losses, game_id, won, games, names = [], [], [], [], [], [], [], None
+    for path, manifest in _chunks(output_dir):
+        names = names or manifest["names"]
         with np.load(path) as data:
             offsets = data["offsets"]
             chunk_features, chunk_keys = data["features"], data["keys"]
             chunk_production, chunk_losses = data["production"], data["losses"]
             for g, game in enumerate(manifest["games"]):
+                if splits is not None and game["split"] not in splits:
+                    continue
                 lo, hi = int(offsets[g]), int(offsets[g + 1])
                 index = len(games)
                 games.append(game)
