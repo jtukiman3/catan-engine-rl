@@ -2944,3 +2944,30 @@ Usable outcome: updated local service on port 8768, room KEPL8W, four-player New
 Implementation and bounded evaluation milestone complete: 67 focused tests, 768 audited benchmark games, zero caps. Island recognition and type legality are corrected; long-term voyage valuation, coastal setup strategy and reliable Builder strength remain unresolved. Recommended next bounded work: diagnose the current-engine Builder regression and assess marginal voyage costs versus city/settlement purchases before broadening strategic incentives or search budgets.
 
 [Original-room engine results](docs/benchmarks/island-repairs-2026-10-05.json), [current-engine diagnostic](docs/benchmarks/island-repairs-current-2026-10-05.json).
+
+## A38 — Sequence value model, rungs 0–2: does game history predict wins beyond a snapshot? (2026-10-08/09, completed)
+
+**Hypothesis:** at the start of each turn of a base 3-player no-trade game, a GRU over the per-turn history predicts "this seat wins" better than models that see only the current Builder snapshot (56 features, `builder_features` v2) plus hand-built trajectory features at the same decision points.
+
+**Goal:** a bounded, pre-registered answer before any recurrent RL work. Nothing here changes a bot; prediction quality is not decision quality (A07). Spec: [design](docs/superpowers/specs/2026-10-08-sequence-value-design.md); plan: [tasks](docs/superpowers/plans/2026-10-08-sequence-value.md).
+
+**Implementation:** games from the experiment framework (A-framework, `experiments/specs/seqval-*.json`): Builder×3 (`bbb`, 1,200 boards × 3 dice seeds), Builder+weighted×2 (`bww`), Builder×2+weighted (`bbw`), each 3,600 games on fresh random boards, and an unseen test panel Builder+weighted+random (`bwr`, 900 games). Rules: base, 3 players, 10 VP, no domestic trade, paired turns, 5,000-step cap. [`sequence_rows.walk_replay`](src/catan_engine/sequence_rows.py) re-walks every replay (fingerprint-checked) and emits one row per seat per turn start: the seat's own Builder features plus omniscient labels (every seat's hand, held development cards, true VP, production and losses since the previous row) stored for later rungs and never used as inputs here. Splits by board (`index % 10`: 8 val, 9 test). Six models ([`scripts/sequence_value_models.py`](scripts/sequence_value_models.py), PyTorch CPU): constant, VP-only logistic, linear (56), linear + 20 trajectory features (deltas over 1 and 5 rounds of 8 features, production and losses over 5 rounds), MLP + trajectory (2×128, the non-linearity control) and a GRU over the 56-feature sequence (hidden 128 chosen on validation from {32, 64, 128}). Every model: same game-weighted loss, Adam, early stopping on validation, 3 seeds. Pre-registered rule on held-out game-weighted log loss: *detected* = 95% game bootstrap (10,000 draws) of GRU − MLP+traj below 0; *meaningful* = point estimate ≤ −0.010; *robust* = GRU also better on `bwr`. Codex (gpt-5.6) reviewed the build; five findings fixed before any data was generated. Wall time: generation 55 min, extraction about 80 min, fit 21 min, evaluation 2 min, 8 cores.
+
+**Results** ([report](docs/benchmarks/sequence-value-2026-10-08.json), `work/sequence-value-20261008/REPORT.md`). All 15,300 games completed; 0 dropped; 0 replay mismatches; 2,106,234 training-spec rows. Builder won every game in `bww`, `bbw` and `bwr`.
+
+| model | test log loss (3 train specs) | AUC | `bbb` only | `bbw` only | `bww` only | `bwr` panel |
+|---|---:|---:|---:|---:|---:|---:|
+| constant | 0.6365 | 0.500 | 0.6365 | 0.6365 | 0.6365 | 0.6365 |
+| vp_only | 0.4235 | 0.855 | 0.5599 | 0.4407 | 0.2698 | 0.2737 |
+| linear | 0.2878 | 0.940 | 0.4820 | 0.3292 | 0.0523 | 0.0509 |
+| linear + traj | 0.2840 | 0.942 | 0.4768 | 0.3255 | 0.0498 | 0.0482 |
+| mlp + traj | 0.2680 | 0.947 | 0.4610 | 0.3219 | 0.0211 | 0.0213 |
+| gru | 0.2659 | 0.948 | 0.4572 | 0.3213 | 0.0191 | 0.0206 |
+
+Paired differences, mean [95% game bootstrap]: GRU − MLP+traj **−0.0022 [−0.0042, −0.0000]** on the pooled test split and −0.0007 [−0.0015, 0.0000] on `bwr`; by generator, −0.0038 [−0.0081, +0.0004] on `bbb`, −0.0006 [−0.0051, +0.0039] on `bbw`, −0.0020 [−0.0033, −0.0009] on `bww`. MLP+traj − linear+traj −0.0160 [−0.0196, −0.0125]; linear+traj − linear −0.0038 [−0.0047, −0.0029]; GRU − linear+traj −0.0182 [−0.0224, −0.0141]. Seeds agree within 0.002 for every model. All seeds early-stopped between epochs 5 and 8.
+
+**Verdict (mechanical):** detected = true, meaningful = false, robust = true → "history adds little; prefer trajectory features."
+
+**Interpretation:** the GRU's edge over a snapshot MLP is real but tiny, a fifth of the pre-registered bar, and on Builder self-play alone, the only lineup with non-trivial labels, its interval includes zero. Most of what the GRU gains over the linear snapshot model is non-linearity (the MLP captures 0.016 of the 0.018), and the hand-built trajectory features recover a further 0.004 at linear cost. The generator mix was a design mistake for the question: weighted and random seats never win, so two training specs and the whole unseen panel are near-trivially separable (log loss about 0.02), which inflates the pooled numbers and makes "robust" easy. A better panel needs an opponent that beats Builder sometimes (MCTS v2, the tuned Builder). Scope limits: Builder-shaped states, no humans, no trading, base only, win label only. The omniscient labels (hands, held cards, true VP, production) are already extracted for a rung-3 auxiliary-head test without new games.
+
+**Decision:** do not build a recurrent policy or critic on the strength of history alone. For a learned value function, use a non-linear snapshot model plus trajectory features; this is the cheapest 0.02 of log loss available. If rung 3 is pursued, the question changes from "does history predict the win" to "does history recover hidden hands and forecast income", which is where a sequence model has a mechanism to help; run it on `bbb` plus a stronger non-Builder generator, not on weighted/random lineups.
