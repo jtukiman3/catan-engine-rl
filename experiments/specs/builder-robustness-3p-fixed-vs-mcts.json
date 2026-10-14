@@ -1,0 +1,33 @@
+{
+  "name": "builder-robustness-3p-fixed-vs-mcts",
+  "question": "Builder robustness confirmation (docs/benchmarks/builder-robustness-2026-10-08.md): panel 2, win rate of the tuned fixed Builder weights against 2 MCTS v2 rivals on fresh 3-player boards, every seat rotation.",
+  "primary_metric": "win_rate_excess",
+  "rules": {
+    "scenario": "base",
+    "players": 3,
+    "cities_knights": false,
+    "target_vp": null,
+    "domestic_trade": true,
+    "turn_rule": "paired",
+    "max_steps": 5000
+  },
+  "boards": {
+    "mode": "random",
+    "count": 200,
+    "seed": 20261092
+  },
+  "dice_per_board": 1,
+  "lineup": [
+    "catan_engine.builder_params:tuned_fixed",
+    "catan_engine.expansion_mcts:SearchPolicy",
+    "catan_engine.expansion_mcts:SearchPolicy"
+  ],
+  "seating": "all_rotations",
+  "backend": "python",
+  "workers": 3,
+  "record": {
+    "replays": true,
+    "decision_timing": true
+  },
+  "artifacts": []
+}

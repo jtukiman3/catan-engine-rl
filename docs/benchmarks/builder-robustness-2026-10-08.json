@@ -1,0 +1,1226 @@
+{
+ "study": "builder-robustness-2026-10-08",
+ "bootstrap": {
+  "draws": 10000,
+  "seed": 20261008
+ },
+ "panels": {
+  "1: 4p vs MCTS v2": {
+   "players": 4,
+   "fair_share": 0.25,
+   "orientation": "paired",
+   "arms": {
+    "tuned": {
+     "run": "builder-robustness-4p-fixed-vs-mcts",
+     "focal": "catan_engine.builder_params:tuned_fixed",
+     "status": "official",
+     "commits": [
+      "32d3e3e38449"
+     ],
+     "focal_policy_hash": "99b82d6d3bdb",
+     "boards": 250,
+     "seat_games": 1000,
+     "wins": 368,
+     "games": 1000,
+     "counts": {
+      "completed": 1000,
+      "truncated": 0,
+      "error": 0,
+      "box_not_ok": 0
+     },
+     "seats_per_game": 1,
+     "fair_share": 0.25,
+     "win_rate": 0.368,
+     "win_rate_ci95": [
+      0.338,
+      0.398
+     ],
+     "excess": 0.118,
+     "excess_ci95": [
+      0.08800000000000002,
+      0.14800000000000002
+     ],
+     "by_seat": [
+      {
+       "seat": 0,
+       "seat_games": 250,
+       "wins": 100,
+       "win_rate": 0.4
+      },
+      {
+       "seat": 1,
+       "seat_games": 250,
+       "wins": 76,
+       "win_rate": 0.304
+      },
+      {
+       "seat": 2,
+       "seat_games": 250,
+       "wins": 99,
+       "win_rate": 0.396
+      },
+      {
+       "seat": 3,
+       "seat_games": 250,
+       "wins": 93,
+       "win_rate": 0.372
+      }
+     ],
+     "mediators": {
+      "discarded_cards": 7.882,
+      "turns_over_limit": 0.587,
+      "mean_hand_end_turn": 3.944855,
+      "roads_built": 3.907,
+      "longest_route": 4.684,
+      "vp_longest_road": 0.316,
+      "held_longest_road": 0.158,
+      "dev_bought": 5.862,
+      "knights_played": 2.914,
+      "vp_largest_army": 0.9,
+      "settlements_built": 1.653,
+      "cities_built": 1.701,
+      "start_pips": 19.842,
+      "start_diversity": 4.644,
+      "own_turns": 20.627,
+      "vp": 7.758
+     },
+     "mediator_seat_games": 1000
+    },
+    "default": {
+     "run": "builder-robustness-4p-default-vs-mcts",
+     "focal": "builder",
+     "status": "official",
+     "commits": [
+      "32d3e3e38449"
+     ],
+     "focal_policy_hash": "e19945ce65f2",
+     "boards": 250,
+     "seat_games": 1000,
+     "wins": 285,
+     "games": 1000,
+     "counts": {
+      "completed": 1000,
+      "truncated": 0,
+      "error": 0,
+      "box_not_ok": 0
+     },
+     "seats_per_game": 1,
+     "fair_share": 0.25,
+     "win_rate": 0.285,
+     "win_rate_ci95": [
+      0.258,
+      0.313
+     ],
+     "excess": 0.034999999999999976,
+     "excess_ci95": [
+      0.008000000000000007,
+      0.063
+     ],
+     "by_seat": [
+      {
+       "seat": 0,
+       "seat_games": 250,
+       "wins": 81,
+       "win_rate": 0.324
+      },
+      {
+       "seat": 1,
+       "seat_games": 250,
+       "wins": 62,
+       "win_rate": 0.248
+      },
+      {
+       "seat": 2,
+       "seat_games": 250,
+       "wins": 70,
+       "win_rate": 0.28
+      },
+      {
+       "seat": 3,
+       "seat_games": 250,
+       "wins": 72,
+       "win_rate": 0.288
+      }
+     ],
+     "mediators": {
+      "discarded_cards": 10.887,
+      "turns_over_limit": 1.547,
+      "mean_hand_end_turn": 4.555791,
+      "roads_built": 2.225,
+      "longest_route": 3.855,
+      "vp_longest_road": 0.162,
+      "held_longest_road": 0.081,
+      "dev_bought": 6.681,
+      "knights_played": 3.162,
+      "vp_largest_army": 1.02,
+      "settlements_built": 1.243,
+      "cities_built": 1.587,
+      "start_pips": 19.026,
+      "start_diversity": 4.834,
+      "own_turns": 20.921,
+      "vp": 7.381
+     },
+     "mediator_seat_games": 1000
+    }
+   },
+   "paired": {
+    "boards": 250,
+    "estimate": 0.083,
+    "ci95": [
+     0.04597500000000002,
+     0.119
+    ]
+   },
+   "tuned_advantage": {
+    "definition": "tuned minus default board win rate, paired",
+    "boards": 250,
+    "estimate": 0.083,
+    "ci95": [
+     0.04597500000000002,
+     0.119
+    ]
+   }
+  },
+  "2: 3p vs MCTS v2": {
+   "players": 3,
+   "fair_share": 0.3333333333333333,
+   "orientation": "paired",
+   "arms": {
+    "tuned": {
+     "run": "builder-robustness-3p-fixed-vs-mcts",
+     "focal": "catan_engine.builder_params:tuned_fixed",
+     "status": "official",
+     "commits": [
+      "1b9fb0a9082a"
+     ],
+     "focal_policy_hash": "99b82d6d3bdb",
+     "boards": 200,
+     "seat_games": 600,
+     "wins": 299,
+     "games": 600,
+     "counts": {
+      "completed": 600,
+      "truncated": 0,
+      "error": 0,
+      "box_not_ok": 0
+     },
+     "seats_per_game": 1,
+     "fair_share": 0.3333333333333333,
+     "win_rate": 0.49833333333333335,
+     "win_rate_ci95": [
+      0.4583333333333333,
+      0.5383333333333333
+     ],
+     "excess": 0.16500000000000004,
+     "excess_ci95": [
+      0.125,
+      0.20500000000000002
+     ],
+     "by_seat": [
+      {
+       "seat": 0,
+       "seat_games": 200,
+       "wins": 103,
+       "win_rate": 0.515
+      },
+      {
+       "seat": 1,
+       "seat_games": 200,
+       "wins": 91,
+       "win_rate": 0.455
+      },
+      {
+       "seat": 2,
+       "seat_games": 200,
+       "wins": 105,
+       "win_rate": 0.525
+      }
+     ],
+     "mediators": {
+      "discarded_cards": 5.89,
+      "turns_over_limit": 0.865,
+      "mean_hand_end_turn": 3.97279,
+      "roads_built": 4.176666666666667,
+      "longest_route": 4.883333333333334,
+      "vp_longest_road": 0.5266666666666666,
+      "held_longest_road": 0.2633333333333333,
+      "dev_bought": 6.2316666666666665,
+      "knights_played": 3.075,
+      "vp_largest_army": 0.98,
+      "settlements_built": 1.8766666666666667,
+      "cities_built": 1.57,
+      "start_pips": 21.045,
+      "start_diversity": 4.703333333333333,
+      "own_turns": 25.828333333333333,
+      "vp": 8.285
+     },
+     "mediator_seat_games": 600
+    },
+    "default": {
+     "run": "builder-robustness-3p-default-vs-mcts",
+     "focal": "builder",
+     "status": "official",
+     "commits": [
+      "1b9fb0a9082a"
+     ],
+     "focal_policy_hash": "e19945ce65f2",
+     "boards": 200,
+     "seat_games": 600,
+     "wins": 234,
+     "games": 600,
+     "counts": {
+      "completed": 600,
+      "truncated": 0,
+      "error": 0,
+      "box_not_ok": 0
+     },
+     "seats_per_game": 1,
+     "fair_share": 0.3333333333333333,
+     "win_rate": 0.39,
+     "win_rate_ci95": [
+      0.34833333333333333,
+      0.43166666666666664
+     ],
+     "excess": 0.0566666666666667,
+     "excess_ci95": [
+      0.015000000000000013,
+      0.09833333333333333
+     ],
+     "by_seat": [
+      {
+       "seat": 0,
+       "seat_games": 200,
+       "wins": 86,
+       "win_rate": 0.43
+      },
+      {
+       "seat": 1,
+       "seat_games": 200,
+       "wins": 72,
+       "win_rate": 0.36
+      },
+      {
+       "seat": 2,
+       "seat_games": 200,
+       "wins": 76,
+       "win_rate": 0.38
+      }
+     ],
+     "mediators": {
+      "discarded_cards": 9.09,
+      "turns_over_limit": 1.825,
+      "mean_hand_end_turn": 4.574051666666666,
+      "roads_built": 2.526666666666667,
+      "longest_route": 4.038333333333333,
+      "vp_longest_road": 0.23333333333333334,
+      "held_longest_road": 0.11666666666666667,
+      "dev_bought": 6.986666666666666,
+      "knights_played": 3.4633333333333334,
+      "vp_largest_army": 1.1566666666666667,
+      "settlements_built": 1.5516666666666667,
+      "cities_built": 1.4883333333333333,
+      "start_pips": 20.301666666666666,
+      "start_diversity": 4.886666666666667,
+      "own_turns": 26.188333333333333,
+      "vp": 7.898333333333333
+     },
+     "mediator_seat_games": 600
+    }
+   },
+   "paired": {
+    "boards": 200,
+    "estimate": 0.10833333333333332,
+    "ci95": [
+     0.05833333333333334,
+     0.15833333333333333
+    ]
+   },
+   "tuned_advantage": {
+    "definition": "tuned minus default board win rate, paired",
+    "boards": 200,
+    "estimate": 0.10833333333333332,
+    "ci95": [
+     0.05833333333333334,
+     0.15833333333333333
+    ]
+   }
+  },
+  "3: 5p vs Builders": {
+   "players": 5,
+   "fair_share": 0.2,
+   "orientation": "excess",
+   "arms": {
+    "tuned": {
+     "run": "builder-robustness-5p-fixed-vs-builder",
+     "focal": "catan_engine.builder_params:tuned_fixed",
+     "status": "official",
+     "commits": [
+      "1b9fb0a9082a"
+     ],
+     "focal_policy_hash": "99b82d6d3bdb",
+     "boards": 100,
+     "seat_games": 500,
+     "wins": 94,
+     "games": 500,
+     "counts": {
+      "completed": 500,
+      "truncated": 0,
+      "error": 0,
+      "box_not_ok": 0
+     },
+     "seats_per_game": 1,
+     "fair_share": 0.2,
+     "win_rate": 0.188,
+     "win_rate_ci95": [
+      0.15,
+      0.228
+     ],
+     "excess": -0.01200000000000001,
+     "excess_ci95": [
+      -0.05000000000000002,
+      0.027999999999999997
+     ],
+     "by_seat": [
+      {
+       "seat": 0,
+       "seat_games": 100,
+       "wins": 23,
+       "win_rate": 0.23
+      },
+      {
+       "seat": 1,
+       "seat_games": 100,
+       "wins": 23,
+       "win_rate": 0.23
+      },
+      {
+       "seat": 2,
+       "seat_games": 100,
+       "wins": 19,
+       "win_rate": 0.19
+      },
+      {
+       "seat": 3,
+       "seat_games": 100,
+       "wins": 12,
+       "win_rate": 0.12
+      },
+      {
+       "seat": 4,
+       "seat_games": 100,
+       "wins": 17,
+       "win_rate": 0.17
+      }
+     ],
+     "mediators": {
+      "discarded_cards": 4.19,
+      "turns_over_limit": 0.374,
+      "mean_hand_end_turn": 3.941208,
+      "roads_built": 5.004,
+      "longest_route": 5.066,
+      "vp_longest_road": 0.616,
+      "held_longest_road": 0.308,
+      "dev_bought": 4.874,
+      "knights_played": 2.716,
+      "vp_largest_army": 0.372,
+      "settlements_built": 1.73,
+      "cities_built": 1.136,
+      "start_pips": 21.668,
+      "start_diversity": 4.548,
+      "own_turns": 14.942,
+      "vp": 6.608
+     },
+     "mediator_seat_games": 500
+    },
+    "default": {
+     "run": "builder-robustness-5p-default-vs-builder",
+     "focal": "catan_engine.builder_params:default_params",
+     "status": "official",
+     "commits": [
+      "1b9fb0a9082a"
+     ],
+     "focal_policy_hash": "33e2bffc4029",
+     "boards": 100,
+     "seat_games": 500,
+     "wins": 100,
+     "games": 500,
+     "counts": {
+      "completed": 500,
+      "truncated": 0,
+      "error": 0,
+      "box_not_ok": 0
+     },
+     "seats_per_game": 1,
+     "fair_share": 0.2,
+     "win_rate": 0.2,
+     "win_rate_ci95": [
+      0.2,
+      0.2
+     ],
+     "excess": 0.0,
+     "excess_ci95": [
+      0.0,
+      0.0
+     ],
+     "by_seat": [
+      {
+       "seat": 0,
+       "seat_games": 100,
+       "wins": 24,
+       "win_rate": 0.24
+      },
+      {
+       "seat": 1,
+       "seat_games": 100,
+       "wins": 20,
+       "win_rate": 0.2
+      },
+      {
+       "seat": 2,
+       "seat_games": 100,
+       "wins": 23,
+       "win_rate": 0.23
+      },
+      {
+       "seat": 3,
+       "seat_games": 100,
+       "wins": 17,
+       "win_rate": 0.17
+      },
+      {
+       "seat": 4,
+       "seat_games": 100,
+       "wins": 16,
+       "win_rate": 0.16
+      }
+     ],
+     "mediators": {
+      "discarded_cards": 6.054,
+      "turns_over_limit": 0.99,
+      "mean_hand_end_turn": 4.407204,
+      "roads_built": 3.402,
+      "longest_route": 4.36,
+      "vp_longest_road": 0.4,
+      "held_longest_road": 0.2,
+      "dev_bought": 5.228,
+      "knights_played": 2.866,
+      "vp_largest_army": 0.4,
+      "settlements_built": 1.73,
+      "cities_built": 1.296,
+      "start_pips": 19.964,
+      "start_diversity": 4.946,
+      "own_turns": 14.766,
+      "vp": 6.626
+     },
+     "mediator_seat_games": 500
+    }
+   },
+   "paired": {
+    "boards": 100,
+    "estimate": -0.012,
+    "ci95": [
+     -0.05000000000000001,
+     0.028000000000000008
+    ]
+   },
+   "tuned_advantage": {
+    "definition": "tuned win rate minus 1/players (primary); paired vs identity secondary",
+    "estimate": -0.01200000000000001,
+    "ci95": [
+     -0.05000000000000002,
+     0.027999999999999997
+    ]
+   }
+  },
+  "3: 6p vs Builders": {
+   "players": 6,
+   "fair_share": 0.16666666666666666,
+   "orientation": "excess",
+   "arms": {
+    "tuned": {
+     "run": "builder-robustness-6p-fixed-vs-builder",
+     "focal": "catan_engine.builder_params:tuned_fixed",
+     "status": "official",
+     "commits": [
+      "1b9fb0a9082a"
+     ],
+     "focal_policy_hash": "99b82d6d3bdb",
+     "boards": 100,
+     "seat_games": 600,
+     "wins": 133,
+     "games": 600,
+     "counts": {
+      "completed": 600,
+      "truncated": 0,
+      "error": 0,
+      "box_not_ok": 0
+     },
+     "seats_per_game": 1,
+     "fair_share": 0.16666666666666666,
+     "win_rate": 0.22166666666666668,
+     "win_rate_ci95": [
+      0.18666666666666668,
+      0.25666666666666665
+     ],
+     "excess": 0.05500000000000002,
+     "excess_ci95": [
+      0.020000000000000018,
+      0.09
+     ],
+     "by_seat": [
+      {
+       "seat": 0,
+       "seat_games": 100,
+       "wins": 23,
+       "win_rate": 0.23
+      },
+      {
+       "seat": 1,
+       "seat_games": 100,
+       "wins": 25,
+       "win_rate": 0.25
+      },
+      {
+       "seat": 2,
+       "seat_games": 100,
+       "wins": 24,
+       "win_rate": 0.24
+      },
+      {
+       "seat": 3,
+       "seat_games": 100,
+       "wins": 22,
+       "win_rate": 0.22
+      },
+      {
+       "seat": 4,
+       "seat_games": 100,
+       "wins": 21,
+       "win_rate": 0.21
+      },
+      {
+       "seat": 5,
+       "seat_games": 100,
+       "wins": 18,
+       "win_rate": 0.18
+      }
+     ],
+     "mediators": {
+      "discarded_cards": 5.096666666666667,
+      "turns_over_limit": 0.4083333333333333,
+      "mean_hand_end_turn": 3.9209566666666666,
+      "roads_built": 5.135,
+      "longest_route": 5.166666666666667,
+      "vp_longest_road": 0.6733333333333333,
+      "held_longest_road": 0.33666666666666667,
+      "dev_bought": 4.36,
+      "knights_played": 2.421666666666667,
+      "vp_largest_army": 0.31,
+      "settlements_built": 1.73,
+      "cities_built": 1.38,
+      "start_pips": 21.365,
+      "start_diversity": 4.485,
+      "own_turns": 13.091666666666667,
+      "vp": 6.763333333333334
+     },
+     "mediator_seat_games": 600
+    },
+    "default": {
+     "run": "builder-robustness-6p-default-vs-builder",
+     "focal": "catan_engine.builder_params:default_params",
+     "status": "official",
+     "commits": [
+      "1b9fb0a9082a"
+     ],
+     "focal_policy_hash": "33e2bffc4029",
+     "boards": 100,
+     "seat_games": 600,
+     "wins": 100,
+     "games": 600,
+     "counts": {
+      "completed": 600,
+      "truncated": 0,
+      "error": 0,
+      "box_not_ok": 0
+     },
+     "seats_per_game": 1,
+     "fair_share": 0.16666666666666666,
+     "win_rate": 0.16666666666666666,
+     "win_rate_ci95": [
+      0.16666666666666666,
+      0.16666666666666666
+     ],
+     "excess": 0.0,
+     "excess_ci95": [
+      0.0,
+      0.0
+     ],
+     "by_seat": [
+      {
+       "seat": 0,
+       "seat_games": 100,
+       "wins": 17,
+       "win_rate": 0.17
+      },
+      {
+       "seat": 1,
+       "seat_games": 100,
+       "wins": 22,
+       "win_rate": 0.22
+      },
+      {
+       "seat": 2,
+       "seat_games": 100,
+       "wins": 23,
+       "win_rate": 0.23
+      },
+      {
+       "seat": 3,
+       "seat_games": 100,
+       "wins": 12,
+       "win_rate": 0.12
+      },
+      {
+       "seat": 4,
+       "seat_games": 100,
+       "wins": 12,
+       "win_rate": 0.12
+      },
+      {
+       "seat": 5,
+       "seat_games": 100,
+       "wins": 14,
+       "win_rate": 0.14
+      }
+     ],
+     "mediators": {
+      "discarded_cards": 7.79,
+      "turns_over_limit": 1.075,
+      "mean_hand_end_turn": 4.468395,
+      "roads_built": 3.145,
+      "longest_route": 4.246666666666667,
+      "vp_longest_road": 0.3333333333333333,
+      "held_longest_road": 0.16666666666666666,
+      "dev_bought": 4.715,
+      "knights_played": 2.625,
+      "vp_largest_army": 0.33,
+      "settlements_built": 1.5033333333333334,
+      "cities_built": 1.3766666666666667,
+      "start_pips": 19.471666666666668,
+      "start_diversity": 4.881666666666667,
+      "own_turns": 12.865,
+      "vp": 6.25
+     },
+     "mediator_seat_games": 600
+    }
+   },
+   "paired": {
+    "boards": 100,
+    "estimate": 0.055,
+    "ci95": [
+     0.020000000000000007,
+     0.09
+    ]
+   },
+   "tuned_advantage": {
+    "definition": "tuned win rate minus 1/players (primary); paired vs identity secondary",
+    "estimate": 0.05500000000000002,
+    "ci95": [
+     0.020000000000000018,
+     0.09
+    ]
+   }
+  },
+  "4(i): 4p lone default vs 3 tuned": {
+   "players": 4,
+   "fair_share": 0.25,
+   "orientation": "mirror",
+   "arms": {
+    "tuned": {
+     "run": "builder-robustness-4p-default-vs-fixed",
+     "focal": "catan_engine.builder_params:tuned_fixed",
+     "status": "official",
+     "commits": [
+      "1b9fb0a9082a"
+     ],
+     "focal_policy_hash": "99b82d6d3bdb",
+     "boards": 150,
+     "seat_games": 1800,
+     "wins": 497,
+     "games": 600,
+     "counts": {
+      "completed": 600,
+      "truncated": 0,
+      "error": 0,
+      "box_not_ok": 0
+     },
+     "seats_per_game": 3,
+     "fair_share": 0.75,
+     "win_rate": 0.8283333333333333,
+     "win_rate_ci95": [
+      0.7983333333333333,
+      0.8566666666666667
+     ],
+     "excess": 0.07833333333333325,
+     "excess_ci95": [
+      0.048333333333333395,
+      0.10666666666666669
+     ],
+     "by_seat": [
+      {
+       "seat": 0,
+       "seat_games": 450,
+       "wins": 158,
+       "win_rate": 0.3511111111111111
+      },
+      {
+       "seat": 1,
+       "seat_games": 450,
+       "wins": 121,
+       "win_rate": 0.2688888888888889
+      },
+      {
+       "seat": 2,
+       "seat_games": 450,
+       "wins": 111,
+       "win_rate": 0.24666666666666667
+      },
+      {
+       "seat": 3,
+       "seat_games": 450,
+       "wins": 107,
+       "win_rate": 0.23777777777777778
+      }
+     ],
+     "mediators": {
+      "discarded_cards": 7.802777777777778,
+      "turns_over_limit": 0.7494444444444445,
+      "mean_hand_end_turn": 4.0295177777777775,
+      "roads_built": 4.124444444444444,
+      "longest_route": 4.7877777777777775,
+      "vp_longest_road": 0.5988888888888889,
+      "held_longest_road": 0.29944444444444446,
+      "dev_bought": 5.0472222222222225,
+      "knights_played": 2.647777777777778,
+      "vp_largest_army": 0.4488888888888889,
+      "settlements_built": 1.6777777777777778,
+      "cities_built": 1.4505555555555556,
+      "start_pips": 20.290555555555557,
+      "start_diversity": 4.5488888888888885,
+      "own_turns": 21.203333333333333,
+      "vp": 7.204444444444444
+     },
+     "mediator_seat_games": 1800
+    },
+    "default": {
+     "run": "builder-robustness-4p-default-vs-fixed",
+     "focal": "builder",
+     "status": "official",
+     "commits": [
+      "1b9fb0a9082a"
+     ],
+     "focal_policy_hash": "e19945ce65f2",
+     "boards": 150,
+     "seat_games": 600,
+     "wins": 103,
+     "games": 600,
+     "counts": {
+      "completed": 600,
+      "truncated": 0,
+      "error": 0,
+      "box_not_ok": 0
+     },
+     "seats_per_game": 1,
+     "fair_share": 0.25,
+     "win_rate": 0.17166666666666666,
+     "win_rate_ci95": [
+      0.14333333333333334,
+      0.20166666666666666
+     ],
+     "excess": -0.07833333333333334,
+     "excess_ci95": [
+      -0.10666666666666666,
+      -0.04833333333333334
+     ],
+     "by_seat": [
+      {
+       "seat": 0,
+       "seat_games": 150,
+       "wins": 37,
+       "win_rate": 0.24666666666666667
+      },
+      {
+       "seat": 1,
+       "seat_games": 150,
+       "wins": 20,
+       "win_rate": 0.13333333333333333
+      },
+      {
+       "seat": 2,
+       "seat_games": 150,
+       "wins": 23,
+       "win_rate": 0.15333333333333332
+      },
+      {
+       "seat": 3,
+       "seat_games": 150,
+       "wins": 23,
+       "win_rate": 0.15333333333333332
+      }
+     ],
+     "mediators": {
+      "discarded_cards": 10.906666666666666,
+      "turns_over_limit": 1.7166666666666666,
+      "mean_hand_end_turn": 4.59866,
+      "roads_built": 2.2383333333333333,
+      "longest_route": 3.765,
+      "vp_longest_road": 0.2,
+      "held_longest_road": 0.1,
+      "dev_bought": 5.8116666666666665,
+      "knights_played": 3.0233333333333334,
+      "vp_largest_army": 0.5866666666666667,
+      "settlements_built": 1.2716666666666667,
+      "cities_built": 1.425,
+      "start_pips": 19.023333333333333,
+      "start_diversity": 4.8133333333333335,
+      "own_turns": 21.156666666666666,
+      "vp": 6.631666666666667
+     },
+     "mediator_seat_games": 600
+    }
+   },
+   "tuned_advantage": {
+    "definition": "1/players minus the lone default's win rate",
+    "estimate": 0.07833333333333334,
+    "ci95": [
+     0.04833333333333334,
+     0.10666666666666666
+    ]
+   }
+  },
+  "4(ii): 4p tuned pair vs default pair": {
+   "players": 4,
+   "fair_share": 0.25,
+   "orientation": "pair",
+   "arms": {
+    "tuned": {
+     "run": "builder-robustness-4p-pair",
+     "focal": "catan_engine.builder_params:tuned_fixed",
+     "status": "official",
+     "commits": [
+      "1b9fb0a9082a"
+     ],
+     "focal_policy_hash": "99b82d6d3bdb",
+     "boards": 150,
+     "seat_games": 1200,
+     "wins": 371,
+     "games": 600,
+     "counts": {
+      "completed": 600,
+      "truncated": 0,
+      "error": 0,
+      "box_not_ok": 0
+     },
+     "seats_per_game": 2,
+     "fair_share": 0.5,
+     "win_rate": 0.6183333333333333,
+     "win_rate_ci95": [
+      0.585,
+      0.6516666666666666
+     ],
+     "excess": 0.11833333333333329,
+     "excess_ci95": [
+      0.08499999999999996,
+      0.15166666666666662
+     ],
+     "by_seat": [
+      {
+       "seat": 0,
+       "seat_games": 300,
+       "wins": 106,
+       "win_rate": 0.35333333333333333
+      },
+      {
+       "seat": 1,
+       "seat_games": 300,
+       "wins": 97,
+       "win_rate": 0.3233333333333333
+      },
+      {
+       "seat": 2,
+       "seat_games": 300,
+       "wins": 79,
+       "win_rate": 0.2633333333333333
+      },
+      {
+       "seat": 3,
+       "seat_games": 300,
+       "wins": 89,
+       "win_rate": 0.2966666666666667
+      }
+     ],
+     "mediators": {
+      "discarded_cards": 8.221666666666666,
+      "turns_over_limit": 0.745,
+      "mean_hand_end_turn": 3.9964766666666667,
+      "roads_built": 4.245833333333334,
+      "longest_route": 4.843333333333334,
+      "vp_longest_road": 0.7133333333333334,
+      "held_longest_road": 0.3566666666666667,
+      "dev_bought": 5.025,
+      "knights_played": 2.674166666666667,
+      "vp_largest_army": 0.4266666666666667,
+      "settlements_built": 1.7308333333333332,
+      "cities_built": 1.5308333333333333,
+      "start_pips": 20.483333333333334,
+      "start_diversity": 4.536666666666667,
+      "own_turns": 21.388333333333332,
+      "vp": 7.389166666666667
+     },
+     "mediator_seat_games": 1200
+    },
+    "default": {
+     "run": "builder-robustness-4p-pair",
+     "focal": "builder",
+     "status": "official",
+     "commits": [
+      "1b9fb0a9082a"
+     ],
+     "focal_policy_hash": "e19945ce65f2",
+     "boards": 150,
+     "seat_games": 1200,
+     "wins": 229,
+     "games": 600,
+     "counts": {
+      "completed": 600,
+      "truncated": 0,
+      "error": 0,
+      "box_not_ok": 0
+     },
+     "seats_per_game": 2,
+     "fair_share": 0.5,
+     "win_rate": 0.38166666666666665,
+     "win_rate_ci95": [
+      0.34833333333333333,
+      0.415
+     ],
+     "excess": -0.11833333333333335,
+     "excess_ci95": [
+      -0.15166666666666667,
+      -0.08500000000000002
+     ],
+     "by_seat": [
+      {
+       "seat": 0,
+       "seat_games": 300,
+       "wins": 72,
+       "win_rate": 0.24
+      },
+      {
+       "seat": 1,
+       "seat_games": 300,
+       "wins": 52,
+       "win_rate": 0.17333333333333334
+      },
+      {
+       "seat": 2,
+       "seat_games": 300,
+       "wins": 59,
+       "win_rate": 0.19666666666666666
+      },
+      {
+       "seat": 3,
+       "seat_games": 300,
+       "wins": 46,
+       "win_rate": 0.15333333333333332
+      }
+     ],
+     "mediators": {
+      "discarded_cards": 10.621666666666666,
+      "turns_over_limit": 1.6975,
+      "mean_hand_end_turn": 4.620013333333333,
+      "roads_built": 2.345833333333333,
+      "longest_route": 3.905,
+      "vp_longest_road": 0.28,
+      "held_longest_road": 0.14,
+      "dev_bought": 5.604166666666667,
+      "knights_played": 2.8958333333333335,
+      "vp_largest_army": 0.545,
+      "settlements_built": 1.31,
+      "cities_built": 1.41,
+      "start_pips": 19.148333333333333,
+      "start_diversity": 4.806666666666667,
+      "own_turns": 21.331666666666667,
+      "vp": 6.699166666666667
+     },
+     "mediator_seat_games": 1200
+    }
+   },
+   "tuned_advantage": {
+    "definition": "tuned pair's combined win rate minus 1/2",
+    "estimate": 0.11833333333333329,
+    "ci95": [
+     0.08499999999999996,
+     0.15166666666666662
+    ]
+   }
+  },
+  "5: external AlphaBeta 3p": {
+   "players": 3,
+   "fair_share": 0.3333333333333333,
+   "orientation": "paired",
+   "boards": 200,
+   "complete": true,
+   "registered_boards": 200,
+   "seal_commit": "381b17c96f7f098e1f64cf98a586e17ad1bfefa9",
+   "seal_sha256": "e31cf511f36d153a735eff835ea62600fdb79bcc7b48a27d5279cff487460ed0",
+   "arms": {
+    "tuned": {
+     "focal": "fixed",
+     "seat_games": 600,
+     "wins": 352,
+     "games": 600,
+     "counts": {
+      "completed": 600,
+      "truncated": 0,
+      "error": 0
+     },
+     "seats_per_game": 1,
+     "fair_share": 0.3333333333333333,
+     "win_rate": 0.5866666666666667,
+     "win_rate_ci95": [
+      0.545,
+      0.6283333333333333
+     ],
+     "excess": 0.25333333333333335,
+     "excess_ci95": [
+      0.21166666666666673,
+      0.295
+     ],
+     "by_seat": [
+      {
+       "seat": 0,
+       "seat_games": 200,
+       "wins": 125,
+       "win_rate": 0.625
+      },
+      {
+       "seat": 1,
+       "seat_games": 200,
+       "wins": 120,
+       "win_rate": 0.6
+      },
+      {
+       "seat": 2,
+       "seat_games": 200,
+       "wins": 107,
+       "win_rate": 0.535
+      }
+     ],
+     "mediators": {
+      "discarded_cards": 6.246666666666667,
+      "mean_hand_end_turn": 4.054197140378419,
+      "own_turns": 25.513333333333335,
+      "vp": 8.656666666666666
+     },
+     "mean_seconds": 6.139121666666667
+    },
+    "default": {
+     "focal": "default",
+     "seat_games": 600,
+     "wins": 304,
+     "games": 600,
+     "counts": {
+      "completed": 600,
+      "truncated": 0,
+      "error": 0
+     },
+     "seats_per_game": 1,
+     "fair_share": 0.3333333333333333,
+     "win_rate": 0.5066666666666667,
+     "win_rate_ci95": [
+      0.4666666666666667,
+      0.5466666666666666
+     ],
+     "excess": 0.1733333333333334,
+     "excess_ci95": [
+      0.13333333333333336,
+      0.21333333333333332
+     ],
+     "by_seat": [
+      {
+       "seat": 0,
+       "seat_games": 200,
+       "wins": 110,
+       "win_rate": 0.55
+      },
+      {
+       "seat": 1,
+       "seat_games": 200,
+       "wins": 99,
+       "win_rate": 0.495
+      },
+      {
+       "seat": 2,
+       "seat_games": 200,
+       "wins": 95,
+       "win_rate": 0.475
+      }
+     ],
+     "mediators": {
+      "discarded_cards": 8.77,
+      "mean_hand_end_turn": 4.574241968478265,
+      "own_turns": 26.029444444444447,
+      "vp": 8.308333333333334
+     },
+     "mean_seconds": 8.716148333333335
+    }
+   },
+   "paired": {
+    "boards": 200,
+    "estimate": 0.08,
+    "ci95": [
+     0.028333333333333335,
+     0.13166666666666668
+    ]
+   },
+   "tuned_advantage": {
+    "definition": "tuned minus default board win rate, paired",
+    "boards": 200,
+    "estimate": 0.08,
+    "ci95": [
+     0.028333333333333335,
+     0.13166666666666668
+    ]
+   }
+  }
+ },
+ "verdict": {
+  "primary_checks": {
+   "1: 4p vs MCTS v2": {
+    "required": "paired difference > 0 with CI excluding 0",
+    "passed": true,
+    "estimate": 0.083,
+    "ci95": [
+     0.04597500000000002,
+     0.119
+    ]
+   },
+   "2: 3p vs MCTS v2": {
+    "required": "paired difference > 0 with CI excluding 0",
+    "passed": true,
+    "estimate": 0.10833333333333332,
+    "ci95": [
+     0.05833333333333334,
+     0.15833333333333333
+    ]
+   }
+  },
+  "significantly_negative_panels": [],
+  "panels_missing": [],
+  "panels_incomplete": [],
+  "external_declared_unavailable": false,
+  "recommend_promotion": true,
+  "reason": "both primary checks passed and no panel is significantly negative"
+ }
+}

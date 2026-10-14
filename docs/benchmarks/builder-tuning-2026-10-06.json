@@ -1,0 +1,1353 @@
+{
+ "framework": {
+  "panels": {
+   "3p-default-vs-builder": {
+    "name": "builder-tuning-3p-default-vs-builder",
+    "dir": "work/experiments/builder-tuning-3p-default-vs-builder",
+    "seat_games": 900,
+    "wins": 300,
+    "truncated_games": 0,
+    "errored_games": 0,
+    "status": "official",
+    "commits": [
+     "7f18bfec8c23"
+    ],
+    "policy_hash": "e19945ce65f2",
+    "win_rate": 0.3333333333333333
+   },
+   "3p-default-vs-mcts": {
+    "name": "builder-tuning-3p-default-vs-mcts",
+    "dir": "work/experiments/builder-tuning-3p-default-vs-mcts",
+    "seat_games": 450,
+    "wins": 185,
+    "truncated_games": 0,
+    "errored_games": 0,
+    "status": "official",
+    "commits": [
+     "7f18bfec8c23"
+    ],
+    "policy_hash": "e19945ce65f2",
+    "win_rate": 0.4111111111111111
+   },
+   "3p-fixed-vs-builder": {
+    "name": "builder-tuning-3p-fixed-vs-builder",
+    "dir": "work/experiments/builder-tuning-3p-fixed-vs-builder",
+    "seat_games": 900,
+    "wins": 375,
+    "truncated_games": 0,
+    "errored_games": 0,
+    "status": "official",
+    "commits": [
+     "7f18bfec8c23"
+    ],
+    "policy_hash": "99b82d6d3bdb",
+    "win_rate": 0.41666666666666663,
+    "gain_vs_default": 0.08333333333333333,
+    "ci95": [
+     0.052222222222222225,
+     0.11444444444444445
+    ],
+    "boards_played": 300
+   },
+   "3p-fixed-vs-mcts": {
+    "name": "builder-tuning-3p-fixed-vs-mcts",
+    "dir": "work/experiments/builder-tuning-3p-fixed-vs-mcts",
+    "seat_games": 450,
+    "wins": 225,
+    "truncated_games": 0,
+    "errored_games": 0,
+    "status": "official",
+    "commits": [
+     "7f18bfec8c23"
+    ],
+    "policy_hash": "99b82d6d3bdb",
+    "win_rate": 0.5000000000000001,
+    "gain_vs_default": 0.08888888888888889,
+    "ci95": [
+     0.036231884057971016,
+     0.14009661835748793
+    ],
+    "boards_played": 150
+   },
+   "3p-phased-vs-builder": {
+    "name": "builder-tuning-3p-phased-vs-builder",
+    "dir": "work/experiments/builder-tuning-3p-phased-vs-builder",
+    "seat_games": 900,
+    "wins": 381,
+    "truncated_games": 0,
+    "errored_games": 0,
+    "status": "official",
+    "commits": [
+     "7f18bfec8c23"
+    ],
+    "policy_hash": "e967d0216d16",
+    "win_rate": 0.42333333333333334,
+    "gain_vs_default": 0.09,
+    "ci95": [
+     0.06111111111111111,
+     0.1188888888888889
+    ],
+    "boards_played": 300
+   },
+   "3p-phased-vs-mcts": {
+    "name": "builder-tuning-3p-phased-vs-mcts",
+    "dir": "work/experiments/builder-tuning-3p-phased-vs-mcts",
+    "seat_games": 450,
+    "wins": 199,
+    "truncated_games": 0,
+    "errored_games": 0,
+    "status": "official",
+    "commits": [
+     "7f18bfec8c23"
+    ],
+    "policy_hash": "e967d0216d16",
+    "win_rate": 0.4422222222222222,
+    "gain_vs_default": 0.03111111111111112,
+    "ci95": [
+     -0.022075055187637964,
+     0.0844170669513135
+    ],
+    "boards_played": 150
+   },
+   "3p-prior3p-vs-builder": {
+    "name": "builder-tuning-3p-prior3p-vs-builder",
+    "dir": "work/experiments/builder-tuning-3p-prior3p-vs-builder",
+    "seat_games": 900,
+    "wins": 371,
+    "truncated_games": 0,
+    "errored_games": 0,
+    "status": "official",
+    "commits": [
+     "7f18bfec8c23"
+    ],
+    "policy_hash": "4a27857b3f3f",
+    "win_rate": 0.4122222222222222,
+    "gain_vs_default": 0.0788888888888889,
+    "ci95": [
+     0.04888888888888889,
+     0.10888888888888888
+    ],
+    "boards_played": 300
+   },
+   "3p-prior3p-vs-mcts": {
+    "name": "builder-tuning-3p-prior3p-vs-mcts",
+    "dir": "work/experiments/builder-tuning-3p-prior3p-vs-mcts",
+    "seat_games": 450,
+    "wins": 204,
+    "truncated_games": 0,
+    "errored_games": 0,
+    "status": "official",
+    "commits": [
+     "7f18bfec8c23"
+    ],
+    "policy_hash": "4a27857b3f3f",
+    "win_rate": 0.4533333333333334,
+    "gain_vs_default": 0.042222222222222223,
+    "ci95": [
+     -0.015053763440860207,
+     0.10045662100456619
+    ],
+    "boards_played": 150
+   },
+   "3p-prior4p-vs-builder": {
+    "name": "builder-tuning-3p-prior4p-vs-builder",
+    "dir": "work/experiments/builder-tuning-3p-prior4p-vs-builder",
+    "seat_games": 900,
+    "wins": 359,
+    "truncated_games": 0,
+    "errored_games": 0,
+    "status": "official",
+    "commits": [
+     "7f18bfec8c23"
+    ],
+    "policy_hash": "7f88915f24d0",
+    "win_rate": 0.39888888888888885,
+    "gain_vs_default": 0.06555555555555555,
+    "ci95": [
+     0.03666666666666667,
+     0.09444444444444446
+    ],
+    "boards_played": 300
+   },
+   "3p-prior4p-vs-mcts": {
+    "name": "builder-tuning-3p-prior4p-vs-mcts",
+    "dir": "work/experiments/builder-tuning-3p-prior4p-vs-mcts",
+    "seat_games": 450,
+    "wins": 194,
+    "truncated_games": 0,
+    "errored_games": 0,
+    "status": "official",
+    "commits": [
+     "7f18bfec8c23"
+    ],
+    "policy_hash": "7f88915f24d0",
+    "win_rate": 0.43111111111111106,
+    "gain_vs_default": 0.019999999999999997,
+    "ci95": [
+     -0.033755986999657886,
+     0.07432472940566466
+    ],
+    "boards_played": 150
+   },
+   "4p-default-vs-builder": {
+    "name": "builder-tuning-4p-default-vs-builder",
+    "dir": "work/experiments/builder-tuning-4p-default-vs-builder",
+    "seat_games": 1000,
+    "wins": 250,
+    "truncated_games": 0,
+    "errored_games": 0,
+    "status": "official",
+    "commits": [
+     "7f18bfec8c23"
+    ],
+    "policy_hash": "e19945ce65f2",
+    "win_rate": 0.25
+   },
+   "4p-default-vs-mcts": {
+    "name": "builder-tuning-4p-default-vs-mcts",
+    "dir": "work/experiments/builder-tuning-4p-default-vs-mcts",
+    "seat_games": 500,
+    "wins": 143,
+    "truncated_games": 0,
+    "errored_games": 0,
+    "status": "official",
+    "commits": [
+     "7f18bfec8c23"
+    ],
+    "policy_hash": "e19945ce65f2",
+    "win_rate": 0.286
+   },
+   "4p-fixed-vs-builder": {
+    "name": "builder-tuning-4p-fixed-vs-builder",
+    "dir": "work/experiments/builder-tuning-4p-fixed-vs-builder",
+    "seat_games": 1000,
+    "wins": 366,
+    "truncated_games": 0,
+    "errored_games": 0,
+    "status": "official",
+    "commits": [
+     "7f18bfec8c23"
+    ],
+    "policy_hash": "99b82d6d3bdb",
+    "win_rate": 0.366,
+    "gain_vs_default": 0.116,
+    "ci95": [
+     0.09,
+     0.142
+    ],
+    "boards_played": 250
+   },
+   "4p-fixed-vs-mcts": {
+    "name": "builder-tuning-4p-fixed-vs-mcts",
+    "dir": "work/experiments/builder-tuning-4p-fixed-vs-mcts",
+    "seat_games": 500,
+    "wins": 193,
+    "truncated_games": 0,
+    "errored_games": 0,
+    "status": "official",
+    "commits": [
+     "7f18bfec8c23"
+    ],
+    "policy_hash": "99b82d6d3bdb",
+    "win_rate": 0.386,
+    "gain_vs_default": 0.1,
+    "ci95": [
+     0.05356802071973828,
+     0.14618744003837542
+    ],
+    "boards_played": 125
+   },
+   "4p-phased-vs-builder": {
+    "name": "builder-tuning-4p-phased-vs-builder",
+    "dir": "work/experiments/builder-tuning-4p-phased-vs-builder",
+    "seat_games": 1000,
+    "wins": 360,
+    "truncated_games": 0,
+    "errored_games": 0,
+    "status": "official",
+    "commits": [
+     "7f18bfec8c23"
+    ],
+    "policy_hash": "e967d0216d16",
+    "win_rate": 0.36,
+    "gain_vs_default": 0.11,
+    "ci95": [
+     0.082,
+     0.138
+    ],
+    "boards_played": 250
+   },
+   "4p-phased-vs-mcts": {
+    "name": "builder-tuning-4p-phased-vs-mcts",
+    "dir": "work/experiments/builder-tuning-4p-phased-vs-mcts",
+    "seat_games": 500,
+    "wins": 178,
+    "truncated_games": 0,
+    "errored_games": 0,
+    "status": "official",
+    "commits": [
+     "7f18bfec8c23"
+    ],
+    "policy_hash": "e967d0216d16",
+    "win_rate": 0.356,
+    "gain_vs_default": 0.07,
+    "ci95": [
+     0.024390243902439025,
+     0.11697475243920195
+    ],
+    "boards_played": 125
+   },
+   "4p-prior3p-vs-builder": {
+    "name": "builder-tuning-4p-prior3p-vs-builder",
+    "dir": "work/experiments/builder-tuning-4p-prior3p-vs-builder",
+    "seat_games": 1000,
+    "wins": 331,
+    "truncated_games": 0,
+    "errored_games": 0,
+    "status": "official",
+    "commits": [
+     "7f18bfec8c23"
+    ],
+    "policy_hash": "4a27857b3f3f",
+    "win_rate": 0.331,
+    "gain_vs_default": 0.081,
+    "ci95": [
+     0.054,
+     0.107
+    ],
+    "boards_played": 250
+   },
+   "4p-prior3p-vs-mcts": {
+    "name": "builder-tuning-4p-prior3p-vs-mcts",
+    "dir": "work/experiments/builder-tuning-4p-prior3p-vs-mcts",
+    "seat_games": 500,
+    "wins": 153,
+    "truncated_games": 0,
+    "errored_games": 0,
+    "status": "official",
+    "commits": [
+     "7f18bfec8c23"
+    ],
+    "policy_hash": "4a27857b3f3f",
+    "win_rate": 0.306,
+    "gain_vs_default": 0.02,
+    "ci95": [
+     -0.022178539426523296,
+     0.06302521008403361
+    ],
+    "boards_played": 125
+   },
+   "4p-prior4p-vs-builder": {
+    "name": "builder-tuning-4p-prior4p-vs-builder",
+    "dir": "work/experiments/builder-tuning-4p-prior4p-vs-builder",
+    "seat_games": 1000,
+    "wins": 338,
+    "truncated_games": 0,
+    "errored_games": 0,
+    "status": "official",
+    "commits": [
+     "7f18bfec8c23"
+    ],
+    "policy_hash": "7f88915f24d0",
+    "win_rate": 0.338,
+    "gain_vs_default": 0.088,
+    "ci95": [
+     0.061,
+     0.115
+    ],
+    "boards_played": 250
+   },
+   "4p-prior4p-vs-mcts": {
+    "name": "builder-tuning-4p-prior4p-vs-mcts",
+    "dir": "work/experiments/builder-tuning-4p-prior4p-vs-mcts",
+    "seat_games": 500,
+    "wins": 165,
+    "truncated_games": 0,
+    "errored_games": 0,
+    "status": "official",
+    "commits": [
+     "7f18bfec8c23"
+    ],
+    "policy_hash": "7f88915f24d0",
+    "win_rate": 0.33,
+    "gain_vs_default": 0.044,
+    "ci95": [
+     -0.006048387096774193,
+     0.09453781512605042
+    ],
+    "boards_played": 125
+   }
+  },
+  "composite": {
+   "fixed-minus-default": {
+    "estimate": 0.09705555555555556,
+    "ci95": [
+     0.07451095812128311,
+     0.11866770617973102
+    ]
+   },
+   "phased-minus-default": {
+    "estimate": 0.07527777777777778,
+    "ci95": [
+     0.05502125516528926,
+     0.09575424070125563
+    ]
+   },
+   "phased-minus-fixed": {
+    "estimate": -0.02177777777777778,
+    "ci95": [
+     -0.04575885263987916,
+     0.003276475871682409
+    ]
+   },
+   "prior3p-minus-default": {
+    "estimate": 0.05552777777777778,
+    "ci95": [
+     0.034790922899519544,
+     0.07676215107413749
+    ]
+   },
+   "prior4p-minus-default": {
+    "estimate": 0.05438888888888889,
+    "ci95": [
+     0.032757886436666786,
+     0.07559295334901547
+    ]
+   },
+   "fixed-minus-prior3p": {
+    "estimate": 0.041527777777777775,
+    "ci95": [
+     0.018134581158821186,
+     0.06480272801696065
+    ]
+   },
+   "fixed-minus-prior4p": {
+    "estimate": 0.042666666666666665,
+    "ci95": [
+     0.021576983192319106,
+     0.06390554764594601
+    ]
+   }
+  },
+  "behaviour_means": {
+   "3p-default-vs-builder": {
+    "won": 0.3333333333333333,
+    "vp": 7.323333333333333,
+    "own_turns": 26.374444444444446,
+    "settlements_built": 1.5966666666666667,
+    "cities_built": 1.1844444444444444,
+    "roads_built": 2.707777777777778,
+    "dev_bought": 6.135555555555555,
+    "knights_played": 3.19,
+    "longest_route": 4.131111111111111,
+    "first_settlement_turn": 33.83181225554107,
+    "first_city_turn": 47.23519163763066,
+    "mean_hand_end_turn": 4.585975555555557,
+    "turns_over_limit": 1.9655555555555555,
+    "discarded_cards": 8.294444444444444,
+    "stolen_from": 7.37,
+    "bank_cards_given": 16.968888888888888,
+    "vp_settlements": 2.4122222222222223,
+    "vp_cities": 2.368888888888889,
+    "vp_longest_road": 0.6555555555555556,
+    "vp_largest_army": 0.6422222222222222,
+    "vp_cards": 1.2444444444444445,
+    "start_pips": 20.392222222222223,
+    "start_diversity": 4.865555555555556,
+    "vp_per_turn": 0.28908677777777775
+   },
+   "3p-default-vs-mcts": {
+    "won": 0.4111111111111111,
+    "vp": 7.897777777777778,
+    "own_turns": 26.426666666666666,
+    "settlements_built": 1.6111111111111112,
+    "cities_built": 1.3666666666666667,
+    "roads_built": 2.56,
+    "dev_bought": 7.273333333333333,
+    "knights_played": 3.6777777777777776,
+    "longest_route": 4.14,
+    "first_settlement_turn": 30.656410256410258,
+    "first_city_turn": 44.91126279863481,
+    "mean_hand_end_turn": 4.648617777777777,
+    "turns_over_limit": 2.006666666666667,
+    "discarded_cards": 9.348888888888888,
+    "stolen_from": 5.595555555555555,
+    "bank_cards_given": 19.433333333333334,
+    "vp_settlements": 2.2444444444444445,
+    "vp_cities": 2.7333333333333334,
+    "vp_longest_road": 0.27555555555555555,
+    "vp_largest_army": 1.231111111111111,
+    "vp_cards": 1.4133333333333333,
+    "start_pips": 20.391111111111112,
+    "start_diversity": 4.88,
+    "vp_per_turn": 0.31478266666666666
+   },
+   "3p-fixed-vs-builder": {
+    "won": 0.4166666666666667,
+    "vp": 7.728888888888889,
+    "own_turns": 25.86888888888889,
+    "settlements_built": 1.8266666666666667,
+    "cities_built": 1.2133333333333334,
+    "roads_built": 4.307777777777778,
+    "dev_bought": 5.527777777777778,
+    "knights_played": 2.8766666666666665,
+    "longest_route": 4.8933333333333335,
+    "first_settlement_turn": 36.90718954248366,
+    "first_city_turn": 46.68561872909699,
+    "mean_hand_end_turn": 3.9853022222222223,
+    "turns_over_limit": 0.8733333333333333,
+    "discarded_cards": 5.478888888888889,
+    "stolen_from": 7.714444444444444,
+    "bank_cards_given": 18.245555555555555,
+    "vp_settlements": 2.6133333333333333,
+    "vp_cities": 2.4266666666666667,
+    "vp_longest_road": 0.9888888888888889,
+    "vp_largest_army": 0.5422222222222223,
+    "vp_cards": 1.1577777777777778,
+    "start_pips": 21.555555555555557,
+    "start_diversity": 4.593333333333334,
+    "vp_per_turn": 0.3098537777777778
+   },
+   "3p-fixed-vs-mcts": {
+    "won": 0.5,
+    "vp": 8.317777777777778,
+    "own_turns": 25.202222222222222,
+    "settlements_built": 1.9133333333333333,
+    "cities_built": 1.4377777777777778,
+    "roads_built": 4.162222222222222,
+    "dev_bought": 6.377777777777778,
+    "knights_played": 3.2444444444444445,
+    "longest_route": 4.84,
+    "first_settlement_turn": 32.994949494949495,
+    "first_city_turn": 41.608562691131496,
+    "mean_hand_end_turn": 3.9434155555555557,
+    "turns_over_limit": 0.7644444444444445,
+    "discarded_cards": 5.26,
+    "stolen_from": 5.742222222222222,
+    "bank_cards_given": 19.891111111111112,
+    "vp_settlements": 2.4755555555555557,
+    "vp_cities": 2.8755555555555556,
+    "vp_longest_road": 0.5377777777777778,
+    "vp_largest_army": 1.1244444444444444,
+    "vp_cards": 1.3044444444444445,
+    "start_pips": 20.95777777777778,
+    "start_diversity": 4.726666666666667,
+    "vp_per_turn": 0.34592311111111107
+   },
+   "3p-phased-vs-builder": {
+    "won": 0.42333333333333334,
+    "vp": 7.837777777777778,
+    "own_turns": 25.97,
+    "settlements_built": 2.022222222222222,
+    "cities_built": 1.1288888888888888,
+    "roads_built": 4.665555555555556,
+    "dev_bought": 5.476666666666667,
+    "knights_played": 2.8733333333333335,
+    "longest_route": 4.984444444444445,
+    "first_settlement_turn": 32.97530864197531,
+    "first_city_turn": 47.58303886925795,
+    "mean_hand_end_turn": 4.051363333333333,
+    "turns_over_limit": 0.96,
+    "discarded_cards": 5.6722222222222225,
+    "stolen_from": 7.5311111111111115,
+    "bank_cards_given": 17.313333333333333,
+    "vp_settlements": 2.8933333333333335,
+    "vp_cities": 2.2577777777777777,
+    "vp_longest_road": 0.9888888888888889,
+    "vp_largest_army": 0.6044444444444445,
+    "vp_cards": 1.0933333333333333,
+    "start_pips": 20.855555555555554,
+    "start_diversity": 4.786666666666667,
+    "vp_per_turn": 0.31309533333333334
+   },
+   "3p-phased-vs-mcts": {
+    "won": 0.44222222222222224,
+    "vp": 8.115555555555556,
+    "own_turns": 25.504444444444445,
+    "settlements_built": 2.033333333333333,
+    "cities_built": 1.26,
+    "roads_built": 4.306666666666667,
+    "dev_bought": 6.297777777777778,
+    "knights_played": 3.24,
+    "longest_route": 4.913333333333333,
+    "first_settlement_turn": 30.90686274509804,
+    "first_city_turn": 44.03780068728523,
+    "mean_hand_end_turn": 4.067937777777778,
+    "turns_over_limit": 0.9533333333333334,
+    "discarded_cards": 5.971111111111111,
+    "stolen_from": 5.7555555555555555,
+    "bank_cards_given": 18.504444444444445,
+    "vp_settlements": 2.7733333333333334,
+    "vp_cities": 2.52,
+    "vp_longest_road": 0.5155555555555555,
+    "vp_largest_army": 1.0533333333333332,
+    "vp_cards": 1.2533333333333334,
+    "start_pips": 20.637777777777778,
+    "start_diversity": 4.835555555555556,
+    "vp_per_turn": 0.3322095555555556
+   },
+   "3p-prior3p-vs-builder": {
+    "won": 0.4122222222222222,
+    "vp": 7.883333333333334,
+    "own_turns": 26.13,
+    "settlements_built": 2.062222222222222,
+    "cities_built": 1.0766666666666667,
+    "roads_built": 4.601111111111111,
+    "dev_bought": 5.5633333333333335,
+    "knights_played": 2.901111111111111,
+    "longest_route": 5.118888888888889,
+    "first_settlement_turn": 33.59756097560975,
+    "first_city_turn": 49.018382352941174,
+    "mean_hand_end_turn": 3.992983333333333,
+    "turns_over_limit": 0.9,
+    "discarded_cards": 5.245555555555556,
+    "stolen_from": 7.583333333333333,
+    "bank_cards_given": 16.785555555555554,
+    "vp_settlements": 2.9855555555555555,
+    "vp_cities": 2.1533333333333333,
+    "vp_longest_road": 1.0622222222222222,
+    "vp_largest_army": 0.5555555555555556,
+    "vp_cards": 1.1266666666666667,
+    "start_pips": 20.66,
+    "start_diversity": 4.807777777777778,
+    "vp_per_turn": 0.31405099999999997
+   },
+   "3p-prior3p-vs-mcts": {
+    "won": 0.4533333333333333,
+    "vp": 8.068888888888889,
+    "own_turns": 25.584444444444443,
+    "settlements_built": 2.011111111111111,
+    "cities_built": 1.1977777777777778,
+    "roads_built": 4.191111111111111,
+    "dev_bought": 6.3133333333333335,
+    "knights_played": 3.1777777777777776,
+    "longest_route": 4.984444444444445,
+    "first_settlement_turn": 32.20631067961165,
+    "first_city_turn": 43.91166077738516,
+    "mean_hand_end_turn": 4.032011111111111,
+    "turns_over_limit": 0.9755555555555555,
+    "discarded_cards": 5.988888888888889,
+    "stolen_from": 5.757777777777778,
+    "bank_cards_given": 18.113333333333333,
+    "vp_settlements": 2.8133333333333335,
+    "vp_cities": 2.3955555555555557,
+    "vp_longest_road": 0.5288888888888889,
+    "vp_largest_army": 1.0666666666666667,
+    "vp_cards": 1.2644444444444445,
+    "start_pips": 20.553333333333335,
+    "start_diversity": 4.837777777777778,
+    "vp_per_turn": 0.3292631111111111
+   },
+   "3p-prior4p-vs-builder": {
+    "won": 0.3988888888888889,
+    "vp": 7.706666666666667,
+    "own_turns": 26.143333333333334,
+    "settlements_built": 1.9211111111111112,
+    "cities_built": 1.0822222222222222,
+    "roads_built": 4.93,
+    "dev_bought": 5.265555555555555,
+    "knights_played": 2.7955555555555556,
+    "longest_route": 5.162222222222222,
+    "first_settlement_turn": 35.797193877551024,
+    "first_city_turn": 47.82,
+    "mean_hand_end_turn": 3.8677799999999998,
+    "turns_over_limit": 0.51,
+    "discarded_cards": 4.21,
+    "stolen_from": 7.3566666666666665,
+    "bank_cards_given": 16.99111111111111,
+    "vp_settlements": 2.838888888888889,
+    "vp_cities": 2.1644444444444444,
+    "vp_longest_road": 1.1111111111111112,
+    "vp_largest_army": 0.5133333333333333,
+    "vp_cards": 1.0788888888888888,
+    "start_pips": 20.47888888888889,
+    "start_diversity": 4.872222222222222,
+    "vp_per_turn": 0.30664855555555554
+   },
+   "3p-prior4p-vs-mcts": {
+    "won": 0.4311111111111111,
+    "vp": 7.906666666666666,
+    "own_turns": 25.184444444444445,
+    "settlements_built": 1.9977777777777779,
+    "cities_built": 1.1977777777777778,
+    "roads_built": 4.7,
+    "dev_bought": 5.966666666666667,
+    "knights_played": 3.0555555555555554,
+    "longest_route": 5.115555555555556,
+    "first_settlement_turn": 31.800492610837438,
+    "first_city_turn": 45.40357142857143,
+    "mean_hand_end_turn": 3.9292,
+    "turns_over_limit": 0.5488888888888889,
+    "discarded_cards": 5.0777777777777775,
+    "stolen_from": 5.704444444444444,
+    "bank_cards_given": 18.371111111111112,
+    "vp_settlements": 2.8,
+    "vp_cities": 2.3955555555555557,
+    "vp_longest_road": 0.5377777777777778,
+    "vp_largest_army": 1.0044444444444445,
+    "vp_cards": 1.1688888888888889,
+    "start_pips": 20.504444444444445,
+    "start_diversity": 4.8933333333333335,
+    "vp_per_turn": 0.32625844444444446
+   },
+   "4p-default-vs-builder": {
+    "won": 0.25,
+    "vp": 7.019,
+    "own_turns": 22.196,
+    "settlements_built": 1.407,
+    "cities_built": 1.479,
+    "roads_built": 2.581,
+    "dev_bought": 5.554,
+    "knights_played": 2.916,
+    "longest_route": 4.045,
+    "first_settlement_turn": 38.96033653846154,
+    "first_city_turn": 50.99136690647482,
+    "mean_hand_end_turn": 4.620441,
+    "turns_over_limit": 1.993,
+    "discarded_cards": 11.878,
+    "stolen_from": 6.541,
+    "bank_cards_given": 17.271,
+    "vp_settlements": 1.928,
+    "vp_cities": 2.958,
+    "vp_longest_road": 0.5,
+    "vp_largest_army": 0.496,
+    "vp_cards": 1.137,
+    "start_pips": 19.618,
+    "start_diversity": 4.759,
+    "vp_per_turn": 0.3268879
+   },
+   "4p-default-vs-mcts": {
+    "won": 0.286,
+    "vp": 7.376,
+    "own_turns": 20.72,
+    "settlements_built": 1.33,
+    "cities_built": 1.496,
+    "roads_built": 2.308,
+    "dev_bought": 6.678,
+    "knights_played": 3.274,
+    "longest_route": 3.84,
+    "first_settlement_turn": 35.0880195599022,
+    "first_city_turn": 43.82183908045977,
+    "mean_hand_end_turn": 4.547699999999999,
+    "turns_over_limit": 1.414,
+    "discarded_cards": 11.024,
+    "stolen_from": 4.49,
+    "bank_cards_given": 18.64,
+    "vp_settlements": 1.834,
+    "vp_cities": 2.992,
+    "vp_longest_road": 0.12,
+    "vp_largest_army": 1.02,
+    "vp_cards": 1.41,
+    "start_pips": 19.286,
+    "start_diversity": 4.826,
+    "vp_per_turn": 0.3692142
+   },
+   "4p-fixed-vs-builder": {
+    "won": 0.366,
+    "vp": 7.696,
+    "own_turns": 21.789,
+    "settlements_built": 1.797,
+    "cities_built": 1.564,
+    "roads_built": 4.301,
+    "dev_bought": 5.052,
+    "knights_played": 2.704,
+    "longest_route": 4.901,
+    "first_settlement_turn": 39.98963133640553,
+    "first_city_turn": 50.12632978723404,
+    "mean_hand_end_turn": 4.032226,
+    "turns_over_limit": 0.795,
+    "discarded_cards": 8.342,
+    "stolen_from": 7.311,
+    "bank_cards_given": 20.021,
+    "vp_settlements": 2.233,
+    "vp_cities": 3.128,
+    "vp_longest_road": 0.902,
+    "vp_largest_army": 0.426,
+    "vp_cards": 1.007,
+    "start_pips": 20.842,
+    "start_diversity": 4.515,
+    "vp_per_turn": 0.3653588
+   },
+   "4p-fixed-vs-mcts": {
+    "won": 0.386,
+    "vp": 7.742,
+    "own_turns": 20.196,
+    "settlements_built": 1.614,
+    "cities_built": 1.588,
+    "roads_built": 3.812,
+    "dev_bought": 5.956,
+    "knights_played": 2.918,
+    "longest_route": 4.66,
+    "first_settlement_turn": 38.61229314420804,
+    "first_city_turn": 41.16216216216216,
+    "mean_hand_end_turn": 3.942856,
+    "turns_over_limit": 0.544,
+    "discarded_cards": 7.654,
+    "stolen_from": 4.666,
+    "bank_cards_given": 18.978,
+    "vp_settlements": 2.026,
+    "vp_cities": 3.176,
+    "vp_longest_road": 0.328,
+    "vp_largest_army": 0.964,
+    "vp_cards": 1.248,
+    "start_pips": 19.876,
+    "start_diversity": 4.706,
+    "vp_per_turn": 0.39777480000000004
+   },
+   "4p-phased-vs-builder": {
+    "won": 0.36,
+    "vp": 7.618,
+    "own_turns": 21.791,
+    "settlements_built": 1.93,
+    "cities_built": 1.375,
+    "roads_built": 4.396,
+    "dev_bought": 5.08,
+    "knights_played": 2.706,
+    "longest_route": 4.933,
+    "first_settlement_turn": 37.392201834862384,
+    "first_city_turn": 52.73944687045124,
+    "mean_hand_end_turn": 4.0961620000000005,
+    "turns_over_limit": 0.945,
+    "discarded_cards": 8.408,
+    "stolen_from": 7.032,
+    "bank_cards_given": 19.09,
+    "vp_settlements": 2.555,
+    "vp_cities": 2.75,
+    "vp_longest_road": 0.866,
+    "vp_largest_army": 0.43,
+    "vp_cards": 1.017,
+    "start_pips": 20.019,
+    "start_diversity": 4.709,
+    "vp_per_turn": 0.3600793
+   },
+   "4p-phased-vs-mcts": {
+    "won": 0.356,
+    "vp": 7.556,
+    "own_turns": 20.28,
+    "settlements_built": 1.722,
+    "cities_built": 1.438,
+    "roads_built": 3.716,
+    "dev_bought": 5.884,
+    "knights_played": 2.93,
+    "longest_route": 4.604,
+    "first_settlement_turn": 36.162471395881006,
+    "first_city_turn": 45.13333333333333,
+    "mean_hand_end_turn": 4.133428,
+    "turns_over_limit": 0.756,
+    "discarded_cards": 8.404,
+    "stolen_from": 4.656,
+    "bank_cards_given": 18.29,
+    "vp_settlements": 2.284,
+    "vp_cities": 2.876,
+    "vp_longest_road": 0.264,
+    "vp_largest_army": 0.9,
+    "vp_cards": 1.232,
+    "start_pips": 19.582,
+    "start_diversity": 4.798,
+    "vp_per_turn": 0.3844724
+   },
+   "4p-prior3p-vs-builder": {
+    "won": 0.331,
+    "vp": 7.606,
+    "own_turns": 21.813,
+    "settlements_built": 1.928,
+    "cities_built": 1.356,
+    "roads_built": 4.369,
+    "dev_bought": 5.059,
+    "knights_played": 2.648,
+    "longest_route": 4.925,
+    "first_settlement_turn": 37.608108108108105,
+    "first_city_turn": 53.53333333333333,
+    "mean_hand_end_turn": 4.048274,
+    "turns_over_limit": 0.927,
+    "discarded_cards": 7.882,
+    "stolen_from": 6.981,
+    "bank_cards_given": 18.468,
+    "vp_settlements": 2.572,
+    "vp_cities": 2.712,
+    "vp_longest_road": 0.862,
+    "vp_largest_army": 0.41,
+    "vp_cards": 1.05,
+    "start_pips": 19.868,
+    "start_diversity": 4.718,
+    "vp_per_turn": 0.36053229999999997
+   },
+   "4p-prior3p-vs-mcts": {
+    "won": 0.306,
+    "vp": 7.468,
+    "own_turns": 20.166,
+    "settlements_built": 1.726,
+    "cities_built": 1.362,
+    "roads_built": 3.604,
+    "dev_bought": 5.882,
+    "knights_played": 2.908,
+    "longest_route": 4.644,
+    "first_settlement_turn": 37.19642857142857,
+    "first_city_turn": 48.42397660818713,
+    "mean_hand_end_turn": 4.0347219999999995,
+    "turns_over_limit": 0.696,
+    "discarded_cards": 7.786,
+    "stolen_from": 4.574,
+    "bank_cards_given": 18.302,
+    "vp_settlements": 2.364,
+    "vp_cities": 2.724,
+    "vp_longest_road": 0.224,
+    "vp_largest_army": 0.94,
+    "vp_cards": 1.216,
+    "start_pips": 19.52,
+    "start_diversity": 4.804,
+    "vp_per_turn": 0.38037199999999993
+   },
+   "4p-prior4p-vs-builder": {
+    "won": 0.338,
+    "vp": 7.593,
+    "own_turns": 21.986,
+    "settlements_built": 1.925,
+    "cities_built": 1.319,
+    "roads_built": 4.784,
+    "dev_bought": 4.861,
+    "knights_played": 2.553,
+    "longest_route": 5.173,
+    "first_settlement_turn": 39.08803611738149,
+    "first_city_turn": 53.3568281938326,
+    "mean_hand_end_turn": 3.905549,
+    "turns_over_limit": 0.474,
+    "discarded_cards": 6.644,
+    "stolen_from": 6.846,
+    "bank_cards_given": 18.447,
+    "vp_settlements": 2.606,
+    "vp_cities": 2.638,
+    "vp_longest_road": 0.984,
+    "vp_largest_army": 0.364,
+    "vp_cards": 1.001,
+    "start_pips": 19.697,
+    "start_diversity": 4.781,
+    "vp_per_turn": 0.3576081
+   },
+   "4p-prior4p-vs-mcts": {
+    "won": 0.33,
+    "vp": 7.42,
+    "own_turns": 20.352,
+    "settlements_built": 1.724,
+    "cities_built": 1.398,
+    "roads_built": 4.09,
+    "dev_bought": 5.65,
+    "knights_played": 2.736,
+    "longest_route": 4.798,
+    "first_settlement_turn": 37.68552036199095,
+    "first_city_turn": 43.88095238095238,
+    "mean_hand_end_turn": 3.863536,
+    "turns_over_limit": 0.334,
+    "discarded_cards": 6.894,
+    "stolen_from": 4.638,
+    "bank_cards_given": 18.112,
+    "vp_settlements": 2.326,
+    "vp_cities": 2.796,
+    "vp_longest_road": 0.304,
+    "vp_largest_army": 0.848,
+    "vp_cards": 1.146,
+    "start_pips": 19.474,
+    "start_diversity": 4.83,
+    "vp_per_turn": 0.37717600000000007
+   }
+  }
+ },
+ "external": {
+  "seal_sha256": "3ac9aabd7d4bf788db75453df56b2b4fdd6620950954317e363ade09ed542844",
+  "panels": {
+   "external_alphabeta3": {
+    "default": {
+     "win_rate": 0.4625,
+     "games": 240,
+     "truncated": 0
+    },
+    "prior3p": {
+     "win_rate": 0.5333333333333333,
+     "games": 240,
+     "truncated": 0,
+     "gain_vs_default": 0.07083333333333333,
+     "ci95": [
+      -0.004166666666666656,
+      0.14166666666666666
+     ]
+    },
+    "prior4p": {
+     "win_rate": 0.4708333333333333,
+     "games": 240,
+     "truncated": 0,
+     "gain_vs_default": 0.008333333333333335,
+     "ci95": [
+      -0.058333333333333334,
+      0.075
+     ]
+    },
+    "fixed": {
+     "win_rate": 0.5041666666666667,
+     "games": 240,
+     "truncated": 0,
+     "gain_vs_default": 0.04166666666666667,
+     "ci95": [
+      -0.03749999999999999,
+      0.1166666666666667
+     ]
+    },
+    "phased": {
+     "win_rate": 0.5291666666666666,
+     "games": 240,
+     "truncated": 0,
+     "gain_vs_default": 0.06666666666666668,
+     "ci95": [
+      -1.3877787807814458e-18,
+      0.13333333333333336
+     ]
+    },
+    "phased_minus_fixed": {
+     "estimate": 0.024999999999999998,
+     "ci95": [
+      -0.045833333333333344,
+      0.09583333333333333
+     ]
+    }
+   },
+   "external_value3": {
+    "default": {
+     "win_rate": 0.5222222222222223,
+     "games": 450,
+     "truncated": 0
+    },
+    "prior3p": {
+     "win_rate": 0.5822222222222222,
+     "games": 450,
+     "truncated": 0,
+     "gain_vs_default": 0.06,
+     "ci95": [
+      0.006666666666666668,
+      0.11111111111111112
+     ]
+    },
+    "prior4p": {
+     "win_rate": 0.5511111111111111,
+     "games": 450,
+     "truncated": 0,
+     "gain_vs_default": 0.028888888888888888,
+     "ci95": [
+      -0.024444444444444446,
+      0.08222222222222222
+     ]
+    },
+    "fixed": {
+     "win_rate": 0.5577777777777777,
+     "games": 450,
+     "truncated": 0,
+     "gain_vs_default": 0.035555555555555556,
+     "ci95": [
+      -0.022222222222222213,
+      0.09111111111111111
+     ]
+    },
+    "phased": {
+     "win_rate": 0.54,
+     "games": 450,
+     "truncated": 0,
+     "gain_vs_default": 0.01777777777777778,
+     "ci95": [
+      -0.031111111111111107,
+      0.06666666666666668
+     ]
+    },
+    "phased_minus_fixed": {
+     "estimate": -0.017777777777777778,
+     "ci95": [
+      -0.07555555555555554,
+      0.04
+     ]
+    }
+   },
+   "external_value4": {
+    "default": {
+     "win_rate": 0.43,
+     "games": 400,
+     "truncated": 0
+    },
+    "prior3p": {
+     "win_rate": 0.51,
+     "games": 400,
+     "truncated": 0,
+     "gain_vs_default": 0.08,
+     "ci95": [
+      0.025,
+      0.1375
+     ]
+    },
+    "prior4p": {
+     "win_rate": 0.4975,
+     "games": 400,
+     "truncated": 0,
+     "gain_vs_default": 0.0675,
+     "ci95": [
+      0.0125,
+      0.1225
+     ]
+    },
+    "fixed": {
+     "win_rate": 0.525,
+     "games": 400,
+     "truncated": 0,
+     "gain_vs_default": 0.095,
+     "ci95": [
+      0.035,
+      0.155
+     ]
+    },
+    "phased": {
+     "win_rate": 0.52,
+     "games": 400,
+     "truncated": 0,
+     "gain_vs_default": 0.09,
+     "ci95": [
+      0.0375,
+      0.1425
+     ]
+    },
+    "phased_minus_fixed": {
+     "estimate": -0.005,
+     "ci95": [
+      -0.06,
+      0.05
+     ]
+    }
+   }
+  }
+ },
+ "training": {
+  "fixed": [
+   {
+    "generation": 0,
+    "center_fitness": 0.11122549019607844,
+    "best_fitness": 0.1921078431372549,
+    "population_mean": 0.1248498774509804,
+    "injected_fitness": [
+     0.1921078431372549,
+     0.19150735294117646
+    ],
+    "sigma_after": 0.49212089895112476,
+    "center_panels": {
+     "ext3": 0.25490196078431376,
+     "ext4": 0.19,
+     "local3": 0.0,
+     "local4": 0.0
+    }
+   },
+   {
+    "generation": 1,
+    "center_fitness": 0.12402573529411767,
+    "best_fitness": 0.1777328431372549,
+    "population_mean": 0.13485651552287584,
+    "injected_fitness": [],
+    "sigma_after": 0.5316738423639367,
+    "center_panels": {
+     "ext3": 0.215686274509804,
+     "ext4": 0.12,
+     "local3": 0.06666666666666671,
+     "local4": 0.09375
+    }
+   },
+   {
+    "generation": 2,
+    "center_fitness": 0.15882965686274508,
+    "best_fitness": 0.19666053921568627,
+    "population_mean": 0.15117544934640523,
+    "injected_fitness": [],
+    "sigma_after": 0.5418983852663166,
+    "center_panels": {
+     "ext3": 0.25490196078431376,
+     "ext4": 0.29000000000000004,
+     "local3": 0.04666666666666669,
+     "local4": 0.04375000000000001
+    }
+   },
+   {
+    "generation": 3,
+    "center_fitness": 0.19015318627450983,
+    "best_fitness": 0.21082107843137257,
+    "population_mean": 0.13026194852941178,
+    "injected_fitness": [],
+    "sigma_after": 0.5505099511287734,
+    "center_panels": {
+     "ext3": 0.3235294117647059,
+     "ext4": 0.19,
+     "local3": 0.15333333333333338,
+     "local4": 0.09375
+    }
+   },
+   {
+    "generation": 4,
+    "center_fitness": 0.20207720588235295,
+    "best_fitness": 0.1927941176470588,
+    "population_mean": 0.14590890522875818,
+    "injected_fitness": [],
+    "sigma_after": 0.5593689180192793,
+    "center_panels": {
+     "ext3": 0.3137254901960785,
+     "ext4": 0.28,
+     "local3": 0.13333333333333336,
+     "local4": 0.08124999999999999
+    }
+   }
+  ],
+  "phased": [
+   {
+    "generation": 0,
+    "center_fitness": 0.11122549019607844,
+    "best_fitness": 0.1921078431372549,
+    "population_mean": 0.10454146241830063,
+    "injected_fitness": [
+     0.1921078431372549,
+     0.19150735294117646
+    ],
+    "sigma_after": 0.4723899001857589,
+    "center_panels": {
+     "ext3": 0.25490196078431376,
+     "ext4": 0.19,
+     "local3": 0.0,
+     "local4": 0.0
+    }
+   },
+   {
+    "generation": 1,
+    "center_fitness": 0.14903186274509805,
+    "best_fitness": 0.18949142156862747,
+    "population_mean": 0.12689746732026144,
+    "injected_fitness": [],
+    "sigma_after": 0.46485617868996865,
+    "center_panels": {
+     "ext3": 0.23529411764705882,
+     "ext4": 0.15000000000000002,
+     "local3": 0.07333333333333336,
+     "local4": 0.1375
+    }
+   },
+   {
+    "generation": 2,
+    "center_fitness": 0.18775122549019607,
+    "best_fitness": 0.20182598039215688,
+    "population_mean": 0.16618208741830065,
+    "injected_fitness": [],
+    "sigma_after": 0.4616586519885239,
+    "center_panels": {
+     "ext3": 0.30392156862745096,
+     "ext4": 0.27,
+     "local3": 0.033333333333333326,
+     "local4": 0.14375
+    }
+   },
+   {
+    "generation": 3,
+    "center_fitness": 0.1803002450980392,
+    "best_fitness": 0.17780024509803924,
+    "population_mean": 0.14123519199346404,
+    "injected_fitness": [],
+    "sigma_after": 0.4511305299914342,
+    "center_panels": {
+     "ext3": 0.29411764705882354,
+     "ext4": 0.19,
+     "local3": 0.09333333333333338,
+     "local4": 0.14375
+    }
+   },
+   {
+    "generation": 4,
+    "center_fitness": 0.15215073529411768,
+    "best_fitness": 0.20950367647058826,
+    "population_mean": 0.1602670547385621,
+    "injected_fitness": [],
+    "sigma_after": 0.4500824046578266,
+    "center_panels": {
+     "ext3": 0.215686274509804,
+     "ext4": 0.29000000000000004,
+     "local3": 0.04666666666666669,
+     "local4": 0.05625000000000002
+    }
+   }
+  ],
+  "validation": [
+   {
+    "label": "default",
+    "fitness": 0.09024509803921568,
+    "panels": {
+     "ext3": 0.20098039215686275,
+     "ext4": 0.15999999999999998,
+     "local3": 0.0,
+     "local4": 0.0
+    },
+    "unfinished": 0
+   },
+   {
+    "label": "prior-3p",
+    "fitness": 0.20080269607843138,
+    "panels": {
+     "ext3": 0.3186274509803922,
+     "ext4": 0.275,
+     "local3": 0.10333333333333333,
+     "local4": 0.10625000000000001
+    },
+    "unfinished": 0
+   },
+   {
+    "label": "prior-4p",
+    "fitness": 0.1748529411764706,
+    "panels": {
+     "ext3": 0.2794117647058824,
+     "ext4": 0.265,
+     "local3": 0.08000000000000002,
+     "local4": 0.07500000000000001
+    },
+    "unfinished": 0
+   },
+   {
+    "label": "fixed-final-mean",
+    "fitness": 0.192671568627451,
+    "panels": {
+     "ext3": 0.29901960784313725,
+     "ext4": 0.27,
+     "local3": 0.07666666666666666,
+     "local4": 0.125
+    },
+    "unfinished": 0
+   },
+   {
+    "label": "fixed-center-g04",
+    "fitness": 0.1890042892156863,
+    "panels": {
+     "ext3": 0.3137254901960785,
+     "ext4": 0.265,
+     "local3": 0.08666666666666667,
+     "local4": 0.09062500000000001
+    },
+    "unfinished": 0
+   },
+   {
+    "label": "phased-final-mean",
+    "fitness": 0.19468443627450982,
+    "panels": {
+     "ext3": 0.3235294117647059,
+     "ext4": 0.255,
+     "local3": 0.10333333333333333,
+     "local4": 0.09687499999999999
+    },
+    "unfinished": 0
+   },
+   {
+    "label": "phased-center-g02",
+    "fitness": 0.20067401960784317,
+    "panels": {
+     "ext3": 0.3235294117647059,
+     "ext4": 0.265,
+     "local3": 0.1266666666666667,
+     "local4": 0.08750000000000002
+    },
+    "unfinished": 0
+   }
+  ]
+ }
+}
