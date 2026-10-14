@@ -70,6 +70,8 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--port", type=int, default=8767, help="local game port (default: 8767)")
     parser.add_argument("--local", action="store_true", help="run locally without internet sharing")
+    parser.add_argument("--save-dir", type=Path, help="match autosave directory (default: work/saved-games/PORT)")
+    parser.add_argument("--no-save", action="store_true", help="keep rooms only in memory for this session")
     parser.add_argument("--check", action="store_true", help="check prerequisites without starting a game or tunnel")
     parser.add_argument("--sudo", action="store_true", help="run only the Funnel command through sudo")
     parser.add_argument("--jev-key-file", metavar="PATH", help="plain-text key or env file containing TYPESAFE_API_KEY for JEV bots (kept on the server)")
@@ -82,6 +84,7 @@ def main():
     server = None
     thread = None
     funnel = None
+    app = None
 
     def interrupted(signum, frame):
         raise KeyboardInterrupt
@@ -95,7 +98,8 @@ def main():
 
         if args.jev_key_file:
             load_jev_key(args.jev_key_file)
-        app = RoomApplication()
+        from catan_engine.seafarers_saves import default_save_dir
+        app = RoomApplication(save_dir=None if args.no_save or args.check else args.save_dir or default_save_dir(args.port))
 
         if not args.local:
             check_tailscale()
@@ -122,7 +126,9 @@ def main():
         thread = threading.Thread(target=server.serve_forever, daemon=True)
         thread.start()
         print(f"Local game ready: http://127.0.0.1:{args.port}", flush=True)
-        print("Keep this terminal open. Ctrl+C stops this session; its rooms are held in memory.", flush=True)
+        print("Keep this terminal open. Ctrl+C stops the server and sharing.", flush=True)
+        if app.save_store:
+            print(f"Match autosaves: {app.save_store.directory} ({len(app.rooms)} recovered rooms; bots paused)", flush=True)
         if args.local:
             while thread.is_alive():
                 thread.join(timeout=1)
@@ -154,6 +160,8 @@ def main():
                 thread.join(timeout=2)
             if server is not None:
                 server.server_close()
+            if app is not None:
+                app.close()
 
 
 if __name__ == "__main__":

@@ -161,3 +161,37 @@ Builder setup-route and action preferences. Settlement setup still values
 production and resource diversity; coastal-access valuation and planning across
 future turns remain separate work. Archived benchmark sources/checkpoints retain
 their original behavior.
+
+## Match recovery and bot-decision history
+
+The browser server and `scripts/playtest-online` autosave by default to
+`work/saved-games/PORT/`; library-created `RoomApplication` instances opt in
+with `save_dir=...`. Restart the same launcher/port and reopen the previous
+room URL in the same browser. Seats and credentials survive, and recovered
+bots stay paused until the host resumes them. Saves made before this feature
+cannot be reconstructed from a rebooted in-memory room.
+
+Each move appends a checksummed compressed JSON checkpoint containing the
+exact engine position, RNG, cards, pending choices, bot RNG/commitments, and
+its acting player's view before the move. Room controls, drafts and test
+checkpoints are saved too. All historical positions remain available locally;
+Copy bug report now includes the full public event history. Private saves
+are directory mode 0700/file mode 0600 and are never served by the room API.
+JEV clients are recreated after recovery; their remote request accounting and
+in-flight requests do not survive. Resume may require restoring the API key.
+
+List saved rooms or inspect an earlier decision, including your selected
+seat's hand and legal actions, without starting the server:
+
+```bash
+PYTHONPATH=src python -m catan_engine.seafarers_saves --save-dir work/saved-games/8768
+PYTHONPATH=src python -m catan_engine.seafarers_saves --save-dir work/saved-games/8768 --room ABC234 --revision 120 --seat 2
+```
+
+The inspector shows the last checkpoint at or before the revision. This is
+position playback, rather than rerunning today's policy or dice. Saves require
+compatible engine/schema code; a complete corrupt record fails startup with
+an error. A torn final append is discarded and the last complete checkpoint
+is recovered. One server may own a save directory at a time. Use different
+ports or `--save-dir` values for independent servers. Journal size grows with
+match history; keep the save directory when cleaning other `work/` artifacts.

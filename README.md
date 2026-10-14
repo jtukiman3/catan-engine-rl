@@ -220,8 +220,12 @@ Then open the machine's LAN address (for example,
 `http://192.168.1.20:8766`) before copying the join link. This server has no
 accounts and is intended for a trusted local network. The original deterministic
 scenario sandbox remains available on port 8765 with
-`python -m catan_engine.sandbox`. Rooms and games are held in memory; restarting
-the Seafarers server ends active rooms.
+`python -m catan_engine.sandbox`. The Seafarers server automatically saves rooms
+under `work/saved-games/PORT/`. Restart with the same port and reopen the same
+room URL in the same browser to reclaim your seat. Recovered bots start paused;
+the host can resume them using the bot controls. This does not recover games
+lost before autosaving was added. Use `--save-dir PATH` to choose another
+directory, or `--no-save` for a temporary session.
 
 ### Internet playtests with friends
 
@@ -258,7 +262,9 @@ No router port forwarding is needed, and friends do not need Tailscale.
    host starts the game.
 3. Check the public link from a phone on mobile data (Wi-Fi and VPN off).
 4. Keep the terminal open and the host PC awake. **Ctrl+C closes the tunnel
-   and this game server.** Rooms are in memory and end when the launcher stops.
+   and this game server.** Saved rooms return when you restart the launcher
+   with the same port/save directory. Keep the same public URL when reconnecting
+   so the browser can reuse its stored seat token.
 
 Use **Log & stats → Copy bug report** plus a screenshot and expected/actual
 behavior for feedback. For a base CATAN or Seafarers rules issue, **Enable test
@@ -387,8 +393,9 @@ bots. All players see that test mode is active.
 Bots stay paused after applying or restoring. Disabling test mode resumes them;
 they can also be resumed or stepped explicitly. During editing all gameplay and bot controls are blocked;
 only the host sees the draft. A persistent header indicator tells both humans
-when test mode, paused bots, or host editing is active. Checkpoints live in room
-memory and disappear on server restart.
+when test mode, paused bots, or host editing is active. Room autosaves include
+unfinished drafts and saved test checkpoints; both return when the server
+restarts.
 
 For base CATAN and Seafarers, **Download test case** saves the exact game state,
 including pending choices, deck order, unexplored terrain, and random state.

@@ -207,7 +207,9 @@ def test_server_cli_loads_plain_text_key_before_starting(tmp_path, monkeypatch):
     monkeypatch.setattr(seafarers_server, 'run', lambda host, port, **kw: calls.append(
         (host, port, kw, os.environ['TYPESAFE_API_KEY'])))
     seafarers_server.main()
-    assert calls == [('0.0.0.0', 8766, {'backend': 'python'}, 'dedicated-catan-test-key')]
+    assert calls == [('0.0.0.0', 8766,
+                      {'backend': 'python', 'save_dir': None, 'no_save': False},
+                      'dedicated-catan-test-key')]
 
 
 def test_server_cli_reports_invalid_key_without_traceback_or_key_value(tmp_path, monkeypatch, capsys):

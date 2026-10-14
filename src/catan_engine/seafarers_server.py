@@ -7,6 +7,7 @@ import secrets
 import string
 import threading
 from copy import deepcopy
+from functools import wraps
 from http import HTTPStatus
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -32,6 +33,19 @@ SCENARIOS = {item["id"]: {"title": item["title"], "players": list(item["player_c
 
 class StaleRevision(ValueError):
     pass
+
+
+def durable(method):
+    """Save room controls under the same lock as their mutation."""
+    @wraps(method)
+    def wrapped(self, *args, **kwargs):
+        with self.lock:
+            if self._save_failed:
+                self._persist()
+            result = method(self, *args, **kwargs)
+            self._persist()
+            return result
+    return wrapped
 
 
 def _name(value: object, default: str = "Player") -> str:
@@ -112,8 +126,22 @@ class Room:
         self.test_draft = None
         self.test_checkpoint = None
         self.events: list[dict[str, Any]] = []
+        self._save_store = None
+        self._save_failed = False
+        self.recovered = False
         self.lock = threading.RLock()
         self._event(f"{host_name} opened the room")
+
+    def _persist(self, move=None) -> None:
+        if self._save_store is not None:
+            try:
+                self._save_store.append(self, move)
+                self._save_failed = False
+            except Exception:
+                self._save_failed = True
+                self.bots_paused = True
+                self.bot_error = "Match saving failed. Check server logs, disk space and permissions before continuing."
+                raise
 
     def _event(self, message: str, **details: Any) -> None:
         self.events.append({"revision": self.revision, "message": message, **details})
@@ -129,6 +157,9 @@ class Room:
             description["details"].insert(0, "Dice chosen in test mode.")
         self._event(message, player=player, bot=self.seats[player]["bot"],
                     **description)
+        self._persist({"revision": self.revision, "player": player,
+                       "action": deepcopy(action), "before": before,
+                       "chosen_dice": chosen_dice})
 
     def _claim(self, seat: int, name: str, *, bot: bool) -> str:
         token = secrets.token_urlsafe(32)
@@ -141,6 +172,7 @@ class Room:
             raise PermissionError("invalid or missing seat token")
         return self.tokens[token]
 
+    @durable
     def join(self, name: str) -> tuple[str, int]:
         with self.lock:
             if self.started:
@@ -160,6 +192,7 @@ class Room:
         if expected != self.revision:
             raise StaleRevision(f"stale revision {expected}; current revision is {self.revision}")
 
+    @durable
     def configure(self, token: str, payload: dict[str, Any]) -> None:
         with self.lock:
             seat = self.seat_for(token)
@@ -198,6 +231,7 @@ class Room:
                 and self.options.get("turn_rule", "paired") == "paired"
                 and find_spec("catan_engine._catan_native") is not None)
 
+    @durable
     def fill_bots(self, token: str, expected: object, *, policy: str = "local", max_requests: int = 1000) -> None:
         with self.lock:
             if token != self.host_token:
@@ -226,6 +260,7 @@ class Room:
             self.revision += 1
             self._event(f"Open seats were filled with {dict(jev='JEV', builder='Builder', mcts='MCTS', local='local')[policy]} bots")
 
+    @durable
     def preferences(self, token: str, payload: dict[str, Any]) -> None:
         with self.lock:
             seat = self.seat_for(token)
@@ -240,6 +275,7 @@ class Room:
             self.revision += 1
             self._pump_bots()
 
+    @durable
     def remove_bots(self, token: str, expected: object) -> None:
         with self.lock:
             if token != self.host_token:
@@ -262,6 +298,7 @@ class Room:
                 self.revision += 1
                 self._event("Bot seats were opened for friends")
 
+    @durable
     def start(self, token: str, expected: object) -> None:
         with self.lock:
             if token != self.host_token:
@@ -293,8 +330,10 @@ class Room:
             self.started = True
             self.revision += 1
             self._event("The voyage began")
+            self._persist()
             self._pump_bots()
 
+    @durable
     def act(self, token: str, action: object, expected: object) -> None:
         with self.lock:
             seat = self.seat_for(token)
@@ -325,6 +364,7 @@ class Room:
         actor = public.get("acting_player", public.get("current_player"))
         return [actor] if type(actor) is int else []
 
+    @durable
     def _pump_bots(self, limit: int = 100, *, chain: bool = True) -> int:
         if self.test_draft is not None or not self.started or self.game is None:
             return 0
@@ -395,6 +435,12 @@ class Room:
     def _start_jev(self, player: int, *, single_step: bool) -> None:
         if self._jev_job is not None:
             return
+        if player not in self._jev_policies:
+            self.bot_error = "JEV needs its API key after recovery. Restart with the key, or use local bots."
+            self.bots_paused = True
+            self.revision += 1
+            self._event(self.bot_error)
+            return
         self.bot_error = None
         job = {"player": player, "revision": self.revision, "game": self.game,
                "generation": self._bot_timer_generation, "single_step": single_step}
@@ -430,6 +476,8 @@ class Room:
                     self._action_event(f"{self.seats[player]['name']} moved", player, before, action,
                                        self.game.view(player))
                     self._auto_decline_trades()
+                except OSError:
+                    raise
                 except Exception:
                     error = "JEV returned an invalid move. Resume to try again, or use local bots."
             if valid and error:
@@ -441,6 +489,7 @@ class Room:
                 policy.recent_actions = recent_actions
             if not self.bots_paused:
                 self._pump_bots()
+            self._persist()
 
     def _auto_decline_trades(self) -> None:
         trade = getattr(self.game, "pending_trade", None)
@@ -481,6 +530,7 @@ class Room:
                 self._pump_bots(limit=1, chain=False)
             self._pump_bots()
 
+    @durable
     def bot_control(self, token: str, payload: dict[str, Any]) -> None:
         with self.lock:
             if token != self.host_token:
@@ -543,6 +593,7 @@ class Room:
             seat = self.seat_for(token)
         return self.stats.payload(self, seat)
 
+    @durable
     def test_control(self, token: str, payload: dict[str, Any]) -> None:
         if self.backend != "rust":
             return self._test_control(token, payload)
@@ -708,6 +759,7 @@ class Room:
                 "seat": seat,
                 "is_host": token == self.host_token,
                 "started": self.started,
+                "recovered": self.recovered,
                 "revision": self.revision,
                 "bots_paused": self.bots_paused,
                 "bot_animation": self.bot_animation,
@@ -731,6 +783,10 @@ class Room:
         return sum(p.request_count for p in self._jev_policies.values())
 
     def report(self, token: str) -> dict[str, Any]:
+        with self.lock:
+            return self._report(token)
+
+    def _report(self, token: str) -> dict[str, Any]:
         view = self.view(token)
         game = view.get("game")
         if isinstance(game, dict):
@@ -747,11 +803,12 @@ class Room:
         return {"room": self.code, "scenario": self.scenario_id,
                 "seed": view["seed"], "options": view["options"],
                 "expansions": list(self.expansions),
-                "revision": self.revision, "state": game, "events": view["events"]}
+                "revision": self.revision, "state": game,
+                "events": self._save_store.events(self.code) if self._save_store else view["events"]}
 
 
 class RoomApplication:
-    def __init__(self, *, jev_policy_factory=None, jev_available: bool | None = None, backend: str = "python") -> None:
+    def __init__(self, *, jev_policy_factory=None, jev_available: bool | None = None, backend: str = "python", save_dir: Path | str | None = None) -> None:
         if backend not in ("python", "rust"):
             raise ValueError("backend must be python or rust")
         if backend == "rust":
@@ -761,6 +818,24 @@ class RoomApplication:
         self.lock = threading.RLock()
         self.jev_policy_factory = jev_policy_factory
         self.jev_available = bool(os.environ.get("TYPESAFE_API_KEY")) if jev_available is None else jev_available
+        self.save_store = None
+        if save_dir is not None:
+            from .seafarers_saves import MatchStore
+            self.save_store = MatchStore(save_dir)
+            try:
+                self.save_store.restore(self)
+            except Exception:
+                self.save_store.close()
+                raise
+
+    def close(self) -> None:
+        for room in self.rooms.values():
+            with room.lock:
+                room._cancel_bot_timer()
+                room.bots_paused = True
+                room._save_store = None
+        if self.save_store is not None:
+            self.save_store.close()
 
     def _code(self) -> str:
         alphabet = string.ascii_uppercase.replace("I", "").replace("O", "") + "23456789"
@@ -788,6 +863,8 @@ class RoomApplication:
                 seed=seed, expansions=expansions, target_score=payload.get("target_score"), options=payload.get("options"),
                 jev_policy_factory=self.jev_policy_factory, jev_available=self.jev_available, backend=self.backend,
             )
+            room._save_store = self.save_store
+            room._persist()
             self.rooms[room.code] = room
         return room, room.host_token
 
@@ -919,15 +996,22 @@ def make_handler(app: RoomApplication) -> type[BaseHTTPRequestHandler]:
     return Handler
 
 
-def run(host: str = "127.0.0.1", port: int = 8766, *, backend: str = "python") -> None:
-    server = ThreadingHTTPServer((host, port), make_handler(RoomApplication(backend=backend)))
+def run(host: str = "127.0.0.1", port: int = 8766, *, backend: str = "python", save_dir=None, no_save=False) -> None:
+    from .seafarers_saves import default_save_dir
+    app = RoomApplication(backend=backend, save_dir=None if no_save else save_dir or default_save_dir(port))
+    server = None
     print(f"Catan Seafarers: http://{host}:{port}")
+    if app.save_store:
+        print(f"Match autosaves: {app.save_store.directory} ({len(app.rooms)} recovered rooms)")
     try:
+        server = ThreadingHTTPServer((host, port), make_handler(app))
         server.serve_forever()
     except KeyboardInterrupt:
         pass
     finally:
-        server.server_close()
+        if server is not None:
+            server.server_close()
+        app.close()
 
 
 def main() -> None:
@@ -935,6 +1019,8 @@ def main() -> None:
     parser.add_argument("--backend", choices=("python", "rust"), default="python", help="rules engine (Rust requires scripts/build_native.py)")
     parser.add_argument("--host", default="127.0.0.1")
     parser.add_argument("--port", type=int, default=8766)
+    parser.add_argument("--save-dir", type=Path, help="match autosave directory (default: work/saved-games/PORT)")
+    parser.add_argument("--no-save", action="store_true", help="keep this server's rooms only in memory")
     parser.add_argument("--jev-key-file", metavar="PATH", help="plain-text key or env file containing TYPESAFE_API_KEY (kept on the server)")
     args = parser.parse_args()
     if args.jev_key_file:
@@ -942,7 +1028,7 @@ def main() -> None:
             load_jev_key(args.jev_key_file)
         except (OSError, ValueError) as error:
             parser.error(f"Cannot enable JEV: {error}")
-    run(args.host, args.port, backend=args.backend)
+    run(args.host, args.port, backend=args.backend, save_dir=args.save_dir, no_save=args.no_save)
 
 
 if __name__ == "__main__":
