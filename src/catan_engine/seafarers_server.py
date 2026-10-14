@@ -20,7 +20,7 @@ from .seafarers_logging import action_description
 from .seafarers_testing import edit_position, prepare_play, integer
 from .seafarers_snapshot import export_snapshot, import_snapshot
 from .builder import BuildPolicy
-from .builder_models import playable_builder
+from .builder_models import playable_bot, playable_builder
 from .seafarers_bots import bot_observation, jev_policies, load_jev_key
 from .model import EventDie
 from .seafarers_room_stats import INVALIDATED, RoomStats
@@ -46,6 +46,11 @@ def durable(method):
             self._persist()
             return result
     return wrapped
+
+
+BOT_POLICIES = ("local", "builder", "builder-tuned", "mcts", "jev")
+BOT_LABELS = {"local": "Navigator", "builder": "Builder", "builder-tuned": "Tuned Builder",
+              "mcts": "MCTS", "jev": "JEV"}
 
 
 def _name(value: object, default: str = "Player") -> str:
@@ -224,6 +229,30 @@ class Room:
         return self.player_count in (3, 4)
 
     @property
+    def tuned_builder_available(self) -> bool:
+        # ParamBuildPolicy parametrizes the Base Builder only (docs/benchmarks/builder-tuning-2026-10-06.md).
+        return self.builder_available and self.scenario_id == "base" and not self.expansions
+
+    @property
+    def available_bot_policies(self) -> list[str]:
+        return (["local"] + (["builder"] if self.builder_available else [])
+                + (["builder-tuned"] if self.tuned_builder_available else [])
+                + (["mcts"] if self.mcts_available else []) + (["jev"] if self.jev_available else []))
+
+    def _check_bot_policy(self, policy: object) -> str:
+        if policy not in BOT_POLICIES:
+            raise ValueError("bot policy must be local, builder, builder-tuned, mcts, or jev")
+        if policy == "builder" and not self.builder_available:
+            raise ValueError("Builder supports games with 3–4 players")
+        if policy == "builder-tuned" and not self.tuned_builder_available:
+            raise ValueError("Tuned Builder supports Base games with 3–4 players and no expansions")
+        if policy == "mcts" and not self.mcts_available:
+            raise ValueError("MCTS requires the native engine, Base or New Shores, 3–6 players, and paired turns")
+        if policy == "jev" and not self.jev_available:
+            raise ValueError("JEV needs TYPESAFE_API_KEY on the server")
+        return policy
+
+    @property
     def mcts_available(self) -> bool:
         from importlib.util import find_spec
         return (self.scenario_id in ("base", "new-shores")
@@ -232,33 +261,47 @@ class Room:
                 and find_spec("catan_engine._catan_native") is not None)
 
     @durable
-    def fill_bots(self, token: str, expected: object, *, policy: str = "local", max_requests: int = 1000) -> None:
+    def fill_bots(self, token: str, expected: object, *, policy: str = "local", max_requests: int = 1000,
+                  seat_policies: object = None) -> None:
+        """Fill every open seat with a bot: ``policy`` by default, ``seat_policies`` ({seat: policy}) per seat."""
         with self.lock:
             if token != self.host_token:
                 raise PermissionError("only the host can fill seats")
             self._check_revision(expected)
             if self.started:
                 raise ValueError("game has already started")
-            if policy not in ("local", "jev", "builder", "mcts"):
-                raise ValueError("bot policy must be local, builder, mcts, or jev")
-            if policy == "builder" and not self.builder_available:
-                raise ValueError("Builder supports games with 3–4 players")
-            if policy == "mcts" and not self.mcts_available:
-                raise ValueError("MCTS requires the native engine, Base or New Shores, 3–6 players, and paired turns")
+            self._check_bot_policy(policy)
             max_requests = integer(max_requests, 1, 10000, "JEV request limit")
-            if policy == "jev" and not self.jev_available:
-                raise ValueError("JEV needs TYPESAFE_API_KEY on the server")
             open_seats = [seat for seat, value in enumerate(self.seats) if value is None]
-            policies = self._jev_policy_factory(open_seats, max_requests) if policy == "jev" and open_seats else {}
-            for seat, value in enumerate(self.seats):
-                if value is None:
-                    self._claim(seat, f"{dict(jev='JEV', builder='Builder', mcts='MCTS', local='Navigator')[policy]} {seat + 1}", bot=True)
-                    self.seats[seat]["bot_policy"] = policy
+            lineup = {seat: policy for seat in open_seats}
+            if seat_policies is not None:
+                if not isinstance(seat_policies, dict):
+                    raise ValueError("seat_policies must map seat numbers to bot policies")
+                for key, chosen in seat_policies.items():
+                    try:
+                        seat = int(key)
+                    except (TypeError, ValueError):
+                        raise ValueError(f"seat {key!r} is not a seat number") from None
+                    if not 0 <= seat < len(self.seats):
+                        raise ValueError(f"seat {seat} does not exist at this table")
+                    if seat not in lineup:
+                        raise ValueError(f"seat {seat} is taken")
+                    lineup[seat] = self._check_bot_policy(chosen)
+            jev_seats = [seat for seat in open_seats if lineup[seat] == "jev"]
+            policies = self._jev_policy_factory(jev_seats, max_requests) if jev_seats else {}
+            for seat in open_seats:
+                self._claim(seat, f"{BOT_LABELS[lineup[seat]]} {seat + 1}", bot=True)
+                self.seats[seat]["bot_policy"] = lineup[seat]
             self._jev_policies.update(policies)
             if policies:
                 self.jev_max_requests = max_requests
             self.revision += 1
-            self._event(f"Open seats were filled with {dict(jev='JEV', builder='Builder', mcts='MCTS', local='local')[policy]} bots")
+            kinds = []
+            for seat in open_seats:
+                if BOT_LABELS[lineup[seat]] not in kinds:
+                    kinds.append(BOT_LABELS[lineup[seat]])
+            names = kinds[0] if len(kinds) == 1 else ", ".join(kinds[:-1]) + " and " + kinds[-1]
+            self._event(f"Open seats were filled with {names} bots" if open_seats else "No open seats to fill")
 
     @durable
     def preferences(self, token: str, payload: dict[str, Any]) -> None:
@@ -386,7 +429,7 @@ class Room:
                 break
             before = self.game.view(player)
             policy_name = self.seats[player].get("bot_policy")
-            if policy_name in ("builder", "mcts"):
+            if policy_name in ("builder", "builder-tuned", "mcts"):
                 policies = self._mcts_policies if policy_name == "mcts" else self._builder_policies
                 policy = policies.get(player)
                 observation = bot_observation(self.game, player)
@@ -398,14 +441,14 @@ class Room:
                             from .expansion_mcts import SearchPolicy
                             policy = SearchPolicy(self.seed + player)
                         else:
-                            policy = playable_builder(self.scenario_id, self.expansions, self.seed + player)
+                            policy = playable_bot(policy_name, self.scenario_id, self.expansions, self.seed + player)
                         policies[player] = policy
                     action = policy.choose_action(observation)
                     candidate = deepcopy(self.game)
                     candidate.act(player, action)
                 except Exception:
                     policies.pop(player, None)
-                    label = "MCTS" if policy_name == "mcts" else "Builder"
+                    label = BOT_LABELS[policy_name]
                     self.bot_error = f"{label} could not choose a legal move. Resume to retry, or use local bots."
                     self.bots_paused = True
                     self.revision += 1
@@ -765,7 +808,7 @@ class Room:
                 "bot_animation": self.bot_animation,
                 "bot_error": self.bot_error,
                 "bot_thinking": self._jev_job["player"] if self._jev_job is not None else None,
-                "bot_policies": ["local"] + (["builder"] if self.builder_available else []) + (["mcts"] if self.mcts_available else []) + (["jev"] if self.jev_available else []),
+                "bot_policies": self.available_bot_policies,
                 "jev": {"requests": self._jev_request_count(),
                         "max_requests": self.jev_max_requests},
                 "test": test_view,
@@ -975,7 +1018,7 @@ def make_handler(app: RoomApplication) -> type[BaseHTTPRequestHandler]:
                 token = self._token(payload)
                 if command == "configure": room.configure(token, payload)
                 elif command == "preferences": room.preferences(token, payload)
-                elif command == "fill-bots": room.fill_bots(token, payload.get("revision"), policy=payload.get("policy", "local"), max_requests=payload.get("max_requests", 1000))
+                elif command == "fill-bots": room.fill_bots(token, payload.get("revision"), policy=payload.get("policy", "local"), max_requests=payload.get("max_requests", 1000), seat_policies=payload.get("seat_policies"))
                 elif command == "remove-bots": room.remove_bots(token, payload.get("revision"))
                 elif command == "start": room.start(token, payload.get("revision"))
                 elif command == "actions": room.act(token, payload.get("action"), payload.get("revision"))

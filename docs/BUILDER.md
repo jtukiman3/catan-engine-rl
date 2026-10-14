@@ -130,6 +130,24 @@ island/discovery bonuses and card effects. It is not a complete tactical solver.
 Saved four-player regression witnesses are recorded in
 [the repair audit](benchmarks/expansion-immediate-wins-2026-10-05.json).
 
+## Tuned Builder and per-seat lineups — 14 October 2026
+
+**Tuned Builder** is `builder_params.tuned_fixed`: the Base Builder with the
+CMA-ES weights frozen on 2026-10-06 (`builder_weights/tuned-fixed-20261006.json`).
+The 2026-10-08 robustness study met the registered promotion rule (paired gains
+of about +8 to +11 points over the default weights against Builder, MCTS and
+Catanatron AlphaBeta at 3 and 4 players; 5 players null). It is offered as its
+own lobby option, `builder-tuned`, for Base games with 3–4 players and no
+expansions; the default `builder` is unchanged, so both can sit at one table.
+
+`fill-bots` takes an optional `seat_policies` map (`{"2": "builder-tuned"}`)
+on top of the table-wide `policy`; every open seat card in the lobby has its own
+chooser. Lineups survive autosave recovery (`seafarers_saves` rebuilds each
+Builder seat from its recorded `bot_policy`). `scripts/remake_mcts_game.py
+--scenario base --bots builder,builder-tuned,mcts` creates such a table.
+Validation: `tests/test_bot_lineup.py` (mixed lineup plays, policy objects per
+seat, recovery) plus the existing Builder/MCTS/server suites.
+
 ## Playable MCTS — 5 October 2026
 
 Choose **MCTS (Base / New Shores, 3–6 players)** under **Bot opponents**.

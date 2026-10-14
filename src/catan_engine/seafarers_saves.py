@@ -127,7 +127,7 @@ def room_checkpoint(room):
 
 def restore_room(data, app):
     from .seafarers_server import Room
-    from .builder_models import playable_builder
+    from .builder_models import playable_bot
     meta = data['room']
     room = Room(meta['code'], meta['scenario_id'], meta['player_count'], meta['seats'][0]['name'],
                 seed=meta['seed'], expansions=[x for x in meta['expansions'] if x != 'seafarers'],
@@ -139,7 +139,8 @@ def restore_room(data, app):
         unpack_game(data[key]) for key in ('game', 'draft', 'test_checkpoint'))
     for seat, state in data['builder_policies'].items():
         seat = int(seat)
-        policy = playable_builder(room.scenario_id, room.expansions, room.seed + seat)
+        kind = (room.seats[seat] or {}).get('bot_policy', 'builder')
+        policy = playable_bot(kind, room.scenario_id, room.expansions, room.seed + seat)
         policy.__dict__.update(decode(state))
         room._builder_policies[seat] = policy
     for seat, state in data['mcts_policies'].items():

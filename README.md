@@ -782,8 +782,15 @@ Current verified progress and human checks are in
 [Seafarers project status](docs/SEAFARERS_STATUS.md).
 
 The playable lobby also offers [Builder](docs/BUILDER.md) for 3–4 player Base,
-Seafarers, Cities & Knights, and combined games. Choose it under **Bot opponents**
-before filling open seats. Base uses the original research policy; expansions
-use bundled trained construction priorities. It runs locally without an API key;
-Local remains the default. Training has not established a strength gain over the
-untrained expansion Builder.
+Seafarers, Cities & Knights, and combined games, and **Tuned Builder** (the
+CMA-ES weights from `docs/benchmarks/builder-tuning-2026-10-06.md`) for Base
+games with 3–4 players. **Bot opponents** sets the default for every open seat;
+each open seat card in the lobby has its own chooser, so one table can mix
+Builder, Tuned Builder, MCTS, JEV and local bots. Base Builder uses the original
+research policy; expansions use bundled trained construction priorities. Both run
+locally without an API key; Local remains the default. Training has not
+established a strength gain over the untrained expansion Builder.
+
+From a terminal, `python scripts/remake_mcts_game.py --port 8768 --scenario base
+--bots builder,builder-tuned,mcts` creates and opens such a table with you in
+seat 0 (the API field is `seat_policies`, a seat-to-policy map on `fill-bots`).
