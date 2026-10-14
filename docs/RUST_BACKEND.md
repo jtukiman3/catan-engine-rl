@@ -106,6 +106,19 @@ Ordinary observation schemas are shared. Omniscient native research states use
 the indexed Rust representation and an engine tag; they are not the historical
 Python research-state format.
 
+Native views reproduce the Python view's dict key order, not a sorted one:
+serde_json runs with `preserve_order`, the initial Python view supplies the
+static layout order, and `building_order`/`route_order` in the native state
+record placement order for `buildings`/`routes`. Policies iterate these dicts
+(the Builder sums hex production in `layout.hexes` order), so a sorted view
+changed floating-point ties and decisions in about 10% of 4-player Builder games
+before 2026-10-08 while the engine states agreed
+([engine-divergence-2026-10-08](benchmarks/engine-divergence-2026-10-08.md)).
+Known residual: in Seafarers and Cities & Knights the Python engine's own
+`routes` order is perturbed by ship-move and Diplomat legality probes, which
+the native view does not imitate, and `metropolis_tracks` is emitted in vertex
+order; values match, only those key orders differ.
+
 Native records carry `rust-catan-v1`; replay them with the native environment.
 Historical Python records retain their original replay path. Seeded DS policies
 match Python outcomes; native room-local bots use `RandomPolicy` with a separate

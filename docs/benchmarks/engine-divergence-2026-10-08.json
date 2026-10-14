@@ -1,0 +1,315 @@
+{
+ "study": "engine-divergence-2026-10-08",
+ "worktree_branch": "engine-divergence-20261008",
+ "base_commit": "cc02b9b",
+ "policy": "builder",
+ "scenario": "base",
+ "seeds": "100-131",
+ "board_seeds": "500-503",
+ "match_definition": "same decision trace on both backends and same outcome/winner/turns/steps/true_scores",
+ "sweeps": {
+  "4p_before": {
+   "players": 4,
+   "games": 128,
+   "divergent": 13,
+   "divergence_rate": 0.1016,
+   "errors": 0,
+   "seconds": 74.5,
+   "divergent_games": [
+    {
+     "seed": 102,
+     "board_seed": 502,
+     "first_divergent_decision": 240,
+     "python": [
+      2,
+      122
+     ],
+     "rust": [
+      0,
+      120
+     ]
+    },
+    {
+     "seed": 104,
+     "board_seed": 500,
+     "first_divergent_decision": 381,
+     "python": [
+      2,
+      106
+     ],
+     "rust": [
+      2,
+      102
+     ]
+    },
+    {
+     "seed": 105,
+     "board_seed": 502,
+     "first_divergent_decision": 204,
+     "python": [
+      1,
+      81
+     ],
+     "rust": [
+      1,
+      81
+     ]
+    },
+    {
+     "seed": 109,
+     "board_seed": 500,
+     "first_divergent_decision": 331,
+     "python": [
+      0,
+      100
+     ],
+     "rust": [
+      0,
+      100
+     ]
+    },
+    {
+     "seed": 109,
+     "board_seed": 502,
+     "first_divergent_decision": 162,
+     "python": [
+      3,
+      103
+     ],
+     "rust": [
+      3,
+      79
+     ]
+    },
+    {
+     "seed": 111,
+     "board_seed": 502,
+     "first_divergent_decision": 195,
+     "python": [
+      1,
+      73
+     ],
+     "rust": [
+      1,
+      77
+     ]
+    },
+    {
+     "seed": 112,
+     "board_seed": 500,
+     "first_divergent_decision": 159,
+     "python": [
+      1,
+      105
+     ],
+     "rust": [
+      1,
+      101
+     ]
+    },
+    {
+     "seed": 114,
+     "board_seed": 501,
+     "first_divergent_decision": 244,
+     "python": [
+      1,
+      65
+     ],
+     "rust": [
+      1,
+      65
+     ]
+    },
+    {
+     "seed": 115,
+     "board_seed": 502,
+     "first_divergent_decision": 257,
+     "python": [
+      1,
+      65
+     ],
+     "rust": [
+      1,
+      69
+     ]
+    },
+    {
+     "seed": 118,
+     "board_seed": 502,
+     "first_divergent_decision": 154,
+     "python": [
+      1,
+      105
+     ],
+     "rust": [
+      1,
+      105
+     ]
+    },
+    {
+     "seed": 123,
+     "board_seed": 501,
+     "first_divergent_decision": 194,
+     "python": [
+      2,
+      94
+     ],
+     "rust": [
+      0,
+      100
+     ]
+    },
+    {
+     "seed": 130,
+     "board_seed": 501,
+     "first_divergent_decision": 175,
+     "python": [
+      2,
+      82
+     ],
+     "rust": [
+      2,
+      94
+     ]
+    },
+    {
+     "seed": 131,
+     "board_seed": 500,
+     "first_divergent_decision": 97,
+     "python": [
+      0,
+      88
+     ],
+     "rust": [
+      2,
+      82
+     ]
+    }
+   ]
+  },
+  "3p_before": {
+   "players": 3,
+   "games": 128,
+   "divergent": 1,
+   "divergence_rate": 0.0078,
+   "errors": 0,
+   "seconds": 100.7,
+   "divergent_games": [
+    {
+     "seed": 118,
+     "board_seed": 500,
+     "first_divergent_decision": 204,
+     "python": [
+      0,
+      102
+     ],
+     "rust": [
+      0,
+      105
+     ]
+    }
+   ]
+  },
+  "4p_after": {
+   "players": 4,
+   "games": 128,
+   "divergent": 0,
+   "divergence_rate": 0.0,
+   "errors": 0,
+   "seconds": 144.7,
+   "divergent_games": [],
+   "build": "final (after Codex fix 0687d03)"
+  },
+  "3p_after": {
+   "players": 3,
+   "games": 128,
+   "divergent": 0,
+   "divergence_rate": 0.0,
+   "errors": 0,
+   "seconds": 119.8,
+   "divergent_games": [],
+   "build": "final (after Codex fix 0687d03)"
+  }
+ },
+ "bisect": {
+  "game": {
+   "seed": 102,
+   "board_seed": 502,
+   "players": 4,
+   "policies": [
+    "builder",
+    "builder",
+    "builder",
+    "builder"
+   ]
+  },
+  "outcome_before_fix": {
+   "python": {
+    "winner": 2,
+    "turns": 122
+   },
+   "rust": {
+    "winner": 0,
+    "turns": 120
+   }
+  },
+  "lockstep_same_actions": "engine states, chance stream and sorted observations identical at every step",
+  "first_differing_decision": {
+   "step": 240,
+   "turn": 65,
+   "phase": "move_token",
+   "actor": 1,
+   "python_action": {
+    "type": "move_token",
+    "token": "robber",
+    "hex": "h_q4_r2"
+   },
+   "rust_action": {
+    "type": "move_token",
+    "token": "robber",
+    "hex": "h_q2_r4"
+   }
+  },
+  "mechanism": "Builder blocking_value = 3*own - rivals over Position.production(), a float sum in layout.hexes key order; Python view: engine insertion order; native view: serde_json sorted keys",
+  "blocking_values": {
+   "python": {
+    "h_q2_r4": 1.0277777777777777,
+    "h_q2_r8": 1.0277777777777777,
+    "h_q4_r2": 1.0277777777777777
+   },
+   "rust": {
+    "h_q2_r4": 1.0277777777777777,
+    "h_q2_r8": 1.0277777777777777,
+    "h_q4_r2": 1.0277777777777775
+   }
+  },
+  "seat_2_income_with_robber_on_h_q4_r2": {
+   "python": 0.611111111111111,
+   "rust": 0.6111111111111112
+  },
+  "builder_rng_states_equal_before_step_240": true
+ },
+ "after_fix_strict_lockstep": {
+  "definition": "scripts/diff_backends.py: engine state, chance stream and observation equality including dict key order",
+  "base_builder_102_502_4p": "identical for all 122 turns",
+  "base_builder_131_500_4p": "identical",
+  "base_random_5p_classic_seed_5": "identical",
+  "new-shores_random_3p_seed_11": "first key-order difference at step 21: view.routes (Python order perturbed by _can_move_ship probe)",
+  "base_ck_random_3p_seed_12": "first key-order difference at step 1208: view.routes after play_progress DIPLOMAT (Python _open_route_edges probe / pop)"
+ },
+ "commits": {
+  "fix": "0687d03",
+  "scripts": "743de80"
+ },
+ "codex_review": {
+  "tool": "codex-run.sh review --uncommitted (gpt-5.6-sol, high)",
+  "findings": [
+   {
+    "severity": "P2",
+    "finding": "DIPLOMAT route removal in cards.rs left the edge in route_order (state() would fail Game::load; rebuilt road at old position)",
+    "handling": "accepted; fixed; progress-card parity test now reloads native state after each card effect"
+   }
+  ],
+  "spot_check": "metropolis_tracks key order differs (native vertex order vs Python insertion); documented residual, C&K only"
+ }
+}

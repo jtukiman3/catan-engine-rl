@@ -1,9 +1,9 @@
-use crate::ck::{CkState, MATERIALS, all_counts, all_resources, material_all};
+use crate::ck::{CkState, MATERIALS, all_counts, all_resources, material_all, ordered};
 use crate::rng::PythonRandom;
 use crate::seafarers::SeaState;
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
-use std::collections::{BTreeMap, HashMap};
+use std::collections::HashMap;
 use std::sync::Arc;
 
 pub(crate) const RES: [&str; 5] = ["BRICK", "LUMBER", "WOOL", "GRAIN", "ORE"];
@@ -136,6 +136,15 @@ pub struct Game {
     pub deck: Vec<String>,
     pub buildings: Vec<Option<Building>>,
     pub routes: Vec<Option<Route>>,
+    /// Vertices/edges in the order their pieces were placed: the Python engine's
+    /// `board.buildings`/`board.routes` dict order, which its views expose and
+    /// policies iterate. A city upgrade keeps its place; a moved ship re-enters
+    /// at the end, as `dict.pop` + insert does. Missing in older snapshots,
+    /// which then fall back to index order.
+    #[serde(default)]
+    pub building_order: Vec<usize>,
+    #[serde(default)]
+    pub route_order: Vec<usize>,
     pub phase: String,
     pub current_player: usize,
     pub actors: Vec<usize>,
@@ -175,6 +184,32 @@ impl Game {
     pub fn load(data: &str) -> Result<Self, String> {
         let mut game: Self = serde_json::from_str(data).map_err(|e| e.to_string())?;
         game.rng.validate()?;
+        for (order, pieces) in [
+            (
+                &mut game.building_order,
+                game.buildings
+                    .iter()
+                    .map(Option::is_some)
+                    .collect::<Vec<_>>(),
+            ),
+            (
+                &mut game.route_order,
+                game.routes.iter().map(Option::is_some).collect::<Vec<_>>(),
+            ),
+        ] {
+            let placed = pieces.iter().filter(|p| **p).count();
+            if order.is_empty() && placed > 0 {
+                *order = (0..pieces.len()).filter(|i| pieces[*i]).collect();
+            }
+            let mut seen = vec![false; pieces.len()];
+            if order.len() != placed
+                || order.iter().any(|i| {
+                    *i >= pieces.len() || !pieces[*i] || std::mem::replace(&mut seen[*i], true)
+                })
+            {
+                return Err("piece order does not match the placed pieces".into());
+            }
+        }
         // Internal snapshot boundary for initialized games and host edits.
         // Validate indices before any rule or observation can use them.
         let initial: Value = serde_json::from_str(&game.initial_view).map_err(|e| e.to_string())?;
@@ -712,6 +747,7 @@ impl Game {
                     owner: pid,
                     city: self.ck.enabled && self.setup_index >= self.players.len(),
                 });
+                self.building_order.push(v);
                 self.players[pid].home = true;
                 if let Some(region) = self.sea.islands[v].clone() {
                     let player = &mut self.players[pid];
@@ -755,6 +791,7 @@ impl Game {
                     built_turn: -1,
                     ship: a["kind"] == "SHIP",
                 });
+                self.route_order.push(e);
                 let gold = if a["kind"] == "SHIP" {
                     self.discover(pid, e)
                 } else {
@@ -836,6 +873,8 @@ impl Game {
                 let source = self.edge_named(&a["from_edge"])?;
                 let target = self.edge_named(&a["to_edge"])?;
                 self.routes[target] = self.routes[source].take();
+                self.route_order.retain(|e| *e != source);
+                self.route_order.push(target);
                 self.moved_ship = true;
                 let gold = self.discover(pid, target);
                 if gold > 0 {
@@ -876,6 +915,7 @@ impl Game {
                     built_turn: self.turn as i64,
                     ship: a["kind"] == "SHIP",
                 });
+                self.route_order.push(e);
                 let gold = if a["kind"] == "SHIP" {
                     self.discover(pid, e)
                 } else {
@@ -908,6 +948,7 @@ impl Game {
                     owner: pid,
                     city: false,
                 });
+                self.building_order.push(v);
             }
             "build_city" => {
                 let v = self.vertex(a)?;
@@ -1257,7 +1298,7 @@ impl Game {
             Value::Null
         };
         v["special_build"] = if self.turn_rule == "classic" {
-            json!({"normal_player":self.normal_player,"builder":self.current_player,"is_special":self.special})
+            json!({"normal_player":self.normal_player,"is_special":self.special,"builder":self.current_player})
         } else {
             Value::Null
         };
@@ -1267,32 +1308,33 @@ impl Game {
         v["pirate_hex"] = json!(self.sea.pirate.map(|i| &self.board.hexes[i].id));
         v["bank"] = resources(&self.bank);
         v["development_deck_count"] = json!(self.deck.len());
-        v["roll_stats"] = json!({"counts":self.roll_counts.iter().enumerate().map(|(i,n)|((i+2).to_string(),*n)).collect::<BTreeMap<_,_>>(),"total":self.roll_counts.iter().sum::<usize>()});
-        v["buildings"] = json!(
-            self.buildings
-                .iter()
-                .enumerate()
-                .filter_map(|(i, b)| b.map(|b| (
-                    &self.board.vertices[i],
-                    json!({"owner":b.owner,"kind":if b.city {"CITY"} else {"SETTLEMENT"}})
-                )))
-                .collect::<BTreeMap<_, _>>()
-        );
-        v["routes"] = json!(
-            self.routes
-                .iter()
-                .enumerate()
-                .filter_map(|(i, r)| r.map(|r| (
-                    &self.board.edges[i].id,
-                    json!({"owner":r.owner,"kind":if r.ship {"SHIP"} else {"ROAD"}})
-                )))
-                .collect::<BTreeMap<_, _>>()
-        );
+        v["roll_stats"] = json!({"counts":ordered((2..=12).zip(self.roll_counts)),"total":self.roll_counts.iter().sum::<usize>()});
+        v["buildings"] = ordered(self.building_order.iter().filter_map(|i| {
+            self.buildings[*i].map(|b| {
+                (
+                    &self.board.vertices[*i],
+                    json!({"owner":b.owner,"kind":if b.city {"CITY"} else {"SETTLEMENT"}}),
+                )
+            })
+        }));
+        v["routes"] = ordered(self.route_order.iter().filter_map(|i| {
+            self.routes[*i].map(|r| {
+                (
+                    &self.board.edges[*i].id,
+                    json!({"owner":r.owner,"kind":if r.ship {"SHIP"} else {"ROAD"}}),
+                )
+            })
+        }));
         let route_lengths = self
             .route_lengths
             .clone()
             .unwrap_or_else(|| (0..self.players.len()).map(|p| self.longest(p)).collect());
-        debug_assert!(route_lengths == (0..self.players.len()).map(|p| self.longest(p)).collect::<Vec<_>>());
+        debug_assert!(
+            route_lengths
+                == (0..self.players.len())
+                    .map(|p| self.longest(p))
+                    .collect::<Vec<_>>()
+        );
         for (i, p) in self.players.iter().enumerate() {
             let info = &mut v["players"][i];
             info["name"] = json!(p.name);

@@ -32,14 +32,18 @@ pub(crate) fn all_counts(value: &Value, ck: bool) -> Result<[usize; 8], String> 
     }
     Ok(result)
 }
+/// A JSON object in iteration order. Python views are insertion-ordered
+/// dicts and policies iterate them (floating-point sums over hexes, for one),
+/// so the native view must reproduce the same key order, never a sorted one.
+pub(crate) fn ordered<K: ToString, V: Serialize>(items: impl IntoIterator<Item = (K, V)>) -> Value {
+    let mut map = serde_json::Map::new();
+    for (k, v) in items {
+        map.insert(k.to_string(), json!(v));
+    }
+    Value::Object(map)
+}
 pub(crate) fn all_resources(cards: &[usize; 8]) -> Value {
-    json!(
-        MATERIALS
-            .iter()
-            .zip(cards)
-            .map(|(r, n)| ((*r).to_string(), *n))
-            .collect::<BTreeMap<_, _>>()
-    )
+    ordered(MATERIALS.iter().zip(cards))
 }
 pub(crate) fn track(value: &Value) -> Result<usize, String> {
     TRACKS

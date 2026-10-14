@@ -83,6 +83,9 @@ def _initial_state(game: SeafarersGame):
         "bank": list(game.bank.values()), "deck": game.development_deck,
         "buildings": [{"owner": game.board.buildings[v].owner, "city": game.board.buildings[v].kind.name != "SETTLEMENT"} if v in game.board.buildings else None for v in vertices],
         "routes": [{"owner": r.owner, "ship": r.kind.name=="SHIP", "built_turn":r.built_turn} if (r:=game.board.routes.get(e)) else None for e in game.board.edges],
+        # Placement order: Python views expose dict insertion order and policies iterate it.
+        "building_order": [index[v] for v in game.board.buildings],
+        "route_order": [edge_index[e] for e in game.board.routes],
         "phase": game.phase, "current_player": game.current_player, "actors": game.acting_players,
         "turn": game.turn, "setup_order": game.setup_order, "setup_index": game.setup_index,
         "pending_setup": index.get(game.pending_setup_vertex), "last_roll": game.last_roll,
@@ -124,7 +127,8 @@ class RustGame:
 
     def view(self, player):
         view = json.loads(self.native.view(player))
-        # Python policies sample these insertion orders; serde emits sorted keys.
+        # The native view keeps Python's insertion order (serde_json preserve_order);
+        # these explicit reorders only guard the orders policies sample most.
         names = ("BRICK", "LUMBER", "WOOL", "GRAIN", "ORE")
         for owner, key in ((view, "bank"), (view["you"], "resources")):
             owner[key] = {name: owner[key][name] for name in names}
@@ -140,8 +144,8 @@ class RustGame:
         view=self.view(player)
         view["you"].update(json.loads(self.native.seat_context(player)))
         flags=self.native.flags()
-        view["turn_flags"]={"played_development_this_turn":flags[0], "free_routes":flags[1],
-                              "moved_ship_this_turn":flags[2]}
+        view["turn_flags"]={"played_development_this_turn":flags[0], "moved_ship_this_turn":flags[2],
+                              "free_routes":flags[1]}  # SeafarersEnv.observe key order
         if self.phase=="progress_choice" and player in self.acting_players:
             view["progress_choice"].update(json.loads(self.native.choice_context()))
         return view
@@ -370,9 +374,9 @@ class RustPlayableGame(RustGame):
             k for k,enabled in ((RouteKind.ROAD,e["road"]),(RouteKind.SHIP,e["ship"])) if enabled)) for e in b["edges"]}
         game.board.hexes={h["id"]:Hex(h["id"],Terrain[h["terrain"]],h["number"],tuple(vertices[v] for v in h["vertices"])) for h in hexes}
         game.board.buildings={vertices[v]:Building(piece["owner"],BuildingKind.METROPOLIS if str(v) in s["ck"]["metro"] else BuildingKind.CITY if piece["city"] else BuildingKind.SETTLEMENT)
-                              for v,piece in enumerate(s["buildings"]) if piece}
+                              for v in s["building_order"] if (piece:=s["buildings"][v])}
         game.board.routes={b["edges"][e]["id"]:Route(piece["owner"],RouteKind.SHIP if piece["ship"] else RouteKind.ROAD,piece["built_turn"])
-                           for e,piece in enumerate(s["routes"]) if piece}
+                           for e in s["route_order"] if (piece:=s["routes"][e])}
         def knight(k):
             return Knight(k["owner"],KnightLevel(k["level"]),k["active"],k["acted_turn"],k["activated_turn"],k["promoted_turn"])
         game.board.knights={vertices[v]:knight(s["ck"]["knights"][v]) for v in s["ck"]["knight_order"] if s["ck"]["knights"][v]}

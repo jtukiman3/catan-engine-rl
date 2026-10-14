@@ -1,10 +1,10 @@
 //! Omniscient transition facts, projected into each seat by Python visibility.py.
 use crate::cards::progress_track;
-use crate::ck::MATERIALS;
 use crate::ck::TRACKS;
+use crate::ck::{MATERIALS, ordered};
 use crate::game::Game;
 use serde_json::{Value, json};
-use std::collections::{BTreeMap, BTreeSet, HashMap};
+use std::collections::{BTreeSet, HashMap};
 
 fn difference<'a>(a: &[&'a String], b: &[&String]) -> Vec<&'a String> {
     let mut counts: HashMap<&String, usize> = HashMap::new();
@@ -103,7 +103,8 @@ impl Game {
         let mut materials = vec![];
         let mut cards = vec![];
         for pid in 0..self.players.len() {
-            let delta: BTreeMap<_, _> = (0..8)
+            // Same material order and key order as visibility.transition_facts.
+            let delta: Vec<(&str, i64)> = (0..8)
                 .filter(|r| before.hand_material(pid, *r) != self.hand_material(pid, *r))
                 .map(|r| {
                     (
@@ -118,7 +119,8 @@ impl Game {
                 if kind == "play_progress" && action["card"] == "BISHOP" {
                     audience = BTreeSet::from([actor, pid]);
                 }
-                materials.push(json!({"player":pid,"count_delta":delta.values().sum::<i64>(),"materials":delta,"visible_to":if public {json!("public")} else {json!(audience)}}));
+                let count_delta: i64 = delta.iter().map(|(_, n)| n).sum();
+                materials.push(json!({"player":pid,"materials":ordered(delta),"count_delta":count_delta,"visible_to":if public {json!("public")} else {json!(audience)}}));
             }
             let old = &before.players[pid];
             let new = &self.players[pid];
@@ -149,14 +151,19 @@ impl Game {
                 if pending.is_some_and(|p| p.kind == "spy") {
                     audience.extend(&participants);
                 }
-                let mut change = json!({"player":pid,"family":family,"count_delta":gained.len() as i64-lost.len() as i64,"gained":gained,"lost":lost,"visible_to":audience});
+                let mut change = json!({"player":pid,"family":family,"gained":gained,"lost":lost,"count_delta":gained.len() as i64-lost.len() as i64,"visible_to":audience});
                 if family == "progress" {
                     for (key, list) in [("tracks_gained", gained), ("tracks_lost", lost)] {
-                        let mut counts = BTreeMap::new();
+                        // First-appearance order, as Python's Counter keeps it.
+                        let mut counts: Vec<(&str, i64)> = vec![];
                         for card in list {
-                            *counts.entry(TRACKS[progress_track(card)]).or_insert(0) += 1;
+                            let track = TRACKS[progress_track(card)];
+                            match counts.iter_mut().find(|(t, _)| *t == track) {
+                                Some((_, n)) => *n += 1,
+                                None => counts.push((track, 1)),
+                            }
                         }
-                        change[key] = json!(counts);
+                        change[key] = ordered(counts);
                     }
                 }
                 cards.push(change);
