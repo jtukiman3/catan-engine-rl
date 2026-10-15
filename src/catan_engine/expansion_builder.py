@@ -291,10 +291,10 @@ def flat_cards(seed):
 
 
 def scored_cards(seed):
-    """Per-template choice scores (expansion_cards.card_score), no hold rules."""
+    """Per-template choice scores (expansion_cards.card_score), no hold rules; the default ExpansionBuilder."""
     return ExpansionBuilder(seed, card_policy='scored')
 
 
 def timed_cards(seed):
-    """Choice scores plus hold rules (expansion_cards.held); the default ExpansionBuilder."""
+    """Choice scores plus hold rules (expansion_cards.held); measured no better than scored, kept as an optional arm."""
     return ExpansionBuilder(seed, card_policy='timed')
