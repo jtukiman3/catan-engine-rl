@@ -225,11 +225,8 @@ def test_bishop_prefers_the_hex_where_rivals_produce_and_hold_cards():
     game = game_with('BISHOP')
     rich = next(h for h in game.board.hexes.values() if h.number in (6, 8))
     poor = next(h for h in game.board.hexes.values() if h.number in (2, 12))
-
-    def alone(h):  # a vertex touching no other numbered hex: on seed 31, poor.vertices[0] also touches an 8 and a 10
-        return next(v for v in h.vertices if all(o.id == h.id or not o.number for o in game.board.hexes.values() if v in o.vertices))
-    game.board.buildings[alone(rich)] = Building(1, BuildingKind.CITY)
-    game.board.buildings[alone(poor)] = Building(2, BuildingKind.SETTLEMENT)
+    game.board.buildings[rich.vertices[0]] = Building(1, BuildingKind.CITY)
+    game.board.buildings[poor.vertices[0]] = Building(2, BuildingKind.SETTLEMENT)
     give(game, 1, ORE=2)
     give(game, 2, ORE=2)
     ctx = context(game)

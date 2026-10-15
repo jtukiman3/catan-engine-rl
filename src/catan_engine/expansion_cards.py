@@ -130,9 +130,18 @@ def choice_bonus(context, action):
         return 0.25 * context.hand.get(resource, 0)
     if card == 'BISHOP':
         h = context.hexes[action['hex']]
-        victims = {b['owner'] for x in h['vertices'] if (b := context.buildings.get(x)) and b['owner'] != context.seat
-                   and context.view['players'][b['owner']]['public_hand_count'] > 0}
-        return context.score({'type': 'move_token', 'hex': action['hex']}) / 5 + 0.3 * len(victims)
+        blocked, victims = 0, set()
+        for x in h['vertices']:
+            b = context.buildings.get(x)
+            if not b:
+                continue
+            if b['owner'] == context.seat:
+                blocked -= 2 * cards_per_roll(b, h['terrain'])
+            else:
+                blocked += cards_per_roll(b, h['terrain'])
+                if context.view['players'][b['owner']]['public_hand_count'] > 0:
+                    victims.add(b['owner'])
+        return pips(h.get('number')) * blocked / 5 + 0.3 * len(victims)
     if card in ('SPY', 'MASTER_MERCHANT', 'DESERTER'):
         target = context.view['players'][action['player']]
         if card == 'SPY':
