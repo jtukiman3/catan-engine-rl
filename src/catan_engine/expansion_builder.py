@@ -27,7 +27,7 @@ TERRAIN = dict(hills='BRICK', forest='LUMBER', pasture='WOOL', fields='GRAIN', m
 
 
 class ExpansionBuilder:
-    def __init__(self, seed=0, weights=None, card_policy='timed'):
+    def __init__(self, seed=0, weights=None, card_policy='scored'):
         self.rng = random.Random(seed)
         self.weights = dict(DEFAULT_WEIGHTS)
         if weights is not None:
@@ -73,7 +73,7 @@ class ExpansionBuilder:
 
 
 class _Context:
-    def __init__(self, obs, weights, card_policy='timed'):
+    def __init__(self, obs, weights, card_policy='scored'):
         self.view, self.w, self.card_policy = obs['view'], weights, card_policy
         self.templates = obs['action_templates']
         self.rates = {a['give']: a['ratio'] for a in self.templates if a['type'] == 'maritime_trade'}

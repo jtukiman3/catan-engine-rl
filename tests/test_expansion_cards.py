@@ -46,7 +46,7 @@ def progress_templates(game, seat=0, card=None):
 
 def test_card_policy_values_and_factories():
     assert CARD_POLICIES == ('flat', 'scored', 'timed')
-    assert ExpansionBuilder(1).card_policy == 'timed'
+    assert ExpansionBuilder(1).card_policy == 'scored'
     assert flat_cards(1).card_policy == 'flat'
     assert scored_cards(1).card_policy == 'scored'
     assert timed_cards(1).card_policy == 'timed'
