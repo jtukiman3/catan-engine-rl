@@ -1114,3 +1114,21 @@ def test_ck_value_metrics_are_none_outside_cities_and_knights_and_when_never_pla
     assert metrics["knight_moves"] == 0.0 and metrics["inventor_swaps"] == 0.0
     assert metrics["improvement_science_level"] == 0.0 and metrics["displacements_made"] == 0.0
     assert all(f"progress_value_{card}" in gs.METRICS for deck in gs._rules.PROGRESS_DECKS.values() for card in deck)
+
+
+def test_diplomat_counts_a_relocation_only_when_the_free_route_is_built():
+    def play(replace: bool):
+        game = position(ck=True, phase="action")
+        hex_ = land(game, number=5)
+        (a, b, c, d), (ab, bc, cd) = _path_vertices(game, hex_, 4)
+        _road(game, 0, ab, bc)
+        game.players[0].progress_cards = ["DIPLOMAT"]
+        follow = act(0, type="build_route", edge=cd, kind="ROAD") if replace else act(0, type="finish_road_building")
+        box = assert_exact(gs.analyze_position(game, [act(0, type="play_progress", card="DIPLOMAT", edge=ab), follow]))
+        seat = box["seats"][0]
+        return seat["cards"]["progress_value"]["DIPLOMAT"], seat["building"]["counts"]
+
+    value, counts = play(replace=True)
+    assert value["own_routes_removed"] == 1 and value["own_relocations"] == 1 and counts.get("diplomat_road") == 1
+    value, counts = play(replace=False)
+    assert value["own_routes_removed"] == 1 and value["own_relocations"] == 0 and "diplomat_road" not in counts

@@ -1246,6 +1246,8 @@ class _Analysis:
                 built(piece)
             else:
                 built(f"{'diplomat' if self.free_origin == 'diplomat' else 'free'}_{piece}")
+                if self.free_origin == "diplomat":
+                    extra["DIPLOMAT"]["own_relocations"] += 1
                 if g.cities_knights and self.free_origin == "road_building":
                     cost = _rules.SHIP_COST if piece == "ship" else _rules.ROAD_COST
                     extra["ROAD_BUILDING"]["cards_saved"] += sum(cost.values())
@@ -1314,7 +1316,11 @@ class _Analysis:
             elif card == "DIPLOMAT":
                 own = own_route is not None and own_route.owner == player
                 self.free_origin = "diplomat" if own else None
-                extra[card]["own_relocations" if own else "opponent_routes_removed"] += 1
+                if own:
+                    extra[card]["own_routes_removed"] += 1
+                    extra[card]["own_relocations"] += 0  # counted when the replacement is actually built
+                else:
+                    extra[card]["opponent_routes_removed"] += 1
             elif card == "INTRIGUE":
                 extra[card]["displaced"] += 1
                 displaced(pre.get("knight_owner"), card)

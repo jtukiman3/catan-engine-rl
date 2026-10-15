@@ -304,7 +304,8 @@ in the box score JSON.
       Fleet), `produced` (Alchemist: what its roll paid this seat),
       `opponent_discards` (Saboteur), `exchanges` (Commercial Harbor),
       `strength_removed` / `strength_lost` (Deserter), `opponent_routes_removed`
-      / `own_relocations` (Diplomat), `displaced` / `displaced_suffered`
+      / `own_routes_removed` / `own_relocations` (Diplomat; a relocation is
+      only counted when the free replacement route is built), `displaced` / `displaced_suffered`
       (Intrigue) and `pip_delta` / `pip_delta_from_others` (Inventor: the change
       in number-token pips on hexes this seat's buildings touch, one count per
       hex whatever the building, from own swaps and from other seats' swaps).
