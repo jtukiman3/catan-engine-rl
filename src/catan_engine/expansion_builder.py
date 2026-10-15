@@ -10,6 +10,7 @@ import math
 from pathlib import Path
 import random
 
+from .expansion_cards import CARD_POLICIES, LEVELS, card_score, followup_score, held
 from .expansion_tactics import immediate_win
 
 VERSION = 1
@@ -23,17 +24,19 @@ COSTS = {
     'activate_knight': dict(GRAIN=1), 'buy_development': dict(WOOL=1, GRAIN=1, ORE=1),
 }
 TERRAIN = dict(hills='BRICK', forest='LUMBER', pasture='WOOL', fields='GRAIN', mountains='ORE')
-LEVELS = dict(BASIC=1, STRONG=2, MIGHTY=3)
 
 
 class ExpansionBuilder:
-    def __init__(self, seed=0, weights=None):
+    def __init__(self, seed=0, weights=None, card_policy='timed'):
         self.rng = random.Random(seed)
         self.weights = dict(DEFAULT_WEIGHTS)
         if weights is not None:
             if set(weights) != set(DEFAULT_WEIGHTS) or any(not math.isfinite(v) or v <= 0 for v in weights.values()):
                 raise ValueError('invalid expansion Builder weights')
             self.weights.update(weights)
+        if card_policy not in CARD_POLICIES:
+            raise ValueError(f'card_policy must be one of {CARD_POLICIES}')
+        self.card_policy = card_policy
 
     @classmethod
     def load(cls, path, seed=0):
@@ -46,7 +49,7 @@ class ExpansionBuilder:
         winning = immediate_win(observation)
         if winning is not None:
             return winning
-        context = _Context(observation, self.weights)
+        context = _Context(observation, self.weights, self.card_policy)
         actions = [a for a in observation['action_templates'] if a['type'] not in ('propose_trade', 'accept_trade')]
         if not actions:
             raise ValueError('no supported legal action')
@@ -70,8 +73,10 @@ class ExpansionBuilder:
 
 
 class _Context:
-    def __init__(self, obs, weights):
-        self.view, self.w = obs['view'], weights
+    def __init__(self, obs, weights, card_policy='timed'):
+        self.view, self.w, self.card_policy = obs['view'], weights, card_policy
+        self.templates = obs['action_templates']
+        self.rates = {a['give']: a['ratio'] for a in self.templates if a['type'] == 'maritime_trade'}
         v = self.view
         self.seat = v['you']['id']
         self.hand = {**v['you']['resources'], **v['you'].get('commodities', {})}
@@ -257,8 +262,16 @@ class _Context:
             return 0.5 if sum(self.hand.values()) > 7 else -1
         if t == 'buy_development':
             return w['card']
-        if t in ('play_progress', 'play_development'):
+        if t == 'play_development':
             return w['card']
+        if t == 'play_progress':
+            if self.card_policy == 'flat':
+                return w['card']
+            if self.card_policy == 'timed' and held(self, a):
+                return -1
+            return card_score(self, a)
+        if t == 'progress_choice':
+            return followup_score(self, a) if self.card_policy != 'flat' else 0.1
         if t in ('move_knight', 'displace_knight', 'chase_token'):
             return -0.5
         if t == 'move_token':
@@ -270,3 +283,18 @@ class _Context:
         if t in ('reject_trade', 'cancel_trade'):
             return 0
         return 0.1  # Mandatory expansion choices remain engine-authorized templates.
+
+
+def flat_cards(seed):
+    """Behaviour before 2026-10-15: every progress-card template scores the flat card weight."""
+    return ExpansionBuilder(seed, card_policy='flat')
+
+
+def scored_cards(seed):
+    """Per-template choice scores (expansion_cards.card_score), no hold rules."""
+    return ExpansionBuilder(seed, card_policy='scored')
+
+
+def timed_cards(seed):
+    """Choice scores plus hold rules (expansion_cards.held); the default ExpansionBuilder."""
+    return ExpansionBuilder(seed, card_policy='timed')

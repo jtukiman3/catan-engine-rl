@@ -1,0 +1,111 @@
+"""Progress-card choice and timing scores for the expansion Builder.
+
+Public information only: the board, buildings, knights, every seat's public
+hand count, and the Builder's own hand and purchase targets. Scores are in the
+Builder's units; ``weights['card']`` (2.5) is the flat value every play had
+before 2026-10-15, when the choice among a card's templates was random.
+"""
+
+RESOURCE_TERRAIN = dict(hills='BRICK', forest='LUMBER', pasture='WOOL', fields='GRAIN', mountains='ORE')
+COMMODITY_TERRAIN = dict(forest='PAPER', pasture='CLOTH', mountains='COIN')
+LEVELS = dict(BASIC=1, STRONG=2, MIGHTY=3)
+CARD_POLICIES = ('flat', 'scored', 'timed')
+MAX_HELD = 4  # the engine forces a discard above four progress cards
+# Benefit per play in docs/benchmarks/ck-card-value-2026-10-15.md, best first; the Spy picks by it.
+CARD_RANK = ('ROAD_BUILDING', 'IRRIGATION', 'WEDDING', 'MINING', 'RESOURCE_MONOPOLY', 'SMITH', 'ENGINEER',
+             'MEDICINE', 'MASTER_MERCHANT', 'MERCHANT', 'WARLORD', 'BISHOP', 'SPY', 'CRANE', 'TRADE_MONOPOLY',
+             'MERCHANT_FLEET', 'DIPLOMAT', 'ALCHEMIST', 'INVENTOR', 'DESERTER', 'SABOTEUR', 'COMMERCIAL_HARBOR',
+             'INTRIGUE')
+
+
+def pips(number):
+    return 0 if number in (None, 7) else 6 - abs(7 - number)
+
+
+def rivals(context):
+    return [p['id'] for p in context.view['players'] if p['id'] != context.seat]
+
+
+def rival_mean(values, context):
+    others = [values[i] for i in rivals(context)]
+    return sum(others) / len(others) if others else 0.0
+
+
+def cards_per_roll(building, terrain):
+    """Cards one building yields per hit of its hex: a city yields two (one is a commodity on forest, pasture, mountains)."""
+    if terrain not in RESOURCE_TERRAIN and terrain != 'gold':
+        return 0
+    return 2 if building['kind'] in ('CITY', 'METROPOLIS') else 1
+
+
+def yield_by_total(context):
+    """Per dice total, the cards each seat would receive; the robber's hex yields nothing."""
+    v = context.view
+    table = {total: [0] * len(v['players']) for total in range(2, 13)}
+    for hid, h in context.hexes.items():
+        if not h.get('number') or hid == v.get('robber_hex'):
+            continue
+        for x in h['vertices']:
+            b = context.buildings.get(x)
+            if b:
+                table[h['number']][b['owner']] += cards_per_roll(b, h['terrain'])
+    return table
+
+
+def pip_delta(context, hex_a, hex_b):
+    """Per seat, the change in building-weighted pips if the two number tokens were swapped."""
+    a, b = context.hexes[hex_a], context.hexes[hex_b]
+    delta = [0] * len(context.view['players'])
+    for h, new_number in ((a, b.get('number')), (b, a.get('number'))):
+        change = pips(new_number) - pips(h.get('number'))
+        for x in h['vertices']:
+            bld = context.buildings.get(x)
+            if bld:
+                delta[bld['owner']] += change * cards_per_roll(bld, h['terrain'])
+    return delta
+
+
+def need(context, material):
+    """Largest shortfall of this material across the Builder's purchase targets."""
+    return max((max(0, cost.get(material, 0) - context.hand.get(material, 0))
+                for _, cost, _ in context.targets), default=0)
+
+
+def surplus(context, material):
+    """Cards of this material beyond what the most demanding purchase target needs."""
+    reserved = max((cost.get(material, 0) for _, cost, _ in context.targets), default=0)
+    return max(0, context.hand.get(material, 0) - reserved)
+
+
+def rival_production(context, material):
+    """Pips of this material on hexes rivals build on: resources from any building, commodities from cities only."""
+    total = 0
+    for h in context.hexes.values():
+        resource, commodity = RESOURCE_TERRAIN.get(h['terrain']), COMMODITY_TERRAIN.get(h['terrain'])
+        if material not in (resource, commodity):
+            continue
+        for x in h['vertices']:
+            b = context.buildings.get(x)
+            if b and b['owner'] != context.seat and (material == resource or b['kind'] in ('CITY', 'METROPOLIS')):
+                total += pips(h.get('number'))
+    return total
+
+
+def card_score(context, action):
+    """Full Builder score of one ``play_progress`` template."""
+    return context.w['card'] + choice_bonus(context, action)
+
+
+def choice_bonus(context, action):
+    """Bonus over the flat card weight that orders the templates of one card. Filled in by card from Task 2."""
+    return 0.0
+
+
+def followup_score(context, action):
+    """Score of a ``progress_choice`` template (Spy pick, Deserter placement or removal, Commercial Harbor return)."""
+    return 0.1
+
+
+def held(context, action):
+    """Timing: True when this template should wait for a better moment (``timed`` policy only). Filled in by Task 6."""
+    return False
