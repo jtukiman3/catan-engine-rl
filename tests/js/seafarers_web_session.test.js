@@ -716,6 +716,17 @@ async function boxScoreShowsFullOwnStatsRedactedOthersAndReasons() {
   c.$("boxScoreRetry").onclick();await tick();
   const ck=c.$("boxScore").innerHTML;
   assert.match(ck,/Progress drawn/);assert.ok(!ck.includes(">Ships</th>")&&!ck.includes("Dev cards bought"));assert.ok(!ck.includes("(you)"));
+  for(const label of ["Knight moves","Progress value","Improvement gains"])assert.ok(ck.includes(`>${label}</th>`)&&!box.includes(`>${label}</th>`),label);
+  c.view.revision=9;c.shownResultKey=null;c.boxScoreCache=null;vm.runInContext("boxScoreCache=null",c);
+  const valued={...seat(0,true),cards:{progress_drawn:{SCIENCE:2},knights:{built:2,moved:3,chases:1,displaced_made:1,displaced_suffered:2,deserter_lost:1},
+    progress_value:{MERCHANT_FLEET:{played:1,cards_gained:0,cards_taken:0,cards_saved:4,cards_lost:0,vp:0,benefit:4,trades:2,discount_saved:4},CONSTITUTION:{played:1,benefit:0,vp:1},DESERTER:{played:0,benefit:0,strength_lost:2}},
+    improvement_value:{SCIENCE:{level:3,aqueduct_cards:2},TRADE:{level:1,trading_house_saved:0},POLITICS:{level:3,mighty_promotions:1}}}};
+  reply={status:"ok",box_score:{viewer:null,game:{scenario:"base",cities_knights:true},seats:[valued,seat(1,true),seat(2,true)]}};
+  c.renderGameSummary(g);await tick();
+  const ckRow=label=>{const h=c.$("boxScore").innerHTML,at=h.indexOf(`>${label}</th>`);assert.ok(at>=0,label);return h.slice(at,h.indexOf("</tr>",at))};
+  assert.match(ckRow("Knight moves"),/>5</);assert.match(ckRow("Knight moves"),/Moved 3, chased 1, displaced 1; displaced by others 2, lost to Deserter 1/);
+  assert.match(ckRow("Progress value"),/>4</);assert.match(ckRow("Progress value"),/Merchant Fleet ×1: \+4, Constitution ×1: \+0 \(1 VP\)/);assert.ok(!ckRow("Progress value").includes("Deserter"),"cards only suffered are not listed as played");
+  assert.match(ckRow("Improvement gains"),/>3</);assert.match(ckRow("Improvement gains"),/Aqueduct 2 cards, Trading House saved 0, Mighty promotions 1/);
 }
 
 async function boxScoreFollowsTheRoomRevisionAndIgnoresStaleReplies() {
