@@ -179,6 +179,37 @@ def followup_score(context, action):
     return 0.1
 
 
+def best_route(context):
+    """Best route value among empty edges touching the Builder's network (what Road Building would place)."""
+    routes = context.view['routes']
+    candidates = {eid for x in context.connected for _, eid in context.adj[x] if eid not in routes}
+    return max((context.route_value(eid) for eid in candidates), default=-0.5)
+
+
 def held(context, action):
-    """Timing: True when this template should wait for a better moment (``timed`` policy only). Filled in by Task 6."""
+    """Timing: True when this template should wait for a better moment (``timed`` policy only).
+
+    Never holds at the hand limit: a fifth card would force a discard.
+    """
+    v = context.view
+    if len(v['you']['progress_cards']) >= MAX_HELD:
+        return False
+    card = action['card']
+    if card == 'WARLORD':
+        inactive = sum(not k['active'] for k in context.knights)
+        close = v.get('barbarian', {}).get('distance', 7) <= 2
+        return inactive < 2 and not (inactive and close)
+    if card == 'RESOURCE_MONOPOLY':
+        others = rivals(context)
+        hands = sum(v['players'][i]['public_hand_count'] for i in others)
+        if hands < len(others):  # nobody has anything to take
+            return True
+        return hands < 3 * len(others) and not need(context, action['resource'])
+    if card == 'MERCHANT_FLEET':
+        return choice_bonus(context, action) <= 0
+    if card == 'ALCHEMIST':
+        total = action['dice'][0] + action['dice'][1]
+        return total == 7 or yield_by_total(context)[total][context.seat] < 2
+    if card == 'ROAD_BUILDING':
+        return best_route(context) <= 0
     return False

@@ -353,3 +353,84 @@ def test_choose_action_leaves_observation_unchanged():
     before = deepcopy(obs)
     timed_cards(5).choose_action(obs)
     assert obs == before
+
+
+def knights_for(game, seat, *states):
+    for vertex, (level, active) in zip(sorted(game.board.vertices), states):
+        game.board.knights[vertex] = Knight(seat, level, active)
+
+
+def test_warlord_waits_for_two_inactive_knights():
+    game = game_with('WARLORD')
+    game.barbarian_distance = 7
+    knights_for(game, 0, (KnightLevel.BASIC, False), (KnightLevel.BASIC, True))
+    observation = bot_observation(game, 0)
+    for seed in range(10):
+        assert timed_cards(seed).choose_action(observation)['type'] != 'play_progress'
+        assert scored_cards(seed).choose_action(observation)['card'] == 'WARLORD'
+    knights_for(game, 0, (KnightLevel.BASIC, False), (KnightLevel.BASIC, False))
+    observation = bot_observation(game, 0)
+    for seed in range(10):
+        assert timed_cards(seed).choose_action(observation)['card'] == 'WARLORD'
+
+
+def test_warlord_plays_one_knight_when_the_barbarians_are_close():
+    game = game_with('WARLORD')
+    game.barbarian_distance = 1
+    knights_for(game, 0, (KnightLevel.BASIC, False))
+    observation = bot_observation(game, 0)
+    for seed in range(10):
+        assert timed_cards(seed).choose_action(observation)['card'] == 'WARLORD'
+
+
+def test_resource_monopoly_waits_for_full_rival_hands_unless_needed():
+    game = game_with('RESOURCE_MONOPOLY')
+    observation = bot_observation(game, 0)
+    for seed in range(10):
+        assert timed_cards(seed).choose_action(observation)['type'] != 'play_progress'
+    give(game, 1, ORE=4, GRAIN=2)
+    give(game, 2, ORE=3, GRAIN=3)
+    observation = bot_observation(game, 0)
+    for seed in range(10):
+        assert timed_cards(seed).choose_action(observation)['card'] == 'RESOURCE_MONOPOLY'
+
+
+def test_merchant_fleet_and_alchemist_wait_for_a_use():
+    game = game_with('MERCHANT_FLEET')
+    observation = bot_observation(game, 0)
+    for seed in range(10):
+        assert timed_cards(seed).choose_action(observation)['type'] != 'play_progress'
+    give(game, 0, LUMBER=6)
+    observation = bot_observation(game, 0)
+    for seed in range(10):
+        assert timed_cards(seed).choose_action(observation)['card'] == 'MERCHANT_FLEET'
+    game = game_with('ALCHEMIST', phase='roll')
+    observation = bot_observation(game, 0)
+    for seed in range(10):
+        assert timed_cards(seed).choose_action(observation)['type'] == 'roll'
+    three = hex_numbered(game, 3)  # a vertex on no other numbered hex, so 3 is the only total that pays
+    game.board.buildings[next(x for x in three.vertices if all(
+        h.id == three.id or not h.number for h in game.board.hexes.values() if x in h.vertices))] = Building(0, BuildingKind.CITY)
+    observation = bot_observation(game, 0)
+    for seed in range(10):
+        assert sum(timed_cards(seed).choose_action(observation)['dice']) == 3
+
+
+def test_road_building_waits_for_a_worthwhile_edge():
+    game = game_with('ROAD_BUILDING')
+    ctx = context(game)
+    assert ctx.connected == set() and held(ctx, {'type': 'play_progress', 'card': 'ROAD_BUILDING'})
+    three = hex_numbered(game, 3)
+    game.board.buildings[three.vertices[0]] = Building(0, BuildingKind.SETTLEMENT)
+    observation = bot_observation(game, 0)
+    for seed in range(10):
+        assert timed_cards(seed).choose_action(observation)['card'] == 'ROAD_BUILDING'
+
+
+def test_hand_limit_overrides_hold():
+    game = game_with('WARLORD', 'MERCHANT_FLEET', 'RESOURCE_MONOPOLY', 'ALCHEMIST')
+    game.barbarian_distance = 7
+    knights_for(game, 0, (KnightLevel.BASIC, False))
+    observation = bot_observation(game, 0)
+    for seed in range(10):
+        assert timed_cards(seed).choose_action(observation)['type'] == 'play_progress'
