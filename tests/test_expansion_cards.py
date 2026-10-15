@@ -73,3 +73,75 @@ def test_helpers_on_a_bare_board():
     for a in progress_templates(game):
         assert card_score(ctx, a) == DEFAULT_WEIGHTS['card']
         assert held(ctx, a) is False
+
+
+def test_alchemist_picks_the_total_that_pays_the_most():
+    game = game_with('ALCHEMIST', phase='roll')
+    three = hex_numbered(game, 3)
+    game.board.buildings[three.vertices[0]] = Building(0, BuildingKind.CITY)
+    ctx = context(game)
+    table = yield_by_total(ctx)
+    assert table[3][0] == 2
+    action = scored_cards(5).choose_action(bot_observation(game, 0))
+    assert action['type'] == 'play_progress' and action['card'] == 'ALCHEMIST'
+    # The city's vertex may touch a second numbered hex; the chosen total must be a best one.
+    assert table[sum(action['dice'])][0] == max(row[0] for row in table.values()) >= 2
+
+
+def test_alchemist_never_chooses_seven():
+    game = game_with('ALCHEMIST', phase='roll')
+    ctx = context(game)
+    sevens = [a for a in progress_templates(game) if sum(a['dice']) == 7]
+    assert sevens and all(card_score(ctx, a) < DEFAULT_WEIGHTS['card'] for a in sevens)
+
+
+def test_alchemist_ignores_robber_hex():
+    game = game_with('ALCHEMIST', phase='roll')
+    three = hex_numbered(game, 3)
+    game.board.buildings[three.vertices[0]] = Building(0, BuildingKind.CITY)
+    game.board.robber_hex = three.id
+    assert yield_by_total(context(game))[3][0] == 0
+
+
+def test_alchemist_discounts_totals_that_feed_rivals():
+    game = game_with('ALCHEMIST', phase='roll')
+    three, nine = hex_numbered(game, 3), hex_numbered(game, 9)
+    own_three = next(v for v in three.vertices if v not in nine.vertices)
+    own_nine, rival_nine = [v for v in nine.vertices if v not in three.vertices][:2]
+    game.board.buildings[own_three] = Building(0, BuildingKind.SETTLEMENT)
+    game.board.buildings[own_nine] = Building(0, BuildingKind.SETTLEMENT)
+    game.board.buildings[rival_nine] = Building(1, BuildingKind.CITY)
+    ctx = context(game)
+    on_three = next(a for a in progress_templates(game) if sum(a['dice']) == 3)
+    on_nine = next(a for a in progress_templates(game) if sum(a['dice']) == 9)
+    assert card_score(ctx, on_three) > card_score(ctx, on_nine)
+
+
+def test_rival_mean_with_no_rival_buildings():
+    game = game_with('INVENTOR')
+    ctx = context(game)
+    assert rival_mean([5, 0, 0], ctx) == 0.0
+    assert rival_mean([0, 2, 4], ctx) == 3.0
+
+
+def test_pip_delta_counts_buildings_on_both_hexes():
+    game = game_with('INVENTOR')
+    three, nine = hex_numbered(game, 3), hex_numbered(game, 9)
+    own = next(v for v in three.vertices if v not in nine.vertices)
+    rival = next(v for v in nine.vertices if v not in three.vertices)
+    game.board.buildings[own] = Building(0, BuildingKind.SETTLEMENT)
+    game.board.buildings[rival] = Building(1, BuildingKind.CITY)
+    delta = pip_delta(context(game), three.id, nine.id)
+    assert delta == [2, -4, 0]
+
+
+def test_inventor_takes_the_best_swap_for_itself():
+    game = game_with('INVENTOR')
+    three = hex_numbered(game, 3)
+    game.board.buildings[three.vertices[0]] = Building(0, BuildingKind.SETTLEMENT)
+    ctx = context(game)
+    templates = progress_templates(game)
+    best = max(pip_delta(ctx, a['hex_a'], a['hex_b'])[0] for a in templates)
+    action = scored_cards(5).choose_action(bot_observation(game, 0))
+    assert action['card'] == 'INVENTOR'
+    assert best > 0 and pip_delta(ctx, action['hex_a'], action['hex_b'])[0] == best

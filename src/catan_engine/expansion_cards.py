@@ -97,7 +97,17 @@ def card_score(context, action):
 
 
 def choice_bonus(context, action):
-    """Bonus over the flat card weight that orders the templates of one card. Filled in by card from Task 2."""
+    """Bonus over the flat card weight that orders the templates of one card."""
+    card = action['card']
+    if card == 'ALCHEMIST':
+        total = action['dice'][0] + action['dice'][1]
+        if total == 7:
+            return -1.0
+        yields = yield_by_total(context)[total]
+        return yields[context.seat] - 0.5 * rival_mean(yields, context)
+    if card == 'INVENTOR':
+        delta = pip_delta(context, action['hex_a'], action['hex_b'])
+        return 0.5 * (delta[context.seat] - rival_mean(delta, context))
     return 0.0
 
 
