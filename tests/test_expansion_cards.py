@@ -82,10 +82,12 @@ def test_alchemist_picks_the_total_that_pays_the_most():
     ctx = context(game)
     table = yield_by_total(ctx)
     assert table[3][0] == 2
-    action = scored_cards(5).choose_action(bot_observation(game, 0))
-    assert action['type'] == 'play_progress' and action['card'] == 'ALCHEMIST'
-    # The city's vertex may touch a second numbered hex; the chosen total must be a best one.
-    assert table[sum(action['dice'])][0] == max(row[0] for row in table.values()) >= 2
+    observation = bot_observation(game, 0)
+    for seed in range(10):
+        action = scored_cards(seed).choose_action(observation)
+        assert action['type'] == 'play_progress' and action['card'] == 'ALCHEMIST'
+        # The city's vertex may touch a second numbered hex; the chosen total must be a best one.
+        assert table[sum(action['dice'])][0] == max(row[0] for row in table.values()) >= 2
 
 
 def test_alchemist_never_chooses_seven():
@@ -142,6 +144,9 @@ def test_inventor_takes_the_best_swap_for_itself():
     ctx = context(game)
     templates = progress_templates(game)
     best = max(pip_delta(ctx, a['hex_a'], a['hex_b'])[0] for a in templates)
-    action = scored_cards(5).choose_action(bot_observation(game, 0))
-    assert action['card'] == 'INVENTOR'
-    assert best > 0 and pip_delta(ctx, action['hex_a'], action['hex_b'])[0] == best
+    observation = bot_observation(game, 0)
+    assert best > 0
+    for seed in range(10):
+        action = scored_cards(seed).choose_action(observation)
+        assert action['card'] == 'INVENTOR'
+        assert pip_delta(ctx, action['hex_a'], action['hex_b'])[0] == best
