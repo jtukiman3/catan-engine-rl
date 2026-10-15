@@ -180,10 +180,22 @@ def followup_score(context, action):
 
 
 def best_route(context):
-    """Best route value among empty edges touching the Builder's network (what Road Building would place)."""
+    """Best value of a route Road Building could legally place next to the Builder's network.
+
+    A route joins at an own building with any kind its edge allows, or at an unblocked vertex through an
+    own route of the same kind; a rival building or knight on the vertex blocks the join.
+    """
     routes = context.view['routes']
-    candidates = {eid for x in context.connected for _, eid in context.adj[x] if eid not in routes}
-    return max((context.route_value(eid) for eid in candidates), default=-0.5)
+    values = []
+    for x in context.connected - context.blocked_vertices:
+        if x in context.own:
+            kinds = {'ROAD', 'SHIP'}
+        else:
+            kinds = {routes[eid]['kind'] for _, eid in context.adj[x]
+                     if eid in routes and routes[eid]['owner'] == context.seat}
+        values += [context.route_value(eid, kind) for _, eid in context.adj[x] if eid not in routes
+                   for kind in kinds & context.route_kinds[eid]]
+    return max(values, default=-0.5)
 
 
 def held(context, action):

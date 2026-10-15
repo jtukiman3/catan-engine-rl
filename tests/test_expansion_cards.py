@@ -393,6 +393,21 @@ def test_resource_monopoly_waits_for_full_rival_hands_unless_needed():
     observation = bot_observation(game, 0)
     for seed in range(10):
         assert timed_cards(seed).choose_action(observation)['card'] == 'RESOURCE_MONOPOLY'
+    # Between one and three cards per rival, the card waits unless the resource is needed.
+    game = game_with('RESOURCE_MONOPOLY')
+    give(game, 0, LUMBER=1, BRICK=1, WOOL=1)  # covers the road and ship targets
+    give(game, 1, ORE=1, GRAIN=1)
+    give(game, 2, ORE=1, GRAIN=1)
+    assert not any(need(context(game), r) for r in ('BRICK', 'LUMBER', 'WOOL', 'GRAIN', 'ORE'))
+    observation = bot_observation(game, 0)
+    for seed in range(10):
+        assert timed_cards(seed).choose_action(observation)['type'] != 'play_progress'
+    game.board.buildings[hex_numbered(game, 3).vertices[0]] = Building(0, BuildingKind.SETTLEMENT)
+    assert need(context(game), 'ORE') == 3  # the settlement makes a city a purchase target
+    observation = bot_observation(game, 0)
+    for seed in range(10):
+        action = timed_cards(seed).choose_action(observation)
+        assert action == {'type': 'play_progress', 'card': 'RESOURCE_MONOPOLY', 'resource': 'ORE'}
 
 
 def test_merchant_fleet_and_alchemist_wait_for_a_use():
@@ -425,6 +440,22 @@ def test_road_building_waits_for_a_worthwhile_edge():
     observation = bot_observation(game, 0)
     for seed in range(10):
         assert timed_cards(seed).choose_action(observation)['card'] == 'ROAD_BUILDING'
+
+
+def test_road_building_needs_a_legal_placement():
+    game = game_with('ROAD_BUILDING')
+    settlement = hex_numbered(game, 3).vertices[1]  # inland: three land hexes, three neighbours
+    game.board.buildings[settlement] = Building(0, BuildingKind.SETTLEMENT)
+    (beyond, road), *others = context(game).adj[settlement]
+    game.board.routes[road] = Route(0, RouteKind.ROAD, built_turn=0)
+    for vertex in [beyond] + [n for n, _ in others]:
+        game.board.knights[vertex] = Knight(1, KnightLevel.BASIC, True)
+    ctx = context(game)
+    # Past the knight on the road's far end lie good sites, but no route may continue through a rival knight.
+    assert max(ctx.route_value(eid) for _, eid in ctx.adj[beyond] if eid != road) > 0
+    assert held(ctx, {'type': 'play_progress', 'card': 'ROAD_BUILDING'})
+    del game.board.knights[others[0][0]]
+    assert not held(context(game), {'type': 'play_progress', 'card': 'ROAD_BUILDING'})
 
 
 def test_hand_limit_overrides_hold():
