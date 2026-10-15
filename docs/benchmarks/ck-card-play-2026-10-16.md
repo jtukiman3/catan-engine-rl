@@ -1,14 +1,18 @@
 # Cities & Knights progress-card play
 
-Status: **rung 1 completed 15 October 2026**; rung 2 (timed vs scored) and
-the both-bots rerun are still to come (plan Tasks 7 and 8). Plan:
+Status: **rung 1 and rung 2 completed 15 October 2026**; the both-bots
+rerun is still to come (plan Task 8). Plan:
 `docs/superpowers/plans/2026-10-15-ck-progress-card-play.md`. The file name
-and the run directory carry the plan's 2026-10-16 date stamp; the run itself
-finished 2026-10-15 09:23 UTC. Spec
-`experiments/specs/ck-cards-4p-scored-vs-flat.json`, run directory
-`work/experiments/ck-cards-scored-vs-flat-20261016` (not committed), per-arm
-card tables `ranking-scored.md` and `ranking-flat.md` in that directory,
-produced by `scripts/rank_ck_cards.py RUN_DIR --policy NAME`.
+and the run directories carry the plan's 2026-10-16 date stamp; the runs
+themselves finished 2026-10-15 09:23 UTC (rung 1) and 09:46 UTC (rung 2).
+Rung 1: spec `experiments/specs/ck-cards-4p-scored-vs-flat.json`, run
+directory `work/experiments/ck-cards-scored-vs-flat-20261016`, per-arm card
+tables `ranking-scored.md` and `ranking-flat.md` in that directory. Rung 2:
+spec `experiments/specs/ck-cards-4p-timed-vs-scored.json`, run directory
+`work/experiments/ck-cards-timed-vs-scored-20261016`, per-arm card tables
+`ranking-timed.md` and `ranking-scored.md` there. Run directories are not
+committed; the card tables come from
+`scripts/rank_ck_cards.py RUN_DIR --policy NAME`.
 
 ## Question
 
@@ -17,13 +21,18 @@ Builder that scores each progress-card template (`scored_cards`) win more often
 than the Builder that scores every template equally (`flat_cards`), and do its
 Inventor, Alchemist and Merchant Fleet plays realise more value?
 
+Rung 2: on the same 200 boards, every seat rotation, does holding Warlord,
+Resource Monopoly, Merchant Fleet, Alchemist and Road Building for a use
+(`timed_cards`) win more often than playing the scored choices immediately
+(`scored_cards`)?
+
 ## Setup
 
-- 200 fresh random 4-player C&K boards (seed 20261016), all four seat
+- Rung 1: 200 fresh random 4-player C&K boards (seed 20261016), all four seat
   rotations, one dice seed per board: 800 games, 1600 seat-games per arm.
   Paired turns, domestic trade on, default target (13 VP), cap 5000 decisions,
   Python backend, 8 workers.
-- Lineup: two `catan_engine.expansion_builder:scored_cards` and two
+- Rung 1 lineup: two `catan_engine.expansion_builder:scored_cards` and two
   `catan_engine.expansion_builder:flat_cards`. Both are the same
   `ExpansionBuilder` with the same weights; only `card_policy` differs.
 - Scoring: `scored_cards` adds `choice_bonus` from
@@ -40,16 +49,42 @@ Inventor, Alchemist and Merchant Fleet plays realise more value?
   `flat_cards` scores every template 2.5, so the choice among one card's
   templates is a random tie-break (the behaviour before 2026-10-15). Neither
   arm has hold rules.
-- Integrity: completed 800, truncated 0, errored 0; box scores ok 800,
+- Rung 1 integrity: completed 800, truncated 0, errored 0; box scores ok 800,
   unreproducible 0, unsupported 0, error 0; unattributed cards 0, waterfall
   mismatches 0, unreconciled 0; 200 distinct layouts.
-- Status: **exploratory**, not official. The only dirty path under `src/` is
-  `src/catan_engine/trade_acceptance_audit.py`, an untracked file from another
-  session that no committed code imports. The code under test is committed
-  (spec commit `e061c96` on top of `fba4359`), so the run's result stands; it
-  just cannot carry the official label.
-- Policy versions: `flat_cards@0106611a3a68` (behaviour `ee3f463d336e`),
-  `scored_cards@06c62b7b3c40` (behaviour `b661566392bc`).
+- Rung 1 status: **exploratory**, not official. The only dirty path under
+  `src/` is `src/catan_engine/trade_acceptance_audit.py`, an untracked file
+  from another session that no committed code imports. The code under test
+  is committed (spec commit `e061c96` on top of `fba4359`), so the run's
+  result stands; it just cannot carry the official label.
+- Rung 1 policy versions: `flat_cards@0106611a3a68` (behaviour
+  `ee3f463d336e`), `scored_cards@06c62b7b3c40` (behaviour `b661566392bc`).
+- Rung 2 keeps the same rules, boards (seed 20261016), seating, backend and
+  workers: 800 games, 1600 seat-games per arm. Lineup: two
+  `catan_engine.expansion_builder:timed_cards` and two
+  `catan_engine.expansion_builder:scored_cards`.
+- Timing: `timed_cards` is `scored_cards` plus `held()` in
+  `src/catan_engine/expansion_cards.py`, which skips a card's template for
+  now; it never holds when the seat already has four progress cards, since a
+  fifth forces a discard. It holds Warlord unless at least two knights are
+  inactive, or one is and the barbarians are within two steps; Resource
+  Monopoly when rivals hold fewer than one card each on average, or fewer
+  than three each and the resource is not needed; Merchant Fleet while its
+  choice bonus is not positive; an Alchemist roll that totals 7 or gives the
+  seat under two cards; and Road Building while no legal route placement
+  scores above zero. Every other card plays as in `scored_cards`.
+- Rung 2 integrity: completed 800, truncated 0, errored 0; box scores ok 800,
+  unreproducible 0, unsupported 0, error 0; unattributed cards 0, waterfall
+  mismatches 0, unreconciled 0; 200 distinct layouts. Also **exploratory**,
+  for the same reason: the same untracked
+  `src/catan_engine/trade_acceptance_audit.py` is the only dirty path under
+  `src/`, and the code under test is committed (spec commit `784de61` on top
+  of `3b8faa4`).
+- Rung 2 policy versions: `scored_cards@88c0962a47c2` (behaviour
+  `b661566392bc`), `timed_cards@147ebb7c7a07` (behaviour `e425b4d11173`).
+  The scored arm's code hash differs from rung 1 because the hold rules were
+  added to the same files; its behaviour hash is unchanged, so it is the same
+  bot as in rung 1.
 
 Pre-registered decision rule (plan, Global Constraints), on the head-to-head
 win-rate difference: **detected better** when its board-bootstrap 95% interval
@@ -97,6 +132,54 @@ trades falling from 5.05 to 4.81. Medicine was played 643 times by scored
 against 347 by flat, which fits Medicine now scoring above a full-price city
 build. Mean decision time is 0.62 ms for scored and 0.60 ms for flat.
 
+**Rung 2, timed vs scored** (`work/experiments/ck-cards-timed-vs-scored-20261016`, 800 games):
+
+| arm | seat-games | wins | win rate | excess | board-bootstrap 95% |
+|---|---:|---:|---:|---:|---|
+| timed_cards | 1600 | 392 | 24.5% | -0.5pp | [-1.6 , +0.6] |
+| scored_cards | 1600 | 408 | 25.5% | +0.5pp | [-0.6 , +1.6] |
+
+Head-to-head timed − scored: -1.0pp, 95% [-3.1 , +1.1]. Verdict against the pre-registered rule: worse.
+
+The point estimate is below zero, which is what the rule calls worse; the
+interval includes zero, so this run does not detect a loss either.
+
+| card | metric | scored | timed |
+|---|---|---:|---:|
+| WARLORD | benefit per play | 1.24 | 1.53 |
+| WARLORD | plays per seat | 0.35 | 0.21 |
+| RESOURCE_MONOPOLY | benefit per play | 2.43 | 2.44 |
+| MERCHANT_FLEET | trades per play | 0.67 | 1.28 |
+| ALCHEMIST | produced per play | 3.29 | 3.32 |
+| ROAD_BUILDING | benefit per play | 3.81 | 3.96 |
+
+Plays, forced discards and cards still in hand at game end, from the box
+score's `progress_played`, `progress_discarded` and `progress_unplayed`
+counts in `stats["seats"][i]["cards"]` (1600 seat-games per arm):
+
+| card | plays scored | plays timed | discarded scored | discarded timed | unplayed scored | unplayed timed |
+|---|---:|---:|---:|---:|---:|---:|
+| WARLORD | 558 | 343 | 36 | 50 | 217 | 296 |
+| RESOURCE_MONOPOLY | 1644 | 1634 | 9 | 11 | 64 | 72 |
+| MERCHANT_FLEET | 830 | 692 | 7 | 12 | 36 | 113 |
+| ALCHEMIST | 839 | 857 | 6 | 4 | 48 | 40 |
+| ROAD_BUILDING | 901 | 832 | 3 | 10 | 37 | 63 |
+| the five cards | 4772 | 4358 | 61 | 87 | 402 | 584 |
+| all progress cards | 19832 | 19302 | 386 | 423 | 2032 | 2211 |
+
+`progress_played` leaves out Printer and Constitution, which score when
+drawn; the card tables count them as plays.
+
+**Rung 2, other numbers.** Totals over 1600 seat-games, scored against
+timed: Warlord 691 against 524 cards saved, Road Building 3434 against 3298,
+Merchant Fleet 1104 against 1772 (552 against 886 trades), Alchemist 2761
+against 2847 cards produced, Resource Monopoly 3987 against 3993 cards
+taken. 2:1
+Merchant Fleet bank trades per seat go from 0.34 to 0.55. Mean final VP is
+8.47 for scored and 8.44 for timed. Seat win rates over all games are 25.0%,
+20.5%, 30.5% and 24.0%; scored wins 25.2%, 20.0%, 31.0%, 25.8%, timed
+24.8%, 21.0%, 30.0%, 22.2%. Mean decision time is 0.52 ms on both arms.
+
 ## What this says
 
 - Choosing progress-card parameters deliberately is worth +15.0 points of
@@ -112,12 +195,31 @@ build. Mean decision time is 0.62 ms for scored and 0.60 ms for flat.
   (1.00 to 1.09) and Spy (1.00 both) barely moved: the card itself caps what
   they can take, so a better target shows up in which cards are taken, not
   how many.
+- Holding cards for a use did not win more. Timed minus scored is -1.0
+  points, 95% [-3.1, +1.1]: under the pre-registered rule that is "worse", so
+  the default `ExpansionBuilder` goes back to `card_policy='scored'` (commit
+  `693d8c1`; `_Context`, which `expansion_mcts.py` builds with two
+  arguments, gets the same default). The run cannot tell a small loss from no
+  effect, and with the interval's upper end at +1.1, a gain of more than
+  about one point is unlikely.
+- The hold rules raise value per play where they bite: Merchant Fleet trades
+  per play almost double (0.67 to 1.28), Warlord benefit per play goes from
+  1.24 to 1.53 and Road Building from 3.81 to 3.96. Alchemist (3.29 to 3.32)
+  and Resource Monopoly (2.43 to 2.44) barely move.
+- The cost is plays. Warlord is played 343 times instead of 558, so its total
+  benefit falls from 691 to 524 cards; Road Building's total falls from 3434
+  to 3298. Of the five held cards, 584 are still in hand at game end (402 for
+  scored) and 87 are lost to forced discards (61). Merchant Fleet is the one
+  clear gain in total (1104 to 1772 cards saved); Alchemist (2761 to 2847
+  produced) and Resource Monopoly (3987 to 3993 taken) move little. The
+  gains and losses net out to nothing visible in win rate.
 
 ## Follow-ups (not started)
 
-- Rung 2: timed vs scored on the same 200 boards (plan Task 7).
 - Rerun `experiments/specs/ck-card-value-4p-builder-vs-mcts.json` with both
   bots on the new card policy and check the `effect/play` columns move for
   MCTS too (plan Task 8).
-- Merchant Fleet is still under one trade per play; a hold rule (rung 2)
-  is the next lever.
+- Timing: Merchant Fleet is the one held card whose total value rose
+  clearly under the hold rule (1104 to 1772 cards saved), while holding
+  Warlord and Road Building cost total value. A timed variant that holds only
+  Merchant Fleet is the obvious next test; it is not in the plan.
