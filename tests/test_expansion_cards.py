@@ -54,6 +54,12 @@ def test_card_policy_values_and_factories():
         ExpansionBuilder(1, card_policy='random')
 
 
+def test_two_argument_context_defaults_to_scored():
+    # expansion_mcts.py builds _Context(obs, weights) with two arguments, so this default is the MCTS card policy.
+    game = game_with('INVENTOR')
+    assert _Context(bot_observation(game, 0), DEFAULT_WEIGHTS).card_policy == 'scored'
+
+
 def test_flat_policy_scores_every_progress_template_equally():
     game = game_with('INVENTOR')
     three = hex_numbered(game, 3)
