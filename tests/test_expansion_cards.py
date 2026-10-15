@@ -150,3 +150,72 @@ def test_inventor_takes_the_best_swap_for_itself():
         action = scored_cards(seed).choose_action(observation)
         assert action['card'] == 'INVENTOR'
         assert pip_delta(ctx, action['hex_a'], action['hex_b'])[0] == best
+
+
+def test_merchant_fleet_picks_the_material_in_surplus():
+    game = game_with('MERCHANT_FLEET')
+    give(game, 0, LUMBER=6)
+    ctx = context(game)
+    assert ctx.rates['LUMBER'] == 4 and surplus(ctx, 'LUMBER') == 5
+    observation = bot_observation(game, 0)
+    for seed in range(10):
+        action = scored_cards(seed).choose_action(observation)
+        assert action['card'] == 'MERCHANT_FLEET' and action['material'] == 'LUMBER'
+
+
+def test_merchant_fleet_gains_nothing_where_the_rate_is_already_two():
+    game = game_with('MERCHANT_FLEET')
+    give(game, 0, LUMBER=6)
+    ctx = context(game)
+    ctx.rates['LUMBER'] = 2
+    fleet = next(a for a in progress_templates(game) if a['material'] == 'LUMBER')
+    assert card_score(ctx, fleet) == DEFAULT_WEIGHTS['card']
+
+
+def test_resource_monopoly_targets_what_rivals_produce_and_we_need():
+    game = game_with('RESOURCE_MONOPOLY')
+    mountains = next(h for h in game.board.hexes.values() if h.terrain.name == 'MOUNTAINS' and h.number in (6, 8))
+    game.board.buildings[mountains.vertices[0]] = Building(1, BuildingKind.CITY)
+    game.board.buildings[mountains.vertices[2]] = Building(2, BuildingKind.SETTLEMENT)
+    fields = next(h for h in game.board.hexes.values() if h.terrain.name == 'FIELDS' and h.id != mountains.id)
+    game.board.buildings[next(v for v in fields.vertices if v not in mountains.vertices)] = Building(0, BuildingKind.SETTLEMENT)
+    give(game, 1, ORE=3, GRAIN=3)
+    give(game, 2, ORE=3, GRAIN=3)
+    ctx = context(game)
+    assert rival_production(ctx, 'ORE') >= 10  # 5 pips from the city and 5 from the settlement, plus any second mountains hex they touch
+    assert need(ctx, 'ORE') == 3
+    observation = bot_observation(game, 0)
+    for seed in range(10):
+        action = scored_cards(seed).choose_action(observation)
+        assert action['card'] == 'RESOURCE_MONOPOLY' and action['resource'] == 'ORE'
+
+
+def test_trade_monopoly_counts_rival_cities_only():
+    game = game_with('TRADE_MONOPOLY')
+    hexes = list(game.board.hexes.values())
+    mountains = next(h for h in hexes if h.terrain.name == 'MOUNTAINS' and h.number in (6, 8))
+    pasture = {v for h in hexes if h.terrain.name == 'PASTURE' for v in h.vertices}
+    city = next((v for v in mountains.vertices if v not in pasture), mountains.vertices[0])
+    game.board.buildings[city] = Building(1, BuildingKind.CITY)
+    forest = next(h for h in hexes if h.terrain.name == 'FOREST')
+    game.board.buildings[next(v for v in forest.vertices if v not in mountains.vertices)] = Building(2, BuildingKind.SETTLEMENT)
+    ctx = context(game)
+    assert rival_production(ctx, 'COIN') >= 5
+    best = max(('PAPER', 'CLOTH', 'COIN'), key=lambda c: rival_production(ctx, c))
+    observation = bot_observation(game, 0)
+    for seed in range(10):
+        action = scored_cards(seed).choose_action(observation)
+        assert action['card'] == 'TRADE_MONOPOLY' and action['commodity'] == best == 'COIN'
+
+
+def test_merchant_goes_on_the_resource_we_hold_most():
+    game = game_with('MERCHANT')
+    fields = next(h for h in game.board.hexes.values() if h.terrain.name == 'FIELDS')
+    forest = next(h for h in game.board.hexes.values() if h.terrain.name == 'FOREST')
+    game.board.buildings[next(v for v in fields.vertices if v not in forest.vertices)] = Building(0, BuildingKind.SETTLEMENT)
+    game.board.buildings[next(v for v in forest.vertices if v not in fields.vertices)] = Building(0, BuildingKind.SETTLEMENT)
+    give(game, 0, LUMBER=5)
+    ctx = context(game)
+    on_fields = next(a for a in progress_templates(game) if a['hex'] == fields.id)
+    on_forest = next(a for a in progress_templates(game) if a['hex'] == forest.id)
+    assert card_score(ctx, on_forest) > card_score(ctx, on_fields)

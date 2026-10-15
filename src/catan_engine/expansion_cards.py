@@ -108,6 +108,20 @@ def choice_bonus(context, action):
     if card == 'INVENTOR':
         delta = pip_delta(context, action['hex_a'], action['hex_b'])
         return 0.5 * (delta[context.seat] - rival_mean(delta, context))
+    if card == 'MERCHANT_FLEET':
+        material = action['material']
+        if context.rates.get(material, 4) <= 2:
+            return 0.0
+        return 0.5 * min(3, surplus(context, material) // 2)
+    if card == 'RESOURCE_MONOPOLY':
+        return need(context, action['resource']) + rival_production(context, action['resource']) / 10
+    if card == 'TRADE_MONOPOLY':
+        return need(context, action['commodity']) + rival_production(context, action['commodity']) / 5
+    if card == 'MERCHANT':
+        resource = RESOURCE_TERRAIN.get(context.hexes[action['hex']]['terrain'])
+        if resource is None or context.rates.get(resource, 4) <= 2:
+            return 0.0
+        return 0.25 * context.hand.get(resource, 0)
     return 0.0
 
 
