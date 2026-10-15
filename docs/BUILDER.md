@@ -52,8 +52,15 @@ policy with named tunable preferences for production, settlements, cities,
 route destinations, island opportunities, knight defense and city improvements.
 It scores legal engine templates and directs surplus maritime trades toward
 purchase deficits. It neither reads hidden engine state nor imitates hand-score
-labels during training. Progress-card effects currently share a coarse preference;
-ship repositioning and detailed card combinations remain limitations.
+labels during training. Progress-card templates are scored by
+`src/catan_engine/expansion_cards.py` (public information only: Alchemist dice
+and Inventor swaps by production, Merchant Fleet and the monopolies by surplus
+and need, Bishop by the production its hex blocks, targeted cards by the
+target's public state); `card_policy` selects `flat` (the 2026-10-05
+behaviour), `scored` (default) or `timed` (scored plus holding some cards
+until they have a use, which did not help), see
+docs/benchmarks/ck-card-play-2026-10-16.md. Ship repositioning and detailed
+card combinations remain limitations.
 
 Five automated checks pass, including complete three-player games at normal
 victory targets for New Shores, Base+C&K, and New Shores+C&K, observation

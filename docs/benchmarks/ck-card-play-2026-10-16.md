@@ -1,18 +1,22 @@
 # Cities & Knights progress-card play
 
-Status: **rung 1 and rung 2 completed 15 October 2026**; the both-bots
-rerun is still to come (plan Task 8). Plan:
+Status: **completed 15 October 2026**: rung 1, rung 2 and the both-bots
+rerun. Plan:
 `docs/superpowers/plans/2026-10-15-ck-progress-card-play.md`. The file name
 and the run directories carry the plan's 2026-10-16 date stamp; the runs
-themselves finished 2026-10-15 09:23 UTC (rung 1) and 09:46 UTC (rung 2).
+themselves finished 2026-10-15 09:23 UTC (rung 1), 09:46 UTC (rung 2) and
+09:59 UTC (both bots).
 Rung 1: spec `experiments/specs/ck-cards-4p-scored-vs-flat.json`, run
 directory `work/experiments/ck-cards-scored-vs-flat-20261016`, per-arm card
 tables `ranking-scored.md` and `ranking-flat.md` in that directory. Rung 2:
 spec `experiments/specs/ck-cards-4p-timed-vs-scored.json`, run directory
 `work/experiments/ck-cards-timed-vs-scored-20261016`, per-arm card tables
-`ranking-timed.md` and `ranking-scored.md` there. Run directories are not
-committed; the card tables come from
-`scripts/rank_ck_cards.py RUN_DIR --policy NAME`.
+`ranking-timed.md` and `ranking-scored.md` there. Both bots: spec
+`experiments/specs/ck-card-value-4p-builder-vs-mcts.json`, run directory
+`work/experiments/ck-card-value-20261016`, card table
+[ck-card-play-2026-10-16-ranking.md](ck-card-play-2026-10-16-ranking.md).
+Run directories are not committed; the card tables come from
+`scripts/rank_ck_cards.py RUN_DIR [--policy NAME]`.
 
 ## Question
 
@@ -25,6 +29,10 @@ Rung 2: on the same 200 boards, every seat rotation, does holding Warlord,
 Resource Monopoly, Merchant Fleet, Alchemist and Road Building for a use
 (`timed_cards`) win more often than playing the scored choices immediately
 (`scored_cards`)?
+
+Both bots: with the ExpansionBuilder and the expansion MCTS both on the new
+default (`card_policy='scored'`), do the card metrics of the 15 October
+card-value run (ck-card-value-2026-10-15.md) move for both bots?
 
 ## Setup
 
@@ -180,6 +188,85 @@ Merchant Fleet bank trades per seat go from 0.34 to 0.55. Mean final VP is
 20.5%, 30.5% and 24.0%; scored wins 25.2%, 20.0%, 31.0%, 25.8%, timed
 24.8%, 21.0%, 30.0%, 22.2%. Mean decision time is 0.52 ms on both arms.
 
+## Both bots after the change
+
+The 15 October card-value spec
+(`experiments/specs/ck-card-value-4p-builder-vs-mcts.json`, unchanged) rerun
+with both bots on the new default: the same 120 random 4-player C&K boards
+(seed 20261015), all four seat rotations, one dice seed per board, 480 games,
+1920 seat-games. Paired turns, domestic trade on, default target (13 VP), cap
+5000 decisions, Python backend, 8 workers. Lineup: two
+`catan_engine.expansion_builder:ExpansionBuilder` and two
+`catan_engine.expansion_mcts:SearchPolicy`. The Builder now defaults to
+`card_policy='scored'`; the MCTS builds `_Context(obs, weights)` with two
+arguments and so gets the same default.
+
+- Integrity: completed 480, truncated 0, errored 0; box scores ok 480,
+  unreproducible 0, unsupported 0, error 0; unattributed cards 0, waterfall
+  mismatches 0, unreconciled 0; 120 distinct layouts.
+- Status: **exploratory**, for the same reason as rungs 1 and 2 (the
+  untracked `src/catan_engine/trade_acceptance_audit.py` is the only dirty
+  path under `src/`); the code under test is committed (`9511f79`).
+- Policy versions on bank `base4p-ck-v1-24a84c99`:
+  `ExpansionBuilder@2a4a733c2731` (behaviour `b661566392bc`, the same
+  behaviour hash as `scored_cards` in rungs 1 and 2) and
+  `SearchPolicy@08d440467fc0` (behaviour `7719a88050b6`). On 15 October they
+  were `ExpansionBuilder@7ad5dcce3a47` (behaviour `ee3f463d336e`, the same as
+  `flat_cards` in rung 1) and `SearchPolicy@649fd4f1efb3` (behaviour
+  `c0b856881f25`).
+
+| policy | win rate 2026-10-15 | win rate 2026-10-16 | wins / seat-games 2026-10-16 | excess board-bootstrap 95% 2026-10-16 | mean VP 2026-10-15 | mean VP 2026-10-16 |
+|---|---:|---:|---:|---|---:|---:|
+| ExpansionBuilder | 24.0% | 24.2% | 232 / 960 | [-2.9 , +1.1] | 8.44 | 8.50 |
+| SearchPolicy (MCTS) | 26.0% | 25.8% | 248 / 960 | [-1.1 , +2.9] | 8.60 | 8.69 |
+
+Head-to-head Builder − MCTS: -1.7pp, 95% [-5.8 , +2.3], against -2.1pp,
+95% [-5.6 , +1.7] on 15 October. Both bots received the same change, so
+this run is not a strength test; the split between them barely moved.
+
+Card metrics, both bots pooled (1920 seat-games each day), from
+[ck-card-value-2026-10-15-ranking.md](ck-card-value-2026-10-15-ranking.md)
+and [ck-card-play-2026-10-16-ranking.md](ck-card-play-2026-10-16-ranking.md):
+
+| card | metric | 2026-10-15 | 2026-10-16 | target |
+|---|---|---:|---:|---:|
+| INVENTOR | pip_delta per play | -0.05 | 1.71 | ≥ +1.0 |
+| ALCHEMIST | produced per play | 1.04 | 3.25 | ≥ 2.5 |
+| MERCHANT_FLEET | trades per play | 0.19 | 0.58 | ≥ 0.5 |
+| DIPLOMAT | opponent routes removed per play | 0.77 | 1.00 | ≥ 0.95 |
+| RESOURCE_MONOPOLY | benefit per play | 2.33 | 2.35 | higher |
+| TRADE_MONOPOLY | benefit per play | 0.94 | 1.04 | higher |
+| BISHOP | benefit per play | 1.03 | 1.93 | higher |
+| MASTER_MERCHANT | benefit per play | 1.95 | 1.98 | higher |
+
+The same metrics per bot (`scripts/rank_ck_cards.py RUN_DIR --policy NAME`
+on both run directories, 960 seat-games per bot and day):
+
+| card | metric | Builder 2026-10-15 | Builder 2026-10-16 | MCTS 2026-10-15 | MCTS 2026-10-16 |
+|---|---|---:|---:|---:|---:|
+| INVENTOR | pip_delta per play | 0.01 | 1.75 | -0.13 | 1.67 |
+| ALCHEMIST | produced per play | 1.07 | 3.31 | 1.00 | 3.18 |
+| MERCHANT_FLEET | trades per play | 0.24 | 0.66 | 0.12 | 0.49 |
+| DIPLOMAT | opponent routes removed per play | 0.76 | 0.99 | 0.78 | 1.00 |
+| BISHOP | benefit per play | 1.03 | 1.92 | 1.03 | 1.93 |
+| TRADE_MONOPOLY | benefit per play | 0.90 | 1.04 | 1.00 | 1.05 |
+
+**What moved.** Inventor, Alchemist, Diplomat and Bishop moved for both bots
+by about as much as in rung 1, and the pooled values meet all four targets.
+Merchant Fleet rose for both bots (0.24 to 0.66 trades per play for the
+Builder, 0.12 to 0.49 for MCTS), but MCTS stays just under the 0.5 target.
+Merchant benefit per play went from 1.86 to 3.00 (trades per play 0.85 to
+1.41), and Medicine plays from 363 to 586. Per seat, 2:1 Merchant bank
+trades went from 1.36 to 2.04, 2:1 Merchant Fleet trades from 0.10 to 0.26,
+and 4:1 trades fell from 5.19 to 4.57.
+
+**What did not move.** The win-rate split, as above. Resource Monopoly
+(2.33 to 2.35), Master Merchant (1.95 to 1.98), Warlord (1.21 to 1.20) and
+Road Building (3.82 to 3.90) per play; Spy, Crane, Printer and Constitution
+stay at exactly 1.00. Improvement tracks end at mean level 2.15 to 2.19 on
+both days. Knights are still never moved and the robber is never chased
+(0.00 in all 1920 seat-games on both days).
+
 ## What this says
 
 - Choosing progress-card parameters deliberately is worth +15.0 points of
@@ -200,8 +287,8 @@ Merchant Fleet bank trades per seat go from 0.34 to 0.55. Mean final VP is
   the default `ExpansionBuilder` goes back to `card_policy='scored'` (commit
   `693d8c1`; `_Context`, which `expansion_mcts.py` builds with two
   arguments, gets the same default). The run cannot tell a small loss from no
-  effect, and with the interval's upper end at +1.1, a gain of more than
-  about one point is unlikely.
+  effect, and gains above about 1.1 points lie outside this run's 95%
+  interval.
 - The hold rules raise value per play where they bite: Merchant Fleet trades
   per play almost double (0.67 to 1.28), Warlord benefit per play goes from
   1.24 to 1.53 and Road Building from 3.81 to 3.96. Alchemist (3.29 to 3.32)
@@ -213,13 +300,30 @@ Merchant Fleet bank trades per seat go from 0.34 to 0.55. Mean final VP is
   clear gain in total (1104 to 1772 cards saved); Alchemist (2761 to 2847
   produced) and Resource Monopoly (3987 to 3993 taken) move little. The
   gains and losses net out to nothing visible in win rate.
+- The card gains reach the expansion MCTS without any change to its code:
+  its Inventor swaps go from -0.13 to +1.67 pips, its Alchemist rolls from
+  1.00 to 3.18 cards and its Merchant Fleet from 0.12 to 0.49 trades per
+  play, because its search ranks candidate moves with the Builder's
+  `_Context` and that takes the default card policy. Merchant Fleet still
+  averages under one trade per play for both bots (0.66 and 0.49).
+- With both bots changed, the Builder-vs-MCTS split stays where it was
+  (24.2% against 25.8%, head-to-head interval spanning zero). The evidence
+  that scored card play wins games is rung 1's +15.0 points against an
+  otherwise identical bot; this rerun shows the card behaviour carries over
+  to both bots, not a strength change between them.
+- Knight play is untouched by this work: no knight moves and no robber
+  chases on either day, so knights are still only built, promoted, activated
+  and used against the barbarians.
 
 ## Follow-ups (not started)
 
-- Rerun `experiments/specs/ck-card-value-4p-builder-vs-mcts.json` with both
-  bots on the new card policy and check the `effect/play` columns move for
-  MCTS too (plan Task 8).
 - Timing: Merchant Fleet is the one held card whose total value rose
   clearly under the hold rule (1104 to 1772 cards saved), while holding
   Warlord and Road Building cost total value. A timed variant that holds only
   Merchant Fleet is the obvious next test; it is not in the plan.
+- Teach the ExpansionBuilder to move knights and chase the robber, then rerun
+  the card-value spec and compare `knight_moves`, `knight_chases` and
+  `cities_lost` (carried over from ck-card-value-2026-10-15.md; still 0.00
+  moves and chases).
+- A counterfactual card value (hand without the card) would need a replay
+  branch; carried over from ck-card-value-2026-10-15.md, still out of scope.

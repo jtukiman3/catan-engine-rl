@@ -90,8 +90,6 @@ trades still go at 4:1.
 
 - Teach the ExpansionBuilder to move knights and chase the robber, then rerun
   this spec and compare `knight_moves`, `knight_chases` and `cities_lost`.
-- Make Merchant Fleet and Inventor choices deliberate (Fleet on the resource
-  about to be traded; Inventor swap that raises own pips) and check the
-  `effect/play` columns move.
+- Done 16 October 2026: see ck-card-play-2026-10-16.md.
 - A counterfactual value (hand without the card) would need a replay
   branch; out of scope here.
