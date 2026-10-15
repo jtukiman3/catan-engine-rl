@@ -93,6 +93,12 @@ def rival_production(context, material):
 
 def card_score(context, action):
     """Full Builder score of one ``play_progress`` template."""
+    card = action['card']
+    if card == 'CRANE':  # a discounted improvement: worth what the improvement is worth, plus the saving
+        improve = {key: value for key, value in action.items() if key != 'card'}
+        return context.score({**improve, 'type': 'improve_city'}) + 0.5
+    if card == 'MEDICINE':  # a discounted city
+        return context.score({'type': 'build_city', 'vertex': action['vertex']}) + 0.5
     return context.w['card'] + choice_bonus(context, action)
 
 
@@ -122,11 +128,45 @@ def choice_bonus(context, action):
         if resource is None or context.rates.get(resource, 4) <= 2:
             return 0.0
         return 0.25 * context.hand.get(resource, 0)
+    if card == 'BISHOP':
+        h = context.hexes[action['hex']]
+        victims = {b['owner'] for x in h['vertices'] if (b := context.buildings.get(x)) and b['owner'] != context.seat
+                   and context.view['players'][b['owner']]['public_hand_count'] > 0}
+        return context.score({'type': 'move_token', 'hex': action['hex']}) / 5 + 0.3 * len(victims)
+    if card in ('SPY', 'MASTER_MERCHANT', 'DESERTER'):
+        target = context.view['players'][action['player']]
+        if card == 'SPY':
+            return 0.3 * target['progress_count'] + 0.05 * target['score']
+        if card == 'MASTER_MERCHANT':
+            return 0.1 * target['public_hand_count']
+        return 0.2 * sum(LEVELS[k['level']] for k in context.view.get('knights', {}).values()
+                         if k['owner'] == action['player'])
+    if card == 'DIPLOMAT':
+        route = context.view['routes'][action['edge']]
+        if route['owner'] == context.seat:
+            return -0.5
+        return 0.5 if context.view['players'][route['owner']]['has_longest_route'] else 0.2
+    if card == 'SMITH':
+        return 0.5 * len(action['vertices'])
     return 0.0
 
 
 def followup_score(context, action):
     """Score of a ``progress_choice`` template (Spy pick, Deserter placement or removal, Commercial Harbor return)."""
+    if 'count' in action:  # Wedding, Saboteur and Master Merchant counts are filled in by the Builder itself
+        return 0.1
+    if 'card' in action:  # Spy: take the card with the best measured benefit per play
+        return 1.0 - CARD_RANK.index(action['card']) / len(CARD_RANK) if action['card'] in CARD_RANK else 0.0
+    if 'commodity' in action:  # Commercial Harbor return: give the commodity held in largest number
+        return 0.1 * context.hand.get(action['commodity'], 0) if action['commodity'] else 0.0
+    if 'vertex' in action:
+        if action['vertex'] is None:  # declining a Deserter knight is never right
+            return -1.0
+        if 'level' in action:  # Deserter placement: beside an own city defends it
+            near_city = any(context.own.get(n, {}).get('kind') in ('CITY', 'METROPOLIS') for n, _ in context.adj[action['vertex']])
+            return 0.5 + 0.5 * near_city
+        knight = context.view.get('knights', {}).get(action['vertex'], {})  # losing a knight to a rival's Deserter
+        return -0.3 * LEVELS.get(knight.get('level'), 0) - (0.5 if knight.get('active') else 0.0)
     return 0.1
 
 

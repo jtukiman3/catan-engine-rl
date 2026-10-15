@@ -219,3 +219,140 @@ def test_merchant_goes_on_the_resource_we_hold_most():
     on_fields = next(a for a in progress_templates(game) if a['hex'] == fields.id)
     on_forest = next(a for a in progress_templates(game) if a['hex'] == forest.id)
     assert card_score(ctx, on_forest) > card_score(ctx, on_fields)
+
+
+def test_bishop_prefers_the_hex_where_rivals_produce_and_hold_cards():
+    game = game_with('BISHOP')
+    rich = next(h for h in game.board.hexes.values() if h.number in (6, 8))
+    poor = next(h for h in game.board.hexes.values() if h.number in (2, 12))
+
+    def alone(h):  # a vertex touching no other numbered hex: on seed 31, poor.vertices[0] also touches an 8 and a 10
+        return next(v for v in h.vertices if all(o.id == h.id or not o.number for o in game.board.hexes.values() if v in o.vertices))
+    game.board.buildings[alone(rich)] = Building(1, BuildingKind.CITY)
+    game.board.buildings[alone(poor)] = Building(2, BuildingKind.SETTLEMENT)
+    give(game, 1, ORE=2)
+    give(game, 2, ORE=2)
+    ctx = context(game)
+    on_rich = next(a for a in progress_templates(game) if a['hex'] == rich.id)
+    on_poor = next(a for a in progress_templates(game) if a['hex'] == poor.id)
+    assert card_score(ctx, on_rich) > card_score(ctx, on_poor)
+
+
+def test_crane_reuses_the_improvement_score():
+    game = game_with('CRANE')
+    city = next(h for h in game.board.hexes.values() if h.terrain.name == 'FIELDS').vertices[0]
+    game.board.buildings[city] = Building(0, BuildingKind.CITY)
+    game.players[0].improvements['TRADE'] = 2
+    give(game, 0, CLOTH=2, PAPER=1, COIN=1)
+    observation = bot_observation(game, 0)
+    for seed in range(10):
+        action = scored_cards(seed).choose_action(observation)
+        assert action['card'] == 'CRANE' and action['track'] == 'TRADE'
+
+
+def test_medicine_beats_paying_full_price_for_the_same_city():
+    game = game_with('MEDICINE')
+    fields = next(h for h in game.board.hexes.values() if h.terrain.name == 'FIELDS')
+    game.board.buildings[fields.vertices[0]] = Building(0, BuildingKind.SETTLEMENT)
+    give(game, 0, ORE=3, GRAIN=2)
+    observation = bot_observation(game, 0)
+    for seed in range(10):
+        action = scored_cards(seed).choose_action(observation)
+        assert action == {'type': 'play_progress', 'card': 'MEDICINE', 'vertex': fields.vertices[0]}
+
+
+def test_spy_targets_the_fullest_hand_and_takes_the_best_card():
+    game = game_with('SPY')
+    game.players[1].progress_cards = ['MERCHANT_FLEET', 'ROAD_BUILDING', 'ALCHEMIST']
+    game.players[2].progress_cards = ['IRRIGATION']
+    bot = scored_cards(5)
+    observation = bot_observation(game, 0)
+    for seed in range(10):
+        action = scored_cards(seed).choose_action(observation)
+        assert action == {'type': 'play_progress', 'card': 'SPY', 'player': 1}
+    game.act(0, action)
+    assert game.phase == 'progress_choice'
+    pick = bot.choose_action(bot_observation(game, 0))
+    assert pick == {'type': 'progress_choice', 'card': 'ROAD_BUILDING'}
+
+
+def test_master_merchant_targets_the_largest_richer_hand():
+    game = game_with('MASTER_MERCHANT')
+    game.players[1].island_points = game.players[2].island_points = 8
+    give(game, 1, ORE=6)
+    give(game, 2, ORE=2)
+    observation = bot_observation(game, 0)
+    for seed in range(10):
+        action = scored_cards(seed).choose_action(observation)
+        assert action == {'type': 'play_progress', 'card': 'MASTER_MERCHANT', 'player': 1}
+
+
+def test_deserter_targets_the_strongest_knights():
+    game = game_with('DESERTER')
+    v1, v2 = sorted(game.board.vertices)[:2]
+    game.board.knights[v1] = Knight(1, KnightLevel.MIGHTY, True)
+    game.board.knights[v2] = Knight(2, KnightLevel.BASIC, False)
+    observation = bot_observation(game, 0)
+    for seed in range(10):
+        action = scored_cards(seed).choose_action(observation)
+        assert action == {'type': 'play_progress', 'card': 'DESERTER', 'player': 1}
+
+
+def test_diplomat_removes_a_rival_route_not_its_own():
+    game = game_with('DIPLOMAT')
+    edges = [e for e in game.board.edges.values() if RouteKind.ROAD in e.allows]
+    game.board.routes[edges[0].id] = Route(0, RouteKind.ROAD, built_turn=0)
+    game.board.routes[edges[-1].id] = Route(1, RouteKind.ROAD, built_turn=0)
+    ctx = context(game)
+    own = next(a for a in progress_templates(game) if a['edge'] == edges[0].id)
+    rival = next(a for a in progress_templates(game) if a['edge'] == edges[-1].id)
+    assert card_score(ctx, rival) > DEFAULT_WEIGHTS['card'] > card_score(ctx, own)
+
+
+def test_smith_promotes_two_knights_when_it_can():
+    game = game_with('SMITH')
+    game.players[0].improvements['POLITICS'] = 3
+    v1, v2 = sorted(game.board.vertices)[:2]
+    game.board.knights[v1] = Knight(0, KnightLevel.BASIC, True)
+    game.board.knights[v2] = Knight(0, KnightLevel.BASIC, True)
+    observation = bot_observation(game, 0)
+    for seed in range(10):
+        action = scored_cards(seed).choose_action(observation)
+        assert action['card'] == 'SMITH' and sorted(action['vertices']) == [v1, v2]
+
+
+def test_followup_choices_are_ranked():
+    game = game_with('SPY')
+    give(game, 0, PAPER=3, COIN=1)
+    ctx = context(game)
+    assert followup_score(ctx, {'type': 'progress_choice', 'card': 'ROAD_BUILDING'}) > followup_score(ctx, {'type': 'progress_choice', 'card': 'INTRIGUE'})
+    assert followup_score(ctx, {'type': 'progress_choice', 'commodity': 'PAPER'}) > followup_score(ctx, {'type': 'progress_choice', 'commodity': 'COIN'})
+    assert followup_score(ctx, {'type': 'progress_choice', 'vertex': None}) < 0
+    city = next(h for h in game.board.hexes.values() if h.terrain.name == 'FIELDS').vertices[0]
+    game.board.buildings[city] = Building(0, BuildingKind.CITY)
+    ctx = context(game)
+    beside, far = ctx.adj[city][0][0], next(v for v in sorted(ctx.adj) if v != city and all(n != city for n, _ in ctx.adj[v]))
+    assert followup_score(ctx, {'type': 'progress_choice', 'vertex': beside, 'level': 'BASIC'}) > followup_score(ctx, {'type': 'progress_choice', 'vertex': far, 'level': 'BASIC'})
+    v1, v2 = sorted(game.board.vertices)[:2]
+    game.board.knights[v1] = Knight(0, KnightLevel.MIGHTY, True)
+    game.board.knights[v2] = Knight(0, KnightLevel.BASIC, False)
+    ctx = context(game)
+    assert followup_score(ctx, {'type': 'progress_choice', 'vertex': v2}) > followup_score(ctx, {'type': 'progress_choice', 'vertex': v1})
+
+
+def test_equal_templates_are_still_played():
+    game = game_with('ENGINEER')
+    city = next(h for h in game.board.hexes.values() if h.terrain.name == 'FIELDS').vertices[0]
+    game.board.buildings[city] = Building(0, BuildingKind.CITY)
+    for policy in (flat_cards, scored_cards, timed_cards):
+        action = policy(5).choose_action(bot_observation(game, 0))
+        assert action == {'type': 'play_progress', 'card': 'ENGINEER', 'vertex': city}
+
+
+def test_choose_action_leaves_observation_unchanged():
+    game = game_with('INVENTOR')
+    game.board.buildings[hex_numbered(game, 3).vertices[0]] = Building(0, BuildingKind.SETTLEMENT)
+    obs = bot_observation(game, 0)
+    before = deepcopy(obs)
+    timed_cards(5).choose_action(obs)
+    assert obs == before
