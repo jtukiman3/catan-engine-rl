@@ -51,11 +51,11 @@ Inventor, Alchemist and Merchant Fleet plays realise more value?
 - Policy versions: `flat_cards@0106611a3a68` (behaviour `ee3f463d336e`),
   `scored_cards@06c62b7b3c40` (behaviour `b661566392bc`).
 
-Pre-registered decision rule (plan, Global Constraints): scored is "detected"
-better when the head-to-head win-rate difference has a board-bootstrap 95%
-interval entirely above zero, "not detected" when the interval reaches zero
-but the point estimate is at least zero, and "worse" when the point estimate
-is below zero. Effect targets on the scored arm: Inventor `pip_delta` at least
+Pre-registered decision rule (plan, Global Constraints), on the head-to-head
+win-rate difference: **detected better** when its board-bootstrap 95% interval
+is entirely above zero, **not worse** when the point estimate is at least zero
+but the interval touches zero, and **worse** when the point estimate is below
+zero. Effect targets on the scored arm: Inventor `pip_delta` at least
 +1.0, Alchemist `produced` at least 2.5, Merchant Fleet `trades` at least 0.5
 per play.
 
@@ -68,7 +68,7 @@ per play.
 | scored_cards | 1600 | 520 | 32.5% | +7.5pp | [+6.0 , +9.1] |
 | flat_cards | 1600 | 280 | 17.5% | -7.5pp | [-9.1 , -6.0] |
 
-Head-to-head scored − flat: +15.0pp, 95% [+12.0 , +18.1]. Verdict against the pre-registered rule: detected.
+Head-to-head scored − flat: +15.0pp, 95% [+12.0 , +18.1]. Verdict against the pre-registered rule: detected better.
 
 | card | metric | flat | scored | target |
 |---|---|---:|---:|---:|
