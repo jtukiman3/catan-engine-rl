@@ -335,7 +335,7 @@ PUBLIC_FIELDS: dict[str, tuple[str, ...] | None] = {
     "inventory": None,
     "cards": ("development_played", "knights_played", "progress_drawn", "progress_played", "event_die", "knights",
               "barbarian_defence", "defender_awards", "city_loss_exposure", "cities_lost", "improvements",
-              "metropolises", "walls"),
+              "metropolises", "walls", "progress_value", "improvement_value"),
     "efficiency": None,
 }
 # Card identities only the owner (or the other party) saw: full for the viewer, a count for others.

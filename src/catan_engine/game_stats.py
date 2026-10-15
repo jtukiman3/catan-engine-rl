@@ -100,6 +100,14 @@ ROUND_CHECKPOINTS = (5, 10, 15, 20, 25, 30, 40)
 EXPERIMENT_MODES = {"seafarers": ("new-shores", False), "cities_knights": ("base", True),
                     "combined": ("new-shores", True)}
 TRACKS = ("SCIENCE", "TRADE", "POLITICS")
+PROGRESS_CARDS = tuple(sorted({card for deck in _rules.PROGRESS_DECKS.values() for card in deck}))
+AUTO_VP_CARDS = ("CONSTITUTION", "PRINTER")  # drawn straight into the score, never "played"
+MEDICINE_COST = {"ORE": 2, "GRAIN": 1}
+# Ledger causes that are one progress card's doing: cause -> card.
+CARD_CAUSES = {"resource_monopoly": "RESOURCE_MONOPOLY", "trade_monopoly": "TRADE_MONOPOLY", "wedding": "WEDDING",
+               "master_merchant": "MASTER_MERCHANT", "steal_bishop": "BISHOP", "saboteur": "SABOTEUR"}
+VALUE_FIELDS = ("played", "cards_gained", "cards_taken", "cards_saved", "cards_lost", "vp")
+KNIGHT_USE = ("moved", "displaced_made", "displaced_suffered", "retreats", "chases", "deserter_lost", "deserter_gained")
 
 
 class Unsupported(Exception):
@@ -550,6 +558,7 @@ class _Roll:
     produced: list[Counter]
     outstanding_gold: int = 0
     closed: bool = False
+    alchemist: bool = False
 
 
 class _Analysis:
@@ -633,6 +642,14 @@ class _Analysis:
         self.defence = [0] * n
         self.defender_awards = [0] * n
         self.barbarian_attacks: list[dict[str, Any]] = []
+        # C&K value roll-ups: knight usage, Inventor swaps, per-card extras and improvement timing
+        self.knight_use = [Counter() for _ in range(n)]
+        self.inventor_swaps: list[dict[str, Any]] = []
+        self.inventor_pips = [[0, 0] for _ in range(n)]  # [own swaps, others' swaps]
+        self.card_extra: list[dict[str, Counter]] = [defaultdict(Counter) for _ in range(n)]
+        self.level_turns: list[dict[str, dict[int, int]]] = [{track: {} for track in TRACKS} for _ in range(n)]
+        self.mighty_promotions = [0] * n
+        self.step_pre: dict[str, Any] = {}
         self.negotiation = [Counter() for _ in range(n)]
         self.vertex_hexes: dict[str, list[str]] = defaultdict(list)
         for hex_ in game.board.hexes.values():
@@ -705,7 +722,8 @@ class _Analysis:
         empty = lambda: [Counter() for _ in range(self.n)]
         roll = _Roll(index=done, episode=f"roll-{done}", turn=self.step_turn, roller=pid, total=sum(dice),
                      chosen=self.step_kind != "roll", expected=self._expected_rates(),
-                     nominal=empty(), blocked=empty(), shortage=empty(), produced=empty())
+                     nominal=empty(), blocked=empty(), shortage=empty(), produced=empty(),
+                     alchemist=self.step_kind == "play_progress")
         self.rolls.append(roll)
         self.current_roll = roll
         self.episode = roll.episode
@@ -932,6 +950,7 @@ class _Analysis:
         pick, second_round = g.setup_index + 1, g.setup_index >= len(g.players)
         public = ([g._score(i, reveal_vp=False) for i in range(self.n)]
                   if kind in ("accept_trade", "maritime_trade") else None)
+        self.step_pre = self._pre_step(action, card, choice)
         self.step_entries = []
         before, banks_before = _hands(g), _banks(g)
         if injected:
@@ -951,7 +970,7 @@ class _Analysis:
         self._reconcile(before, after, banks_before, _banks(g), kind)
         self._gold_cleanup()
         self._observe(player, action, pre_phase, island_points, settled, new_dev, inactive, choice, trade,
-                      own_route, before)
+                      own_route, before, self.step_pre)
         if candidates is not None:
             self._record_pick(player, action.get("vertex"), candidates, pick, second_round)
         elif kind == "accept_trade" and trade:
@@ -989,6 +1008,38 @@ class _Analysis:
         self._track_vp()
         self.chain = self.episode if g.phase in CHAIN_PHASES else None
         self.step += 1
+
+    def _pre_step(self, action, card, choice) -> dict[str, Any]:
+        """State a step destroys that the C&K roll-ups need: knight owners and levels, Inventor numbers."""
+        g, kind, pre = self.game, action["type"], {}
+        knights = g.board.knights
+        if kind == "displace_knight" and (victim := knights.get(action.get("to_vertex"))):
+            pre["knight_owner"] = victim.owner
+        elif kind == "play_progress" and card == "INTRIGUE" and (victim := knights.get(action.get("vertex"))):
+            pre["knight_owner"] = victim.owner
+        elif kind == "play_progress" and card == "INVENTOR" and g.cities_knights:
+            hexes = [g.board.hexes.get(action.get(key)) for key in ("hex_a", "hex_b")]
+            if all(hexes):
+                pre["inventor"] = ([h.number for h in hexes], self._seat_pips())
+        elif kind == "promote_knight" and (knight := knights.get(action.get("vertex"))):
+            pre["levels"] = [int(knight.level)]
+        elif kind == "play_progress" and card == "SMITH":
+            pre["levels"] = [int(knights[v].level) for v in action.get("vertices") or [] if v in knights]
+        elif (kind == "progress_choice" and choice and choice["kind"] == "deserter_remove"
+              and (knight := knights.get(action.get("vertex")))):
+            pre["knight_level"] = int(knight.level)
+        return pre
+
+    def _seat_pips(self) -> list[int]:
+        """Number-token pips on the hexes each seat's buildings touch (one count per hex, any building)."""
+        g = self.game
+        totals = [0] * self.n
+        for hex_ in g.board.hexes.values():
+            weight = pips(hex_.number)
+            if weight:
+                for seat in {b.owner for v in hex_.vertices if (b := g.board.buildings.get(v))}:
+                    totals[seat] += weight
+        return totals
 
     def _attribute_steal(self, thief, action, token, before, after) -> None:
         victim = action.get("victim")
@@ -1080,7 +1131,7 @@ class _Analysis:
             self._move("bank", player, index, _hands(self.game)[player][index] - before[player][index],
                        "progress", detail=card)
         elif card == "MEDICINE":
-            self._pay(player, {"ORE": 2, "GRAIN": 1}, "build_city", detail="medicine")
+            self._pay(player, MEDICINE_COST, "build_city", detail="medicine")
         elif card == "CRANE" and level is not None:
             self._move(player, "commodity_bank", _rules.IMPROVEMENT_COMMODITY[action["track"]], level,
                        "improve_city", detail="crane")
@@ -1101,12 +1152,21 @@ class _Analysis:
         if kind == "saboteur":
             for name, n in _counts(action.get("cards")).items():
                 self._move(target, _bank_of(NAME_INDEX[name]), name, n, "saboteur")
+                self.card_extra[actor]["SABOTEUR"]["opponent_discards"] += n
+        elif kind == "deserter_remove" and "knight_level" in self.step_pre:
+            level = self.step_pre["knight_level"]
+            self.knight_use[target]["deserter_lost"] += 1
+            self.card_extra[actor]["DESERTER"]["strength_removed"] += level
+            self.card_extra[target]["DESERTER"]["strength_lost"] += level
+        elif kind == "deserter_place" and action.get("vertex") is not None:
+            self.knight_use[actor]["deserter_gained"] += 1
         elif kind in ("wedding", "master_merchant"):
             for name, n in _counts(action.get("cards")).items():
                 self._move(target, actor, name, n, kind)
         elif kind == "commercial_return" and action.get("commodity"):
             self._move(actor, target, choice["offered"], 1, "commercial_harbor")
             self._move(target, actor, action["commodity"], 1, "commercial_harbor")
+            self.card_extra[actor]["COMMERCIAL_HARBOR"]["exchanges"] += 1
         elif kind == "spy":
             self.spy[actor]["gained"] += 1
             self.spy[target]["lost"] += 1
@@ -1153,9 +1213,23 @@ class _Analysis:
         return f"{rate}:1"
 
     def _observe(self, player, action, pre_phase, island_points, settled, new_dev, inactive, choice, trade,
-                 own_route, before) -> None:
+                 own_route, before, pre) -> None:
         kind, g, turn = action["type"], self.game, self.step_turn
         p = g.players[player]
+        extra = self.card_extra[player]
+        knights = self.knight_use[player]
+
+        def displaced(victim: int | None, card: str | None = None) -> None:
+            knights["displaced_made"] += 1
+            if victim is not None:
+                self.knight_use[victim]["displaced_suffered"] += 1
+                if card:
+                    self.card_extra[victim][card]["displaced_suffered"] += 1
+
+        def level_reached(track: str) -> None:
+            level = p.improvements.get(track, 0)
+            if level and level not in self.level_turns[player][track]:
+                self.level_turns[player][track][level] = turn
 
         def built(name: str, amount: int = 1) -> None:
             if amount > 0:
@@ -1172,6 +1246,11 @@ class _Analysis:
                 built(piece)
             else:
                 built(f"{'diplomat' if self.free_origin == 'diplomat' else 'free'}_{piece}")
+                if self.free_origin == "diplomat":
+                    extra["DIPLOMAT"]["own_relocations"] += 1
+                if g.cities_knights and self.free_origin == "road_building":
+                    cost = _rules.SHIP_COST if piece == "ship" else _rules.ROAD_COST
+                    extra["ROAD_BUILDING"]["cards_saved"] += sum(cost.values())
         elif kind == "build_settlement":
             built("settlement")
             if p.island_points > island_points or len(p.settled_islands - p.home_islands) > settled:
@@ -1192,30 +1271,66 @@ class _Analysis:
             built("knight")
         elif kind == "promote_knight":
             built("knight_promotion")
+            self.mighty_promotions[player] += sum(level == int(_rules.KnightLevel.STRONG) for level in pre.get("levels", []))
         elif kind == "activate_knight":
             built("knight_activation")
         elif kind == "build_wall":
             built("wall")
         elif kind == "improve_city":
             built(f"improvement_{str(action.get('track')).lower()}")
+            level_reached(str(action.get("track")))
+        elif kind == "move_knight":
+            knights["moved"] += 1
+        elif kind == "displace_knight":
+            displaced(pre.get("knight_owner"))
+        elif kind == "retreat_knight":
+            knights["retreats"] += 1
+        elif kind == "chase_token":
+            knights["chases"] += 1
+            knights[f"chase_{action.get('token')}"] += 1
         elif kind == "play_progress":
             card = action.get("card")
             self.progress_played[player][card] += 1
             if card == "MEDICINE":
                 built("city")
+                extra[card]["cards_saved"] += sum(_rules.CITY_COST.values()) - sum(MEDICINE_COST.values())
             elif card == "ENGINEER":
                 built("wall")
+                extra[card]["cards_saved"] += sum(_rules.WALL_COST.values())
             elif card == "CRANE":
                 built(f"improvement_{str(action.get('track')).lower()}")
+                level_reached(str(action.get("track")))
+                extra[card]["cards_saved"] += 1  # the new level costs its number in commodities; Crane takes one less
             elif card == "SMITH":
-                built("knight_promotion", len(action.get("vertices") or []))
+                promoted = len(action.get("vertices") or [])
+                built("knight_promotion", promoted)
+                extra[card]["cards_saved"] += promoted * sum(_rules.KNIGHT_COST.values())
+                self.mighty_promotions[player] += sum(level == int(_rules.KnightLevel.STRONG)
+                                                      for level in pre.get("levels", []))
             elif card == "WARLORD":
-                built("knight_activation", inactive - sum(k.owner == player and not k.active
-                                                          for k in g.board.knights.values()))
+                activated = inactive - sum(k.owner == player and not k.active for k in g.board.knights.values())
+                built("knight_activation", activated)
+                extra[card]["cards_saved"] += activated * sum(_rules.ACTIVATE_COST.values())
             elif card == "ROAD_BUILDING":
                 self.free_origin = "road_building"
             elif card == "DIPLOMAT":
-                self.free_origin = "diplomat" if own_route is not None and own_route.owner == player else None
+                own = own_route is not None and own_route.owner == player
+                self.free_origin = "diplomat" if own else None
+                if own:
+                    extra[card]["own_routes_removed"] += 1
+                    extra[card]["own_relocations"] += 0  # counted when the replacement is actually built
+                else:
+                    extra[card]["opponent_routes_removed"] += 1
+            elif card == "INTRIGUE":
+                extra[card]["displaced"] += 1
+                displaced(pre.get("knight_owner"), card)
+            elif card == "INVENTOR" and "inventor" in pre:
+                numbers, before_pips = pre["inventor"]
+                delta = [after - before for before, after in zip(before_pips, self._seat_pips())]
+                self.inventor_swaps.append({"turn": turn, "player": player, "hex_a": action.get("hex_a"),
+                                            "hex_b": action.get("hex_b"), "numbers": numbers, "pip_delta": delta})
+                for seat, change in enumerate(delta):
+                    self.inventor_pips[seat][seat != player] += change
         elif kind == "discard_progress":
             self.progress_discarded[player][action.get("card")] += 1
         elif kind == "choose_city_loss":
@@ -1636,15 +1751,90 @@ class _Analysis:
                         "built": builds["knight"], "promoted": builds["knight_promotion"],
                         "activated": builds["knight_activation"],
                         "on_board": sum(k.owner == seat for k in g.board.knights.values()),
-                        "strength_on_board": sum(int(k.level) for k in g.board.knights.values() if k.owner == seat)},
+                        "strength_on_board": sum(int(k.level) for k in g.board.knights.values() if k.owner == seat),
+                        **{name: self.knight_use[seat][name] for name in KNIGHT_USE},
+                        "chases_by_token": _sparse({token: self.knight_use[seat][f"chase_{token}"]
+                                                    for token in ("robber", "pirate")})},
                     "barbarian_defence": self.defence[seat], "defender_awards": self.defender_awards[seat],
                     "city_loss_exposure": self.city_loss_exposure[seat], "cities_lost": self.cities_lost[seat],
                     "improvements": dict(p.improvements),
                     "metropolises": owned[BuildingKind.METROPOLIS],
                     "walls": sum(v in g.walls and b.owner == seat for v, b in g.board.buildings.items()),
+                    "progress_value": self._progress_value(seat, ins, outs, rates),
+                    "improvement_value": self._improvement_value(seat, ins, outs, rates),
                 })
             result.append(seat_box)
         return result
+
+    def _progress_value(self, seat: int, ins, outs, rates) -> dict[str, dict[str, int]]:
+        """Realised benefit per progress card this seat played or was hit by, in cards and VP."""
+        g = self.game
+        value: dict[str, Counter] = defaultdict(Counter)
+        for card, n in self.progress_played[seat].items():
+            value[card]["played"] += n
+        for card in AUTO_VP_CARDS:
+            drawn = self.progress_cards_drawn[seat][card]
+            if drawn:
+                value[card]["played"] += drawn
+                value[card]["vp"] += drawn
+        for entry in self.ledger:
+            if entry.cause == "progress" and entry.target == seat and entry.detail:
+                value[entry.detail]["cards_gained"] += entry.count  # Irrigation, Mining
+            elif entry.cause in CARD_CAUSES:
+                card = CARD_CAUSES[entry.cause]
+                if entry.target == seat:
+                    value[card]["cards_taken"] += entry.count
+                elif entry.source == seat:
+                    value[card]["cards_lost"] += entry.count
+        for label, card in (("2:1 merchant", "MERCHANT"), ("2:1 merchant_fleet", "MERCHANT_FLEET")):
+            row = rates.get(label)
+            if row:
+                value[card]["trades"] += row["trades"]
+                value[card]["discount_saved"] += row["discount_saved"]
+                value[card]["cards_saved"] += row["discount_saved"]
+        if self.spy[seat]["gained"] or self.spy[seat]["lost"]:
+            value["SPY"]["cards_taken"] += self.spy[seat]["gained"]
+            value["SPY"]["cards_lost"] += self.spy[seat]["lost"]
+        produced = sum(sum(roll.produced[seat].values()) for roll in self.rolls if roll.alchemist and roll.roller == seat)
+        if produced or value["ALCHEMIST"]["played"]:
+            value["ALCHEMIST"]["produced"] += produced
+        merchant = getattr(g, "merchant", None)
+        if merchant and merchant.get("owner") == seat:
+            value["MERCHANT"]["vp"] += 1
+        own, others = self.inventor_pips[seat]
+        if own or others or value["INVENTOR"]["played"]:
+            value["INVENTOR"].update({"pip_delta": own, "pip_delta_from_others": others})
+        for card, extra in self.card_extra[seat].items():
+            for key, n in extra.items():
+                value[card][key] += n
+        result = {}
+        for card in sorted(value):
+            counter = value[card]
+            if not any(counter.values()):
+                continue
+            row = {field: counter[field] for field in VALUE_FIELDS}
+            row["benefit"] = row["cards_gained"] + row["cards_taken"] + row["cards_saved"]
+            row.update({key: n for key, n in sorted(counter.items()) if key not in VALUE_FIELDS})
+            result[card] = row
+        return result
+
+    def _improvement_value(self, seat: int, ins, outs, rates) -> dict[str, dict[str, Any]]:
+        """Per track: level and when it was reached, commodities spent, draws, metropolis and the level-3 benefit."""
+        g, p = self.game, self.game.players[seat]
+        spent = outs.get("improve_city")
+        metropolis = {held for v, held in getattr(g, "metropolis_tracks", {}).items()
+                      if (b := g.board.buildings.get(v)) and b.owner == seat}
+        house = rates.get("2:1 trading_house") or {"trades": 0, "discount_saved": 0}
+        benefit = {"SCIENCE": {"aqueduct_cards": sum(ins["aqueduct"]) if "aqueduct" in ins else 0},
+                   "TRADE": {"trading_house_trades": house["trades"], "trading_house_saved": house["discount_saved"]},
+                   "POLITICS": {"mighty_promotions": self.mighty_promotions[seat]}}
+        return {track: {"level": p.improvements.get(track, 0),
+                        "commodities_spent": spent[NAME_INDEX[_rules.IMPROVEMENT_COMMODITY[track].name]] if spent else 0,
+                        "level_turns": {str(level): turn for level, turn in sorted(self.level_turns[seat][track].items())},
+                        "draws": self.progress_drawn[seat][track],
+                        "metropolis": track in metropolis,
+                        **benefit[track]}
+                for track in TRACKS}
 
     def _vp_sources(self, seat: int) -> dict[str, int]:
         """Mutually exclusive end-state VP: settlement 1, city 2, metropolis 4."""
@@ -1887,6 +2077,7 @@ def _run(record: GameRecord, game: SeafarersGame | None, *, verify: bool, ledger
                               "chosen_rolls_excluded": sum(analysis.chosen_rolls)}},
         "board": analysis.board, "placements": analysis.picks,
         "barbarian_attacks": analysis.barbarian_attacks if record.cities_knights else None,
+        "inventor_swaps": analysis.inventor_swaps if record.cities_knights else None,
         "ledger_entries": len(analysis.ledger), "reconciled": reconciled,
         "unattributed_cards": analysis.unattributed_cards,
         "bank_unattributed_cards": analysis.bank_unattributed_cards, "waterfall_mismatches": mismatches,
@@ -1928,6 +2119,17 @@ def _path(box: Any, *keys: str) -> Any:
 
 def _total(value: Any) -> int | None:
     return sum(value.values()) if isinstance(value, dict) else None
+
+
+def _card_benefit(seat: dict[str, Any], card: str) -> int | None:
+    """Realised benefit of a progress card the seat played; None when it never played it (or outside C&K)."""
+    row = _path(seat, "cards", "progress_value", card)
+    return row["benefit"] if row and row.get("played") else None
+
+
+def _ck_only(seat: dict[str, Any], value: Any) -> Any:
+    """``value`` in a Cities & Knights box score, None elsewhere (the C&K card block is absent otherwise)."""
+    return value if "progress_value" in seat.get("cards", {}) else None
 
 
 def _count(seat: dict[str, Any], *names: str) -> int:
@@ -2004,6 +2206,14 @@ METRICS: dict[str, Any] = {
     "barbarian_defence": lambda s, g: s["cards"].get("barbarian_defence"),
     "cities_lost": lambda s, g: s["cards"].get("cities_lost"),
     "metropolises": lambda s, g: s["cards"].get("metropolises"),
+    "knight_moves": lambda s, g: _path(s, "cards", "knights", "moved"),
+    "displacements_made": lambda s, g: _path(s, "cards", "knights", "displaced_made"),
+    "knight_chases": lambda s, g: _path(s, "cards", "knights", "chases"),
+    "inventor_swaps": lambda s, g: _ck_only(s, _path(s, "cards", "progress_value", "INVENTOR", "played") or 0),
+    **{f"progress_value_{card}": (lambda card: lambda s, g: _card_benefit(s, card))(card) for card in PROGRESS_CARDS},
+    **{f"improvement_{track.lower()}_level": (lambda track: lambda s, g: _path(s, "cards", "improvement_value",
+                                                                                track, "level"))(track)
+       for track in TRACKS},
     **{f"vp_{source}": (lambda source: lambda s, g: s["vp_sources"][source])(source) for source in VP_SOURCES},
 }
 SPLIT_METRICS = ("vp_per_turn", "luck", "blocked_cards", "cards_stolen_from_you", "discarded",

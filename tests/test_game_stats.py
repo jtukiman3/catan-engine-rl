@@ -13,7 +13,7 @@ import sys
 import pytest
 
 from catan_engine import game_stats as gs
-from catan_engine.model import Building, BuildingKind, Commodity, Knight, KnightLevel, Resource, RouteKind, Terrain
+from catan_engine.model import Building, BuildingKind, Commodity, Knight, KnightLevel, Resource, Route, RouteKind, Terrain
 from catan_engine.rl import RandomPolicy, SeafarersEnv
 from catan_engine.seafarers import TERRAIN_RESOURCE, SeafarersGame
 
@@ -930,3 +930,205 @@ def test_pre_roll_actions_belong_to_their_own_round_and_snapshots_precede_them()
     assert [s["round"] for s in ended["seats"][1]["rounds"]] == [1]
     final = box["seats"][0]["final_state"]
     assert final["hand"] == {"ORE": 2, "GRAIN": 2} and final["vp"] == 0 and final["round"] == 1  # complete rounds
+
+
+# ---------- C&K value roll-ups: knight usage, Inventor, progress cards and improvements ----------
+
+def _path_vertices(game, hex_, count):
+    """``count`` consecutive vertices around ``hex_`` with the edges joining them (a road path)."""
+    vertices = list(hex_.vertices)
+    chain = [vertices[0]]
+    while len(chain) < count:
+        for edge in game.board.incident_edges(chain[-1]):
+            other = edge.other(chain[-1])
+            if other in hex_.vertices and other not in chain:
+                chain.append(other)
+                break
+    edges = [next(e.id for e in game.board.incident_edges(a) if e.other(a) == b) for a, b in zip(chain, chain[1:])]
+    return chain, edges
+
+
+def _road(game, owner, *edge_ids):
+    for edge_id in edge_ids:
+        game.board.routes[edge_id] = Route(owner, RouteKind.ROAD)
+
+
+def test_knight_moves_displacements_and_retreats_are_counted_for_both_sides():
+    game = position(ck=True, phase="action")
+    hex_ = land(game, number=5)
+    (a, b, c, d, e), (ab, bc, cd, de) = _path_vertices(game, hex_, 5)
+    _road(game, 0, ab)
+    _road(game, 1, bc)
+    _road(game, 0, de)
+    game.board.knights.update({a: Knight(0, KnightLevel.STRONG, True), b: Knight(1, KnightLevel.BASIC, True),
+                               d: Knight(0, KnightLevel.BASIC, True)})
+    decisions = [act(0, type="move_knight", from_vertex=d, to_vertex=e),
+                 act(0, type="displace_knight", from_vertex=a, to_vertex=b),
+                 act(1, type="retreat_knight", vertex=c)]
+    box = assert_exact(gs.analyze_position(game, decisions))
+    mover, victim = box["seats"][0]["cards"]["knights"], box["seats"][1]["cards"]["knights"]
+    assert mover["moved"] == 1 and mover["displaced_made"] == 1 and mover["displaced_suffered"] == 0
+    assert victim["displaced_suffered"] == 1 and victim["retreats"] == 1 and victim["displaced_made"] == 0
+    assert mover["chases"] == 0 and mover["deserter_lost"] == 0
+
+
+def test_a_knight_chasing_the_robber_is_a_chase_not_a_move():
+    game = position(ck=True, phase="action")
+    game.barbarians_have_attacked = True
+    robber = game.board.hexes[game.board.robber_hex] if game.board.robber_hex else None
+    if robber is None or robber.terrain is Terrain.SEA:
+        robber = land(game, number=5)
+        game.board.robber_hex = robber.id
+    vertex = robber.vertices[0]
+    game.board.knights[vertex] = Knight(0, KnightLevel.BASIC, True)
+    target = land(game, exclude=(robber.id,))
+    box = assert_exact(gs.analyze_position(game, [act(0, type="chase_token", knight_vertex=vertex, token="robber",
+                                                      hex=target.id)]))
+    knights = box["seats"][0]["cards"]["knights"]
+    assert knights["chases"] == 1 and knights["chases_by_token"] == {"robber": 1} and knights["moved"] == 0
+    assert box["seats"][0]["transfers"]["robber_moves"] == 1
+
+
+def test_deserter_counts_the_strength_removed_and_the_knight_gained():
+    game = position(ck=True, phase="action")
+    hex_ = land(game, number=5)
+    (a, b, c), (ab, bc) = _path_vertices(game, hex_, 3)
+    _road(game, 0, ab)
+    game.board.knights[c] = Knight(1, KnightLevel.STRONG, False)
+    game.players[0].progress_cards = ["DESERTER"]
+    decisions = [{"player": 0, "action": {"type": "play_progress", "card": "DESERTER", "player": 1}},
+                 act(1, type="progress_choice", vertex=c),
+                 act(0, type="progress_choice", vertex=b, level="STRONG")]
+    box = assert_exact(gs.analyze_position(game, decisions))
+    actor, victim = box["seats"][0]["cards"], box["seats"][1]["cards"]
+    assert actor["knights"]["deserter_gained"] == 1 and victim["knights"]["deserter_lost"] == 1
+    assert actor["progress_value"]["DESERTER"]["played"] == 1
+    assert actor["progress_value"]["DESERTER"]["strength_removed"] == 2
+    assert victim["progress_value"]["DESERTER"] == {"played": 0, "cards_gained": 0, "cards_taken": 0,
+                                                     "cards_saved": 0, "cards_lost": 0, "vp": 0, "benefit": 0,
+                                                     "strength_lost": 2}
+    assert "DESERTER" not in box["seats"][2]["cards"]["progress_value"]
+    # The ranking metric is the player's realised benefit: a seat that was only hit by the card has none.
+    assert gs.seat_metrics(box["seats"][0], box["game"])["progress_value_DESERTER"] == 0.0
+    assert gs.seat_metrics(box["seats"][1], box["game"])["progress_value_DESERTER"] is None
+
+
+def test_inventor_swaps_are_logged_with_the_pip_change_for_every_seat():
+    game = position(ck=True, phase="action")
+    mine, other = land(game, number=5), land(game, number=3)
+    vertex = private_vertices(game, mine, numbers=(other.number,))[0]
+    game.board.buildings[vertex] = Building(0, SETTLEMENT)
+    rival = private_vertices(game, other, numbers=(mine.number,))[0]
+    game.board.buildings[rival] = Building(1, CITY)
+    game.players[0].progress_cards = ["INVENTOR"]
+    order = list(game.board.hexes)  # the engine lists swaps in board order
+    hex_a, hex_b = sorted([mine, other], key=lambda h: order.index(h.id))
+    box = assert_exact(gs.analyze_position(game, [act(0, type="play_progress", card="INVENTOR",
+                                                      hex_a=hex_a.id, hex_b=hex_b.id)]))
+    assert box["game"]["inventor_swaps"] == [{"turn": 10, "player": 0, "hex_a": hex_a.id, "hex_b": hex_b.id,
+                                              "numbers": [hex_a.number, hex_b.number], "pip_delta": [-2, 2, 0]}]
+    value = box["seats"][0]["cards"]["progress_value"]["INVENTOR"]
+    assert value["played"] == 1 and value["pip_delta"] == -2 and value["pip_delta_from_others"] == 0
+    hit = box["seats"][1]["cards"]["progress_value"]["INVENTOR"]
+    assert hit["played"] == 0 and hit["pip_delta"] == 0 and hit["pip_delta_from_others"] == 2
+    assert "INVENTOR" not in box["seats"][2]["cards"]["progress_value"]
+
+
+def test_merchant_fleet_value_is_its_trades_and_the_discount_they_saved():
+    game = position(ck=True, phase="action")
+    game.players[0].resources[Resource.ORE] = 4
+    game.players[0].progress_cards = ["MERCHANT_FLEET"]
+    decisions = [act(0, type="play_progress", card="MERCHANT_FLEET", material="ORE"),
+                 act(0, type="maritime_trade", give="ORE", get="BRICK", count=2)]
+    box = assert_exact(gs.analyze_position(game, decisions))
+    seat = box["seats"][0]
+    assert seat["trading"]["bank_by_rate"]["2:1 merchant_fleet"] == {"trades": 1, "given": 4, "received": 2,
+                                                                     "discount_saved": 4}
+    fleet = seat["cards"]["progress_value"]["MERCHANT_FLEET"]
+    assert fleet["played"] == 1 and fleet["trades"] == 1 and fleet["discount_saved"] == 4
+    assert fleet["cards_saved"] == 4 and fleet["benefit"] == 4 and fleet["cards_gained"] == 0
+
+
+def test_medicine_and_crane_savings_use_the_engine_costs():
+    game = position(ck=True, phase="action")
+    hex_ = land(game, number=5)
+    vertex = private_vertices(game, hex_)[0]
+    game.board.buildings[vertex] = Building(0, SETTLEMENT)
+    game.players[0].resources.update({Resource.ORE: 2, Resource.GRAIN: 1})
+    game.players[0].commodities[Commodity.PAPER] = 1
+    game.players[0].improvements["SCIENCE"] = 1
+    game.players[0].progress_cards = ["MEDICINE", "CRANE"]
+    decisions = [act(0, type="play_progress", card="MEDICINE", vertex=vertex),
+                 act(0, type="play_progress", card="CRANE", track="SCIENCE")]
+    box = assert_exact(gs.analyze_position(game, decisions))
+    value = box["seats"][0]["cards"]["progress_value"]
+    assert value["MEDICINE"]["cards_saved"] == 2 and value["MEDICINE"]["benefit"] == 2  # 5-card city for 3
+    assert value["CRANE"]["cards_saved"] == 1  # level 2 costs 2 commodities, Crane takes 1
+    science = box["seats"][0]["cards"]["improvement_value"]["SCIENCE"]
+    assert science == {"level": 2, "commodities_spent": 1, "level_turns": {"2": 10}, "draws": 0,
+                       "metropolis": False, "aqueduct_cards": 0}
+    assert box["seats"][0]["cards"]["improvement_value"]["TRADE"]["level"] == 0
+
+
+def test_aqueduct_cards_are_the_science_track_benefit():
+    game = position("new-shores", 4, ck=True)
+    gold = land(game, terrain=Terrain.GOLD)
+    game.board.buildings[private_vertices(game, gold)[0]] = Building(0, SETTLEMENT)
+    game.players[1].improvements["SCIENCE"] = 3
+    decisions = [roll(0, gold.number, "TRADE"), act(0, type="choose_gold", resources=["ORE"]),
+                 act(1, type="choose_aqueduct", resource="BRICK")]
+    box = assert_exact(gs.analyze_position(game, decisions))
+    science = box["seats"][1]["cards"]["improvement_value"]["SCIENCE"]
+    assert science["level"] == 3 and science["aqueduct_cards"] == 1 and science["level_turns"] == {}
+    assert box["seats"][1]["cards"]["improvement_value"]["TRADE"] == {
+        "level": 0, "commodities_spent": 0, "level_turns": {}, "draws": 0, "metropolis": False,
+        "trading_house_trades": 0, "trading_house_saved": 0}
+
+
+def test_a_promotion_to_mighty_is_the_politics_track_benefit():
+    game = position(ck=True, phase="action")
+    hex_ = land(game, number=5)
+    (a, b), (ab,) = _path_vertices(game, hex_, 2)
+    _road(game, 0, ab)
+    game.board.knights[a] = Knight(0, KnightLevel.STRONG, True)
+    game.players[0].improvements["POLITICS"] = 3
+    game.players[0].resources.update({Resource.WOOL: 1, Resource.ORE: 1})
+    box = assert_exact(gs.analyze_position(game, [act(0, type="promote_knight", vertex=a)]))
+    politics = box["seats"][0]["cards"]["improvement_value"]["POLITICS"]
+    assert politics["level"] == 3 and politics["mighty_promotions"] == 1
+    assert box["seats"][0]["cards"]["knights"]["promoted"] == 1
+
+
+def test_ck_value_metrics_are_none_outside_cities_and_knights_and_when_never_played():
+    base = assert_exact(gs.analyze_position(position(), [roll(0, 4)]))
+    metrics = gs.seat_metrics(base["seats"][0], base["game"])
+    assert metrics["knight_moves"] is None and metrics["progress_value_MERCHANT_FLEET"] is None
+    assert metrics["improvement_science_level"] is None and metrics["inventor_swaps"] is None
+    game = position(ck=True, phase="action")
+    game.players[0].resources[Resource.ORE] = 4
+    game.players[0].progress_cards = ["MERCHANT_FLEET"]
+    ck = assert_exact(gs.analyze_position(game, [act(0, type="play_progress", card="MERCHANT_FLEET", material="ORE"),
+                                                 act(0, type="maritime_trade", give="ORE", get="BRICK", count=2)]))
+    metrics = gs.seat_metrics(ck["seats"][0], ck["game"])
+    assert metrics["progress_value_MERCHANT_FLEET"] == 4.0 and metrics["progress_value_MEDICINE"] is None
+    assert metrics["knight_moves"] == 0.0 and metrics["inventor_swaps"] == 0.0
+    assert metrics["improvement_science_level"] == 0.0 and metrics["displacements_made"] == 0.0
+    assert all(f"progress_value_{card}" in gs.METRICS for deck in gs._rules.PROGRESS_DECKS.values() for card in deck)
+
+
+def test_diplomat_counts_a_relocation_only_when_the_free_route_is_built():
+    def play(replace: bool):
+        game = position(ck=True, phase="action")
+        hex_ = land(game, number=5)
+        (a, b, c, d), (ab, bc, cd) = _path_vertices(game, hex_, 4)
+        _road(game, 0, ab, bc)
+        game.players[0].progress_cards = ["DIPLOMAT"]
+        follow = act(0, type="build_route", edge=cd, kind="ROAD") if replace else act(0, type="finish_road_building")
+        box = assert_exact(gs.analyze_position(game, [act(0, type="play_progress", card="DIPLOMAT", edge=ab), follow]))
+        seat = box["seats"][0]
+        return seat["cards"]["progress_value"]["DIPLOMAT"], seat["building"]["counts"]
+
+    value, counts = play(replace=True)
+    assert value["own_routes_removed"] == 1 and value["own_relocations"] == 1 and counts.get("diplomat_road") == 1
+    value, counts = play(replace=False)
+    assert value["own_routes_removed"] == 1 and value["own_relocations"] == 0 and "diplomat_road" not in counts

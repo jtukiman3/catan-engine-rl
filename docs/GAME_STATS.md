@@ -288,6 +288,41 @@ in the box score JSON.
       strength. Also barbarian defence contributed, Defender awards,
       `city_loss_exposure` (lost attacks while you held a plain city), cities
       lost, improvement levels, metropolises and walls.
+    - C&K knight usage (`cards.knights`): `moved`, `displaced_made`,
+      `displaced_suffered` (Intrigue included on both sides), `retreats`,
+      `chases` with `chases_by_token` (robber, pirate), `deserter_lost` and
+      `deserter_gained` (a replacement knight placed after a Deserter play).
+    - C&K `progress_value`, keyed by progress card, for cards the seat played
+      or was hit by. Each row has `played`, `cards_gained` (Irrigation,
+      Mining), `cards_taken` (Monopolies, Wedding, Master Merchant, Bishop,
+      Spy), `cards_saved` (Medicine, Crane, Engineer, Smith, Warlord and Road
+      Building at the engine's costs; Merchant and Merchant Fleet the
+      `discount_saved` of their 2:1 trades), `cards_lost` (what the card took
+      from this seat), `vp` (Constitution and Printer, counted as played when
+      drawn; Merchant when held at the end) and `benefit` = gained + taken +
+      saved. Card extras: `trades` and `discount_saved` (Merchant, Merchant
+      Fleet), `produced` (Alchemist: what its roll paid this seat),
+      `opponent_discards` (Saboteur), `exchanges` (Commercial Harbor),
+      `strength_removed` / `strength_lost` (Deserter), `opponent_routes_removed`
+      / `own_routes_removed` / `own_relocations` (Diplomat; a relocation is
+      only counted when the free replacement route is built), `displaced` / `displaced_suffered`
+      (Intrigue) and `pip_delta` / `pip_delta_from_others` (Inventor: the change
+      in number-token pips on hexes this seat's buildings touch, one count per
+      hex whatever the building, from own swaps and from other seats' swaps).
+      The value is realised benefit inside the game, not a counterfactual.
+      Game-wide, `game.inventor_swaps` lists every swap: turn, player, both
+      hexes, their numbers before the swap and the pip change per seat (null
+      outside C&K, like `barbarian_attacks`).
+    - Report metrics: `knight_moves`, `displacements_made`, `knight_chases`,
+      `inventor_swaps` (C&K only), `progress_value_<CARD>` (the seat's
+      `benefit` for a card it played, null otherwise, so the mean is per
+      playing seat) and `improvement_<track>_level`.
+    - C&K `improvement_value`, keyed by track: `level`, `commodities_spent`
+      (Crane-discounted plays included), `level_turns` (turn each level was
+      reached within the record), `draws` (progress cards drawn from that
+      track), `metropolis`, and the level-3 benefit: `aqueduct_cards`
+      (Science), `trading_house_trades` and `trading_house_saved` (Trade),
+      `mighty_promotions` (Politics).
 11. **Efficiency** (`efficiency`)
     - `vp_per_turn` (VP ÷ own turns)
     - `bank_dependence` = cards given to the bank ÷ cards spent on all
@@ -496,7 +531,8 @@ Code: `src/catan_engine/seafarers_room_stats.py`, a few hooks in
     saved, player trades, spent, unspent at end;
   - Building & cards: settlements and cities built after setup, roads and ships
     on the board, and new islands with the first island's turn (Seafarers), development cards (base) or progress cards,
-    knights, improvements and cities lost (C&K), longest route;
+    knights, improvements and cities lost (C&K), knight moves, progress value
+    and improvement gains (C&K), longest route;
   - VP sources (only sources someone scored, non-overlapping) and total VP;
   - Efficiency: VP per turn, own turns, idle turns, bank dependence.
 
