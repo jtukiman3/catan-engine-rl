@@ -1448,6 +1448,7 @@ function boxScoreHtml(data,standings){
   return `<div class="box-score-scroll" role="region" aria-label="Box score table" tabindex="0"><table class="box-score-table"><thead>${head}</thead>${body}</table></div><p class="box-score-note">${notes.map(esc).join(" ")}</p>`;
 }
 function renderGameSummary(g){
+  $("gameResults").hidden=g.winner==null||!!view.test?.editing;
   if(g.winner==null||view.test?.editing){shownResultKey=null;if(!$("dialog").hidden&&$("dialogBody").className==="game-summary")closeDialog();return}
   const key=resultKey(g);
   if(key!==shownResultKey){shownResultKey=key;showGameSummary(g)}
@@ -1763,11 +1764,41 @@ function smithUnavailableReason(g){
   if(count("STRONG")&&count("MIGHTY")>=2)notes.push("Both strength-3 knight pieces are already on the board.");
   return (notes.length?notes.join(" "):"No eligible knights right now. A knight can only be promoted once per turn.")+" Smith stays in your hand.";
 }
-function actionButtonContent(type){
-  const costs={build_settlement:{BRICK:1,LUMBER:1,WOOL:1,GRAIN:1},build_city:{GRAIN:2,ORE:3},buy_development:{WOOL:1,GRAIN:1,ORE:1},build_knight:{WOOL:1,ORE:1},activate_knight:{GRAIN:1},promote_knight:{WOOL:1,ORE:1},build_wall:{BRICK:2}},cost=costs[type];
-  return `<span class="action-name">${esc(typeLabel(type))}</span>${cost?`<span class="action-cost" aria-label="Cost: ${Object.entries(cost).map(([r,n])=>`${n} ${pretty(r)}`).join(', ')}">${Object.entries(cost).map(([r,n])=>`<span title="${n} ${pretty(r)}"><svg viewBox="0 0 52 52" aria-hidden="true">${materialSymbols[r]}</svg>${n>1?`<b>${n}</b>`:''}</span>`).join('')}</span>`:''}`;
+const actionCosts={build_settlement:{BRICK:1,LUMBER:1,WOOL:1,GRAIN:1},build_city:{GRAIN:2,ORE:3},buy_development:{WOOL:1,GRAIN:1,ORE:1},build_knight:{WOOL:1,ORE:1},activate_knight:{GRAIN:1},promote_knight:{WOOL:1,ORE:1},build_wall:{BRICK:2}};
+function actionButtonContent(type,label=typeLabel(type)){
+  const cost=actionCosts[type];
+  return `<span class="action-name">${esc(label)}</span>${cost?`<span class="action-cost" aria-label="Cost: ${Object.entries(cost).map(([r,n])=>`${n} ${pretty(r)}`).join(', ')}">${Object.entries(cost).map(([r,n])=>`<span title="${n} ${pretty(r)}"><svg viewBox="0 0 52 52" aria-hidden="true">${materialSymbols[r]}</svg>${n>1?`<b>${n}</b>`:''}</span>`).join('')}</span>`:''}`;
 }
-function renderActions(g){if(g.winner!=null&&!view.test?.editing){$("actionTray").innerHTML='<button id="showGameSummary" class="primary">View game results</button>';$("showGameSummary").onclick=()=>showGameSummary(view.game);return}let actions=humanActions(g),types=[...new Set(actions.map(a=>a.type))],tray=$("actionTray");tray.innerHTML=types.map(t=>`<button class="${selectedType===t?"selected":""}" data-type="${t}">${actionButtonContent(t)}</button>`).join("");tray.querySelectorAll("button").forEach(b=>b.onclick=()=>{let t=b.dataset.type,group=actions.filter(a=>a.type===t),targeted=group.filter(hasTarget),untargeted=group.filter(a=>!hasTarget(a));selectedSource=null;selectedProgressCard=null;selectedActionTrack=null;selectedInventorHex=null;selectedInventorSecond=null;selectedType=t;renderGame();if(t==="improve_city")return chooseImprovement(group);if(t==="play_progress")return chooseProgressCards(group);if(t==="play_development")return chooseDevelopmentCards(group);if(t==="maritime_trade")return bankTradeDialog(group,g);if(["discard","choose_gold","propose_trade"].includes(t))return parameterize(t,group[0],g);if(t==="progress_choice"&&group.length===1&&group[0].count!=null)return parameterizeProgressChoice(group[0],g);if(t==="accept_trade")return confirmAction(group[0]);if(group.length===1&&!targeted.length)return submit(group[0]);if(targeted.length&&untargeted.length)return choose(untargeted);if(!targeted.length)return choose(group);toast(({move_ship:"Choose a glowing ship to move",move_knight:"Choose a glowing knight to move",displace_knight:"Choose your glowing knight",chase_token:"Choose a glowing knight"})[t]||"Choose a glowing place on the map")})}
+// During your own roll/action phase the regular actions keep fixed slots, so
+// a button never turns into a different action under the pointer. Actions
+// that are not legal right now stay in place, dimmed, and explain why.
+function stableTrayActive(g){const me=g.you?.id;return me!=null&&["roll","action"].includes(g.phase)&&(g.acting_players||[g.current_player]).includes(me)}
+function trayGroups(g){
+  const ex=g.expansions||view?.expansions||[],ck=ex.includes("cities_knights")||g.barbarian!=null,sea=ex.includes("seafarers");
+  return [["turn","Turn",["roll","end_turn"]],["build","Build and cards",["build_route",...(sea?["move_ship"]:[]),"build_settlement","build_city",...(ck?["build_knight","activate_knight","promote_knight","build_wall","improve_city","play_progress"]:["buy_development","play_development"])]],["trade","Trade",["maritime_trade","propose_trade"]]];
+}
+function traySlotLabel(t,g){
+  if(t==="roll"||t==="end_turn")return typeLabel(t);
+  const sea=(g.expansions||view?.expansions||[]).includes("seafarers");
+  return ({build_route:sea?"Road / ship":"Road",move_ship:"Move ship",build_settlement:"Settlement",build_city:"City",buy_development:"Buy card",play_development:"Play card",build_knight:"Knight",activate_knight:"Activate",promote_knight:"Promote",build_wall:"Wall",improve_city:"Improve",play_progress:"Progress",maritime_trade:"Bank trade",propose_trade:"Offer trade"})[t]||typeLabel(t);
+}
+function trayUnavailableReason(t,g){
+  const special=!!(g.special_build?.is_special||g.paired_turn?.is_special),you=g.you||{},have={...(you.resources||{}),...(you.commodities||{})};
+  if(t==="roll")return special?"There is no dice roll on a special turn.":"You already rolled this turn.";
+  if(g.phase==="roll"&&!["play_development","play_progress"].includes(t))return "Roll the dice first.";
+  if(t==="end_turn")return "Finish the current choice first.";
+  if(t==="propose_trade"){if((g.options||view?.options)?.domestic_trade===false)return "Player trades are off in this game.";if(special)return "Only bank and harbor trades are allowed on a special turn.";if(!Object.values(you.resources||{}).some(n=>n>0))return "You have no cards to offer.";}
+  const missing=Object.entries(actionCosts[t]||{}).filter(([r,n])=>(have[r]||0)<n).map(([r,n])=>`${n-(have[r]||0)} ${pretty(r)}`);
+  if(missing.length)return `Needs ${missing.join(", ")} more.`;
+  return ({build_route:"No open place for a road or ship, or no pieces left.",move_ship:"No ship can move right now. Ships at the open end of a line can move once per turn.",build_settlement:"No open corner on your roads or ships, or no settlements left.",build_city:"No settlement to upgrade, or no cities left.",buy_development:"The development deck is empty.",play_development:"No card you can play now. Cards bought this turn wait, and only one card per turn.",build_knight:"No open place next to your roads, or no knights left.",activate_knight:"No inactive knight to activate.",promote_knight:"No knight you can promote now.",build_wall:"No city without a wall, or no walls left.",improve_city:"You need a city and enough commodities for the next level.",play_progress:"No progress card you can play now.",maritime_trade:"Not enough matching cards for a bank or harbor trade.",propose_trade:"No player trade is possible right now."})[t]||"Not available right now.";
+}
+function renderActions(g){if(g.winner!=null&&!view.test?.editing){$("actionTray").innerHTML='<button id="showGameSummary" class="primary">View game results</button>';$("showGameSummary").onclick=()=>showGameSummary(view.game);return}let actions=humanActions(g),types=[...new Set(actions.map(a=>a.type))],tray=$("actionTray"),reasons={};
+  if(stableTrayActive(g)){
+    const groups=trayGroups(g),slotted=new Set(groups.flatMap(group=>group[2])),extra=types.filter(t=>!slotted.has(t));
+    tray.dataset.layout="stable";
+    tray.innerHTML=[...groups,...(extra.length?[["more","More actions",extra]]:[])].map(([key,label,slots])=>`<div class="action-group action-group-${key}" role="group" aria-label="${label}">${slots.map(t=>{const ok=types.includes(t),full=typeLabel(t);if(!ok)reasons[t]=trayUnavailableReason(t,g);return `<button class="${[selectedType===t?"selected":"",ok?"":"unavailable"].filter(Boolean).join(" ")}" data-type="${t}" title="${esc(ok?full:`${full} · ${reasons[t]}`)}"${ok?"":' aria-disabled="true"'}>${actionButtonContent(t,traySlotLabel(t,g))}</button>`}).join("")}</div>`).join("");
+  }else{tray.dataset.layout="";tray.innerHTML=types.map(t=>`<button class="${selectedType===t?"selected":""}" data-type="${t}">${actionButtonContent(t)}</button>`).join("")}
+  tray.querySelectorAll("button").forEach(b=>b.onclick=()=>{let t=b.dataset.type;if(reasons[t])return toast(reasons[t]);let group=actions.filter(a=>a.type===t),targeted=group.filter(hasTarget),untargeted=group.filter(a=>!hasTarget(a));selectedSource=null;selectedProgressCard=null;selectedActionTrack=null;selectedInventorHex=null;selectedInventorSecond=null;selectedType=t;renderGame();if(t==="improve_city")return chooseImprovement(group);if(t==="play_progress")return chooseProgressCards(group);if(t==="play_development")return chooseDevelopmentCards(group);if(t==="maritime_trade")return bankTradeDialog(group,g);if(["discard","choose_gold","propose_trade"].includes(t))return parameterize(t,group[0],g);if(t==="progress_choice"&&group.length===1&&group[0].count!=null)return parameterizeProgressChoice(group[0],g);if(t==="accept_trade")return confirmAction(group[0]);if(group.length===1&&!targeted.length)return submit(group[0]);if(targeted.length&&untargeted.length)return choose(untargeted);if(!targeted.length)return choose(group);toast(({move_ship:"Choose a glowing ship to move",move_knight:"Choose a glowing knight to move",displace_knight:"Choose your glowing knight",chase_token:"Choose a glowing knight"})[t]||"Choose a glowing place on the map")})}
 function typeLabel(t){if(["discard","choose_gold"].includes(t)){const count=view?.game?.legal_actions?.find(a=>a.type===t)?.count;if(count!=null)return t==="discard"?`Discard ${count} cards`:`Choose ${count} gold resources`}return(t==="end_turn"&&view?.game?.special_build?.is_special?"End building phase":labels[t]||pretty(t))}
 function tradeTabs(mode,g){
   const actions=g.legal_actions||[];
@@ -2037,8 +2068,12 @@ syncBoardQuality();
 $("boardQuality").onchange=e=>{boardQuality=e.target.value;syncBoardQuality();try{localStorage.setItem("catan:board-quality",boardQuality)}catch{}updateBoardViewport(view?.game)};
 window.addEventListener("blur",()=>{boardRightPress=lastBoardRightClick=null;if(drag){drag=null;finishBoardCamera()}});
 document.addEventListener("visibilitychange",()=>{if(document.hidden){boardRightPress=lastBoardRightClick=null;if(drag){drag=null;finishBoardCamera()}}});
-function setTableSidebar(open){$("table").classList.toggle("sidebar-open",open);$("toggleSidebar").setAttribute("aria-expanded",String(open));if(open)$("closeSidebar").focus();else if(matchMedia("(max-width:1100px)").matches)$("toggleSidebar").focus()}
+// The log, statistics and settings drawer starts closed so the board gets the
+// full width; each viewer's choice is remembered on this device.
+function setTableSidebar(open,{focus=true}={}){$("table").classList.toggle("sidebar-open",open);$("toggleSidebar").setAttribute("aria-expanded",String(open));try{localStorage.setItem("catan:sidebar",open?"open":"closed")}catch{}if(!focus)return;if(open)$("closeSidebar").focus();else $("toggleSidebar").focus()}
+try{if(localStorage.getItem("catan:sidebar")==="open")setTableSidebar(true,{focus:false})}catch{}
 $("toggleSidebar").onclick=()=>setTableSidebar(!$("table").classList.contains("sidebar-open"));
+$("gameResults").onclick=()=>{if(view?.game?.winner!=null)showGameSummary(view.game)};
 $("closeSidebar").onclick=()=>setTableSidebar(false);
 function dismissTopLayer(e){
   if(e.key!=="Escape"||e.defaultPrevented||e.isComposing)return;

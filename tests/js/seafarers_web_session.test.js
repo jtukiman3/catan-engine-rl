@@ -181,7 +181,7 @@ function developmentCardPlayUsesOnlyCurrentLegalActionsAndConfirms() {
   assert.equal(h.result().confirmed,g.legal_actions[4]);
   assert.equal(JSON.stringify(h.result().confirmed.resources),'["BRICK","LUMBER"]');
   h.reset();g.legal_actions=[{type:"play_development",card:"KNIGHT"}];
-  c.renderActions(g);h.elements.get("actionTray").buttons[0].onclick();
+  c.renderActions(g);h.elements.get("actionTray").buttons.find(b=>b.dataset.type==="play_development").onclick();
   assert.equal(h.result().dialog.title,"Knight","the action tray opens help even when there is just one card");
   assert.equal(h.result().submitted,null,"a single Knight must not be consumed by the generic action shortcut");
   c.chooseDevelopmentCards([{type:"play_development",card:"MONOPOLY",resource:"ORE"},{type:"play_development",card:"MONOPOLY",resource:"WOOL"},...g.legal_actions]);
@@ -321,6 +321,41 @@ function capabilityParsingRestrictsLegacyServers() {
   assert.deepEqual(Array.from(extended.items[1].players),[3,4]);
   assert.equal(extended.turnRules,true);
   assert.equal(legacy.turnRules,false);
+}
+
+function regularTurnTrayKeepsFixedSlots() {
+  const h = actionHarness(), c = h.context, tray = h.elements.get("actionTray");
+  c.view = {seats:[{name:"Host"}], game:{}};
+  const order = () => tray.buttons.map(b => b.dataset.type).join(",");
+  const base = {phase:"action", current_player:0, you:{id:0, resources:{BRICK:1, LUMBER:1, WOOL:0, GRAIN:0, ORE:0}}, expansions:[],
+    legal_actions:[{type:"build_route", edge:"e1"}, {type:"propose_trade"}, {type:"end_turn"}]};
+  h.actions.renderActions(base);
+  const expected = "roll,end_turn,build_route,build_settlement,build_city,buy_development,play_development,maritime_trade,propose_trade";
+  assert.equal(order(), expected, "base turn actions keep fixed slots");
+  assert.match(tray.html, /data-type="buy_development" title="[^"]*Needs 1 Wool, 1 Grain, 1 Ore more\."/, "unavailable actions explain why");
+  // Legality changes must not move or swap the buttons.
+  h.actions.renderActions({...base, legal_actions:[{type:"buy_development"}, {type:"end_turn"}]});
+  assert.equal(order(), expected, "the tray order does not depend on which actions are legal");
+  tray.buttons.find(b => b.dataset.type === "propose_trade").onclick();
+  assert.equal(h.result().toastText, "No player trade is possible right now.", "clicking an unavailable action explains it instead of acting");
+  h.actions.renderActions({...base, you:{id:0, resources:{}}, legal_actions:[{type:"end_turn"}]});
+  tray.buttons.find(b => b.dataset.type === "propose_trade").onclick();
+  assert.equal(h.result().toastText, "You have no cards to offer.");
+  h.actions.renderActions({...base, options:{domestic_trade:false}, legal_actions:[{type:"buy_development"}, {type:"end_turn"}]});
+  tray.buttons.find(b => b.dataset.type === "propose_trade").onclick();
+  assert.equal(h.result().toastText, "Player trades are off in this game.");
+  assert.equal(h.result().submitted, null);
+  h.reset();
+  tray.buttons.find(b => b.dataset.type === "buy_development").onclick();
+  assert.equal(h.result().submitted.type, "buy_development", "available slots still act");
+  // Cities & Knights with Seafarers swaps development cards for knights and walls; extras go last.
+  h.actions.renderActions({...base, expansions:["seafarers","cities_knights"], barbarian:{}, legal_actions:[{type:"move_knight", vertex:"v1"}, {type:"end_turn"}]});
+  assert.equal(order(), "roll,end_turn,build_route,move_ship,build_settlement,build_city,build_knight,activate_knight,promote_knight,build_wall,improve_city,play_progress,maritime_trade,propose_trade,move_knight");
+  // Phase-specific choices keep the compact list of legal actions.
+  h.actions.renderActions({...base, phase:"move_token", legal_actions:[{type:"move_token", hex:"h1"}]});
+  assert.equal(order(), "move_token");
+  h.actions.renderActions({...base, current_player:1, acting_players:[1]});
+  assert.equal(order(), "build_route,propose_trade,end_turn", "other players' turns are not padded with unavailable actions");
 }
 
 function mixedActionsAndNamesStayUsableAndSafe() {
@@ -641,13 +676,13 @@ function finalResultsRankTiesAndReopenWithoutPollingPopups() {
   vm.runInContext(app.slice(start,end),c);
   const dialog=c.$("dialog");dialog.hidden=true;let opened=0,html="";
   c.openDialog=(title,body)=>{opened++;html=body;dialog.hidden=false};c.closeDialog=()=>{dialog.hidden=true};
-  c.renderGameSummary(c.view.game);assert.equal(opened,0);
+  c.renderGameSummary(c.view.game);assert.equal(opened,0);assert.equal(c.$("gameResults").hidden,true,"no results button before a winner");
   const g={winner:0,turn:43,scenario:{title:"Four Islands",target_score:13},players:[{id:0,score:13},{id:1,score:9},{id:2,score:9},{id:3,score:7}]};
   c.view.game=g;
   assert.equal(JSON.stringify(c.finalStandings(g).map(p=>[p.id,p.place])),JSON.stringify([[0,1],[1,2],[2,2],[3,4]]));
   c.renderGameSummary(g);assert.equal(opened,1);assert.match(html,/Host wins!/);assert.match(html,/4th/);assert.match(html,/Tied on points/);assert.ok(!html.includes('<img src=x'));
   c.$("summaryBack").onclick();assert.equal(dialog.hidden,true);
-  c.renderGameSummary(g);assert.equal(opened,1,"polls should not reopen a dismissed summary");
+  c.renderGameSummary(g);assert.equal(opened,1,"polls should not reopen a dismissed summary");assert.equal(c.$("gameResults").hidden,false,"a persistent button reopens the results");
   h.actions.renderActions(g);c.$("showGameSummary").onclick();assert.equal(opened,2);
   c.renderGameSummary({...g,winner:null});assert.equal(dialog.hidden,true,"restoring a live position dismisses obsolete results");
   c.renderGameSummary(g);assert.equal(opened,3,"winning after a restore can open results again");
@@ -869,6 +904,7 @@ async function privateSeatLinkRestoresAndRemovesCredential() {
   topPlayerCardsShowOwnPrivateTotalAndPublicOpponentTotals();
   developmentCardsExplainEveryCardAndKeepFreshCopiesUnplayable();
   developmentCardPlayUsesOnlyCurrentLegalActionsAndConfirms();
+  regularTurnTrayKeepsFixedSlots();
   developmentCardUnavailableReasonsAndStaleClicksAreSafe();
   process.stdout.write("seafarers web session regression checks passed\n");
 })().catch(error => { console.error(error); process.exitCode = 1; });

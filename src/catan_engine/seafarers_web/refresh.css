@@ -847,3 +847,45 @@ button.pchip:focus-visible {outline:2px solid #e3a93a;outline-offset:1px}
   [data-theme="dark"] #table .players-panel {background:linear-gradient(#142e36b3,#142e3640)}
   [data-theme="dark"] #table .hand-dock {background:linear-gradient(#23363ba6,#1f3136db 45%,#192a30f0)}
 }
+
+/* Log, statistics and settings live in a drawer on every width, closed by
+   default, so the board column takes the full table width. */
+#table {grid-template-columns:minmax(0,1fr);grid-template-areas:"players" "board" "hand"}
+#table .log-panel {position:fixed;top:66px;bottom:0;right:0;width:min(350px,100%);overflow:auto;overscroll-behavior:contain;visibility:hidden;background:#fffdf5;border-left:1px solid var(--line);box-shadow:-12px 0 40px #12364245}
+#table.sidebar-open .log-panel {visibility:visible}
+#toggleSidebar,#closeSidebar {display:block}
+#closeSidebar {width:100%;margin:0 0 15px}
+#toggleSidebar[aria-expanded="true"] {background:#efd499;border-color:#c4a061}
+[data-theme="dark"] #table .log-panel {background:#192a30}
+[data-theme="dark"] #toggleSidebar[aria-expanded="true"] {background:#645334;border-color:var(--gold)}
+.sidebar-settings {margin:18px 0 0;border-top:1px solid var(--line);font-size:.76rem}
+.sidebar-settings>summary {padding:12px 0;font-size:.9rem;font-weight:750;cursor:pointer}
+.sidebar-settings .graphics-settings {margin:0 0 4px;padding:0 0 12px}
+.sidebar-settings .graphics-settings h4 {margin:0;font-size:.8rem}
+.sidebar-settings .trade-preferences,.sidebar-settings .presentation-settings {margin:0}
+.sidebar-settings .presentation-settings {border-bottom:0}
+#table .log-panel .room-activity {margin-top:0;border-top:1px solid var(--line);padding-top:12px}
+
+/* After the game: results stay one click away from the tray and board tools. */
+#table .action-tray button.primary,[data-theme="dark"] #table .action-tray button.primary,#table #gameResults,[data-theme="dark"] #table #gameResults {background:var(--coral);border-color:var(--coral);color:#fff}
+
+/* Regular-turn action tray: fixed slots in three groups (turn, build and
+   cards, trade). Unavailable actions keep their slot, dimmed. */
+#table .action-tray[data-layout="stable"] {gap:6px;align-items:center}
+.action-group {display:contents}
+.action-group+.action-group>button:first-child {position:relative;margin-left:12px}
+.action-group+.action-group>button:first-child::before {content:"";position:absolute;left:-11px;top:4px;bottom:4px;width:2px;border-radius:1px;background:var(--line);pointer-events:none}
+#table .action-tray[data-layout="stable"] button {flex-direction:column;justify-content:center;gap:1px;padding:3px 9px;line-height:1.1}
+#table .action-tray[data-layout="stable"] .action-cost {gap:3px;padding:0;border:0}
+#table .action-tray[data-layout="stable"] .action-cost svg {width:15px;height:15px}
+#table .action-tray[data-layout="stable"] .action-cost b {font-size:.6rem}
+#table .action-tray button.unavailable,[data-theme="dark"] #table .action-tray button.unavailable {background:#e2ded0;border:1px dashed #a9a690;color:#76817c;box-shadow:none;cursor:not-allowed}
+[data-theme="dark"] #table .action-tray button.unavailable {background:#162428;border-color:#4b6266;color:#6f8689}
+#table .action-tray button.unavailable .action-cost {opacity:.55}
+#table .action-tray button.unavailable:hover {transform:none}
+@media(min-width:601px) and (min-height:601px) and (not ((pointer:coarse) and (max-width:1100px))) {
+  #table .action-tray[data-layout="stable"] {flex-wrap:wrap;row-gap:6px;max-height:none;overflow:visible}
+  #table .action-tray[data-layout="stable"] button {height:42px;padding:3px 8px}
+  #table .hand-controls:has(.action-tray[data-layout="stable"]) .turn-card {flex-direction:column;align-items:flex-start;gap:1px;width:96px;max-width:96px}
+  #table .hand-controls:has(.action-tray[data-layout="stable"]) .turn-card>* {max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+}
