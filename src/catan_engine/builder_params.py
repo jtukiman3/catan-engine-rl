@@ -27,8 +27,15 @@ scores are public (buildings and awards); ``p = clamp((m - 2) / (target - 3),
 Factories for experiment lineups (``module:factory``; specs take no
 arguments, so each bundled weights file gets its own name): ``default_params``
 (default weights through this class: a parametrization identity check),
-``prior_3p`` / ``prior_4p`` (the 2026-10-05 player-count tuning) and
-``tuned_fixed`` / ``tuned_phased`` (docs/benchmarks/builder-tuning-2026-10-06.md).
+``prior_3p`` / ``prior_4p`` (the 2026-10-05 player-count tuning),
+``tuned_fixed`` / ``tuned_phased`` (docs/benchmarks/builder-tuning-2026-10-06.md)
+and ``port_aware`` (default weights plus a port term, see below).
+
+Optional weights (``OPTIONAL_WEIGHTS``) may be named in addition to the ten
+required ones and default to 0. ``port`` multiplies the ``port_gain`` feature
+(extra cards per roll from the seat's port rates on its own income, same units
+as ``income_total``). A zero optional weight adds no term at all, so every
+existing weights file and policy plays exactly as before.
 """
 from __future__ import annotations
 
@@ -46,15 +53,19 @@ WEIGHT_NAMES = ("income", "variety", "expansion", "road", "knight", "development
 # Exactly the literals in BuildPolicy.value; signs are fixed by value() below.
 DEFAULT_WEIGHTS = {"income": 8.0, "variety": 2.0, "expansion": .08, "road": .3, "knight": .7,
                    "development": .6, "hand": .1, "discard": .25, "city": .25, "settlement": .35}
+# Optional terms: may be omitted (then 0, and the term is skipped entirely).
+OPTIONAL_WEIGHTS = {"port": 0.0}
 WEIGHTS_DIR = Path(__file__).resolve().parent / "builder_weights"
 
 
 def _checked(weights: Any, label: str) -> dict[str, float]:
-    if not isinstance(weights, dict) or set(weights) != set(WEIGHT_NAMES):
-        raise ValueError(f"{label}: weights must name exactly {', '.join(WEIGHT_NAMES)}")
+    if not isinstance(weights, dict) or not set(WEIGHT_NAMES) <= set(weights) \
+            or not set(weights) <= set(WEIGHT_NAMES) | set(OPTIONAL_WEIGHTS):
+        raise ValueError(f"{label}: weights must name exactly {', '.join(WEIGHT_NAMES)}"
+                         f" (optionally also {', '.join(OPTIONAL_WEIGHTS)})")
     result = {}
-    for name in WEIGHT_NAMES:
-        value = weights[name]
+    for name in (*WEIGHT_NAMES, *OPTIONAL_WEIGHTS):
+        value = weights.get(name, OPTIONAL_WEIGHTS.get(name))
         if isinstance(value, bool) or not isinstance(value, (int, float)) or not value == value \
                 or value in (float("inf"), float("-inf")) or value < 0:
             raise ValueError(f"{label}: weight {name} must be a finite number >= 0")
@@ -82,7 +93,7 @@ class ParamBuildPolicy(BuildPolicy):
         if self.late is not None:
             p = progress(Position.from_observation(observation))
             self.last_progress = p
-            self.active = {k: self.early[k] + p * (self.late[k] - self.early[k]) for k in WEIGHT_NAMES}
+            self.active = {k: self.early[k] + p * (self.late[k] - self.early[k]) for k in self.early}
         return super().choose_action(observation)
 
     def value(self, position):
@@ -90,12 +101,15 @@ class ParamBuildPolicy(BuildPolicy):
         f, w = position.feature_values(), self.active
         if f['vp'] >= position.target:
             return 10000.0
-        return (20 * f['vp'] + w['income'] * f['income_total'] + w['variety'] * f['income_variety']
+        total = (20 * f['vp'] + w['income'] * f['income_total'] + w['variety'] * f['income_variety']
                 + w['expansion'] * f['expansion_quality'] + w['road'] * min(f['route_length'], 4)
                 + w['knight'] * min(f['knights'], 3) + w['development'] * f['development_cards']
                 + w['hand'] * f['hand_size'] - w['discard'] * f['discard_risk']
                 - w['city'] * f['afford_city'] * (not f['dead_city'])
                 - w['settlement'] * f['afford_settlement'] * (not f['dead_settlement']))
+        port = w.get('port', 0.0)
+        # Skipped at 0 so default-weight values stay bit-identical to BuildPolicy.value.
+        return total + port * f['port_gain'] if port else total
 
 
 def parse_weights(data: Any, label: str = "weights file") -> dict[str, Any]:
@@ -133,6 +147,11 @@ def from_file(path: str | Path):
 
 def default_params(seed):
     return ParamBuildPolicy(seed)
+
+
+def port_aware(seed):
+    """Default Builder weights plus ``port`` = the income weight (a port-converted card = a produced card)."""
+    return ParamBuildPolicy(seed, {**DEFAULT_WEIGHTS, "port": DEFAULT_WEIGHTS["income"]})
 
 
 # Bundled checkpoints: factory name -> file in builder_weights/. Loaded at
