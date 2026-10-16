@@ -1,0 +1,34 @@
+{
+  "name": "seafarers-routes-fi4p",
+  "question": "Seafarers route over-building fix, robustness on a second layout (branch seafarers-bot): the room's Seafarers expansion Builder over-builds routes (in 8 bot-only New Shores games ~90% of ships and ~80% of roads were bought while an open settlement site was already connected). route_policy='marginal' scores a paid route only by its improvement over the best connected open site and stops maritime trades collecting ROAD/SHIP materials while such a site waits and a settlement piece is left (free and setup routes unchanged). Hypothesis: on 4-player The Six Islands (four-islands; shipped layout, 100 seeds x 4 rotations, ~400 games), seafarers_marginal also beats seafarers_greedy (win_rate_excess > 0). Secondary (mechanism) metrics, computed from the stored box scores/replays: routes (roads+ships) per settlement built, VP-by-round trajectory (especially after round 19), first-new-island turn, new islands settled, dev buys and discards.",
+  "primary_metric": "win_rate_excess",
+  "rules": {
+    "scenario": "four-islands",
+    "players": 4,
+    "cities_knights": false,
+    "target_vp": null,
+    "domestic_trade": true,
+    "turn_rule": "paired",
+    "max_steps": 5000
+  },
+  "boards": {
+    "mode": "scenario",
+    "count": 100,
+    "seed": 20261019
+  },
+  "dice_per_board": 1,
+  "lineup": [
+    "catan_engine.expansion_builder:seafarers_marginal",
+    "catan_engine.expansion_builder:seafarers_marginal",
+    "catan_engine.expansion_builder:seafarers_greedy",
+    "catan_engine.expansion_builder:seafarers_greedy"
+  ],
+  "seating": "all_rotations",
+  "backend": "python",
+  "workers": 8,
+  "record": {
+    "replays": true,
+    "decision_timing": true
+  },
+  "artifacts": []
+}
