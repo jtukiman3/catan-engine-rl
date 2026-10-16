@@ -1178,7 +1178,7 @@ function renderGame(){renderBarbarianApproach(view.game);$("gameOptionsSummary")
   // Polls repeat unchanged seats; keep the DOM (hover, focus) unless something changed.
   if($("players").renderedHTML!==playerHTML){$("players").innerHTML=playerHTML;$("players").renderedHTML=playerHTML}
   renderBankStrip(g);renderRoadStatus(g);
-  $("turnText").textContent=g.winner!=null?`${view.seats[g.winner]?.name} wins!`:(g.special_build?.is_special?"Special build · ":g.paired_turn?.is_special?"Special · ":"")+(g.phase?.replaceAll("_"," ")||"In progress");$("dice").textContent=g.last_roll?`🎲 ${Array.isArray(g.last_roll)?g.last_roll.join(" + "):g.last_roll}`:"";
+  $("turnText").textContent=g.winner!=null?`${view.seats[g.winner]?.name} wins!`:(g.special_build?.is_special?"Special build · ":g.paired_turn?.is_special?"Special · ":"")+(g.phase?.replaceAll("_"," ")||"In progress");$("dice").textContent=g.last_roll?`🎲 ${Array.isArray(g.last_roll)?g.last_roll.join(" + "):g.last_roll}`:"";renderRollDice(g);
   let resources=g.you?.resources||{},commodities=g.you?.commodities||{},ready=g.you?.development_cards||[],fresh=g.you?.new_development_cards||[],progress=g.you?.progress_cards||[];
   let freshVP=fresh.filter(c=>c==="VICTORY_POINT"),freshLater=fresh.filter(c=>c!=="VICTORY_POINT");
   const total=Object.values(resources).reduce((sum,n)=>sum+n,0)+(ck?Object.values(commodities).reduce((sum,n)=>sum+n,0)+progress.length:ready.length+fresh.length);
@@ -1492,6 +1492,18 @@ function gameplayEntries(g){
     let category=/rolled/.test(text)?"roll":/trad/.test(text)?"trade":/placed|built|settled/.test(text)?"build":/card|played|revealed/.test(text)?"card":"choice";
     return{summary:text,player,bot:player!=null&&!!view.seats[player]?.bot,category,details:[]};
   });
+}
+// Large dice beside the board: who rolled, both faces and the total (C&K: red die and event).
+const diePips={1:[4],2:[0,8],3:[0,4,8],4:[0,2,6,8],5:[0,2,4,6,8],6:[0,2,3,5,6,8]};
+function dieFace(n,cls=""){return `<span class="die ${cls}">${Array.from({length:9},(_,i)=>diePips[n]?.includes(i)?'<i class="pip"></i>':'<i></i>').join("")}</span>`}
+function renderRollDice(g){
+  const box=$("rollDice"),roll=Array.isArray(g.last_roll)&&g.last_roll.length?g.last_roll:null;
+  box.hidden=!roll;if(!roll)return;
+  const total=roll.reduce((a,b)=>a+b,0),entry=gameplayEntries(g).findLast(e=>e.category==="roll"),who=entry?.player!=null?view.seats[entry.player]?.name:null;
+  const html=`<span class="roll-dice-label">${who?`${esc(who)} rolled`:"Last roll"}</span><span class="roll-dice-faces">${roll.map((n,i)=>dieFace(n,g.event_die&&i===0?"red":"")).join("")}</span><strong class="roll-dice-total${total===7?" seven":""}">${total}</strong>${g.event_die?`<span class="roll-dice-event">${esc(pretty(g.event_die))}</span>`:""}`;
+  if(box.renderedHTML===html)return;
+  box.innerHTML=html;box.renderedHTML=html;
+  box.setAttribute("aria-label",`${who?`${who} rolled`:"Last roll"} ${roll.join(" and ")}, total ${total}${g.event_die?`, event ${pretty(g.event_die)}`:""}`);
 }
 function vpChangesHTML(changes){
   const signed=n=>n>0?`+${n}`:String(n);

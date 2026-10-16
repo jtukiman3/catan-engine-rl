@@ -807,3 +807,43 @@ button.pchip:focus-visible {outline:2px solid #e3a93a;outline-offset:1px}
   .box-score-table :is(th[scope="row"],.box-stat) {min-width:5rem;max-width:6.5rem}
   .box-score-table thead th {min-width:3.2rem;font-size:.72rem}
 }
+
+/* Last roll beside the map: who rolled, both dice and the total. */
+.roll-dice {position:absolute;z-index:4;right:14px;top:62px;display:grid;justify-items:center;gap:6px;min-width:112px;padding:10px 12px 9px;border:1px solid #ffffff38;border-radius:14px;background:#173c46d9;color:#fff6dc;box-shadow:0 4px 18px #0c222a55;pointer-events:none;backdrop-filter:blur(4px)}
+.roll-dice[hidden] {display:none}
+.roll-dice-label {max-width:130px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:.66rem;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:#cfe0dc}
+.roll-dice-faces {display:flex;gap:8px}
+.die {display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,1fr);width:42px;height:42px;padding:6px;border-radius:9px;background:linear-gradient(145deg,#fffdf5,#eadfc4);box-shadow:inset 0 -3px 0 #c9b98f,0 2px 5px #0005}
+.die i {display:block}
+.die .pip {width:8px;height:8px;margin:auto;border-radius:50%;background:#203b40}
+.die.red {background:linear-gradient(145deg,#e46a52,#b8432f);box-shadow:inset 0 -3px 0 #8e2f21,0 2px 5px #0005}
+.die.red .pip {background:#fff6dc}
+.roll-dice-total {font:800 1.7rem/1 Georgia,serif;color:#fff6dc}
+.roll-dice-total.seven {color:#ff9a7f}
+.roll-dice-event {padding:2px 8px;border-radius:99px;background:#fff6dc;color:#203b40;font-size:.68rem;font-weight:800}
+@media(max-width:600px) {
+  .roll-dice {top:auto;bottom:34px;right:8px;min-width:0;padding:6px 8px;gap:4px;grid-template-columns:auto auto;align-items:center}
+  .roll-dice-label {grid-column:1/-1;font-size:.56rem}
+  .die {width:28px;height:28px;padding:4px;border-radius:6px}
+  .die .pip {width:5px;height:5px}
+  .roll-dice-faces {gap:5px}
+  .roll-dice-total {font-size:1.2rem}
+  .roll-dice-event {grid-column:1/-1}
+}
+
+/* Desktop: the map runs under see-through scoreboard and hand dock, and the
+   view controls float over its corners, so the board fills the column. */
+@media(min-width:601px) and (min-height:601px) and (not ((pointer:coarse) and (max-width:1100px))) {
+  #table {--cover-overlap:44px;overflow:hidden}
+  #table .board-panel {padding:8px 0;overflow:visible}
+  #table .board-viewport {position:absolute;inset:calc(8px - var(--cover-overlap)) 0;width:auto;height:auto;overflow:visible;background:none}
+  #table .board-tools {top:10px;left:14px;right:14px;pointer-events:none}
+  #table .board-tools button {pointer-events:auto}
+  #table .board-panel>.status {top:58px;left:14px;transform:none;max-width:min(250px,calc(50% - 60px));white-space:normal;line-height:1.35;border-radius:12px}
+  #table .roll-dice {top:62px}
+  #table:has(.board-viewport[data-view="hd2d"]) {background:radial-gradient(ellipse at 45% 40%,#477d80,#285560 85%)}
+  #table .players-panel {background:linear-gradient(#1b4c58b3,#1b4c5840);backdrop-filter:blur(3px)}
+  #table .hand-dock {background:linear-gradient(#fcf8eea6,#f3ecdcdb 45%,#f0e8d5f0);backdrop-filter:blur(4px)}
+  [data-theme="dark"] #table .players-panel {background:linear-gradient(#142e36b3,#142e3640)}
+  [data-theme="dark"] #table .hand-dock {background:linear-gradient(#23363ba6,#1f3136db 45%,#192a30f0)}
+}
