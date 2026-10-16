@@ -16,6 +16,8 @@ from .expansion_tactics import immediate_win
 VERSION = 1
 DEFAULT_WEIGHTS = dict(production=1.0, settlement=7.0, city=8.0, route=3.0,
                        defense=5.0, improvement=5.0, card=2.5, island=3.0)
+# Optional weights: absent (or 0) keeps the checkpoint's original behaviour exactly.
+OPTIONAL_WEIGHTS = ('port',)
 COSTS = {
     'build_settlement': dict(BRICK=1, LUMBER=1, WOOL=1, GRAIN=1),
     'build_city': dict(ORE=3, GRAIN=2),
@@ -24,6 +26,9 @@ COSTS = {
     'activate_knight': dict(GRAIN=1), 'buy_development': dict(WOOL=1, GRAIN=1, ORE=1),
 }
 TERRAIN = dict(hills='BRICK', forest='LUMBER', pasture='WOOL', fields='GRAIN', mountains='ORE')
+# C&K: a city on these terrains yields one resource plus this commodity.
+CK_COMMODITY = dict(forest='PAPER', pasture='CLOTH', mountains='COIN')
+MODELS = Path(__file__).with_name('models')
 
 
 class ExpansionBuilder:
@@ -31,7 +36,9 @@ class ExpansionBuilder:
         self.rng = random.Random(seed)
         self.weights = dict(DEFAULT_WEIGHTS)
         if weights is not None:
-            if set(weights) != set(DEFAULT_WEIGHTS) or any(not math.isfinite(v) or v <= 0 for v in weights.values()):
+            required, optional = set(DEFAULT_WEIGHTS), set(OPTIONAL_WEIGHTS)
+            if (not required <= set(weights) <= required | optional
+                    or any(not math.isfinite(v) or (v < 0 if k in optional else v <= 0) for k, v in weights.items())):
                 raise ValueError('invalid expansion Builder weights')
             self.weights.update(weights)
         if card_policy not in CARD_POLICIES:
@@ -39,11 +46,14 @@ class ExpansionBuilder:
         self.card_policy = card_policy
 
     @classmethod
-    def load(cls, path, seed=0):
+    def load(cls, path, seed=0, card_policy='scored', **extra_weights):
+        """Load a checkpoint; ``extra_weights`` (optional weights only) override it."""
         data = json.loads(Path(path).read_text())
         if data['version'] != VERSION:
             raise ValueError('unsupported expansion Builder checkpoint')
-        return cls(seed, data['weights'])
+        if not set(extra_weights) <= set(OPTIONAL_WEIGHTS):
+            raise ValueError(f'only optional weights {OPTIONAL_WEIGHTS} may be overridden')
+        return cls(seed, {**data['weights'], **extra_weights}, card_policy)
 
     def choose_action(self, observation):
         winning = immediate_win(observation)
@@ -221,6 +231,64 @@ class _Context:
         self.route_cache[key] = best
         return best
 
+    def building_yield(self, x, kind):
+        """Expected material pips (cards per 36 rolls) from one building at ``x``.
+
+        Gold is excluded: its free choice never needs a port. A C&K city on
+        forest, pasture or mountains yields one resource plus one commodity.
+        """
+        ck = 'cities_knights' in self.view['expansions']
+        out = Counter()
+        for h in self.hexes.values():
+            if not h['number'] or h['terrain'] not in TERRAIN or x not in h['vertices']:
+                continue
+            pips = 6 - abs(7 - h['number'])
+            out[TERRAIN[h['terrain']]] += pips
+            if kind != 'SETTLEMENT':
+                out[CK_COMMODITY[h['terrain']] if ck and h['terrain'] in CK_COMMODITY else TERRAIN[h['terrain']]] += pips
+        return out
+
+    def convertible(self, income, vertices):
+        """Extra cards per 36 rolls over 4:1 bank trades when every material is
+        traded at the best rate the ports touching ``vertices`` give.
+
+        Engine rules (SeafarersGame._trade_rate): a 2:1 port covers its resource
+        only, a 3:1 port covers every resource and commodity, the permanent
+        Trading House (C&K TRADE >= 3) makes commodities 2:1. The Merchant and
+        Merchant Fleet are temporary and ignored.
+        """
+        ports = [p for p in self.view['layout'].get('ports', []) if vertices.intersection(p['vertices'])]
+        trading_house = 'cities_knights' in self.view['expansions'] and self.view['you']['improvements'].get('TRADE', 0) >= 3
+        total = 0.0
+        for material, n in income.items():
+            resource = material in TERRAIN.values()
+            rate = min([4] + [p['ratio'] for p in ports
+                              if p['resource'] is None or resource and p['resource'].upper() == material]
+                       + ([2] if trading_house and not resource else []))
+            total += n * (1 / rate - 1 / 4)
+        return total
+
+    def port_gain(self, x, city=False):
+        """Increase in convertible income from building at ``x``, in production units.
+
+        Convertible income is ``sum_r income_r * (1/rate_r - 1/4)`` (pips) with
+        the seat's buildings and the ports they touch; the gain compares it with
+        and without ``x`` (for a city: ``x`` as a city versus as a settlement).
+        Divided by 3 because the production term scores ``pips / 3``: with
+        ``w['port'] == w['production']`` one port-converted card counts like one
+        produced card (ignoring the diversity bonus). A 2:1 port without matching
+        income is worth ~0; ``x``'s own income at existing ports also counts.
+        """
+        own = set(self.own)
+        base = Counter()
+        for vertex, b in self.own.items():
+            if vertex != x:
+                base.update(self.building_yield(vertex, b['kind']))
+        with_x = base + self.building_yield(x, 'CITY' if city else 'SETTLEMENT')
+        without_x = base + self.building_yield(x, 'SETTLEMENT') if city else base
+        before = own if city else own - {x}
+        return (self.convertible(with_x, own | {x}) - self.convertible(without_x, before)) / 3
+
     def score(self, a):
         t, w, v = a['type'], self.w, self.view
         if t in ('end_turn', 'roll', 'finish_road_building'):
@@ -233,7 +301,8 @@ class _Context:
             diversity = sum(n / (2 + income[r]) for r, n in self.materials[x].items())
             return (w['production'] * (self.production[x] / 3 + diversity)
                     + w['city' if t == 'build_city' else 'settlement']
-                    + (w['island'] * v['scenario']['bonus_points'] if t == 'build_settlement' and x in self.new_island else 0))
+                    + (w['island'] * v['scenario']['bonus_points'] if t == 'build_settlement' and x in self.new_island else 0)
+                    + (w['port'] * self.port_gain(x, t == 'build_city') if w.get('port') else 0))
         if t in ('setup_route', 'build_route'):
             return w['route'] * self.route_value(a['edge'], a['kind']) - (0 if t == 'setup_route' or v.get('turn_flags', {}).get('free_routes') else 1)
         if t == 'move_ship':
@@ -293,6 +362,33 @@ def flat_cards(seed):
 def scored_cards(seed):
     """Per-template choice scores (expansion_cards.card_score), no hold rules; the default ExpansionBuilder."""
     return ExpansionBuilder(seed, card_policy='scored')
+
+
+def _checkpoint(mode, seed, port):
+    builder = ExpansionBuilder.load(MODELS / f'builder-{mode}.json', seed)
+    if port:
+        builder.weights['port'] = builder.weights['production']
+    return builder
+
+
+def checkpoint_ck(seed):
+    """The playable C&K Builder (builder_models.playable_builder for base + C&K): checkpoint weights, scored cards."""
+    return _checkpoint('cities_knights', seed, port=False)
+
+
+def checkpoint_seafarers(seed):
+    """The playable Seafarers-only Builder: builder-seafarers checkpoint, scored cards."""
+    return _checkpoint('seafarers', seed, port=False)
+
+
+def port_aware_ck(seed):
+    """checkpoint_ck plus port valuation of settlement/city sites, port weight = checkpoint production weight."""
+    return _checkpoint('cities_knights', seed, port=True)
+
+
+def port_aware_seafarers(seed):
+    """checkpoint_seafarers plus port valuation, port weight = checkpoint production weight."""
+    return _checkpoint('seafarers', seed, port=True)
 
 
 def timed_cards(seed):
