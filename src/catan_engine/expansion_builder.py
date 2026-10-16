@@ -24,10 +24,14 @@ COSTS = {
     'activate_knight': dict(GRAIN=1), 'buy_development': dict(WOOL=1, GRAIN=1, ORE=1),
 }
 TERRAIN = dict(hills='BRICK', forest='LUMBER', pasture='WOOL', fields='GRAIN', mountains='ORE')
+# 'greedy': a paid route scores the best site it reaches. 'marginal': while an
+# open site is already connected, a paid route scores only its improvement over
+# that site, and maritime trades stop collecting route materials.
+ROUTE_POLICIES = ('greedy', 'marginal')
 
 
 class ExpansionBuilder:
-    def __init__(self, seed=0, weights=None, card_policy='scored'):
+    def __init__(self, seed=0, weights=None, card_policy='scored', route_policy='greedy'):
         self.rng = random.Random(seed)
         self.weights = dict(DEFAULT_WEIGHTS)
         if weights is not None:
@@ -37,19 +41,22 @@ class ExpansionBuilder:
         if card_policy not in CARD_POLICIES:
             raise ValueError(f'card_policy must be one of {CARD_POLICIES}')
         self.card_policy = card_policy
+        if route_policy not in ROUTE_POLICIES:
+            raise ValueError(f'route_policy must be one of {ROUTE_POLICIES}')
+        self.route_policy = route_policy
 
     @classmethod
-    def load(cls, path, seed=0):
+    def load(cls, path, seed=0, **options):
         data = json.loads(Path(path).read_text())
         if data['version'] != VERSION:
             raise ValueError('unsupported expansion Builder checkpoint')
-        return cls(seed, data['weights'])
+        return cls(seed, data['weights'], **options)
 
     def choose_action(self, observation):
         winning = immediate_win(observation)
         if winning is not None:
             return winning
-        context = _Context(observation, self.weights, self.card_policy)
+        context = _Context(observation, self.weights, self.card_policy, self.route_policy)
         actions = [a for a in observation['action_templates'] if a['type'] not in ('propose_trade', 'accept_trade')]
         if not actions:
             raise ValueError('no supported legal action')
@@ -73,7 +80,7 @@ class ExpansionBuilder:
 
 
 class _Context:
-    def __init__(self, obs, weights, card_policy='scored'):
+    def __init__(self, obs, weights, card_policy='scored', route_policy='greedy'):
         self.view, self.w, self.card_policy = obs['view'], weights, card_policy
         self.templates = obs['action_templates']
         self.rates = {a['give']: a['ratio'] for a in self.templates if a['type'] == 'maritime_trade'}
@@ -144,6 +151,12 @@ class _Context:
         self.blocked_vertices = {x for x, b in self.buildings.items() if b['owner'] != self.seat}
         self.blocked_vertices.update(x for x, k in v.get('knights', {}).items() if k['owner'] != self.seat)
         self.route_cache = {}
+        # Value of the best open site already on the network (same formula as
+        # route_value at distance 0); None under 'greedy' or when there is none.
+        self.reach = None
+        if route_policy == 'marginal' and self.sites & self.connected:
+            self.reach = max(1 + self.production[x] / 10 + (weights['island'] / 3 if x in self.new_island else 0)
+                             for x in self.sites & self.connected)
         self.cities = sum(b['kind'] in ('CITY', 'METROPOLIS') for b in self.own.values())
         self.knights = [k for k in v.get('knights', {}).values() if k['owner'] == self.seat]
         self.defense = sum(LEVELS[k['level']] for k in self.knights if k['active'])
@@ -152,7 +165,7 @@ class _Context:
             self.targets.append(('build_city', COSTS['build_city'], weights['city']))
         if self.sites & self.connected:
             self.targets.append(('build_settlement', COSTS['build_settlement'], weights['settlement']))
-        if self.sites and sum(r['owner'] == self.seat for r in v['routes'].values()) < 25:
+        if self.sites and self.reach is None and sum(r['owner'] == self.seat for r in v['routes'].values()) < 25:
             for kind in ('ROAD', 'SHIP'):
                 self.targets.append((kind, COSTS[kind], weights['route']))
         if 'cities_knights' in v['expansions']:
@@ -235,7 +248,11 @@ class _Context:
                     + w['city' if t == 'build_city' else 'settlement']
                     + (w['island'] * v['scenario']['bonus_points'] if t == 'build_settlement' and x in self.new_island else 0))
         if t in ('setup_route', 'build_route'):
-            return w['route'] * self.route_value(a['edge'], a['kind']) - (0 if t == 'setup_route' or v.get('turn_flags', {}).get('free_routes') else 1)
+            value = self.route_value(a['edge'], a['kind'])
+            free = t == 'setup_route' or v.get('turn_flags', {}).get('free_routes')
+            if not free and self.reach is not None:
+                value = max(0, value - self.reach)  # only an improvement on the waiting site counts
+            return w['route'] * value - (0 if free else 1)
         if t == 'move_ship':
             return -1  # Repositioning needs an explicit destination/connection model.
         if t == 'maritime_trade':
@@ -298,3 +315,16 @@ def scored_cards(seed):
 def timed_cards(seed):
     """Choice scores plus hold rules (expansion_cards.held); measured no better than scored, kept as an optional arm."""
     return ExpansionBuilder(seed, card_policy='timed')
+
+
+SEAFARERS_MODEL = Path(__file__).with_name('models') / 'builder-seafarers.json'
+
+
+def seafarers_greedy(seed):
+    """The web room's Seafarers Builder (trained weights, greedy route scoring); the baseline."""
+    return ExpansionBuilder.load(SEAFARERS_MODEL, seed)
+
+
+def seafarers_marginal(seed):
+    """Room Seafarers weights with route_policy='marginal': no paid routes past a connected open site."""
+    return ExpansionBuilder.load(SEAFARERS_MODEL, seed, route_policy='marginal')

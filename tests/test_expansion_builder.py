@@ -50,3 +50,99 @@ def test_checkpoint_roundtrip_and_validation(tmp_path):
     assert ExpansionBuilder.load(path, 7).choose_action(obs) == ExpansionBuilder(7).choose_action(obs)
     with pytest.raises(ValueError):
         ExpansionBuilder(weights={**DEFAULT_WEIGHTS, 'production': float('nan')})
+
+
+# --- route_policy: 'greedy' (default) vs 'marginal' -------------------------
+
+from catan_engine.expansion_builder import _Context, seafarers_greedy, seafarers_marginal
+
+
+@pytest.fixture(scope='module')
+def new_shores_observations():
+    """Every decision observation of one seeded 4-player New Shores game played by the room Builder."""
+    game = SeafarersGame('new-shores', 4, seed=11, domestic_trade=False)
+    policies = [seafarers_greedy(p) for p in range(4)]
+    observations = []
+    for _ in range(3000):
+        if game.winner is not None:
+            break
+        seat = min(game.acting_players)
+        obs = bot_observation(game, seat)
+        observations.append(obs)
+        game.act(seat, policies[seat].choose_action(obs))
+    assert game.winner is not None
+    return observations
+
+
+def _contexts(obs, weights):
+    return _Context(obs, weights), _Context(obs, weights, route_policy='marginal')
+
+
+def test_greedy_route_policy_is_the_default_formula(new_shores_observations):
+    weights = seafarers_greedy(0).weights
+    assert ExpansionBuilder().route_policy == 'greedy'
+    with pytest.raises(ValueError):
+        ExpansionBuilder(route_policy='nope')
+    for obs in new_shores_observations[::3]:
+        assert seafarers_greedy(5).choose_action(obs) == ExpansionBuilder(5, weights, route_policy='greedy').choose_action(obs)
+        ctx = _Context(obs, weights)
+        assert ctx.reach is None
+        routes = sum(r['owner'] == ctx.seat for r in ctx.view['routes'].values())
+        kinds = {k for k, _, _ in ctx.targets}
+        assert ({'ROAD', 'SHIP'} <= kinds) == bool(ctx.sites and routes < 25)
+        for a in obs['action_templates']:
+            if a['type'] in ('setup_route', 'build_route'):
+                free = a['type'] == 'setup_route' or obs['view']['turn_flags']['free_routes']
+                expected = weights['route'] * ctx.route_value(a['edge'], a['kind']) - (0 if free else 1)
+                assert ctx.score(a) == expected
+
+
+def test_marginal_declines_paid_routes_while_a_connected_site_waits(new_shores_observations):
+    weights = seafarers_greedy(0).weights
+    declined = 0
+    for obs in new_shores_observations:
+        greedy, marginal = _contexts(obs, weights)
+        if not marginal.sites & marginal.connected or obs['view']['turn_flags']['free_routes']:
+            continue
+        assert marginal.reach is not None
+        assert not {'ROAD', 'SHIP'} & {k for k, _, _ in marginal.targets}
+        paid = [a for a in obs['action_templates'] if a['type'] == 'build_route']
+        for a in paid:
+            gain = max(0, marginal.route_value(a['edge'], a['kind']) - marginal.reach)
+            assert marginal.score(a) == weights['route'] * gain - 1
+        if paid and seafarers_greedy(5).choose_action(obs)['type'] == 'build_route':
+            if seafarers_marginal(5).choose_action(obs)['type'] != 'build_route':
+                declined += 1
+    assert declined > 0  # the greedy room Builder buys such routes; marginal passes on at least one
+
+
+def test_marginal_keeps_free_and_setup_routes(new_shores_observations):
+    weights = seafarers_greedy(0).weights
+    setup = [o for o in new_shores_observations if any(a['type'] == 'setup_route' for a in o['action_templates'])]
+    paid = [o for o in new_shores_observations if any(a['type'] == 'build_route' for a in o['action_templates'])
+            and _Context(o, weights, route_policy='marginal').reach is not None]
+    assert setup and paid
+    for obs in setup:
+        assert seafarers_marginal(5).choose_action(obs) == seafarers_greedy(5).choose_action(obs)
+    for obs in paid[:20]:
+        free = deepcopy(obs)
+        free['view']['turn_flags']['free_routes'] = 2
+        greedy, marginal = _contexts(free, weights)
+        assert marginal.reach is not None
+        for a in free['action_templates']:
+            if a['type'] == 'build_route':
+                assert marginal.score(a) == greedy.score(a)
+
+
+def test_marginal_equals_greedy_without_a_connected_site(new_shores_observations):
+    weights = seafarers_greedy(0).weights
+    checked = 0
+    for obs in new_shores_observations:
+        greedy, marginal = _contexts(obs, weights)
+        if greedy.sites & greedy.connected:
+            continue
+        checked += 1
+        assert marginal.reach is None and marginal.targets == greedy.targets
+        assert [marginal.score(a) for a in obs['action_templates']] == [greedy.score(a) for a in obs['action_templates']]
+        assert seafarers_marginal(5).choose_action(obs) == seafarers_greedy(5).choose_action(obs)
+    assert checked > 0
