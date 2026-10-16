@@ -834,18 +834,27 @@ button.pchip:focus-visible {outline:2px solid #e3a93a;outline-offset:1px}
 /* Desktop: the map runs under see-through scoreboard and hand dock, and the
    view controls float over its corners, so the board fills the column. */
 @media(min-width:601px) and (min-height:601px) and (not ((pointer:coarse) and (max-width:1100px))) {
-  #table {--cover-overlap:44px;overflow:hidden}
-  #table .board-panel {padding:8px 0;overflow:visible}
+  /* The viewport runs under the see-through covers: far enough for the sea
+     rim, not so far that tiles or harbors sit under solid cards at Fit map. */
+  #table {--cover-overlap:clamp(40px,8vh,84px);overflow:hidden}
+  #table,[data-theme="dark"] #table {background:radial-gradient(ellipse at 50% 45%,#377d84,#153f50)}
+  #table .board-panel {padding:8px 0;overflow:visible;background:none}
   #table .board-viewport {position:absolute;inset:calc(8px - var(--cover-overlap)) 0;width:auto;height:auto;overflow:visible;background:none}
   #table .board-tools {top:10px;left:14px;right:14px;pointer-events:none}
   #table .board-tools button {pointer-events:auto}
   #table .board-panel>.status {top:58px;left:14px;transform:none;max-width:min(250px,calc(50% - 60px));white-space:normal;line-height:1.35;border-radius:12px}
   #table .roll-dice {top:62px}
   #table:has(.board-viewport[data-view="hd2d"]) {background:radial-gradient(ellipse at 45% 40%,#477d80,#285560 85%)}
-  #table .players-panel {background:linear-gradient(#1b4c58b3,#1b4c5840);backdrop-filter:blur(3px)}
-  #table .hand-dock {background:linear-gradient(#fcf8eea6,#f3ecdcdb 45%,#f0e8d5f0);backdrop-filter:blur(4px)}
-  [data-theme="dark"] #table .players-panel {background:linear-gradient(#142e36b3,#142e3640)}
-  [data-theme="dark"] #table .hand-dock {background:linear-gradient(#23363ba6,#1f3136db 45%,#192a30f0)}
+  /* The covers are fully see-through: only their cards, chips and buttons
+     are solid, and empty cover space passes pointer input to the board. */
+  #table .players-panel,#table .hand-dock,[data-theme="dark"] #table .players-panel,[data-theme="dark"] #table .hand-dock {background:none;backdrop-filter:none;border-top:0;box-shadow:none;pointer-events:none}
+  /* A transparent pad under the covers lets empty cover space pan and zoom
+     the board; the stage and canvas paint above it. */
+  #table .board-stage {position:relative}
+  #table .board-viewport::before {content:"";position:absolute;left:0;right:0;top:-100vh;bottom:-100vh}
+  #table :is(.players-panel,.hand-dock) :is(.player,.road-status,.bank-strip,.barbarian-approach,.paired-turn-status,.table-map,.turn-card,button,a,select,input,label,.resource,.held-card,.hand-heading,.hand-extras>*>b) {pointer-events:auto}
+  #table :is(.table-map,.paired-turn-status,.turn-card,.hand-heading,.hand-extras>*>b),
+  #table :is(.turn-card,.hand-heading) :is(span,strong,small,b,#dice) {color:#f7efdc;text-shadow:0 1px 2px #0a1f25e6,0 0 7px #0a1f25b3}
 }
 
 /* Log, statistics and settings live in a drawer on every width, closed by
