@@ -24,10 +24,12 @@ COSTS = {
     'activate_knight': dict(GRAIN=1), 'buy_development': dict(WOOL=1, GRAIN=1, ORE=1),
 }
 TERRAIN = dict(hills='BRICK', forest='LUMBER', pasture='WOOL', fields='GRAIN', mountains='ORE')
-# 'greedy': a paid route scores the best site it reaches. 'marginal': while an
-# open site is already connected, a paid route scores only its improvement over
-# that site, and maritime trades stop collecting route materials.
-ROUTE_POLICIES = ('greedy', 'marginal')
+# 'greedy': a paid route scores the best site it reaches. While an open site is
+# already connected and a settlement piece is left, 'marginal_score' scores a paid
+# route only by its improvement over that site, 'marginal_trade' stops maritime
+# trades collecting route materials, and 'marginal' does both.
+ROUTE_POLICIES = ('greedy', 'marginal_score', 'marginal_trade', 'marginal')
+SETTLEMENT_PIECES = 5
 
 
 class ExpansionBuilder:
@@ -152,11 +154,16 @@ class _Context:
         self.blocked_vertices.update(x for x, k in v.get('knights', {}).items() if k['owner'] != self.seat)
         self.route_cache = {}
         # Value of the best open site already on the network (same formula as
-        # route_value at distance 0); None under 'greedy' or when there is none.
+        # route_value at distance 0); None under 'greedy', when there is none or
+        # when no settlement piece is left. A knight (any owner) forbids settling.
         self.reach = None
-        if route_policy == 'marginal' and self.sites & self.connected:
+        waiting = (self.sites & self.connected) - set(v.get('knights', {}))
+        pieces = sum(b['kind'] == 'SETTLEMENT' for b in self.own.values()) < SETTLEMENT_PIECES
+        if route_policy != 'greedy' and waiting and pieces:
             self.reach = max(1 + self.production[x] / 10 + (weights['island'] / 3 if x in self.new_island else 0)
-                             for x in self.sites & self.connected)
+                             for x in waiting)
+        self.marginal_score = self.reach is not None and route_policy in ('marginal_score', 'marginal')
+        marginal_trade = self.reach is not None and route_policy in ('marginal_trade', 'marginal')
         self.cities = sum(b['kind'] in ('CITY', 'METROPOLIS') for b in self.own.values())
         self.knights = [k for k in v.get('knights', {}).values() if k['owner'] == self.seat]
         self.defense = sum(LEVELS[k['level']] for k in self.knights if k['active'])
@@ -165,7 +172,7 @@ class _Context:
             self.targets.append(('build_city', COSTS['build_city'], weights['city']))
         if self.sites & self.connected:
             self.targets.append(('build_settlement', COSTS['build_settlement'], weights['settlement']))
-        if self.sites and self.reach is None and sum(r['owner'] == self.seat for r in v['routes'].values()) < 25:
+        if self.sites and not marginal_trade and sum(r['owner'] == self.seat for r in v['routes'].values()) < 25:
             for kind in ('ROAD', 'SHIP'):
                 self.targets.append((kind, COSTS[kind], weights['route']))
         if 'cities_knights' in v['expansions']:
@@ -250,7 +257,7 @@ class _Context:
         if t in ('setup_route', 'build_route'):
             value = self.route_value(a['edge'], a['kind'])
             free = t == 'setup_route' or v.get('turn_flags', {}).get('free_routes')
-            if not free and self.reach is not None:
+            if not free and self.marginal_score:
                 value = max(0, value - self.reach)  # only an improvement on the waiting site counts
             return w['route'] * value - (0 if free else 1)
         if t == 'move_ship':
@@ -325,6 +332,16 @@ def seafarers_greedy(seed):
     return ExpansionBuilder.load(SEAFARERS_MODEL, seed)
 
 
+def seafarers_marginal_score(seed):
+    """Room Seafarers weights; paid routes score only their improvement over a connected open site."""
+    return ExpansionBuilder.load(SEAFARERS_MODEL, seed, route_policy='marginal_score')
+
+
+def seafarers_marginal_trade(seed):
+    """Room Seafarers weights; maritime trades skip ROAD/SHIP targets while a connected open site waits."""
+    return ExpansionBuilder.load(SEAFARERS_MODEL, seed, route_policy='marginal_trade')
+
+
 def seafarers_marginal(seed):
-    """Room Seafarers weights with route_policy='marginal': no paid routes past a connected open site."""
+    """Room Seafarers weights with route_policy='marginal': marginal_score and marginal_trade together."""
     return ExpansionBuilder.load(SEAFARERS_MODEL, seed, route_policy='marginal')

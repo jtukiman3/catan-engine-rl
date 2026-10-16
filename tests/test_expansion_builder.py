@@ -102,9 +102,12 @@ def test_marginal_declines_paid_routes_while_a_connected_site_waits(new_shores_o
     declined = 0
     for obs in new_shores_observations:
         greedy, marginal = _contexts(obs, weights)
+        settlements = sum(b['kind'] == 'SETTLEMENT' for b in marginal.own.values())
         if not marginal.sites & marginal.connected or obs['view']['turn_flags']['free_routes']:
             continue
-        assert marginal.reach is not None
+        assert (marginal.reach is not None) == (settlements < 5)
+        if marginal.reach is None:
+            continue
         assert not {'ROAD', 'SHIP'} & {k for k, _, _ in marginal.targets}
         paid = [a for a in obs['action_templates'] if a['type'] == 'build_route']
         for a in paid:
@@ -146,3 +149,37 @@ def test_marginal_equals_greedy_without_a_connected_site(new_shores_observations
         assert [marginal.score(a) for a in obs['action_templates']] == [greedy.score(a) for a in obs['action_templates']]
         assert seafarers_marginal(5).choose_action(obs) == seafarers_greedy(5).choose_action(obs)
     assert checked > 0
+
+
+def test_marginal_ignores_knight_occupied_sites(new_shores_observations):
+    weights = seafarers_greedy(0).weights
+    obs = next(o for o in new_shores_observations if _Context(o, weights, route_policy='marginal').reach is not None)
+    ctx = _Context(obs, weights, route_policy='marginal')
+    blocked = deepcopy(obs)
+    other = (ctx.seat + 1) % 4
+    blocked['view']['knights'] = {x: dict(owner=other, level=1, active=False) for x in ctx.sites & ctx.connected}
+    assert _Context(blocked, weights, route_policy='marginal').reach is None
+
+
+def test_marginal_parts_and_piece_guard(new_shores_observations, monkeypatch):
+    import catan_engine.expansion_builder as eb
+    weights = seafarers_greedy(0).weights
+    obs = next(o for o in new_shores_observations if any(a['type'] == 'build_route' for a in o['action_templates'])
+               and _Context(o, weights, route_policy='marginal').reach is not None)
+    greedy = _Context(obs, weights)
+    contexts = {p: _Context(obs, weights, route_policy=p) for p in ('marginal_score', 'marginal_trade', 'marginal')}
+    routes = [a for a in obs['action_templates'] if a['type'] == 'build_route']
+    route_targets = lambda c: {k for k, _, _ in c.targets} & {'ROAD', 'SHIP'}
+    assert route_targets(greedy) == {'ROAD', 'SHIP'}
+    assert route_targets(contexts['marginal_score']) == {'ROAD', 'SHIP'}
+    assert not route_targets(contexts['marginal_trade']) and not route_targets(contexts['marginal'])
+    for a in routes:
+        assert contexts['marginal_trade'].score(a) == greedy.score(a)
+        assert contexts['marginal_score'].score(a) == contexts['marginal'].score(a)
+    # No settlement piece left: every part falls back to greedy.
+    own = sum(b['kind'] == 'SETTLEMENT' for b in greedy.own.values())
+    monkeypatch.setattr(eb, 'SETTLEMENT_PIECES', own)
+    for p in contexts:
+        ctx = _Context(obs, weights, route_policy=p)
+        assert ctx.reach is None and ctx.targets == greedy.targets
+        assert [ctx.score(a) for a in routes] == [greedy.score(a) for a in routes]
