@@ -853,6 +853,8 @@ button.pchip:focus-visible {outline:2px solid #e3a93a;outline-offset:1px}
   #table .board-stage {position:relative}
   #table .board-viewport::before {content:"";position:absolute;left:0;right:0;top:-100vh;bottom:-100vh}
   #table :is(.players-panel,.hand-dock) :is(.player,.road-status,.bank-strip,.barbarian-approach,.paired-turn-status,.table-map,.turn-card,button,a,select,input,label,.resource,.held-card,.hand-heading,.hand-extras>*>b) {pointer-events:auto}
+  /* Scrollers that can overflow keep their scrollbars usable; they hug their content. */
+  #table :is(#players.extended-table,.hand-resources,#hand .resources,.hand-extras) {pointer-events:auto}
   #table :is(.table-map,.paired-turn-status,.turn-card,.hand-heading,.hand-extras>*>b),
   #table :is(.turn-card,.hand-heading) :is(span,strong,small,b,#dice) {color:#f7efdc;text-shadow:0 1px 2px #0a1f25e6,0 0 7px #0a1f25b3}
 }
