@@ -2,8 +2,9 @@
 
     PYTHONPATH=src python scripts/seafarers_gold_value.py work/experiments/seafarers-maps-ns4p [--json OUT]
 
-One observation per seat-game (errored rows and rows without an ok box score
-are skipped and counted). Starting position, from the box score's setup picks
+One observation per seat-game of a decided game (errored rows, rows without an
+ok box score and truncated games, which have no winner, are skipped and
+counted). Starting position, from the box score's setup picks
 (``placements.pips_by_resource``: number-token pips of the land hexes next to
 the seat's setup settlements; hidden fog hexes are sea at setup, so they count
 nothing):
@@ -15,7 +16,7 @@ Model: logistic regression (IRLS) of win on [1, normal_pips, gold_pips,
 missing_types, gold_pips x missing_types]. Coefficients get percentile CIs
 from a cluster bootstrap that resamples games (``--cluster game``) or boards
 (``--cluster board``: the rotations of one board share board and dice, so this
-is the more conservative choice; both are reported by default). The exchange
+is the more conservative choice; ``--cluster both``, the default, reports both). The exchange
 rate ``k = b_gold / b_normal`` says "one gold pip is worth about k normal pips"
 for a seat missing no type; ``k_at_mean_missing`` uses the gold slope at the
 mean ``missing_types``. When fewer than ``--min-gold`` seat-games start with
@@ -63,7 +64,7 @@ def seat_observation(box: dict) -> dict[str, Any]:
 
 
 def collect(directory: Path) -> tuple[list[dict[str, Any]], dict[str, int]]:
-    observations, skipped = [], {"errored": 0, "no_ok_stats": 0}
+    observations, skipped = [], {"errored": 0, "no_ok_stats": 0, "truncated": 0}
     for row in _rows(directory):
         stats = row.get("stats") or {}
         if row.get("outcome") == "error" or row.get("error") is not None:
@@ -71,6 +72,9 @@ def collect(directory: Path) -> tuple[list[dict[str, Any]], dict[str, int]]:
             continue
         if stats.get("status") != "ok":
             skipped["no_ok_stats"] += 1
+            continue
+        if stats["game"].get("truncated"):  # censored: no seat won, so no win label
+            skipped["truncated"] += 1
             continue
         for seat in range(len(row["seats"])):
             observations.append({**seat_observation(stats["seats"][seat]), "game": row["task_id"],
@@ -186,9 +190,12 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--draws", type=int, default=1000)
     parser.add_argument("--seed", type=int, default=0)
     parser.add_argument("--min-gold", type=int, default=30)
+    parser.add_argument("--cluster", choices=("game", "board", "both"), default="both",
+                        help="bootstrap resampling unit")
     parser.add_argument("--json", type=Path, help="also write the result here")
     args = parser.parse_args(argv)
-    result = gold_value(args.directory, draws=args.draws, seed=args.seed, min_gold=args.min_gold)
+    result = gold_value(args.directory, draws=args.draws, seed=args.seed, min_gold=args.min_gold,
+                        clusters=("game", "board") if args.cluster == "both" else (args.cluster,))
     model = result.pop("model")
     for key, value in result.items():
         print(f"{key:<32}{value}")

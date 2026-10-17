@@ -161,3 +161,28 @@ def test_gold_model_not_estimable_without_starting_gold():
     assert result["with_start_gold"] < 30
     assert result["model"]["status"] == "not estimable"
     assert result["win_rate_with_start_gold"] is not None or result["with_start_gold"] == 0
+
+
+def test_gold_collect_skips_truncated_and_errored_games(tmp_path):
+    seat = lambda won: box(won=won, pips={"BRICK": 4, "GOLD": 2})
+    write_rows(tmp_path, [row("b0-d0-r0", SEATS, [seat(True), seat(False)]),
+                          row("b1-d0-r0", SEATS, [seat(False), seat(False)], truncated=True),
+                          row("b2-d0-r0", SEATS, [], error="boom"),
+                          row("b3-d0-r0", SEATS, [], status="error")])
+    observations, skipped = gv.collect(tmp_path)
+    assert skipped == {"errored": 1, "no_ok_stats": 1, "truncated": 1}
+    assert [o["won"] for o in observations] == [1, 0] and {o["board"] for o in observations} == {0}
+
+
+def test_gold_cli_cluster_option(tmp_path, capsys):
+    obs, _ = simulated(n=400)
+    rows = []
+    for g in range(100):
+        seats = [o for o in obs[4 * g:4 * g + 4]]
+        rows.append(row(f"b{g % 10}-d0-r{g}", ["p"] * 4,
+                        [box(won=bool(o["won"]), pips={"BRICK": o["normal_pips"], "GOLD": o["gold_pips"]})
+                         for o in seats]))
+    write_rows(tmp_path, rows)
+    out = tmp_path / "gold.json"
+    assert gv.main([str(tmp_path), "--cluster", "board", "--draws", "5", "--min-gold", "1", "--json", str(out)]) == 0
+    assert list(json.loads(out.read_text())["model"]["bootstrap"]) == ["board"]
