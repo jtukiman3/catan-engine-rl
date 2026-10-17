@@ -82,3 +82,71 @@ costs games, clearly so on Four Islands.
 - `bishop` is null in win rate, but it puts the robber on high numbers, which
   human players would see as more sensible. Promoting it would be a
   credibility choice, not a measured strength gain.
+
+## Follow-up: `pirate2` (branch `pirate-b2`, 17 October 2026)
+
+Two official runs, `robber-pirate2-{ns4p,fi4p}`: `seafarers_marginal_pirate2` ×2
+against `seafarers_marginal_bishop` ×2. They use the same boards and seeds as
+the runs above, so games pair by task. **Not promoted.**
+
+### What changed
+
+`token_policy='pirate2'` scores every robber or pirate move by the change in
+the whole board, not by the destination hex alone:
+
+- **Robber to h:** `block(h) − block(robber now) + steal`. Moving the robber
+  gives up its current block, and moving it off our own hex is a gain.
+- **Pirate to p:** `lane(p) − lane(pirate now) + steal`. The robber stays
+  where it is.
+- **Steals** are worth `STEAL_VALUE = 1.0` card, and only count if the victim
+  has cards and the friendly-robber rule allows the steal.
+- **Rival lane delay is weighted by threat:**
+  - ×(1 + the rival's VP lead over the mean rival / 2);
+  - +1 when the lane leads to a new-island VP bonus;
+  - +1 when the cut extends a rival who is in the Longest Route race.
+
+### Results
+
+`compare-spread` is paired against the `robber-bishop-*` runs.
+
+| | New Shores | Four Islands |
+|---|---|---|
+| win rate, pirate2 − bishop | −0.8pp [−5.0, +3.5] | **−5.0pp** [−9.0, −1.0] |
+| (first `pirate`, for reference) | −3.5pp | −12.2pp |
+| game length | **+6.7 turns** [+3.8, +9.7] | +2.9 [+0.1, +5.7] |
+| finishes within 1 VP | **12.8% vs 7.5%** [+1.0, +9.5pp] | 16.0% vs 15.5% |
+| VP spread after round 15 (sd) | **−0.14** [−0.24, −0.05] | −0.04 [−0.15, +0.07] |
+| final VP spread (sd) | −0.09 [−0.19, +0.01] | −0.01 |
+| round-15 leader wins | 55.7% vs 59.2% | 55.8% vs 48.1% (+7.7pp [+0.7, +14.5]) |
+
+### What the box scores show
+
+Per seat, pirate2 games against the bishop-vs-legacy baseline:
+
+- **Targets slowed (the intended effect):**
+  - first island 7 turns later on New Shores and 4 later on Four Islands;
+  - more targets never settle an island (0.61 vs 0.55 New Shores, 0.62 vs 0.55
+    Four Islands);
+  - new islands drop from 0.51 to 0.42 (New Shores) and from 0.49 to 0.39 (Four
+    Islands).
+  - VP at round 20 doesn't change: 6.97 vs 7.13, and 6.81 vs 6.70.
+- **The cost to the pirate2 seat itself:**
+  - robber steals 4.65 vs about 6.75 (New Shores) and 4.1 vs about 6.9 (Four
+    Islands), offset by only about 1.15 pirate steals, so net −1.0 and −1.7
+    cards a game;
+  - its own blocked rolls still go up: 6.98 vs about 6.0, and 6.12 vs about
+    5.5. The robber is moved less overall, so whatever opponents put on the
+    pirate2 seat stays there longer.
+  - The pirate stays on the board, and it slows the pirate2 seat's own island
+    expansion as well (Four Islands 0.42 new islands vs 0.49).
+
+### Reading
+
+pirate2 does what it was built to do: rivals reach islands later and settle
+fewer of them, and New Shores games are closer and longer. Against these bots,
+though, it costs about one to two stolen cards a game, plus extra robber time
+on itself. That cost decides the result on Four Islands. The rooms keep
+`legacy`.
+
+**Open:** a lower `PIRATE_WEIGHT` (0.25–0.5) might keep some of the closer
+games without the loss in win rate.
