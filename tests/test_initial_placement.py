@@ -155,5 +155,6 @@ def test_game_rows_recompute_the_live_propensities_and_outcomes():
         assert math.isclose(item["log_propensity"], sum(math.log(p) for p in settle + routes))
         assert item["mode"] == "ck" and item["second_is_city"] == 1
         assert item["final_vp"] == row["true_scores"][seat]
+        assert item["vp_round19"] is not None
         assert item["cities_pillaged"] == sum(d["player"] == seat and d["action"]["type"] == "choose_city_loss"
                                               for d in env.replay_record()["decisions"])

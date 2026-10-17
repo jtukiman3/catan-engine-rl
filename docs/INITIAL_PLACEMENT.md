@@ -91,8 +91,10 @@ One row per seat per stored game, the same columns in every mode
 - Exploration: `prop_settle1`, `prop_settle2`, `prop_route1`, `prop_route2`,
   `cands_settle1`, `cands_settle2`, `rank_settle1`, `rank_settle2` (score
   rank, 1 = best), `log_propensity` (sum over the seat's four choices).
-- Outcomes: `won`, `final_vp` (true VP), `vp_round19` (true VP after 19
-  complete rounds, from the box score; final VP if the game ended sooner),
+- Outcomes: `won`, `final_vp` (true VP), `vp_round19` (true VP once 19 rounds
+  of normal turns have ended, from the replay; final VP if the game was won
+  sooner, empty if it was cut off sooner; matches the box score's round-19
+  snapshot on all 1200 pilot seat-rows),
   `turns`, `rounds`, `first_new_island_turn` (empty if never),
   `ships_built` (bought, not setup), `cities_pillaged`, `defender_points`,
   `barbarian_attacks`, `barbarian_attacks_defended` (game-level).

@@ -311,6 +311,7 @@ def game_rows(record: dict[str, Any], row: dict[str, Any], **temperatures: float
     # Play on: new-island timing, ships, barbarian losses.
     first_island: list[int | None] = [None] * n
     ships_built, city_losses = [0] * n, [0] * n
+    pace: list[int] | None = None  # true VP once ROUND_FOR_PACE rounds of normal turns have ended
     while index < len(decisions):
         player, action = decisions[index]["player"], decisions[index]["action"]
         if action["type"] == "build_route" and action.get("kind") == "SHIP":
@@ -322,21 +323,20 @@ def game_rows(record: dict[str, Any], row: dict[str, Any], **temperatures: float
         for seat, p in enumerate(game.players):
             if first_island[seat] is None and p.settled_islands - p.home_islands:
                 first_island[seat] = game.turn
+        if pace is None and game.turn >= ROUND_FOR_PACE * n:
+            pace = [game._score(i, reveal_vp=True) for i in range(n)]
+    if pace is None and game.winner is not None:
+        pace = [game._score(i, reveal_vp=True) for i in range(n)]  # won before round 19 ended: final VP stands
     if (game.winner, game.turn, [game._score(i, reveal_vp=True) for i in range(n)]) != (
             row["winner"], row["turns"], row["true_scores"]):
         raise ValueError("replay diverged from the stored game row")
     log = " ".join(game.public_log)
     # C&K public log: one line per barbarian arrival, by result (the log is never truncated).
     lost, defended = log.count("The barbarians attacked Catan."), log.count("Catan defeated the barbarians.")
-    seats_box = {s["seat"]: s for s in (row.get("stats") or {}).get("seats", [])}
     out = []
     for seat in range(n):
         settle = [c for c in choices[seat] if c["type"] == "setup_settlement"]
         route = [c for c in choices[seat] if c["type"] == "setup_route"]
-        rounds = seats_box.get(seat, {}).get("rounds") or []
-        pace = next((r["vp"] for r in rounds if r["round"] == ROUND_FOR_PACE), None)
-        if pace is None and row["outcome"] == "completed":
-            pace = row["true_scores"][seat]  # finished before round 19: final VP stands
         out.append({
             "task_id": row.get("task_id"), "game_seed": record["seed"], "board_seed": record.get("board_seed"),
             "board_index": row.get("board_index"), "layout_hash": board["layout_hash"],
@@ -351,7 +351,7 @@ def game_rows(record: dict[str, Any], row: dict[str, Any], **temperatures: float
             "cands_settle1": settle[0]["candidates"], "cands_settle2": settle[1]["candidates"],
             "rank_settle1": settle[0]["rank"], "rank_settle2": settle[1]["rank"],
             "log_propensity": sum(math.log(c["propensity"]) for c in choices[seat]),
-            "won": int(row["winner"] == seat), "final_vp": row["true_scores"][seat], "vp_round19": pace,
+            "won": int(row["winner"] == seat), "final_vp": row["true_scores"][seat], "vp_round19": None if pace is None else pace[seat],
             "turns": row["turns"], "rounds": None if row["turns"] is None else row["turns"] / n,
             "first_new_island_turn": first_island[seat], "ships_built": ships_built[seat],
             "cities_pillaged": city_losses[seat], "defender_points": game.players[seat].defender_points,
