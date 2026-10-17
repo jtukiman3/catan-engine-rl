@@ -462,9 +462,12 @@ class _Context:
                     base.update(self.building_yield(vertex, b['kind']))
             if x not in own:
                 self._own_yield = base  # every open site shares it
+        # An upgrade (city on an own settlement) gains only the city's extra income; a city placed on an
+        # empty vertex (C&K second setup placement) gains all of it, like a settlement.
+        upgrade = city and x in own
         with_x = base + self.building_yield(x, 'CITY' if city else 'SETTLEMENT')
-        without_x = base + self.building_yield(x, 'SETTLEMENT') if city else base
-        before = own if city else own - {x}
+        without_x = base + self.building_yield(x, 'SETTLEMENT') if upgrade else base
+        before = own if upgrade else own - {x}
         return (self.convertible(with_x, own | {x}) - self.convertible(without_x, before)) / 3
 
     def builds_city(self, t):

@@ -274,3 +274,18 @@ def test_second_c_and_k_setup_placement_is_scored_as_a_city():
             calls.append((game.setup_index >= 4, ctx.builds_city('setup_settlement')))
         game.act(seat, policies[seat].choose_action(obs))
     assert calls and all(second == city for second, city in calls)
+
+
+def test_setup_city_on_an_empty_vertex_counts_all_its_income():
+    """A placed city (no settlement at x before) gains its whole convertible income, not an upgrade increment."""
+    c = object.__new__(eb._Context)
+    c.hexes = {'H1': dict(terrain='fields', number=6, vertices=list('abcdef')),
+               'H2': dict(terrain='mountains', number=8, vertices=list('ghijkl'))}
+    c.own = {'a': dict(owner=0, kind='SETTLEMENT')}
+    any_3 = dict(id='p', vertices=['a', 'z'], ratio=3, resource=None)  # the first placement holds a 3:1
+    c.view = dict(layout=dict(ports=[any_3]), expansions=['cities_knights'],
+                  you=dict(improvements=dict(SCIENCE=0, TRADE=0, POLITICS=0)))
+    # City at g (mountains 8 = 5 pips): 5 ore + 5 coin, all convertible at 3:1 via the held port.
+    assert c.port_gain('g', city=True) == pytest.approx(10 * (1 / 3 - 1 / 4) / 3)
+    # Upgrade of the own settlement at a: only the extra grain.
+    assert c.port_gain('a', city=True) == pytest.approx(5 * (1 / 3 - 1 / 4) / 3)
