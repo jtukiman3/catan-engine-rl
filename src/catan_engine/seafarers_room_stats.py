@@ -236,6 +236,8 @@ def _last_roll(game: Any, player: int) -> tuple[list[int], str | None]:
 def room_record(room: Any, decisions: list[dict[str, Any]], labels: list[str]) -> game_stats.GameRecord:
     """The room's configuration as a replayable record (the room built its game the same way)."""
     options = {key: True for key in ("random_desert", "friendly_robber", "random_start") if room.options.get(key)}
+    if getattr(room.game, "board_seed", None) is not None:
+        options.pop("random_desert", None)  # superseded by the random board (as Room.start does)
     return game_stats.GameRecord(
         scenario=room.scenario_id, players=room.player_count, seed=room.seed,
         decisions=[{key: value for key, value in d.items() if key != "rng_words"} for d in decisions],
@@ -243,7 +245,9 @@ def room_record(room: Any, decisions: list[dict[str, Any]], labels: list[str]) -
         domestic_trade=room.options.get("domestic_trade", True),
         turn_rule=room.options.get("turn_rule", "paired"), options=options, labels=labels,
         engine="python" if room.backend == "python" else game_stats.NATIVE_ENGINE,
-        source=f"room {room.code}", adapter="room")
+        source=f"room {room.code}", adapter="room",
+        # A random board room records its layout seed; the game itself says whether it has one.
+        board_seed=getattr(room.game, "board_seed", None))
 
 
 def live_end_state(game: Any, players: int) -> dict[str, Any]:

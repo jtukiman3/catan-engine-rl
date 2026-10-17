@@ -8,7 +8,7 @@ from catan_engine.seafarers_server import RoomApplication, StaleRevision
 
 
 class FakeGame:
-    def __init__(self, scenario_id: str, player_count: int, seed=None, *, random_desert=False, friendly_robber=False, random_start=False, domestic_trade=True):
+    def __init__(self, scenario_id: str, player_count: int, seed=None, *, random_desert=False, friendly_robber=False, random_start=False, domestic_trade=True, board_seed=None):
         self.random_desert = random_desert
         self.friendly_robber = friendly_robber
         self.random_start = random_start
