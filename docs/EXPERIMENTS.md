@@ -83,8 +83,11 @@ field is silently defaulted downstream.
     from `boards.seed` and *i*.
   - `scenario`: the scenario's shipped layout. Allowed, but the report header
     states "single fixed layout" so nobody mistakes it for a varied-board result.
-  - Random boards for Seafarers scenarios are out of scope for now; asking for
-    them is a validation error.
+  - `random` also works for `new-shores` and `four-islands` at 3-4 players
+    (`randomize_seafarers_board`, algorithm `seafarers-island-groups-v1`):
+    terrain and numbers shuffle within island groups (New Shores: main island
+    and outer islands apart; Four Islands: all land as one pool), sea, harbors
+    and pirate stay printed. Other Seafarers maps and 5-6 players reject it.
 - `dice_per_board`: dice/deck seeds per board (default 1).
 - `lineup`: one policy name per seat, in `headless.resolve_policy` syntax
   (`builder`, `module:factory`, ...). Its length must equal `rules.players`.

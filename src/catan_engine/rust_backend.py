@@ -13,7 +13,7 @@ import json
 from .engine import IllegalAction
 from .rl import SCHEMA_VERSION, SeafarersEnv, check_board_algorithm, observation_from_view
 from .seafarers import SeafarersGame
-from .seafarers_maps import BOARD_SALT
+from .seafarers_maps import board_algorithm
 
 ENGINE = "rust-catan-v1"
 
@@ -247,7 +247,7 @@ class RustSeafarersEnv(SeafarersEnv):
                   "options": self.options.copy()}
         if self.target_score is not None: record["target_score"] = self.target_score
         if not self.domestic_trade: record["domestic_trade"] = False
-        if self.board_seed is not None: record["board_seed"], record["board_algorithm"] = self.board_seed, BOARD_SALT
+        if self.board_seed is not None: record["board_seed"], record["board_algorithm"] = self.board_seed, board_algorithm(self.scenario)
         if self.players >= 5: record["turn_rule"] = self.turn_rule
         return record
 
@@ -297,6 +297,8 @@ class RustPlayableGame(RustGame):
         super().__init__(initial)
         self._config={key:getattr(initial,key) for key in (
             "cities_knights","random_desert","friendly_robber","random_start","turn_rule","domestic_trade")}
+        if "board_seed" in vars(initial):  # only seeded random boards carry it (as on the Python game)
+            self._config["board_seed"]=initial.board_seed
         self._scenario=initial.scenario.scenario_id
         self._names=[p.name for p in initial.players]
         self._bots=[p.is_bot for p in initial.players]

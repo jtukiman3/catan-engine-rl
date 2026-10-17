@@ -15,6 +15,17 @@ face-down stacks; it never changes printed face-up terrain or numbers. A `Port`
 has two coastal vertex IDs, a ratio, and either a resource or `None` for a
 generic 3:1 harbor.
 
+**Random boards.** `SeafarersGame(..., board_seed=n)` builds a seeded random
+layout on `base` and, at 3-4 players, on `new-shores` and `four-islands`
+(`randomize_seafarers_board`, salt `seafarers-island-groups-v1`). Sea, island
+shapes, hex IDs, harbors and the pirate stay printed; land terrain and numbers
+shuffle within groups: New Shores keeps its main island and its outer islands
+as separate pools (gold stays outside, the desert stays on the main island),
+Four Islands shuffles all land as one pool. Each group keeps its own number
+tokens, 6 and 8 never touch, and the robber starts by the scenario rule (the
+desert, else the 12). Web rooms on these maps start every game this way, with
+the room seed as the board seed, which supersedes the random desert option.
+
 ## Layout provenance
 
 | Scenario | 3-player loose tiles | 4-player loose tiles | Harbors | Target | Layout status |

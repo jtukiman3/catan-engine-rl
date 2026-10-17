@@ -18,7 +18,7 @@ from typing import Any, Protocol
 
 from .engine import IllegalAction
 from .seafarers import SeafarersGame
-from .seafarers_maps import BOARD_SALT
+from .seafarers_maps import board_algorithm
 from .visibility import VISIBILITY_VERSION, filter_event, research_value, transition_facts
 
 SCHEMA_VERSION = 2
@@ -241,7 +241,7 @@ class SeafarersEnv:
         if not self.domestic_trade:
             record["domestic_trade"] = False
         if self.board_seed is not None:
-            record["board_seed"], record["board_algorithm"] = self.board_seed, BOARD_SALT
+            record["board_seed"], record["board_algorithm"] = self.board_seed, board_algorithm(self.scenario)
         if self.players >= 5:
             record["turn_rule"] = self.turn_rule
         if self.failed is None:
@@ -275,9 +275,12 @@ class SeafarersEnv:
 
 def check_board_algorithm(record: dict[str, Any]) -> None:
     """A random-board record names its board algorithm; another algorithm would build another board."""
-    if record.get("board_seed") is not None and record.get("board_algorithm", BOARD_SALT) != BOARD_SALT:
+    if record.get("board_seed") is None:
+        return
+    expected = board_algorithm(record.get("scenario"))
+    if record.get("board_algorithm", expected) != expected:
         raise ValueError(f"replay uses board algorithm {record['board_algorithm']!r}; "
-                         f"this engine builds {BOARD_SALT!r} boards")
+                         f"this engine builds {expected!r} boards")
 
 
 def observation_from_view(view, *, player, actor, scheduled_actor, steps,

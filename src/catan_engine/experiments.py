@@ -42,7 +42,7 @@ from typing import Any, Callable, Iterator
 from . import fingerprints, game_stats, headless
 from .benchmark import source_fingerprints
 from .seafarers import SeafarersGame
-from .seafarers_maps import BOARD_SALT, SCENARIO_METADATA
+from .seafarers_maps import SCENARIO_METADATA, board_algorithm, supports_random_board
 
 SCHEMA_VERSION = 1
 ROOT = Path(__file__).resolve().parents[2]
@@ -133,9 +133,10 @@ def validate(spec: Any) -> list[str]:
         mode = boards.get("mode", "random" if scenario == "base" else "scenario")
         if mode not in ("random", "scenario"):
             errors.append("boards.mode must be random or scenario")
-        elif mode == "random" and scenario is not None and scenario != "base":
-            errors.append("boards.mode random is only available for the base scenario "
-                          "(random Seafarers boards are out of scope); use mode scenario")
+        elif (mode == "random" and isinstance(scenario, str) and _is_int(players)
+              and not supports_random_board(scenario, players)):
+            errors.append("boards.mode random is only available for base, and for new-shores and "
+                          "four-islands at 3-4 players; use mode scenario")
         if not _is_int(boards.get("count")) or boards["count"] < 1:
             errors.append("boards.count must be a positive integer")
         if not _is_int(boards.get("seed")):
@@ -434,7 +435,7 @@ def resolve(spec: dict[str, Any]) -> dict[str, Any]:
                   "domestic_trade": rules.get("domestic_trade", True),
                   "turn_rule": rules.get("turn_rule", "paired"), "max_steps": rules.get("max_steps", 5000)},
         "boards": {"mode": mode, "count": boards["count"], "seed": boards["seed"],
-                   "algorithm": BOARD_SALT if mode == "random" else None},
+                   "algorithm": board_algorithm(scenario) if mode == "random" else None},
         "dice_per_board": spec.get("dice_per_board", 1),
         "lineup": list(spec["lineup"]),
         "seating": spec.get("seating", "all_rotations"),
