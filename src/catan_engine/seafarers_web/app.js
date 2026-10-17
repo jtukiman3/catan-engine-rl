@@ -737,7 +737,7 @@ class Board3D{
 }
 global.CatanBoard3D={Board3D,contactShadows,project,unproject,boardScale,coastEdges,portPosition,polygonPoints,boardFrame,boardSurface};
 })(globalThis);
-const $=id=>document.getElementById(id), colors=["#e9785c","#55a9d1","#e5b74f","#83b488","#b08cdb","#d0b8a0"];
+const $=id=>document.getElementById(id), colors=["#e9785c","#55a9d1","#e5b74f","#83b488","#b08cdb","#d0b8a0"],colorNames=["Red","Blue","Yellow","Green","Purple","Tan"];
 let boardMode="2d",board3D=null,orbitMode=false,boardYaw=0,boardTilt=.95,boardQuality="balanced",testFeedback=null;
 let shownResultKey=null;
 let room=null,token=null,view=null,poll=null,refreshInFlight=null,sessionGeneration=0,connectionFailures=0,actionDialog=null,zoom=1,pan={x:0,y:0},drag=null,selectedType=null,selectedSource=null,selectedProgressCard=null,selectedActionTrack=null,selectedInventorHex=null,selectedInventorSecond=null;
@@ -1688,14 +1688,15 @@ function knightVisual(id,piece,p){
 }
 function renderBoardLegend(g){
   let legend=document.querySelector('.map-legend');if(!legend){legend=document.createElement('div');legend.className='map-legend';document.querySelector('.board-panel').append(legend)}
-  const seafarers=(g.expansions||view.expansions||[]).includes('seafarers'),ck=!!g.barbarian;
+  const ck=!!g.barbarian;
   const knightIcon=active=>{
     if(boardMode!=="hd2d")return `<svg viewBox="0 0 48 53" aria-hidden="true">${CatanArt.knightBadge('#8298a1',active,2)}</svg>`;
     const art=CatanHDArt.spriteArt(`knight-2-${active?'active':'inactive'}`,'#8298a1');
     if(!art.url)art.url=art.canvas.toDataURL();
     return `<img src="${art.url}" alt="" width="24" height="28">`;
   };
-  legend.innerHTML=`<span class="route-legend"><span class="legend-road"></span>Road${seafarers?' <span class="legend-ship"></span>Ship':''}</span>${ck?`<span class="knight-legend"><span>${knightIcon(true)}Active</span><span>${knightIcon(false)}Inactive</span><span class="knight-legend-strength">Number = strength</span></span>`:''}`;
+  legend.hidden=!ck;
+  legend.innerHTML=`${ck?`<span class="knight-legend"><span>${knightIcon(true)}Active</span><span>${knightIcon(false)}Inactive</span><span class="knight-legend-strength">Number = strength</span></span>`:''}`;
 }
 function boardTargets(g){
   let {hexes,verts,edges}=layoutData(g);
@@ -1899,6 +1900,7 @@ function readCounts(selector,limitFor){let entries=[];for(let input of document.
 function parameterizeProgressChoice(a,g){let available=g.progress_choice?.cards||{...(g.you?.resources||{}),...(g.you?.commodities||{})},names=Object.keys(available),count=a.count||0,verb={discard:"Discard",give:"Give",take:"Take"}[a.choice]||"Choose";openDialog(`${verb} ${count} card${count===1?"":"s"}`,`<p>Select exactly ${count} total. Resources and commodities are counted together.</p>${names.map(name=>`<label>${pretty(name)} <input class="progress-count" data-material="${name}" type="number" min="0" max="${available[name]??0}" step="1" value="0"></label>`).join("")}<button id="progressConfirm" class="primary">Confirm</button>`);$("progressConfirm").onclick=()=>{let entries=readCounts(".progress-count",input=>available[input.dataset.material]??0);if(!entries)return;let counts=entries.map(([input,n])=>[input.dataset.material,n]),total=counts.reduce((sum,item)=>sum+item[1],0);if(total!==count)return toast(`Choose exactly ${count}`);closeDialog();submit({...a,cards:Object.fromEntries(counts.filter(item=>item[1]))})}}
 function hasTarget(a){return["vertex","vertices","edge","hex","hex_a","hex_b","to_edge","from_edge","destination_hex","from_vertex","to_vertex","knight_vertex"].some(k=>a[k]!=null)}
 function actionChoiceArt(a){
+  if(a.type==="steal")return `<span class="choice-art victim-swatch" style="--seat-color:${colors[a.victim]}" aria-hidden="true">${a.victim+1}</span>`;
   if(["setup_route","build_route","move_ship"].includes(a.type)){
     const kind=a.type==="move_ship"?"ship":String(a.kind||"").toLowerCase();
     if(["road","ship"].includes(kind))return `<span class="choice-art route-art route-art-${kind}" aria-hidden="true"><svg viewBox="${kind==="road"?"-38 -24 76 54":"-40 -49 80 67"}">${CatanArt.paths(CatanArt.model(kind,colors[view?.game?.you?.id??view?.seat]||colors[0]))}</svg></span>`;
@@ -1977,7 +1979,7 @@ function actionCost(a,g=view.game){
   if(["play_progress","play_development"].includes(a.type))return `${resources?resources+". ":""}Uses your ${pretty(a.card)} card.`;
   return resources;
 }
-function actionDetail(a){if(a.type==="maritime_trade"){let ports=view.game.you?.ports||[],specific=ports.find(p=>p.resource===a.give),generic=ports.find(p=>p.resource==null),rate=a.ratio??specific?.ratio??generic?.ratio??4;return `Give ${rate*(a.count??1)} ${pretty(a.give)} · receive ${a.count??1} ${pretty(a.get)}`}if(a.type==="commercial_harbor_offer")return `Offer 1 ${pretty(a.resource)} to ${view.seats[a.player]?.name||`Player ${a.player+1}`}`;if(a.type==="progress_choice"&&a.vertex===null)return "Place nowhere";if(a.type==="accept_trade"||a.type==="reject_trade"){let t=view.game.pending_trade||{};return `${a.type==="accept_trade"?"Accept":"Decline"} trade with ${view.seats[t.from]?.name||`Player ${t.from+1}`}? You give ${bundle(t.receive)}; you receive ${bundle(t.give)}.`}if(actionLocationLines(a).length)return `${actionTitle(a)} · ${actionLocationLines(a).join(" / ")}`;if(a.kind)return pretty(a.kind);if(a.resources&&!Array.isArray(a.resources))return bundle(a.resources);let entries=Object.entries(a).filter(([k,v])=>k!=="type"&&v!=null),details=entries.map(([k,v])=>`${pretty(k)}: ${detailValue(k,v)}`).join(" · ");return details||labels[a.type]||pretty(a.type)}
+function actionDetail(a){if(a.type==="steal")return `${view.seats[a.victim]?.name||`Player ${a.victim+1}`} · ${colorNames[a.victim]||"Seat "+(a.victim+1)}`;if(a.type==="maritime_trade"){let ports=view.game.you?.ports||[],specific=ports.find(p=>p.resource===a.give),generic=ports.find(p=>p.resource==null),rate=a.ratio??specific?.ratio??generic?.ratio??4;return `Give ${rate*(a.count??1)} ${pretty(a.give)} · receive ${a.count??1} ${pretty(a.get)}`}if(a.type==="commercial_harbor_offer")return `Offer 1 ${pretty(a.resource)} to ${view.seats[a.player]?.name||`Player ${a.player+1}`}`;if(a.type==="progress_choice"&&a.vertex===null)return "Place nowhere";if(a.type==="accept_trade"||a.type==="reject_trade"){let t=view.game.pending_trade||{};return `${a.type==="accept_trade"?"Accept":"Decline"} trade with ${view.seats[t.from]?.name||`Player ${t.from+1}`}? You give ${bundle(t.receive)}; you receive ${bundle(t.give)}.`}if(actionLocationLines(a).length)return `${actionTitle(a)} · ${actionLocationLines(a).join(" / ")}`;if(a.kind)return pretty(a.kind);if(a.resources&&!Array.isArray(a.resources))return bundle(a.resources);let entries=Object.entries(a).filter(([k,v])=>k!=="type"&&v!=null),details=entries.map(([k,v])=>`${pretty(k)}: ${detailValue(k,v)}`).join(" · ");return details||labels[a.type]||pretty(a.type)}
 function bundle(values){return Object.entries(values||{}).filter(([,n])=>n).map(([k,n])=>`${n} ${pretty(k)}`).join(", ")||"nothing"}
 function inventorPreview(a){
   if(a.card!=="INVENTOR")return "";
