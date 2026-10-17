@@ -48,7 +48,8 @@ MODELS = Path(__file__).with_name('models')
 
 
 class ExpansionBuilder:
-    def __init__(self, seed=0, weights=None, card_policy='scored', route_policy='greedy', token_policy='legacy'):
+    def __init__(self, seed=0, weights=None, card_policy='scored', route_policy='greedy', token_policy='legacy',
+                 port_routes=True):
         self.rng = random.Random(seed)
         self.weights = dict(DEFAULT_WEIGHTS)
         if weights is not None:
@@ -66,6 +67,9 @@ class ExpansionBuilder:
         if token_policy not in TOKEN_POLICIES:
             raise ValueError(f'token_policy must be one of {TOKEN_POLICIES}')
         self.token_policy = token_policy
+        # With a nonzero 'port' weight, route targets also count their port gain
+        # (_Context.site_value). False keeps the rung-1 arms (port_aware_*).
+        self.port_routes = port_routes
 
     @classmethod
     def load(cls, path, seed=0, **options):
@@ -82,7 +86,8 @@ class ExpansionBuilder:
         winning = immediate_win(observation)
         if winning is not None:
             return winning
-        context = _Context(observation, self.weights, self.card_policy, self.route_policy, self.token_policy)
+        context = _Context(observation, self.weights, self.card_policy, self.route_policy, self.token_policy,
+                           self.port_routes)
         actions = [a for a in observation['action_templates'] if a['type'] not in ('propose_trade', 'accept_trade')]
         if not actions:
             raise ValueError('no supported legal action')
@@ -106,8 +111,11 @@ class ExpansionBuilder:
 
 
 class _Context:
-    def __init__(self, obs, weights, card_policy='scored', route_policy='greedy', token_policy='legacy'):
+    def __init__(self, obs, weights, card_policy='scored', route_policy='greedy', token_policy='legacy',
+                 port_routes=True):
         self.view, self.w, self.card_policy = obs['view'], weights, card_policy
+        self.port_routes = port_routes
+        self._site_values = {}
         self.token_policy = token_policy
         self._token_gate = self._lanes = None
         self._pirate_cache = {}
@@ -194,8 +202,7 @@ class _Context:
         waiting = (self.sites & self.connected) - set(v.get('knights', {}))
         pieces = sum(b['kind'] == 'SETTLEMENT' for b in self.own.values()) < SETTLEMENT_PIECES
         if route_policy != 'greedy' and waiting and pieces:
-            self.reach = max(1 + self.production[x] / 10 + (weights['island'] / 3 if x in self.new_island else 0)
-                             for x in waiting)
+            self.reach = max(self.site_value(x) for x in waiting)
         self.marginal_score = self.reach is not None and route_policy in ('marginal_score', 'marginal')
         marginal_trade = self.reach is not None and route_policy in ('marginal_trade', 'marginal')
         self.cities = sum(b['kind'] in ('CITY', 'METROPOLIS') for b in self.own.values())
@@ -220,6 +227,27 @@ class _Context:
                         self.targets.append((track, {material: level + 1}, weights['improvement']))
         else:
             self.targets.append(('buy_development', COSTS['buy_development'], weights['card']))
+
+    def site_value(self, x):
+        """Value of open site ``x`` as a route target: route_value at distance 0 and ``reach``.
+
+        ``1 + production/10 + island bonus``; with a nonzero 'port' weight (and
+        ``port_routes``) plus ``(w['port'] / w['production']) * port_gain(x) * 3/10``.
+        Scale: the settlement score counts production as ``w['production'] * pips/3``
+        and the port term as ``w['port'] * port_gain`` (= converted pips/3), so
+        converted pips weigh ``w['port'] / w['production']`` of produced pips. The
+        site value counts production as ``pips/10``, hence converted pips/10 at that
+        ratio: with ``w['port'] == w['production']`` a converted card counts like a
+        produced card here too.
+        """
+        value = self._site_values.get(x)
+        if value is None:
+            value = 1 + self.production[x] / 10 + (self.w['island'] / 3 if x in self.new_island else 0)
+            port = self.w.get('port')
+            if port and self.port_routes:
+                value += port / self.w['production'] * self.port_gain(x) * 3 / 10
+            self._site_values[x] = value
+        return value
 
     def route_value(self, eid, kind=None):
         """Estimate sites reachable by this route type, without free transfers.
@@ -250,7 +278,7 @@ class _Context:
             if distance != seen[(x, current)]:
                 continue
             if x in self.sites:
-                best = max(best, (1 + self.production[x] / 10 + (self.w['island'] / 3 if x in self.new_island else 0)) / (distance + 1))
+                best = max(best, self.site_value(x) / (distance + 1))
             if x in self.blocked_vertices:
                 continue
             for n, e in self.adj[x]:
@@ -426,10 +454,14 @@ class _Context:
         income is worth ~0; ``x``'s own income at existing ports also counts.
         """
         own = set(self.own)
-        base = Counter()
-        for vertex, b in self.own.items():
-            if vertex != x:
-                base.update(self.building_yield(vertex, b['kind']))
+        base = getattr(self, '_own_yield', None) if x not in own else None
+        if base is None:
+            base = Counter()
+            for vertex, b in self.own.items():
+                if vertex != x:
+                    base.update(self.building_yield(vertex, b['kind']))
+            if x not in own:
+                self._own_yield = base  # every open site shares it
         with_x = base + self.building_yield(x, 'CITY' if city else 'SETTLEMENT')
         without_x = base + self.building_yield(x, 'SETTLEMENT') if city else base
         before = own if city else own - {x}
@@ -526,7 +558,8 @@ def scored_cards(seed):
 
 
 def _checkpoint(mode, seed, port):
-    builder = ExpansionBuilder.load(MODELS / f'builder-{mode}.json', seed)
+    # port_routes=False: the rung-1 arms value ports at the build site only.
+    builder = ExpansionBuilder.load(MODELS / f'builder-{mode}.json', seed, port_routes=False)
     if port:
         builder.weights['port'] = builder.weights['production']
     return builder
@@ -551,6 +584,23 @@ def port_aware_ck(seed):
 def port_aware_seafarers(seed):
     """checkpoint_seafarers plus port valuation, port weight = checkpoint production weight."""
     return _checkpoint('seafarers', seed, port=True)
+
+
+def port_route_ck(seed):
+    """Arm A (C&K): checkpoint_ck (greedy routes, the C&K room bot) plus port weight = checkpoint production
+    weight on settlement/city sites (rung 1) and on route targets (site_value)."""
+    return ExpansionBuilder.load(MODELS / 'builder-cities_knights.json', seed, port=_production('cities_knights'))
+
+
+def port_route_seafarers(seed):
+    """Arm A (Seafarers): seafarers_marginal (the Seafarers room bot) plus port weight = checkpoint production
+    weight on settlement/city sites and on route targets, including the marginal policy's ``reach``."""
+    return ExpansionBuilder.load(MODELS / 'builder-seafarers.json', seed, route_policy='marginal',
+                                 port=_production('seafarers'))
+
+
+def _production(mode):
+    return json.loads((MODELS / f'builder-{mode}.json').read_text())['weights']['production']
 
 
 def timed_cards(seed):

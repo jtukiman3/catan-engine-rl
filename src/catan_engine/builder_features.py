@@ -242,6 +242,59 @@ class Position:
         self._cache[key] = sites, roads
         return dict(sites), list(roads)
 
+    def _vertex_income(self) -> dict[str, dict[str, float]]:
+        """Cards per roll of each resource a settlement at each vertex would produce (robber ignored, as ``pips``)."""
+        if "vertex_income" not in self._cache:
+            out: dict[str, dict[str, float]] = {}
+            for h in self.board.hexes.values():
+                if h.number is None or h.terrain not in TERRAIN_RESOURCE:
+                    continue
+                resource = TERRAIN_RESOURCE[h.terrain].name
+                for v in h.vertices:
+                    row = out.setdefault(v, {r: 0.0 for r in RESOURCE_NAMES})
+                    row[resource] += (6 - abs(7 - h.number)) / 36
+            self._cache["vertex_income"] = out
+        return self._cache["vertex_income"]
+
+    def site_port_gain(self, vertex: str) -> float:
+        """Marginal ``port_gain`` (cards per roll) the seat would get by settling ``vertex``.
+
+        Convertible income ``sum_r income_r * (1/rate_r - 1/4)`` with the site's
+        income added and its ports joined, minus the same without the site: the
+        ``port_gain`` feature's change for that settlement, except that the
+        site's own income ignores the robber (as ``pips`` does). It is >0 on a
+        port that matches the seat's (or the site's) income, and also when the
+        site's own income converts at a port the seat already holds.
+        """
+        key = ("site_port_gain", vertex, self._buildings_key())
+        if key in self._cache:
+            return self._cache[key]
+        income, rates = self.production()[self.seat], self.trade_rates(self.seat)
+        site = self._vertex_income().get(vertex, {})
+        ports = [p for p in self.layout["ports"] if vertex in p["vertices"]]
+        new_rates = {r: min([rates[r]] + [p["ratio"] for p in ports if p["resource"] is None
+                                           or p["resource"].upper() == r]) for r in RESOURCE_NAMES}
+        gain = sum((income[r] + site.get(r, 0.0)) * (1 / new_rates[r] - 1 / 4)
+                   - income[r] * (1 / rates[r] - 1 / 4) for r in RESOURCE_NAMES)
+        self._cache[key] = gain
+        return gain
+
+    def port_expansion_quality(self, port_ratio: float) -> float:
+        """``expansion_quality`` with each site's pips raised by its port value.
+
+        Site value ``pips[v] + port_ratio * 36 * site_port_gain(v)``: pips are
+        cards per 36 rolls, so with ``port_ratio = w['port'] / w['income']`` and
+        equal weights a port-converted card counts like a produced card (the
+        same convention as the ``port`` term on ``port_gain``). ``port_ratio=0``
+        gives ``expansion_quality``.
+        """
+        sites, _ = self.expansion(self.seat)
+        if "pips" not in self._cache:
+            self.feature_values()  # caches the board's per-vertex pips
+        pips = self._cache["pips"]
+        return sum(sorted(((pips[v] + port_ratio * 36 * self.site_port_gain(v)) / (d + 1)
+                           for v, d in sites.items()), reverse=True)[:3])
+
     def feature_values(self) -> dict[str, float]:
         p, others = self.seat, [i for i in range(self.players) if i != self.seat]
         scores, incomes, lengths = self.scores(), self.production(), self.lengths()

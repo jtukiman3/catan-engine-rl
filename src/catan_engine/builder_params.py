@@ -29,12 +29,16 @@ arguments, so each bundled weights file gets its own name): ``default_params``
 (default weights through this class: a parametrization identity check),
 ``prior_3p`` / ``prior_4p`` (the 2026-10-05 player-count tuning),
 ``tuned_fixed`` / ``tuned_phased`` (docs/benchmarks/builder-tuning-2026-10-06.md)
-and ``port_aware`` (default weights plus a port term, see below).
+``port_aware`` (default weights plus a port term, see below) and ``port_route``
+(``port_aware`` plus port value on expansion-site targets).
 
 Optional weights (``OPTIONAL_WEIGHTS``) may be named in addition to the ten
 required ones and default to 0. ``port`` multiplies the ``port_gain`` feature
 (extra cards per roll from the seat's port rates on its own income, same units
-as ``income_total``). A zero optional weight adds no term at all, so every
+as ``income_total``) and, unless ``port_routes=False``, adds each expansion
+site's marginal port gain to its pips in ``expansion_quality``
+(``Position.port_expansion_quality`` with ratio ``port / income``). A zero
+optional weight adds no term at all, so every
 existing weights file and policy plays exactly as before.
 """
 from __future__ import annotations
@@ -82,8 +86,12 @@ def progress(position: Position) -> float:
 class ParamBuildPolicy(BuildPolicy):
     """The Builder with its value coefficients as data; tactics and plans unchanged."""
 
-    def __init__(self, seed, weights=None, late=None, model=None):
+    def __init__(self, seed, weights=None, late=None, model=None, port_routes=True):
         super().__init__(seed, model)
+        # With a nonzero ``port`` weight, also value expansion sites by their port
+        # gain (Position.port_expansion_quality). False keeps the rung-1 arm
+        # (port_aware: the port_gain term only).
+        self.port_routes = port_routes
         self.early = _checked(dict(DEFAULT_WEIGHTS) if weights is None else weights, "weights")
         self.late = None if late is None else _checked(late, "late")
         self.active = self.early
@@ -109,7 +117,14 @@ class ParamBuildPolicy(BuildPolicy):
                 - w['settlement'] * f['afford_settlement'] * (not f['dead_settlement']))
         port = w.get('port', 0.0)
         # Skipped at 0 so default-weight values stay bit-identical to BuildPolicy.value.
-        return total + port * f['port_gain'] if port else total
+        if not port:
+            return total
+        total += port * f['port_gain']
+        if self.port_routes and w['income']:
+            # Route targets: expansion sites also count their port gain, scaled
+            # so a converted card = a produced card when port == income.
+            total += w['expansion'] * (position.port_expansion_quality(port / w['income']) - f['expansion_quality'])
+        return total
 
 
 def parse_weights(data: Any, label: str = "weights file") -> dict[str, Any]:
@@ -150,7 +165,14 @@ def default_params(seed):
 
 
 def port_aware(seed):
-    """Default Builder weights plus ``port`` = the income weight (a port-converted card = a produced card)."""
+    """Rung 1: default weights plus ``port`` = the income weight on ``port_gain`` only (a port-converted card =
+    a produced card); expansion sites are not valued by their ports."""
+    return ParamBuildPolicy(seed, {**DEFAULT_WEIGHTS, "port": DEFAULT_WEIGHTS["income"]}, port_routes=False)
+
+
+def port_route(seed):
+    """Arm A: ``port_aware`` plus port value on expansion sites (``expansion_quality`` targets), so the Builder
+    plans roads toward port sites."""
     return ParamBuildPolicy(seed, {**DEFAULT_WEIGHTS, "port": DEFAULT_WEIGHTS["income"]})
 
 
