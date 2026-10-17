@@ -1074,7 +1074,9 @@ def game_spread(row: dict[str, Any]) -> dict[str, Any]:
     """Spread metrics of one completed game with an ok box score (see ``_spread_skip``).
 
     ``sd_r<N>`` and ``leader_r<N>_wins`` are ``None`` when the game ended before
-    round N (some seat has no ``vp_after_round`` entry for it). The leader is
+    round N (some seat has no ``vp_after_round`` entry for it; the box score
+    takes that snapshot at the next round's first roll, so a game that ends
+    during round N's last turn counts as not reaching it). The leader is
     every seat tied for most VP, so a tie counts as led by each tied seat.
     """
     outcomes = [seat["outcome"] for seat in row["stats"]["seats"]]
@@ -1153,8 +1155,8 @@ def _competitiveness(rows: list[dict[str, Any]]) -> dict[str, Any]:
 def compare_spread(directory_a: str | Path, directory_b: str | Path) -> dict[str, Any]:
     """Paired A - B spread metrics of two runs over the same tasks (games paired by ``task_id``).
 
-    Every pair whose box scores are both ok must have the same layout hash, or
-    this raises ``ExperimentError``. A pair counts for a metric only when both
+    Every pair must have the same game and board seeds, and the same layout
+    hash when both box scores are ok, or this raises ``ExperimentError``. A pair counts for a metric only when both
     games have it (both eligible, both reached the round). The difference is
     averaged per board first, then over boards (each board weighs the same,
     and so do the paired A and B means shown with it, so A - B is exact);
@@ -1165,19 +1167,25 @@ def compare_spread(directory_a: str | Path, directory_b: str | Path) -> dict[str
     by_task_b = {row["task_id"]: row for row in rows_b}
     tasks_a = {row["task_id"] for row in rows_a}
     common = [row for row in rows_a if row["task_id"] in by_task_b]
-    mismatched, pairs, skipped = [], [], Counter()
+    mismatched, reseeded, pairs, skipped = [], [], [], Counter()
     for a in common:
         b = by_task_b[a["task_id"]]
+        if (a.get("seed"), a.get("board_seed")) != (b.get("seed"), b.get("board_seed")):
+            reseeded.append(a["task_id"])  # same coordinates, different dice or board stream
+            continue
         box_a, box_b = a.get("stats") or {}, b.get("stats") or {}
         if box_a.get("status") == "ok" and box_b.get("status") == "ok":
             if box_a["game"]["board"]["layout_hash"] != box_b["game"]["board"]["layout_hash"]:
                 mismatched.append(a["task_id"])
                 continue
-        reasons = (_spread_skip(a), _spread_skip(b))
-        if any(reasons):
-            skipped["a_" + reasons[0] if reasons[0] else "b_" + reasons[1]] += 1
+        reasons = [f"{side}_{reason}" for side, reason in (("a", _spread_skip(a)), ("b", _spread_skip(b))) if reason]
+        if reasons:
+            skipped["+".join(reasons)] += 1
             continue
         pairs.append((a["board_index"], game_spread(a), game_spread(b)))
+    if reseeded:
+        raise ExperimentError(f"{len(reseeded)} paired tasks have different game or board seeds in the two runs, "
+                              f"so they are not paired games: {', '.join(reseeded[:10])}")
     if mismatched:
         raise ExperimentError(f"{len(mismatched)} paired tasks have different board layouts in the two runs, "
                               f"so they are not paired games: {', '.join(mismatched[:10])}")
@@ -1418,7 +1426,7 @@ def build_report(directory: str | Path) -> dict[str, Any]:
                       "checks": {key: checks[key] for key in ("unattributed_cards", "bank_unattributed_cards",
                                                               "waterfall_mismatches", "unreconciled_games")}},
         "strength": _strength(spec, valid),
-        "competitiveness": _competitiveness(valid),
+        "competitiveness": _competitiveness(rows),  # errored rows are counted as skipped
         "seat_position": _seat_position(spec, valid),
         "per_board": _per_board(spec, valid),
         "box_score": {"policies": aggregate["policies"], "truncated_policies": aggregate["truncated_policies"]},

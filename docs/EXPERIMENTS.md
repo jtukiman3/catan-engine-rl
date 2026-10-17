@@ -192,8 +192,9 @@ games always give the same report (timing is reported but never compared).
   strength): per completed game with an `ok` box score, the population stdev
   of final true VP (`final_sd`), winner minus best rival (`win_margin`),
   `first_minus_last`, `close_finish` (margin <= 1), the VP stdev after rounds
-  10/15/20 (`sd_r10`..`sd_r20`, only games that reached the round; `games`
-  says how many), whether the winner was among the seats tied for the lead
+  10/15/20 (`sd_r10`..`sd_r20`, only games with a `vp_after_round` snapshot
+  for that round, so a game ending on the round's last turn is left out;
+  `games` says how many), whether the winner was among the seats tied for the lead
   after rounds 10/15 (`leader_r10_wins`, `leader_r15_wins`) and `turns`. Run
   means with the same board-clustered bootstrap as Strength (same seed and
   draws); skipped rows are counted by reason.
@@ -268,9 +269,10 @@ PYTHONPATH=src python -m catan_engine.experiments index --policy builder --rules
 - `compare-spread DIR_A DIR_B [--json FILE]` prints a paired A - B table of
   the competitiveness metrics for two runs of the same tasks (for example the
   same boards and dice with a different lineup). Games pair by `task_id`; a
-  pair whose `stats.game.board.layout_hash` differs is an error (exit 2). A
-  pair counts for a metric only when both games have it. Differences are
-  averaged per board, then over boards (each board weighs the same), with the
+  pair whose game or board seed or `stats.game.board.layout_hash` differs is
+  an error (exit 2). A pair counts for a metric only when both games have it;
+  skipped pairs are counted by each side's reason. Differences are averaged
+  per board, then over boards (each board weighs the same), with the
   board bootstrap. It reads both directories and writes nothing there.
 - `index [--policy NAME] [--rules base3p] [--index FILE]` lists finished runs:
   status, rules, games, `name@policy_hash`, behaviour hash, win rate and

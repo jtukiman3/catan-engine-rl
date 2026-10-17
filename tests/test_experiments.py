@@ -926,7 +926,8 @@ def test_competitiveness_skips_rows_without_an_ok_box_score_and_counts_round_gam
             {**_spread_row([10, 8, 8], {}, 0, board=1, task="b1-d1-r0"), "stats": {"status": "unsupported"}},
             {**_spread_row([9, 8, 8], {}, 0, board=1, task="b1-d2-r0"), "outcome": "truncated"}]
     section = ex._competitiveness(rows)
-    assert section["games"] == 2 and section["skipped"] == {"no_ok_box_score": 1, "truncated": 1}
+    section = ex._competitiveness(rows + [{**rows[0], "outcome": "error", "stats": None}])
+    assert section["games"] == 2 and section["skipped"] == {"errored": 1, "no_ok_box_score": 1, "truncated": 1}
     metrics = section["metrics"]
     assert metrics["sd_r20"]["n"] == 1 and metrics["sd_r10"]["n"] == 2
     assert metrics["win_margin"]["mean"] == 4 and metrics["close_finish"]["mean"] == 0.0
@@ -952,5 +953,20 @@ def test_compare_spread_pairs_by_task_and_refuses_different_layouts(parallel_run
     _tampered_copy(directory, moved, other_layout)
     with pytest.raises(ex.ExperimentError, match="different board layouts"):
         ex.compare_spread(directory, moved)
+    reseeded = tmp_path / "reseeded"
+
+    def other_seed(rows):
+        rows[1]["seed"] += 1
+
+    _tampered_copy(directory, reseeded, other_seed)
+    with pytest.raises(ex.ExperimentError, match="different game or board seeds"):
+        ex.compare_spread(directory, reseeded)
+    broken = tmp_path / "broken"
+
+    def no_box_score(rows):
+        rows[2]["stats"] = {"status": "unsupported"}
+
+    _tampered_copy(directory, broken, no_box_score)
+    assert ex.compare_spread(broken, broken)["skipped"] == {"a_no_ok_box_score+b_no_ok_box_score": 1}
     assert ex.main(["compare-spread", str(directory), str(directory), "--json", str(tmp_path / "c.json")]) == 0
     assert json.loads((tmp_path / "c.json").read_text())["paired_games"] == 6
