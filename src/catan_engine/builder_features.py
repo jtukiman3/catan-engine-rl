@@ -290,6 +290,11 @@ class Position:
                                                  cost, rates, dead=dead[name])
         for a, b in (("LUMBER", "BRICK"), ("ORE", "GRAIN"), ("WOOL", "GRAIN")):
             f[f"pair_{a.lower()}_{b.lower()}"] = own_income[a] * own_income[b]
+        # Extra cards per roll if every produced card of a resource went to the
+        # bank at the seat's own rate instead of 4:1: same units as income_total
+        # (cards per roll), so equal weights value a port-converted card like a
+        # produced one. Added last: every earlier key and value is unchanged.
+        f["port_gain"] = sum(own_income[r] * (1 / rates[r] - 1 / 4) for r in RESOURCE_NAMES)
         return {k: float(v) for k, v in f.items()}
 
     def after(self, action: dict, *, drawn_card: str | None = None) -> Position:

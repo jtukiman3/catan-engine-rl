@@ -112,7 +112,8 @@ def test_phased_weights_interpolate_per_decision():
         policy.choose_action(obs)
         p = progress(Position.from_observation(obs))
         assert policy.last_progress == p
-        assert policy.active == {k: early[k] + p * (late[k] - early[k]) for k in WEIGHT_NAMES}
+        # Optional weights (port) are filled with 0 and interpolate like the others.
+        assert policy.active == {**{k: early[k] + p * (late[k] - early[k]) for k in WEIGHT_NAMES}, "port": 0.0}
 
 
 def test_weights_validation():
