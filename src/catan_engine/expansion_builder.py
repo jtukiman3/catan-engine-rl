@@ -467,6 +467,12 @@ class _Context:
         before = own if city else own - {x}
         return (self.convertible(with_x, own | {x}) - self.convertible(without_x, before)) / 3
 
+    def builds_city(self, t):
+        """Whether action type ``t`` places a city: build_city, or the second-round C&K setup placement
+        (the engine's setup_settlement then builds a city; each seat's first placement is its only earlier one)."""
+        return t == 'build_city' or (t == 'setup_settlement' and 'cities_knights' in self.view['expansions']
+                                     and bool(self.own))
+
     def score(self, a):
         t, w, v = a['type'], self.w, self.view
         if t in ('end_turn', 'roll', 'finish_road_building'):
@@ -480,7 +486,7 @@ class _Context:
             return (w['production'] * (self.production[x] / 3 + diversity)
                     + w['city' if t == 'build_city' else 'settlement']
                     + (w['island'] * v['scenario']['bonus_points'] if t == 'build_settlement' and x in self.new_island else 0)
-                    + (w['port'] * self.port_gain(x, t == 'build_city') if w.get('port') else 0))
+                    + (w['port'] * self.port_gain(x, self.builds_city(t)) if w.get('port') else 0))
         if t in ('setup_route', 'build_route'):
             value = self.route_value(a['edge'], a['kind'])
             free = t == 'setup_route' or v.get('turn_flags', {}).get('free_routes')

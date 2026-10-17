@@ -253,3 +253,24 @@ def test_port_route_expansion_arms_finish_games(scenario, ck, factory):
         seat = min(game.acting_players)
         game.act(seat, policies[seat].choose_action(bot_observation(game, seat)))
     assert game.winner is not None
+
+
+def test_second_c_and_k_setup_placement_is_scored_as_a_city():
+    """The engine's second-round C&K setup_settlement builds a city; the port term must value it as one."""
+    for ck, own, expected in ((True, {}, False), (True, {'a': dict(owner=0, kind='SETTLEMENT')}, True),
+                              (False, {'a': dict(owner=0, kind='SETTLEMENT')}, False)):
+        c = object.__new__(eb._Context)
+        c.view, c.own = dict(expansions=['cities_knights'] if ck else []), own
+        assert c.builds_city('setup_settlement') is expected
+        assert c.builds_city('build_city') and not c.builds_city('build_settlement')
+    game = SeafarersGame('base', 4, seed=2, cities_knights=True, domestic_trade=False)
+    policies = [eb.port_route_ck(p) for p in range(4)]
+    calls = []
+    while game.phase.startswith('setup'):
+        seat = min(game.acting_players)
+        obs = bot_observation(game, seat)
+        if game.phase == 'setup_settlement':
+            ctx = eb._Context(obs, policies[seat].weights)
+            calls.append((game.setup_index >= 4, ctx.builds_city('setup_settlement')))
+        game.act(seat, policies[seat].choose_action(obs))
+    assert calls and all(second == city for second, city in calls)

@@ -98,7 +98,8 @@ def analyze_game(task: tuple[str, dict]) -> dict[str, Any]:
     env.reset(seed=record["seed"])
     game, setup = env.game, None
     for decision in record["decisions"]:
-        if setup is None and not game.phase.startswith("setup"):
+        # Setup is over once every setup placement is made (a fog reveal can interrupt it with choose_gold).
+        if setup is None and game.setup_index >= len(game.setup_order):
             incomes = production(game)
             setup = [_snapshot(game, s, incomes) for s in range(record["players"])]
         env.step(decision["player"], decision["action"])
