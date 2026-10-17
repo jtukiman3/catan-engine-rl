@@ -1,10 +1,12 @@
-"""Robber and pirate (move_token) scoring of the expansion Builder: token_policy 'legacy', 'bishop', 'pirate'."""
+"""Robber and pirate (move_token) scoring of the expansion Builder: token_policy 'legacy', 'bishop', 'pirate',
+'pirate2'."""
 import pytest
 
-from catan_engine.expansion_builder import (DEFAULT_WEIGHTS, PIRATE_MAX_DELAY, PIRATE_WEIGHT, TOKEN_POLICIES,
-                                            ExpansionBuilder, _Context, ck_bishop, seafarers_marginal,
-                                            seafarers_marginal_bishop, seafarers_marginal_pirate)
-from catan_engine.expansion_cards import card_score, cards_per_roll, pips, robber_hex_score
+from catan_engine.expansion_builder import (DEFAULT_WEIGHTS, PIRATE_MAX_DELAY, PIRATE_WEIGHT, STEAL_VALUE,
+                                            TOKEN_POLICIES, ExpansionBuilder, _Context, ck_bishop,
+                                            seafarers_marginal, seafarers_marginal_bishop,
+                                            seafarers_marginal_pirate, seafarers_marginal_pirate2)
+from catan_engine.expansion_cards import card_score, cards_per_roll, pips, robber_block, robber_hex_score
 from catan_engine.model import Building, BuildingKind
 from catan_engine.seafarers import SeafarersGame
 from catan_engine.seafarers_bots import bot_observation
@@ -59,13 +61,15 @@ def old_bishop(ctx, hex_id):
 
 
 def test_token_policy_values_and_factories():
-    assert TOKEN_POLICIES == ('legacy', 'bishop', 'pirate')
+    assert TOKEN_POLICIES == ('legacy', 'bishop', 'pirate', 'pirate2')
     assert ExpansionBuilder().token_policy == 'legacy'
     with pytest.raises(ValueError):
         ExpansionBuilder(token_policy='nope')
     assert (seafarers_marginal_bishop(1).token_policy, seafarers_marginal_bishop(1).route_policy) == ('bishop', 'marginal')
     assert (seafarers_marginal_pirate(1).token_policy, seafarers_marginal_pirate(1).route_policy) == ('pirate', 'marginal')
     assert seafarers_marginal_pirate(1).weights == seafarers_marginal(1).weights
+    assert (seafarers_marginal_pirate2(1).token_policy, seafarers_marginal_pirate2(1).route_policy) == ('pirate2', 'marginal')
+    assert seafarers_marginal_pirate2(1).weights == seafarers_marginal(1).weights
     assert (ck_bishop(1).token_policy, ck_bishop(1).card_policy) == ('bishop', 'scored')
 
 
@@ -212,6 +216,9 @@ def test_pirate_policy_partial_delay_and_victims():
 
 
 @pytest.mark.parametrize('scenario,ck,factory', [('new-shores', False, seafarers_marginal_pirate),
+                                                 ('new-shores', False, seafarers_marginal_pirate2),
+                                                 ('four-islands', False, seafarers_marginal_pirate2),
+                                                 ('base', True, lambda p: ExpansionBuilder(p, token_policy='pirate2')),
                                                  ('four-islands', False, seafarers_marginal_bishop),
                                                  ('base', True, ck_bishop)])
 def test_token_policy_games_complete(scenario, ck, factory):
@@ -230,3 +237,104 @@ def test_pirate_lane_treats_undiscovered_fog_as_water():
     ctx = _Context(obs, DEFAULT_WEIGHTS, token_policy='pirate')
     assert coast in ctx.ship_edges
     assert 'SHIP' not in ctx.route_kinds[coast]  # route scoring keeps its pre-existing fog handling
+
+
+# --- token_policy 'pirate2': whole-board change, on the lane board plus land hexes L and M -------
+
+def token_board(buildings, templates, robber='T', pirate=None, scores=(3, 3, 3), hands=(2, 2, 2), routes=(),
+                lengths=None):
+    """lane_observation's sea lanes (seat-1 lane via SR then SX from A0, seat-0 lane via SO then SX from A3)
+    plus land hexes L (hills 8, on A0-A1) and M (mountains 6, on A4-A5) of the same island as H."""
+    obs = lane_observation(pirate)
+    view = obs['view']
+    layout = view['layout']
+    for name, terrain, number, vs in (('L', 'hills', 8, ['A1', 'A0', 'l1', 'l2', 'l3', 'l4']),
+                                      ('M', 'mountains', 6, ['A5', 'A4', 'm1', 'm2', 'm3', 'm4'])):
+        layout['hexes'][name] = {'terrain': terrain, 'number': number, 'vertices': vs}
+        for a, b in zip(vs, vs[1:] + vs[:1]):
+            layout['vertices'][a] = layout['vertices'][b] = {}
+            if not any({a, b} == {e['a'], e['b']} for e in layout['edges'].values()):
+                layout['edges'][f'e{len(layout["edges"]):02d}'] = {'a': a, 'b': b}
+    edge = {frozenset((e['a'], e['b'])): k for k, e in layout['edges'].items()}
+    view['buildings'] = {x: {'owner': o, 'kind': k} for x, (o, k) in buildings.items()}
+    view['routes'] = {edge[frozenset(pair)]: {'owner': o, 'kind': k} for pair, o, k in routes}
+    view['robber_hex'] = robber
+    view['players'] = [{'id': i, 'public_hand_count': h, 'score': s, 'longest_route': (lengths or [0] * len(scores))[i],
+                        'has_longest_route': False} for i, (s, h) in enumerate(zip(scores, hands))]
+    obs['action_templates'] = [{'type': 'move_token', 'token': t, 'hex': h} for t, h in templates]
+    return obs
+
+
+def pirate2(obs):
+    return _Context(obs, DEFAULT_WEIGHTS, token_policy='pirate2')
+
+
+def test_pirate2_moves_the_robber_off_its_own_hex():
+    # The robber sits on H, on our two cities; the pirate's best cut (SR) is the best destination-only move.
+    obs = token_board({'A0': (1, 'SETTLEMENT'), 'A3': (0, 'CITY'), 'A1': (0, 'CITY')}, robber='H',
+                      templates=[('pirate', 'SR'), ('pirate', 'SO'), ('pirate', 'SX'),
+                                 ('robber', 'T'), ('robber', 'L'), ('robber', 'M')])
+    ctx = pirate2(obs)
+    assert robber_block(ctx, 'H') == pytest.approx(5 * (1 - 2 * 2 - 2 * 2) / 5)
+    move = {(a['token'], a['hex']): a for a in obs['action_templates']}
+    assert ctx.score(move[('robber', 'T')]) == pytest.approx(7)  # nothing blocked there, our 7 released
+    assert ctx.score(move[('pirate', 'SR')]) == pytest.approx(PIRATE_WEIGHT * PIRATE_MAX_DELAY * 2)  # island +1
+    assert ExpansionBuilder(0, token_policy='pirate').choose_action(obs)['token'] == 'pirate'
+    assert ExpansionBuilder(0, token_policy='pirate2').choose_action(obs)['token'] == 'robber'
+
+
+def test_pirate2_keeps_the_robber_on_the_leader_and_moves_the_pirate():
+    # Seat 1 leads; the robber blocks its city on L. M (seat 2's two cities) is the best robber hex by
+    # destination alone, but moving there gives up L's block.
+    obs = token_board({'A0': (1, 'CITY'), 'A3': (0, 'SETTLEMENT'), 'm2': (2, 'CITY'), 'm4': (2, 'CITY')},
+                      robber='L', scores=(3, 6, 3),
+                      templates=[('pirate', 'SR'), ('pirate', 'SO'), ('robber', 'T'), ('robber', 'H'), ('robber', 'M')])
+    ctx = pirate2(obs)
+    move = {(a['token'], a['hex']): a for a in obs['action_templates']}
+    assert ctx.score(move[('robber', 'M')]) == pytest.approx(4 - 2 + STEAL_VALUE)
+    assert ctx.threat(1, 'SR') == pytest.approx(1 + (6 - 4.5) / 2 + 1)
+    assert ExpansionBuilder(0, token_policy='pirate').choose_action(obs) == move[('robber', 'M')]
+    assert ExpansionBuilder(0, token_policy='pirate2').choose_action(obs) == move[('pirate', 'SR')]
+
+
+def test_pirate2_steal_prefers_a_victim_with_cards():
+    # L and M each block one rival settlement on a 5-pip hex; only L's owner (seat 2) has cards.
+    obs = token_board({'l2': (2, 'SETTLEMENT'), 'm2': (3, 'SETTLEMENT')}, scores=(3, 3, 3, 3), hands=(2, 0, 2, 0),
+                      templates=[('robber', 'L'), ('robber', 'M'), ('robber', 'H')])
+    ctx = pirate2(obs)
+    move = {a['hex']: a for a in obs['action_templates']}
+    assert robber_block(ctx, 'L') == robber_block(ctx, 'M') == 1.0
+    assert ctx.score(move['L']) == pytest.approx(1.0 + STEAL_VALUE) and ctx.score(move['M']) == pytest.approx(1.0)
+    assert ExpansionBuilder(0, token_policy='pirate2').choose_action(obs) == move['L']
+    obs['view']['players'][2]['score'] = 2  # the friendly robber protects it; the engine would not let us steal
+    obs['view']['options'] = {'friendly_robber': True}
+    assert pirate2(obs).score(move['L']) == pytest.approx(1.0)
+
+
+def lanes_board(**kw):
+    """We (seat 0) sit on L with no lane; seat 1 (A0) has the SR lane and seat 2 (A3) the SO lane."""
+    return token_board({'l3': (0, 'SETTLEMENT'), 'A0': (1, 'SETTLEMENT'), 'A3': (2, 'SETTLEMENT')},
+                       templates=[('pirate', 'SR'), ('pirate', 'SO')], **kw)
+
+
+def test_pirate2_threat_prefers_cutting_the_leader():
+    obs = lanes_board(scores=(3, 3, 6))
+    ctx = pirate2(obs)
+    assert ctx.pirate_delay(0, 'SR') == ctx.pirate_delay(0, 'SO') == 0
+    assert ctx.pirate_delay(1, 'SR') == ctx.pirate_delay(2, 'SO') == PIRATE_MAX_DELAY
+    assert ctx.pirate_score('SR') == ctx.pirate_score('SO')  # 'pirate' cannot tell them apart
+    assert ctx.threat(2, 'SO') == pytest.approx(1 + (6 - 4.5) / 2 + 1) and ctx.threat(1, 'SR') == pytest.approx(2)
+    assert ExpansionBuilder(0, token_policy='pirate2').choose_action(obs)['hex'] == 'SO'
+    obs['view']['scenario']['bonus_points'] = 0  # no new-island bonus: the island term drops
+    assert pirate2(obs).threat(1, 'SR') == pytest.approx(1)
+
+
+def test_pirate2_threat_longest_route_term():
+    # Seat 1's roads m1-A4-A5-A0 end at its settlement; a ship on its SR lane edge A0-r1 extends that route.
+    roads = [(('m1', 'A4'), 1, 'ROAD'), (('A4', 'A5'), 1, 'ROAD'), (('A5', 'A0'), 1, 'ROAD')]
+    base = pirate2(lanes_board(routes=roads)).threat(1, 'SR')
+    racing = pirate2(lanes_board(routes=roads, lengths=[0, 3, 0]))
+    assert racing.extends_route(1, 'SR') and not racing.extends_route(1, 'SO')
+    assert racing.threat(1, 'SR') == pytest.approx(base + 1)
+    assert pirate2(lanes_board(routes=roads, lengths=[0, 2, 0])).threat(1, 'SR') == pytest.approx(base)  # 3 short
+    assert pirate2(lanes_board(routes=roads, lengths=[6, 3, 0])).threat(1, 'SR') == pytest.approx(base)  # 4 short

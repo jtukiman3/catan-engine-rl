@@ -91,22 +91,29 @@ def rival_production(context, material):
     return total
 
 
-def robber_hex_score(context, hex_id):
-    """Robber value of one hex: its pips times the cards it stops (each rival building +1 per card, own -2 per
-    card) over 5, plus 0.3 per rival on it with cards to steal. The Bishop and token_policy 'bishop'/'pirate' use it."""
+def robber_block(context, hex_id):
+    """The block part of robber_hex_score: the hex's pips times the cards it stops (each rival building +1 per
+    card, own -2 per card) over 5. A blocked 6 on one rival settlement is 1.0; no hex (None) is 0."""
+    if hex_id is None:
+        return 0.0
     h = context.hexes[hex_id]
-    blocked, victims = 0, set()
+    blocked = 0
     for x in h['vertices']:
         b = context.buildings.get(x)
-        if not b:
-            continue
-        if b['owner'] == context.seat:
-            blocked -= 2 * cards_per_roll(b, h['terrain'])
-        else:
-            blocked += cards_per_roll(b, h['terrain'])
-            if context.view['players'][b['owner']]['public_hand_count'] > 0:
-                victims.add(b['owner'])
-    return pips(h.get('number')) * blocked / 5 + 0.3 * len(victims)
+        if b:
+            blocked += (-2 if b['owner'] == context.seat else 1) * cards_per_roll(b, h['terrain'])
+    return pips(h.get('number')) * blocked / 5
+
+
+def robber_hex_score(context, hex_id):
+    """Robber value of one hex: robber_block plus 0.3 per rival on it with cards to steal. The Bishop and
+    token_policy 'bishop'/'pirate' use it."""
+    victims = set()
+    for x in context.hexes[hex_id]['vertices']:
+        b = context.buildings.get(x)
+        if b and b['owner'] != context.seat and context.view['players'][b['owner']]['public_hand_count'] > 0:
+            victims.add(b['owner'])
+    return robber_block(context, hex_id) + 0.3 * len(victims)
 
 
 def card_score(context, action):
