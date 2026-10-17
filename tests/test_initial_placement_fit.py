@@ -1,9 +1,12 @@
 import json
 
-import numpy as np
-import pandas as pd
+import pytest
 
-from catan_engine import initial_placement_fit as fit
+np = pytest.importorskip("numpy")
+pd = pytest.importorskip("pandas")
+pytest.importorskip("matplotlib")
+
+from catan_engine import initial_placement_fit as fit  # noqa: E402
 
 
 def _simulate_clogit(G, b, rng):
@@ -70,12 +73,28 @@ def test_usable_features_drops_zero_constant_and_collinear():
     }
 
 
-def test_relative_matrix_centres_resource_coefficients():
-    feats = ["pips_brick", "pips_lumber", "pips_wool", "pips_grain", "pips_ore", "pos_1"]
-    C, names = fit._relative_matrix(feats)
-    b = np.array([1.0, 2.0, 3.0, 4.0, 5.0, 9.0])
-    assert names == ["rel_brick", "rel_lumber", "rel_wool", "rel_grain", "rel_ore"]
-    assert np.allclose(C @ b, [-2, -1, 0, 1, 2])
+def test_resource_scales():
+    feats = ["pips_brick", "pips_lumber", "pips_wool", "pips_grain", "pips_ore",
+             "city_pips_pasture", "city_pips_mountains", "pos_1"]
+    tr = fit._resource_transforms(feats)
+    b = np.array([1.0, 2.0, 3.0, 4.0, 5.0, 0.5, 1.0, 9.0])
+    names, f = tr["relative"]
+    assert names == list(fit.RESOURCES)
+    assert np.allclose(f(b), [-2, -1, 0, 1, 2])
+    assert np.allclose(tr["ratio"][1](b), [1 / 3, 2 / 3, 1, 4 / 3, 5 / 3])
+    assert np.allclose(tr["ratio"][1](2 * b), tr["ratio"][1](b))
+    assert np.allclose(tr["city_raw"][1](b), [1, 2, 3.5, 4, 6])
+    # Bootstrap draws (2-D) transform row-wise.
+    assert tr["relative"][1](np.stack([b, b])).shape == (2, 5)
+    assert "city_raw" not in fit._resource_transforms(feats[:5])
+
+
+def test_clogit_reports_convergence():
+    rng = np.random.default_rng(7)
+    X, winner = _simulate_clogit(800, np.array([0.4, -0.2]), rng)
+    info = {}
+    fit.clogit_fit(X, winner, info=info)
+    assert info["converged"] and info["max_abs_score"] < 1e-6
 
 
 def _synthetic_csv(path, mode, b_ore, rng, G=600):
@@ -114,8 +133,9 @@ def test_run_end_to_end(tmp_path):
     ore = [c for c in summary["contrasts"]
            if c["resource"] == "ore" and c["model"] == "win" and c["scale"] == "raw"][0]
     assert ore["verdict"] == "higher"
+    assert base["convergence"]["bootstrap_not_converged"] == 0
     cv = base["cv"]["mean_logloss"]
     assert cv["total_pips_seat"] < cv["seat_only"]
     coef = pd.read_csv(out / "coefficients.csv")
-    assert {"raw", "relative"} <= set(coef["kind"])
+    assert {"coef", "raw", "relative", "ratio"} <= set(coef["kind"])
     assert (out / "priorities.png").stat().st_size > 0

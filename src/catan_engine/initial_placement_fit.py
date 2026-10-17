@@ -10,17 +10,21 @@ Per condition:
 
 * Win model: conditional logit, outcome = the seat that won, one choice set
   per game. Only within-game differences between seats identify the
-  coefficients, so board quality and dice luck shared by the table cancel.
-* Pace model: VP after round 19 on the same features with game fixed effects
-  (within-game demeaning), cluster-robust standard errors by game.
+  coefficients, so effects shared by the whole table cancel. Coefficients are
+  conditional predictive associations under the setup sampler and the
+  post-setup policy, not causal resource values.
+* Pace model: VP after round 19 (final VP if the game ended sooner) on the
+  same features with game fixed effects (within-game demeaning),
+  cluster-robust standard errors by game.
 * Game-level bootstrap (resample whole games) for both models, plus analytic
-  standard errors.
-* Relative priorities: each resource's per-pip coefficient minus the mean of
-  the five resource coefficients (the shape of the priorities, independent of
-  how much a pip is worth overall in that mode).
-* 5-fold game-grouped cross-validation of held-out win log loss for the full
-  model against seat-order-only, total-pips + seat-order and per-resource
-  pips + seat-order (the resource mix alone) baselines.
+  standard errors (delta method for derived quantities).
+* Resource scales: raw per-pip coefficients; mean-centred (minus the mean of
+  the resource coefficients); ratio to that mean (invariant to a common
+  rescaling of all coefficients); and, where a setup city exists (C&K), the
+  same three for a pip under the city (pips_r + city_pips_terrain(r)).
+* k-fold game-grouped cross-validation of held-out win log loss for the full
+  model against position-only, total-pips + position and per-resource
+  pips + position baselines.
 
 Across conditions with the same post-setup policy kind, bootstrap CIs on the
 hypothesis contrasts (C&K vs Base: wool, ore, grain; Seafarers vs Base:
@@ -33,6 +37,8 @@ Usage::
 
     PYTHONPATH=src python -m catan_engine.initial_placement_fit \\
         runs/full/ip-*-rows.csv --output runs/fit
+
+Requires numpy, pandas and matplotlib (``pip install .[analysis]``).
 """
 
 from __future__ import annotations
@@ -91,6 +97,8 @@ class Condition:
     winner: np.ndarray  # (games,) index of the winning seat
     vp19: np.ndarray | None  # (games, seats) or None when unavailable
     total_pips: np.ndarray  # (games, seats)
+    winner_position: np.ndarray  # (games,) setup position of the winner
+    ended_before_19: int  # games over before round 19 (pace outcome = final VP)
     n_rows: int
     n_games_dropped: int
     notes: list[str] = field(default_factory=list)
@@ -157,6 +165,7 @@ def load_condition(path: Path) -> Condition:
     X = Xall[:, :, keep]
     won = df["won"].to_numpy(int).reshape(G, players)
     winner = won.argmax(axis=1)
+    winner_position = df["setup_position"].to_numpy(int).reshape(G, players)[np.arange(G), winner]
     vp = df["vp_round19"].to_numpy(float).reshape(G, players)
     notes = []
     vp_ok = ~np.isnan(vp).any(axis=1)
@@ -172,6 +181,10 @@ def load_condition(path: Path) -> Condition:
         winner=winner,
         vp19=vp,
         total_pips=df["total_pips"].to_numpy(float).reshape(G, players),
+        winner_position=winner_position,
+        ended_before_19=int((df["rounds"].to_numpy(float).reshape(G, players)[:, 0] < 19).sum())
+        if "rounds" in df.columns
+        else 0,
         n_rows=n_rows,
         n_games_dropped=n_games_total - G,
         notes=notes,
@@ -203,11 +216,14 @@ def clogit_fit(
     b0: np.ndarray | None = None,
     max_iter: int = 100,
     tol: float = 1e-10,
+    info: dict | None = None,
 ) -> tuple[np.ndarray, np.ndarray]:
     """Newton-Raphson for the conditional logit. Returns (beta, covariance).
 
     ``w`` are per-game frequency weights (used by the bootstrap). The
-    covariance is the inverse observed information.
+    covariance is the inverse observed information at the returned beta.
+    ``info``, if given, receives ``converged``, ``iterations`` and
+    ``max_abs_score`` (score divided by the total weight).
     """
     G, S, K = X.shape
     if w is None:
@@ -215,14 +231,19 @@ def clogit_fit(
     b = np.zeros(K) if b0 is None else b0.astype(float).copy()
     Xw = X[np.arange(G), winner]  # (G, K)
     Xf = X.reshape(G * S, K)
-    ll = clogit_loglik(X, winner, b, w)
-    H = np.eye(K)
-    for _ in range(max_iter):
+
+    def score_info(b):
         P, _ = _softmax(X @ b)
         xbar = np.einsum("gs,gsk->gk", P, X)
         grad = (w[:, None] * (Xw - xbar)).sum(axis=0)
         pw = (P * w[:, None]).reshape(G * S)
         H = (Xf * pw[:, None]).T @ Xf - (xbar * w[:, None]).T @ xbar
+        return grad, H
+
+    ll = clogit_loglik(X, winner, b, w)
+    it = 0
+    for it in range(1, max_iter + 1):
+        grad, H = score_info(b)
         step = np.linalg.solve(H + 1e-12 * np.eye(K), grad)
         t = 1.0
         while True:
@@ -231,9 +252,15 @@ def clogit_fit(
             if nll >= ll - 1e-12 or t < 1e-8:
                 break
             t *= 0.5
+        if nll < ll:  # line search failed: keep the better point
+            break
         b, gain, ll = nb, nll - ll, nll
         if abs(gain) < tol * max(1.0, abs(ll)) and np.max(np.abs(t * step)) < 1e-8:
             break
+    grad, H = score_info(b)
+    max_score = float(np.max(np.abs(grad)) / max(w.sum(), 1.0)) if K else 0.0
+    if info is not None:
+        info.update(converged=bool(max_score < 1e-6), iterations=it, max_abs_score=max_score)
     return b, np.linalg.inv(H)
 
 
@@ -276,18 +303,65 @@ def fe_ols(
 
 
 # ---------------------------------------------------------------------------
+# Derived quantities (resource scales)
+
+# Terrain under a C&K city for each resource (city_pips_* columns).
+TERRAIN = {"brick": "hills", "lumber": "forest", "wool": "pasture", "grain": "fields", "ore": "mountains"}
+
+# Resource scales, each a function of the coefficient vector giving one value
+# per resource present:
+#   raw            per-pip coefficient (settlement-level production)
+#   relative       raw minus the mean of the resource coefficients
+#   ratio          raw divided by that mean (invariant to a common rescaling
+#                  of all coefficients, e.g. noisier outcomes in one mode)
+#   city_raw       pip under the setup city: pips_r + city_pips_terrain(r)
+#   city_relative  / city_ratio as above, on the city-pip values
+RESOURCE_SCALES = ("raw", "relative", "ratio", "city_raw", "city_relative", "city_ratio")
+
+
+def _resource_transforms(features: Sequence[str]) -> dict[str, tuple[list[str], callable]]:
+    idx = {f: i for i, f in enumerate(features)}
+    res = [r for r in RESOURCES if f"pips_{r}" in idx]
+    pi = np.array([idx[f"pips_{r}"] for r in res], dtype=int)
+    out: dict[str, tuple[list[str], callable]] = {}
+
+    def add(prefix, base):
+        out[prefix + "raw"] = (res, base)
+        out[prefix + "relative"] = (res, lambda b: base(b) - base(b).mean(axis=-1, keepdims=True))
+        out[prefix + "ratio"] = (res, lambda b: base(b) / base(b).mean(axis=-1, keepdims=True))
+
+    add("", lambda b: b[..., pi])
+    if any(f"city_pips_{TERRAIN[r]}" in idx for r in res):
+        ci = [idx.get(f"city_pips_{TERRAIN[r]}") for r in res]
+        mask = np.array([c is not None for c in ci])
+        cidx = np.array([c if c is not None else 0 for c in ci], dtype=int)
+        add("city_", lambda b: b[..., pi] + np.where(mask, b[..., cidx], 0.0))
+    return out
+
+
+def _derived_terms(features: Sequence[str]) -> dict[str, np.ndarray]:
+    """Linear combinations reported as totals (row vectors over features)."""
+    out = {}
+    if "port_2to1_any" in features and "port_2to1_matching" in features:
+        v = np.zeros(len(features))
+        v[features.index("port_2to1_any")] = 1
+        v[features.index("port_2to1_matching")] = 1
+        out["port_2to1_matching_total"] = v
+    return out
+
+
+def _jacobian(fn, b: np.ndarray, eps: float = 1e-6) -> np.ndarray:
+    f0 = fn(b)
+    J = np.empty((len(f0), len(b)))
+    for k in range(len(b)):
+        e = np.zeros_like(b)
+        e[k] = eps
+        J[:, k] = (fn(b + e) - fn(b - e)) / (2 * eps)
+    return J
+
+
+# ---------------------------------------------------------------------------
 # Fitting one condition
-
-
-def _relative_matrix(features: Sequence[str]) -> tuple[np.ndarray, list[str]]:
-    """Rows map beta to (resource coefficient - mean resource coefficient)."""
-    idx = [features.index(f"pips_{r}") for r in RESOURCES if f"pips_{r}" in features]
-    names = [features[i] for i in idx]
-    C = np.zeros((len(idx), len(features)))
-    for row, i in enumerate(idx):
-        C[row, idx] = -1.0 / len(idx)
-        C[row, i] += 1.0
-    return C, [n.replace("pips_", "rel_") for n in names]
 
 
 def _fold_ids(G: int, folds: int, rng: np.random.Generator) -> np.ndarray:
@@ -304,7 +378,7 @@ def cross_validate(cond: Condition, folds: int, seed: int) -> dict:
     models = {
         "seat_only": seat,
         "total_pips_seat": np.concatenate([cond.total_pips[:, :, None], seat], axis=2),
-        # Same as total pips but split by resource: isolates the resource mix.
+        # Total pips with a separate slope per resource.
         "resource_pips_seat": cond.X[:, :, res_cols + seat_cols],
         "full": cond.X,
     }
@@ -319,6 +393,9 @@ def cross_validate(cond: Condition, folds: int, seed: int) -> dict:
         "games": G,
         "uniform": math.log(S),
         "mean_logloss": {m: float(v.mean()) for m, v in losses.items()},
+        # Per-game paired SE; ignores dependence from overlapping training
+        # folds, so treat it as descriptive.
+        "se_note": "paired per-game SE, conditional on the fitted folds",
     }
     diffs = {}
     for a, b in (
@@ -348,37 +425,62 @@ class Fit:
     pace_boot: np.ndarray | None
     pace_games: int
     cv: dict
-    rel_C: np.ndarray
-    rel_names: list[str]
+    convergence: dict
+    transforms: dict
+    derived: dict
+
+    def model(self, name: str) -> tuple[np.ndarray, np.ndarray, np.ndarray] | None:
+        if name == "win":
+            return self.win_b, self.win_cov, self.win_boot
+        if self.pace_b is None:
+            return None
+        return self.pace_b, self.pace_cov, self.pace_boot
+
+    def scale(self, model: str, scale: str, resource: str):
+        """(estimate, analytic variance, bootstrap draws) for one resource."""
+        est, cov, boot = self.model(model)
+        names, fn = self.transforms[scale]
+        j = names.index(resource)
+        J = _jacobian(lambda b: fn(b), est)[j]
+        return float(fn(est)[j]), float(J @ cov @ J), fn(boot)[:, j]
 
 
 def fit_condition(cond: Condition, n_boot: int, folds: int, seed: int) -> Fit:
     G = cond.X.shape[0]
-    b, cov = clogit_fit(cond.X, cond.winner)
+    info: dict = {}
+    b, cov = clogit_fit(cond.X, cond.winner, info=info)
     rng = np.random.default_rng(seed)
     boots = np.empty((n_boot, len(b)))
     vp_ok = ~np.isnan(cond.vp19).any(axis=1)
     Xp, yp = cond.X[vp_ok], cond.vp19[vp_ok]
+    Gp = int(vp_ok.sum())
     pace_b = pace_cov = pace_boot = None
-    if vp_ok.sum() > 10:
+    if Gp > 10:
         pace_b, pace_cov = fe_ols(Xp, yp)
         pace_boot = np.empty((n_boot, len(b)))
+    not_converged = 0
     for i in range(n_boot):
         w = np.bincount(rng.integers(0, G, G), minlength=G).astype(float)
-        boots[i], _ = clogit_fit(cond.X, cond.winner, w=w, b0=b)
+        bi: dict = {}
+        boots[i], _ = clogit_fit(cond.X, cond.winner, w=w, b0=b, info=bi)
+        not_converged += not bi["converged"]
         if pace_boot is not None:
-            pace_boot[i], _ = fe_ols(Xp, yp, w=w[vp_ok])
-    C, rel_names = _relative_matrix(cond.features)
+            # Resample exactly the complete pace games.
+            wp = w if Gp == G else np.bincount(rng.integers(0, Gp, Gp), minlength=Gp).astype(float)
+            pace_boot[i], _ = fe_ols(Xp, yp, w=wp)
     cv = cross_validate(cond, folds, seed + 1)
-    return Fit(cond, b, cov, boots, pace_b, pace_cov, pace_boot, int(vp_ok.sum()), cv, C, rel_names)
+    convergence = {"full_fit": info, "bootstrap_not_converged": int(not_converged)}
+    return Fit(
+        cond, b, cov, boots, pace_b, pace_cov, pace_boot, Gp, cv, convergence,
+        _resource_transforms(cond.features), _derived_terms(cond.features),
+    )
 
 
 def _rows(fit: Fit) -> list[dict]:
     c = fit.cond
     rows = []
 
-    def emit(model, kind, names, est, cov, boot):
-        se = np.sqrt(np.diag(cov))
+    def emit(model, kind, names, est, se, boot):
         lo, hi = np.percentile(boot, [2.5, 97.5], axis=0)
         bse = boot.std(axis=0, ddof=1)
         for j, n in enumerate(names):
@@ -400,18 +502,30 @@ def _rows(fit: Fit) -> list[dict]:
                 }
             )
 
-    C = fit.rel_C
-    emit("win", "raw", c.features, fit.win_b, fit.win_cov, fit.win_boot)
-    emit("win", "relative", fit.rel_names, C @ fit.win_b, C @ fit.win_cov @ C.T, fit.win_boot @ C.T)
-    if fit.pace_b is not None:
-        emit("pace", "raw", c.features, fit.pace_b, fit.pace_cov, fit.pace_boot)
-        emit(
-            "pace", "relative", fit.rel_names, C @ fit.pace_b, C @ fit.pace_cov @ C.T, fit.pace_boot @ C.T
-        )
+    for model in ("win", "pace"):
+        m = fit.model(model)
+        if m is None:
+            continue
+        est, cov, boot = m
+        # kind "coef": every fitted coefficient, terms = feature names.
+        emit(model, "coef", c.features, est, np.sqrt(np.diag(cov)), boot)
+        for scale, (names, fn) in fit.transforms.items():
+            J = _jacobian(fn, est)
+            emit(model, scale, names, fn(est), np.sqrt(np.diag(J @ cov @ J.T)), fn(boot))
+        if fit.derived:
+            names = list(fit.derived)
+            D = np.array([fit.derived[n] for n in names])
+            emit(model, "derived", names, D @ est, np.sqrt(np.diag(D @ cov @ D.T)), boot @ D.T)
     return rows
 
 
 def contrasts(fits: Sequence[Fit]) -> list[dict]:
+    """Hypothesis contrasts A - B per resource, model and scale.
+
+    For ``city_*`` scales, a condition without a setup city (Base,
+    Seafarers) contributes its ordinary pip scale: the comparison is then
+    "a pip under the C&K city" against "a pip in the other mode".
+    """
     by = {(f.cond.mode, f.cond.kind): f for f in fits}
     out = []
     for a_mode, b_mode, resources in CONTRASTS:
@@ -421,28 +535,21 @@ def contrasts(fits: Sequence[Fit]) -> list[dict]:
                 continue
             B = min(len(fa.win_boot), len(fb.win_boot))
             for model in ("win", "pace"):
-                if model == "pace" and (fa.pace_b is None or fb.pace_b is None):
+                if fa.model(model) is None or fb.model(model) is None:
                     continue
                 for r in resources:
-                    for scale in ("raw", "relative"):
-                        vals = []
-                        for f in (fa, fb):
-                            est = f.win_b if model == "win" else f.pace_b
-                            cov = f.win_cov if model == "win" else f.pace_cov
-                            boot = f.win_boot if model == "win" else f.pace_boot
-                            if scale == "raw":
-                                j = f.cond.features.index(f"pips_{r}")
-                                vals.append((est[j], cov[j, j], boot[:B, j]))
-                            else:
-                                j = f.rel_names.index(f"rel_{r}")
-                                Cj = f.rel_C[j]
-                                vals.append((Cj @ est, Cj @ cov @ Cj, boot[:B] @ Cj))
-                        (ea, va, ba), (eb, vb, bb) = vals
+                    for scale in RESOURCE_SCALES:
+                        if scale not in fa.transforms and scale not in fb.transforms:
+                            continue
+                        sa = scale if scale in fa.transforms else scale.replace("city_", "")
+                        sb = scale if scale in fb.transforms else scale.replace("city_", "")
+                        ea, va, ba = fa.scale(model, sa, r)
+                        eb, vb, bb = fb.scale(model, sb, r)
                         diff = ea - eb
                         se = math.sqrt(va + vb)
-                        # Conditions are independent samples, so pairing the
+                        # Conditions are independent samples, so combining the
                         # i-th resample of each gives draws of the difference.
-                        lo, hi = np.percentile(ba - bb, [2.5, 97.5])
+                        lo, hi = np.percentile(ba[:B] - bb[:B], [2.5, 97.5])
                         verdict = "higher" if lo > 0 else "lower" if hi < 0 else "inconclusive"
                         out.append(
                             {
@@ -450,6 +557,8 @@ def contrasts(fits: Sequence[Fit]) -> list[dict]:
                                 "b": fb.cond.name,
                                 "model": model,
                                 "scale": scale,
+                                "a_scale": sa,
+                                "b_scale": sb,
                                 "resource": r,
                                 "hypothesis": "a > b",
                                 "a_coef": float(ea),
@@ -475,7 +584,12 @@ MODE_STYLE = {
     "seafarers": ("#1baf7a", "D"),
     "combined": ("#eda100", "^"),
 }
-MODE_LABEL = {"base": "Base", "ck": "C&K", "seafarers": "Seafarers (New Shores)", "combined": "SF+C&K (New Shores)"}
+MODE_LABEL = {
+    "base": "Base",
+    "ck": "C&K",
+    "seafarers": "Seafarers (New Shores)",
+    "combined": "SF+C&K (New Shores)",
+}
 
 
 def plot(coef: pd.DataFrame, path: Path) -> None:
@@ -486,37 +600,45 @@ def plot(coef: pd.DataFrame, path: Path) -> None:
 
     ink, muted, grid, surface = "#0b0b0b", "#52514e", "#e4e3df", "#fcfcfb"
     win = coef[coef["model"] == "win"]
-    conds = list(dict.fromkeys(win["condition"]))
-    fig, axes = plt.subplots(1, 2, figsize=(11, 5.2), sharey=True, facecolor=surface)
+    series = []  # (condition, prefix) where prefix "" = settlement pip, "city_" = pip under city
+    for cname in dict.fromkeys(win["condition"]):
+        series.append((cname, ""))
+        if (win[(win["condition"] == cname)]["kind"] == "city_raw").any():
+            series.append((cname, "city_"))
+    fig, axes = plt.subplots(1, 2, figsize=(11.5, 5.6), sharey=True, facecolor=surface)
     panels = [
-        ("raw", "pips_", "Per-pip win coefficient (log-odds per pip)"),
-        ("relative", "rel_", "Relative to the mode's mean resource coefficient"),
+        ("raw", "Per-pip win coefficient (log-odds per pip)"),
+        ("relative", "Mean-centred within the condition"),
     ]
-    n = len(conds)
-    offsets = (np.arange(n) - (n - 1) / 2) * (0.7 / max(n, 1))
-    for ax, (kind, prefix, title) in zip(axes, panels):
+    n = len(series)
+    offsets = (np.arange(n) - (n - 1) / 2) * (0.75 / max(n, 1))
+    for ax, (kind, title) in zip(axes, panels):
         ax.set_facecolor(surface)
-        sub = win[win["kind"] == kind]
-        for ci, cname in enumerate(conds):
-            rows = sub[sub["condition"] == cname]
+        for si, (cname, prefix) in enumerate(series):
+            rows = win[(win["condition"] == cname) & (win["kind"] == prefix + kind)]
             mode, pol = rows["mode"].iloc[0], rows["policy"].iloc[0]
             color, marker = MODE_STYLE.get(mode, ("#6250d6", "v"))
+            if prefix:
+                marker = "X"
             ys, xs, lo, hi = [], [], [], []
             for ri, r in enumerate(RESOURCES):
-                row = rows[rows["term"] == prefix + r]
+                row = rows[rows["term"] == r]
                 if row.empty:
                     continue
-                ys.append(ri + offsets[ci])
+                ys.append(ri + offsets[si])
                 xs.append(row["coef"].iloc[0])
                 lo.append(row["boot_lo"].iloc[0])
                 hi.append(row["boot_hi"].iloc[0])
-            xs, lo, hi = map(np.array, (xs, lo, hi))
             hollow = pol != "builder"
             ax.hlines(ys, lo, hi, color=color, linewidth=2)
+            has_city = (cname, "city_") in series
+            label = f"{MODE_LABEL.get(mode, mode)}, {pol}" + (
+                ", pip under setup city" if prefix else ", settlement pip" if has_city else ""
+            )
             ax.scatter(
-                xs, ys, s=64, marker=marker, zorder=3, linewidths=2,
+                xs, ys, s=64, marker=marker, zorder=3, linewidths=1.5,
                 facecolors="none" if hollow else color, edgecolors=color if hollow else surface,
-                label=f"{MODE_LABEL.get(mode, mode)}, {pol}",
+                label=label,
             )
         ax.axvline(0, color=muted, linewidth=1)
         ax.grid(axis="x", color=grid, linewidth=1)
@@ -529,12 +651,14 @@ def plot(coef: pd.DataFrame, path: Path) -> None:
     axes[0].set_yticks(range(len(RESOURCES)), [r.capitalize() for r in RESOURCES], color=ink, fontsize=11)
     axes[0].invert_yaxis()
     handles, labels = axes[0].get_legend_handles_labels()
-    fig.legend(handles, labels, loc="lower center", ncol=min(n, 4), frameon=False, fontsize=10, labelcolor=ink)
+    ncol = 2 if n > 3 else n
+    fig.legend(handles, labels, loc="lower center", ncol=ncol, frameon=False, fontsize=10, labelcolor=ink)
     fig.suptitle(
         "Opening resource priorities by mode (conditional logit on who won; 95% game-bootstrap CIs)",
         fontsize=12, color=ink, x=0.01, ha="left",
     )
-    fig.tight_layout(rect=(0, 0.08 if n <= 4 else 0.13, 1, 0.96))
+    rows_legend = math.ceil(n / ncol)
+    fig.tight_layout(rect=(0, 0.03 + 0.045 * rows_legend, 1, 0.96))
     fig.savefig(path, dpi=150, facecolor=surface)
     plt.close(fig)
 
@@ -543,47 +667,58 @@ def _fmt(x: float, d: int = 3) -> str:
     return f"{x:+.{d}f}"
 
 
+def _cell(row: pd.DataFrame) -> str:
+    if row.empty:
+        return "-"
+    r = row.iloc[0]
+    return f"{_fmt(r.coef)} [{_fmt(r.boot_lo)}, {_fmt(r.boot_hi)}]"
+
+
+SCALE_LABEL = {
+    "raw": "raw per-pip",
+    "relative": "mean-centred",
+    "ratio": "ratio to mean",
+    "city_raw": "pip under setup city, raw",
+    "city_relative": "pip under setup city, mean-centred",
+    "city_ratio": "pip under setup city, ratio to mean",
+}
+
+
 def tables_md(fits: Sequence[Fit], coef: pd.DataFrame, cons: list[dict]) -> str:
     lines = []
-    for model, label in (("win", "Win (conditional logit, log-odds)"), ("pace", "Pace (VP at round 19, FE OLS)")):
-        for kind in ("raw", "relative"):
+    for model, label in (
+        ("win", "Win (conditional logit, log-odds)"),
+        ("pace", "Pace (VP at round 19 or at the end if sooner, FE OLS)"),
+    ):
+        for kind in RESOURCE_SCALES:
             sub = coef[(coef["model"] == model) & (coef["kind"] == kind)]
             if sub.empty:
                 continue
-            prefix = "pips_" if kind == "raw" else "rel_"
             conds = list(dict.fromkeys(sub["condition"]))
-            lines.append(f"**{label}, {kind} per-pip resource coefficients** (estimate [95% bootstrap CI])\n")
+            lines.append(f"**{label}, {SCALE_LABEL[kind]} resource coefficients** (estimate [95% bootstrap CI])\n")
             lines.append("| resource | " + " | ".join(conds) + " |")
             lines.append("|---|" + "---|" * len(conds))
             for r in RESOURCES:
-                cells = []
-                for cn in conds:
-                    row = sub[(sub["condition"] == cn) & (sub["term"] == prefix + r)]
-                    cells.append(
-                        "-" if row.empty else
-                        f"{_fmt(row.coef.iloc[0])} [{_fmt(row.boot_lo.iloc[0])}, {_fmt(row.boot_hi.iloc[0])}]"
-                    )
+                cells = [_cell(sub[(sub["condition"] == cn) & (sub["term"] == r)]) for cn in conds]
                 lines.append(f"| {r} | " + " | ".join(cells) + " |")
             lines.append("")
-    # Other win-model terms
-    sub = coef[(coef["model"] == "win") & (coef["kind"] == "raw") & ~coef["term"].str.startswith("pips_")]
     conds = list(dict.fromkeys(coef["condition"]))
-    terms = [t for t in FEATURES if t in set(sub["term"]) and not t.startswith("pips_")]
-    lines.append("**Win model, other terms** (estimate [95% bootstrap CI])\n")
-    lines.append("| term | " + " | ".join(conds) + " |")
-    lines.append("|---|" + "---|" * len(conds))
-    for t in terms:
-        cells = []
-        for cn in conds:
-            row = sub[(sub["condition"] == cn) & (sub["term"] == t)]
-            cells.append(
-                "-" if row.empty else
-                f"{_fmt(row.coef.iloc[0])} [{_fmt(row.boot_lo.iloc[0])}, {_fmt(row.boot_hi.iloc[0])}]"
-            )
-        lines.append(f"| {t} | " + " | ".join(cells) + " |")
-    lines.append("")
+    for model in ("win", "pace"):
+        sub = coef[(coef["model"] == model) & coef["kind"].isin(["coef", "derived"])]
+        sub = sub[~sub["term"].str.startswith("pips_")]
+        if sub.empty:
+            continue
+        terms = [t for t in FEATURES if t in set(sub["term"]) and not t.startswith("pips_")]
+        terms += sorted(set(sub[sub["kind"] == "derived"]["term"]))
+        lines.append(f"**{model.capitalize()} model, other terms** (estimate [95% bootstrap CI])\n")
+        lines.append("| term | " + " | ".join(conds) + " |")
+        lines.append("|---|" + "---|" * len(conds))
+        for t in terms:
+            cells = [_cell(sub[(sub["condition"] == cn) & (sub["term"] == t)]) for cn in conds]
+            lines.append(f"| {t} | " + " | ".join(cells) + " |")
+        lines.append("")
     if cons:
-        lines.append("**Hypothesis contrasts** (A minus B; 95% CI from paired independent bootstraps)\n")
+        lines.append("**Hypothesis contrasts** (A minus B; 95% CI from independent per-condition bootstraps)\n")
         lines.append("| A vs B | model | scale | resource | A | B | A-B [95% CI] | verdict |")
         lines.append("|---|---|---|---|---|---|---|---|")
         for c in cons:
@@ -593,16 +728,20 @@ def tables_md(fits: Sequence[Fit], coef: pd.DataFrame, cons: list[dict]) -> str:
                 f"{_fmt(c['diff'])} [{_fmt(c['boot_lo'])}, {_fmt(c['boot_hi'])}] | {c['verdict']} |"
             )
         lines.append("")
-    lines.append("**Held-out win log loss** (5-fold, game-grouped; lower is better; uniform = ln 4 = 1.3863)\n")
+    cv0 = fits[0].cv
     lines.append(
-        "| condition | games | seat only | total pips + seat | resource pips + seat | full "
-        "| resource - total (SE) | full - total (SE) |"
+        f"**Held-out win log loss** ({cv0['folds']}-fold, game-grouped; lower is better; "
+        f"uniform = ln {fits[0].cond.X.shape[1]} = {cv0['uniform']:.4f}; SEs are paired per game, descriptive)\n"
+    )
+    lines.append(
+        "| condition | games | position only | total pips + position | resource pips + position | full "
+        "| resource - total (SE) | full - resource (SE) |"
     )
     lines.append("|---|---|---|---|---|---|---|---|")
     for f in fits:
         cv = f.cv
-        pd_ = cv["paired_differences"]
-        d1, d2 = pd_["resource_pips_seat_minus_total_pips_seat"], pd_["full_minus_total_pips_seat"]
+        pdiff = cv["paired_differences"]
+        d1, d2 = pdiff["resource_pips_seat_minus_total_pips_seat"], pdiff["full_minus_resource_pips_seat"]
         ml = cv["mean_logloss"]
         lines.append(
             f"| {f.cond.name} | {cv['games']} | {ml['seat_only']:.4f} | {ml['total_pips_seat']:.4f} | "
@@ -610,10 +749,19 @@ def tables_md(fits: Sequence[Fit], coef: pd.DataFrame, cons: list[dict]) -> str:
             f"{d1['mean']:+.4f} ({d1['se']:.4f}) | {d2['mean']:+.4f} ({d2['se']:.4f}) |"
         )
     lines.append("")
+    lines.append("**Data checks**\n")
+    lines.append("| condition | games | dropped games | games ended before round 19 | bootstrap fits not converged |")
+    lines.append("|---|---|---|---|---|")
+    for f in fits:
+        lines.append(
+            f"| {f.cond.name} | {f.cond.X.shape[0]} | {f.cond.n_games_dropped} | "
+            f"{f.cond.ended_before_19} | {f.convergence['bootstrap_not_converged']} |"
+        )
+    lines.append("")
     return "\n".join(lines)
 
 
-def run(paths: Sequence[Path], output: Path, n_boot: int = 400, folds: int = 5, seed: int = 20261017) -> dict:
+def run(paths: Sequence[Path], output: Path, n_boot: int = 1000, folds: int = 5, seed: int = 20261017) -> dict:
     output.mkdir(parents=True, exist_ok=True)
     fits = []
     for i, p in enumerate(paths):
@@ -636,11 +784,13 @@ def run(paths: Sequence[Path], output: Path, n_boot: int = 400, folds: int = 5, 
                 "games": int(f.cond.X.shape[0]),
                 "games_dropped": f.cond.n_games_dropped,
                 "pace_games": f.pace_games,
+                "games_ended_before_round19": f.cond.ended_before_19,
                 "features": f.cond.features,
                 "dropped_features": f.cond.dropped,
                 "win_rate_by_setup_position": [
-                    float(np.mean(f.cond.winner == s)) for s in range(f.cond.X.shape[1])
+                    float(np.mean(f.cond.winner_position == s)) for s in range(f.cond.X.shape[1])
                 ],
+                "convergence": f.convergence,
                 "cv": f.cv,
                 "notes": f.cond.notes,
             }
@@ -658,7 +808,7 @@ def main(argv: Sequence[str] | None = None) -> None:
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     ap.add_argument("rows", nargs="+", type=Path, help="row CSVs, one per condition")
     ap.add_argument("--output", type=Path, required=True)
-    ap.add_argument("--bootstrap", type=int, default=400)
+    ap.add_argument("--bootstrap", type=int, default=1000)
     ap.add_argument("--folds", type=int, default=5)
     ap.add_argument("--seed", type=int, default=20261017)
     a = ap.parse_args(argv)
