@@ -29,8 +29,9 @@ arguments, so each bundled weights file gets its own name): ``default_params``
 (default weights through this class: a parametrization identity check),
 ``prior_3p`` / ``prior_4p`` (the 2026-10-05 player-count tuning),
 ``tuned_fixed`` / ``tuned_phased`` (docs/benchmarks/builder-tuning-2026-10-06.md)
-``port_aware`` (default weights plus a port term, see below) and ``port_route``
-(``port_aware`` plus port value on expansion-site targets).
+``port_aware`` (default weights plus a port term, see below), ``port_route``
+(``port_aware`` plus port value on expansion-site targets) and
+``port_route_tuned`` (``port_route``'s port terms on the ``tuned_fixed`` weights).
 
 Optional weights (``OPTIONAL_WEIGHTS``) may be named in addition to the ten
 required ones and default to 0. ``port`` multiplies the ``port_gain`` feature
@@ -197,6 +198,16 @@ def prior_4p(seed):
 def tuned_fixed(seed):
     """CMA-ES fixed-weight winner of the 2026-10-06 study (validation-selected)."""
     return bundled("tuned_fixed")(seed)
+
+
+def port_route_tuned(seed, port_scale=1.0):
+    """``port_route`` on the ``tuned_fixed`` weights: ``port`` = the tuned income weight (times ``port_scale``),
+    on ``port_gain`` and on expansion-site targets. ``port_scale=0`` plays exactly like ``tuned_fixed``."""
+    data = load_weights(WEIGHTS_DIR / BUNDLED["tuned_fixed"])
+    if data["late"] is not None:
+        raise ValueError("port_route_tuned needs fixed tuned weights")
+    weights = data["early"]
+    return ParamBuildPolicy(seed, {**weights, "port": port_scale * weights["income"]})
 
 
 def tuned_phased(seed):

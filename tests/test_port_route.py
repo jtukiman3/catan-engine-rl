@@ -112,6 +112,30 @@ def test_port_route_base_plays_a_full_game_and_zero_port_matches_builder():
     assert comparable(zero) == comparable(reference)
 
 
+def test_port_route_tuned_factory():
+    tuned = bp.tuned_fixed(4)
+    arm = bp.port_route_tuned(4)
+    assert arm.early == {**tuned.early, "port": tuned.early["income"]}
+    assert arm.port_routes and arm.late is None and arm.early["port"] != bp.DEFAULT_WEIGHTS["income"]
+    assert bp.port_route_tuned(4, port_scale=0).early == tuned.early
+
+
+def test_port_route_tuned_plays_and_zero_port_matches_tuned_fixed(monkeypatch):
+    def comparable(row):
+        return {k: v for k, v in row.items() if k not in ("seconds", "stats_seconds", "seats", "winner_policy")}
+    tuned = "catan_engine.builder_params:tuned_fixed"
+    game = headless.play_game(6, ["catan_engine.builder_params:port_route_tuned"] * 2 + [tuned] * 2, rotation=1,
+                              players=4, board_seed=505, keep_replay=False, stats=False)
+    assert game["outcome"] == "completed"
+    monkeypatch.setattr(bp, "port_route_tuned_zero", lambda seed: bp.port_route_tuned(seed, port_scale=0),
+                        raising=False)
+    zero = headless.play_game(6, ["catan_engine.builder_params:port_route_tuned_zero"] * 2 + [tuned] * 2,
+                              rotation=1, players=4, board_seed=505, keep_replay=True, stats=False)
+    reference = headless.play_game(6, [tuned] * 4, rotation=1, players=4, board_seed=505, keep_replay=True,
+                                   stats=False)
+    assert zero["replay"]["decisions"] and comparable(zero) == comparable(reference)  # replay = action trace
+
+
 # ---------- expansion Builder ----------
 
 def _observations(scenario, ck, factory, seed=11, limit=400):
