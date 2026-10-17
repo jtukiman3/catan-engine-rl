@@ -23,8 +23,10 @@ shuffle within groups: New Shores keeps its main island and its outer islands
 as separate pools (gold stays outside, the desert stays on the main island),
 Four Islands shuffles all land as one pool. Each group keeps its own number
 tokens, 6 and 8 never touch, and the robber starts by the scenario rule (the
-desert, else the 12). Web rooms on these maps start every game this way, with
-the room seed as the board seed, which supersedes the random desert option.
+desert, else the 12). Web rooms on these maps (base at every player count,
+with or without C&K) start every game this way, with the room seed as the
+board seed, which supersedes the random desert option. Base uses
+`randomize_base_board` (salt `terrain-and-numbers-v1`), one pool over all land.
 
 ## Layout provenance
 

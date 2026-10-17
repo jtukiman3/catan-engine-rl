@@ -188,6 +188,16 @@ games always give the same report (timing is reported but never compared).
   over fair share, Wilson interval, and a **board-clustered bootstrap** interval
   (resample boards, fixed seed, 10000 draws). Pairwise head-to-head differences
   when the lineup has several distinct policies.
+- **Competitiveness** (how close the whole table played, not one policy's
+  strength): per completed game with an `ok` box score, the population stdev
+  of final true VP (`final_sd`), winner minus best rival (`win_margin`),
+  `first_minus_last`, `close_finish` (margin <= 1), the VP stdev after rounds
+  10/15/20 (`sd_r10`..`sd_r20`, only games with a `vp_after_round` snapshot
+  for that round, so a game ending on the round's last turn is left out;
+  `games` says how many), whether the winner was among the seats tied for the lead
+  after rounds 10/15 (`leader_r10_wins`, `leader_r15_wins`) and `turns`. Run
+  means with the same board-clustered bootstrap as Strength (same seed and
+  draws); skipped rows are counted by reason.
 - **Seat position**: win rate by seat, and by policy × seat.
 - **Per board**: wins by policy per board and its board pips per resource, so a
   board that favours one seat or policy is visible.
@@ -256,6 +266,14 @@ PYTHONPATH=src python -m catan_engine.experiments index --policy builder --rules
   claims to be: coordinates, game and board seeds, seating, policy hashes and
   the replay's game configuration. Rows that do not match are refused, never
   silently kept.
+- `compare-spread DIR_A DIR_B [--json FILE]` prints a paired A - B table of
+  the competitiveness metrics for two runs of the same tasks (for example the
+  same boards and dice with a different lineup). Games pair by `task_id`; a
+  pair whose game or board seed or `stats.game.board.layout_hash` differs is
+  an error (exit 2). A pair counts for a metric only when both games have it;
+  skipped pairs are counted by each side's reason. Differences are averaged
+  per board, then over boards (each board weighs the same), with the
+  board bootstrap. It reads both directories and writes nothing there.
 - `index [--policy NAME] [--rules base3p] [--index FILE]` lists finished runs:
   status, rules, games, `name@policy_hash`, behaviour hash, win rate and
   excess over fair share with its interval. A name seen with several
@@ -270,7 +288,7 @@ PYTHONPATH=src python -m catan_engine.experiments index --policy builder --rules
   `$CATAN_EXPERIMENTS_INDEX` (or `--index`) moves only the index.
 - Python API: `experiments.validate(spec)`, `resolve(spec)`, `expand(resolved)`,
   `run(spec, output, workers=...)`, `build_report(dir)`, `write_report(dir)`,
-  `verify(dir)`, `read_index()`; `comparable(value)` strips timing fields for
+  `verify(dir)`, `read_index()`, `game_spread(row)`, `compare_spread(a, b)`; `comparable(value)` strips timing fields for
   comparisons.
 
 **Official vs exploratory.** A run is official only with a clean tree under

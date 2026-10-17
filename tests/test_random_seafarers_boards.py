@@ -189,15 +189,31 @@ def test_rooms_start_on_a_random_board_that_survives_save_and_restore(tmp_path, 
 
 
 def test_other_rooms_keep_their_fixed_board_and_random_desert():
-    for scenario, players in (("base", 4), ("through-the-desert", 3), ("new-shores", 5)):
+    for scenario, players in (("through-the-desert", 3), ("new-shores", 5), ("fog-islands", 4)):
         room = Room("FIXED", scenario, players, "Host", seed=7)
         assert not room.random_board
-    room = Room("DESERT", "base", 4, "Host", seed=7, options={"random_desert": True})
+    room = Room("DESERT", "new-shores", 5, "Host", seed=7)
     room.fill_bots(room.host_token, room.revision)
     room.configure(room.host_token, {"revision": room.revision, "ready": True})
     room.start(room.host_token, room.revision)
-    assert room.game.random_desert and room.game.board_seed is None and "random_board" not in room.view(
-        room.host_token)["options"]
+    assert room.game.board_seed is None and "random_board" not in room.view(room.host_token)["options"]
+
+
+@pytest.mark.parametrize("players,expansions", [(3, None), (4, None), (4, ["cities_knights"]), (5, None), (6, None)])
+def test_base_rooms_start_on_a_random_board(players, expansions):
+    room = Room("BASERB", "base", players, "Host", seed=11, expansions=expansions,
+                options={"random_desert": True} if players <= 4 else None)
+    assert room.random_board and room.options["random_desert"] is False
+    room.fill_bots(room.host_token, room.revision)
+    room.configure(room.host_token, {"revision": room.revision, "ready": True})
+    room.start(room.host_token, room.revision)
+    assert room.game.board_seed == 11 and not room.game.random_desert
+    assert room.view(room.host_token)["options"]["random_board"] is True
+    fixed = SeafarersGame("base", players, 11)
+    terrain = lambda game: sorted(h.terrain.name for h in game.board.hexes.values())
+    assert terrain(room.game) == terrain(fixed)
+    assert any((room.game.board.hexes[h].terrain, room.game.board.hexes[h].number)
+               != (fixed.board.hexes[h].terrain, fixed.board.hexes[h].number) for h in fixed.board.hexes)
 
 
 def test_random_board_supersedes_a_saved_random_desert_option():
@@ -223,7 +239,7 @@ def test_scenario_catalog_hides_the_random_desert_where_the_board_is_random():
     finally:
         server.shutdown()
         server.server_close()
-    assert catalog["base"]["random_desert_players"] == [3, 4] and catalog["base"]["random_board_players"] == []
+    assert catalog["base"]["random_desert_players"] == [] and catalog["base"]["random_board_players"] == [3, 4, 5, 6]
     assert catalog["new-shores"]["random_desert_players"] == []
     assert catalog["new-shores"]["random_board_players"] == catalog["four-islands"]["random_board_players"] == [3, 4]
     assert catalog["fog-islands"]["random_board_players"] == []
