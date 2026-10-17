@@ -1,0 +1,34 @@
+{
+  "name": "robber-pirate2-fi4p",
+  "question": "Robber/pirate scoring as a whole-board change (branch pirate-b2): token_policy='pirate' lost to 'bishop' (-3.5pp New Shores, -12.2pp Four Islands) because it scored each move by its destination only, ignoring what moving a token releases (the robber's current block on rivals or on its own production, the pirate's current lane delays) and valuing a steal at 0.3. token_policy='pirate2' scores robber to h as block(h) - block(robber now) + steal(h) (block = Bishop pips x blocked cards / 5, own -2x) and pirate to p as lane(p) - lane(pirate now) + steal(p) (lane = PIRATE_WEIGHT=1.0 x threat-weighted rival delay - 2 x own delay, against no pirate), steal = STEAL_VALUE=1.0 x P(best victim has cards); threat = 1 + max(0, VP - mean rival VP)/2, +1 if the rival's lane target earns the new-island bonus, +1 if it is within 2 in the Longest Route race and the cut lane edges extend its route. Same boards/seeds/settings as robber-bishop-fi4p and robber-pirate-fi4p (pairs by task_id and layout). Hypothesis: on 4-player four-islands (100 boards x 4 rotations, ~400 games), seafarers_marginal_pirate2 beats seafarers_marginal_bishop (win_rate_excess > 0). Judgment uses strength (win rate) plus: target effects (rival first-new-island turn, rival VP at round 20); own net steals and own blocked rolls; competitiveness (VP spread at round 15 and at the end, win margin, round-15 leader wins). Secondary: pirate share of token moves.",
+  "primary_metric": "win_rate_excess",
+  "rules": {
+    "scenario": "four-islands",
+    "players": 4,
+    "cities_knights": false,
+    "target_vp": null,
+    "domestic_trade": true,
+    "turn_rule": "paired",
+    "max_steps": 5000
+  },
+  "boards": {
+    "mode": "random",
+    "count": 100,
+    "seed": 20261019
+  },
+  "dice_per_board": 1,
+  "lineup": [
+    "catan_engine.expansion_builder:seafarers_marginal_pirate2",
+    "catan_engine.expansion_builder:seafarers_marginal_pirate2",
+    "catan_engine.expansion_builder:seafarers_marginal_bishop",
+    "catan_engine.expansion_builder:seafarers_marginal_bishop"
+  ],
+  "seating": "all_rotations",
+  "backend": "python",
+  "workers": 8,
+  "record": {
+    "replays": true,
+    "decision_timing": true
+  },
+  "artifacts": []
+}

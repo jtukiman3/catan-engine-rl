@@ -101,6 +101,7 @@ function actionHarness() {
     selectedType: null,
     selectedSource: null,
     materialSymbols: {},
+    colors: ["#e9785c","#55a9d1","#e5b74f","#83b488"], colorNames: ["Red","Blue","Yellow","Green"],
     labels: {progress_choice:"Resolve progress card", steal:"Choose a player"},
     pretty: value => String(value).toLowerCase().replaceAll("_", " ").replace(/\b\w/g, c=>c.toUpperCase()),
     esc: value => String(value).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])),
@@ -373,6 +374,8 @@ function mixedActionsAndNamesStayUsableAndSafe() {
   h.actions.choose([{type:"steal",victim:1},{type:"steal",victim:0}]);
   assert.doesNotMatch(h.result().dialog.html, /<img/);
   assert.match(h.result().dialog.html, /&lt;img/);
+  assert.match(h.result().dialog.html, /--seat-color:#55a9d1/);
+  assert.equal(h.actions.actionDetail({type:"steal",victim:0}), "Host · Red");
   assert.equal(
     h.actions.actionDetail({type:"commercial_harbor_offer",resource:"ORE",player:1}),
     'Offer 1 Ore to <img src=x onerror="bad()"> & Mate',

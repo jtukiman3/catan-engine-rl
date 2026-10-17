@@ -15,7 +15,7 @@ from typing import Any
 from urllib.parse import parse_qs, urlparse
 
 from .seafarers import SeafarersGame
-from .seafarers_maps import SCENARIO_METADATA, supports_random_desert
+from .seafarers_maps import SCENARIO_METADATA, supports_random_board, supports_random_desert
 from .seafarers_logging import action_description
 from .seafarers_testing import edit_position, prepare_play, integer
 from .seafarers_snapshot import export_snapshot, import_snapshot
@@ -91,6 +91,8 @@ class Room:
             self.options["turn_rule"] = options.get("turn_rule", "paired")
         if self.options["random_desert"] and not supports_random_desert(scenario_id, player_count):
             raise ValueError("this map has no movable desert")
+        if self.random_board:
+            self.options["random_desert"] = False  # the random board already places the desert
         if expansions is not None and (
             not isinstance(expansions, list)
             or any(type(item) is not str for item in expansions)
@@ -341,6 +343,11 @@ class Room:
                 self.revision += 1
                 self._event("Bot seats were opened for friends")
 
+    @property
+    def random_board(self) -> bool:
+        """Base rooms, and 3-4 player New Shores and Four Islands rooms, start on a freshly randomized board."""
+        return supports_random_board(self.scenario_id, self.player_count)
+
     @durable
     def start(self, token: str, expected: object) -> None:
         with self.lock:
@@ -356,13 +363,19 @@ class Room:
             game_args: dict[str, Any] = {}
             if "cities_knights" in self.expansions:
                 game_args["cities_knights"] = True
+            options = dict(self.options)
+            if self.random_board:
+                # A fresh layout every game, reproducible from the room seed. It supersedes the
+                # random desert (a room saved before random boards may still carry that option).
+                game_args["board_seed"] = self.seed
+                options["random_desert"] = False
             if self.backend == "rust":
                 from .rust_backend import RustPlayableGame
                 game_factory = RustPlayableGame
             else:
                 game_factory = SeafarersGame
             self.game = game_factory(
-                self.scenario_id, self.player_count, self.seed, **self.options, **game_args
+                self.scenario_id, self.player_count, self.seed, **options, **game_args
             )
             self.game.target_score = self.target_score
             self.stats.begin()
@@ -795,8 +808,9 @@ class Room:
                 "scenario": {"id": self.scenario_id, **SCENARIOS[self.scenario_id]},
                 "target_score": getattr(source, "target_score", self.target_score),
                 "seed": self.seed if token == self.host_token else None,
-                "options": ({"random_desert": source.random_desert, "friendly_robber": source.friendly_robber, "random_start": source.random_start, "domestic_trade": getattr(source, "domestic_trade", True), **({"turn_rule": source.turn_rule} if self.player_count >= 5 else {})}
-                            if source else dict(self.options)),
+                "options": ({"random_desert": source.random_desert, "friendly_robber": source.friendly_robber, "random_start": source.random_start, "domestic_trade": getattr(source, "domestic_trade", True), **({"turn_rule": source.turn_rule} if self.player_count >= 5 else {}),
+                             **({"random_board": True} if getattr(source, "board_seed", None) is not None else {})}
+                            if source else {**self.options, **({"random_board": True} if self.random_board else {})}),
                 "expansions": list(self.expansions),
                 "player_count": self.player_count,
                 "seat": seat,
@@ -989,7 +1003,7 @@ def make_handler(app: RoomApplication) -> type[BaseHTTPRequestHandler]:
                 if len(parts) == 2 and parts[0] == "assets" and parts[1] in {"app.js", "style.css", "fixes.css", "art.js", "board3d.js", "studio.js", "studio.css", "refresh.css", "study.js", "study.css"}:
                     return self._file(parts[1], "text/javascript; charset=utf-8" if parts[1].endswith("js") else "text/css; charset=utf-8")
                 if parts == ["api", "scenarios"]:
-                    return self._json(200, {"scenarios": [{"id": k, **v, "random_desert_players": [p for p in v["players"] if supports_random_desert(k, p)]} for k, v in SCENARIOS.items()], "expansions": ["seafarers", "cities_knights"], "game_options": ["random_desert", "friendly_robber", "random_start", "seed", "turn_rule", "domestic_trade"]})
+                    return self._json(200, {"scenarios": [{"id": k, **v, "random_desert_players": [p for p in v["players"] if supports_random_desert(k, p) and not supports_random_board(k, p)], "random_board_players": [p for p in v["players"] if supports_random_board(k, p)]} for k, v in SCENARIOS.items()], "expansions": ["seafarers", "cities_knights"], "game_options": ["random_desert", "friendly_robber", "random_start", "seed", "turn_rule", "domestic_trade"]})
                 if len(parts) == 3 and parts[:2] == ["api", "rooms"]:
                     return self._json(200, app.get(parts[2]).view(self._token()))
                 if len(parts) == 4 and parts[:2] == ["api", "rooms"] and parts[3] == "report":

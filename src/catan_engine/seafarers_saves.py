@@ -23,7 +23,7 @@ from .model import (Board, Building, BuildingKind, Commodity, Edge, EventDie,
                     Hex, Knight, KnightLevel, Resource, Route, RouteKind, Terrain)
 from .seafarers import SFPlayer, SeafarersGame
 from .seafarers_maps import Port, Scenario
-from .seafarers_snapshot import GAME_TYPES
+from .seafarers_snapshot import GAME_TYPES, OPTIONAL_GAME_TYPES
 
 FORMAT = 'catan-room-journal-v1'
 RECORDS = {c.__name__: c for c in (Board, Building, Edge, Hex, Knight, Route, SFPlayer, Port, Scenario)}
@@ -83,7 +83,7 @@ def pack_game(game):
                 'config': game._config, 'scenario': game._scenario,
                 'names': game._names, 'bots': game._bots, 'target': game._target,
                 'policy_rngs': [encode(p.rng) for p in game._policies]}
-    if set(vars(game)) != set(GAME_TYPES):
+    if not set(GAME_TYPES) <= set(vars(game)) <= set(GAME_TYPES) | set(OPTIONAL_GAME_TYPES):
         raise ValueError('game schema changed; update match save format')
     return {'backend': 'python', 'state': encode(vars(game))}
 
@@ -108,7 +108,7 @@ def unpack_game(data):
     if data['backend'] != 'python':
         raise ValueError('unknown saved backend')
     state = decode(data['state'])
-    if set(state) != set(GAME_TYPES):
+    if not set(GAME_TYPES) <= set(state) <= set(GAME_TYPES) | set(OPTIONAL_GAME_TYPES):
         raise ValueError('saved game schema differs from this engine')
     game = object.__new__(SeafarersGame)
     game.__dict__.update(state)

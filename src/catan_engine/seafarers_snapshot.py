@@ -55,6 +55,8 @@ GAME_TYPES = {
     "free_route_kind": type(None), "commercial_harbor_targets": set[int],
     "next_trade_id": int, "public_log": list[str],
 }
+# Instance fields present only on some games: ``board_seed`` exists only on a seeded random board.
+OPTIONAL_GAME_TYPES = {"board_seed": int}
 
 
 def _require(condition, message):
@@ -409,7 +411,8 @@ def _validate(game, baseline):
 
 def export_snapshot(game):
     _require(not game.cities_knights, "Cities & Knights snapshots are not supported")
-    _require(set(game.__dict__) == set(GAME_TYPES), "engine fields differ from snapshot schema")
+    _require(set(GAME_TYPES) <= set(game.__dict__) <= set(GAME_TYPES) | set(OPTIONAL_GAME_TYPES),
+             "engine fields differ from snapshot schema")
     document = {"format": FORMAT, "version": VERSION, "scenario": game.scenario.scenario_id,
                 "players": len(game.players), "state": _encode(game.__dict__)}
     _bounded(document)
@@ -436,8 +439,15 @@ def import_snapshot(document):
             if document["players"] <= 4:
                 state.setdefault("normal_turn_player", state.get("current_player"))
                 state.setdefault("special_turn", False)
-        _require(type(state) is dict and set(state) == set(GAME_TYPES), "game field mismatch")
+        _require(type(state) is dict and set(GAME_TYPES) <= set(state) <= set(GAME_TYPES) | set(OPTIONAL_GAME_TYPES),
+                 "game field mismatch")
         _require(all(_typed(state[key], hint) for key, hint in GAME_TYPES.items()), "game field type mismatch")
+        _require(all(_typed(state[key], hint) for key, hint in OPTIONAL_GAME_TYPES.items() if key in state),
+                 "game field type mismatch")
+        if "board_seed" in state:
+            # A seeded random board: validate against that layout rather than the printed one.
+            _require(not state["random_desert"], "random board with a random desert")
+            baseline = SeafarersGame(document["scenario"], document["players"], seed=0, board_seed=state["board_seed"])
         game = deepcopy(baseline)
         game.__dict__.update(state)
         _require(game.scenario.scenario_id == document["scenario"] and len(game.players) == document["players"], "metadata/state mismatch")

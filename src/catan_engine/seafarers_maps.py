@@ -658,6 +658,61 @@ def relocate_desert(scenario: Scenario, destination: str) -> None:
 
 # Bump the version when the algorithm changes: a board seed must always mean one layout.
 BOARD_SALT = "terrain-and-numbers-v1"
+# Seafarers maps shuffle within island groups (``randomize_seafarers_board``): its own algorithm, its own salt.
+SEAFARERS_BOARD_SALT = "seafarers-island-groups-v1"
+RANDOM_SEAFARERS_BOARDS = frozenset({("new-shores", 3), ("new-shores", 4), ("four-islands", 3), ("four-islands", 4)})
+
+
+def supports_random_board(scenario_id: str, players: int) -> bool:
+    """Maps that accept ``board_seed``: base at any count; New Shores and Four Islands at 3-4 players."""
+    return scenario_id == "base" or (scenario_id, players) in RANDOM_SEAFARERS_BOARDS
+
+
+def board_algorithm(scenario_id: str) -> str:
+    """The salt (algorithm name) a ``board_seed`` on this scenario is generated with."""
+    return BOARD_SALT if scenario_id == "base" else SEAFARERS_BOARD_SALT
+
+
+def _board_rng(board_seed: int, salt: str) -> random.Random:
+    return random.Random(int(hashlib.sha256(f"{board_seed}|{salt}".encode()).hexdigest()[:16], 16))
+
+
+def _initial_robber(board: Board) -> str | None:
+    """The scenario rule: the (first) desert, or else the first land hex numbered 12."""
+    robber = next((h.id for h in board.hexes.values() if h.terrain is Terrain.DESERT), None)
+    if robber is None:
+        robber = next((h.id for h in board.hexes.values() if h.number == 12 and h.terrain is not Terrain.SEA), None)
+    return robber
+
+
+def _shuffle_land(scenario: Scenario, groups: list[list[Hex]], rng: random.Random) -> None:
+    """Shuffle terrain within each group, then numbers within each group until no 6/8 touch anywhere.
+
+    Each group keeps its own terrain and number multisets; deserts get no number.
+    With one group this is exactly the v1 base algorithm (same RNG draws).
+    """
+    board = scenario.board
+    terrains = [[h.terrain for h in tiles] for tiles in groups]
+    numbers = [[h.number for h in tiles if h.number is not None] for tiles in groups]
+    for group in terrains:
+        rng.shuffle(group)
+    productive = [[h for h, terrain in zip(tiles, group) if terrain is not Terrain.DESERT]
+                  for tiles, group in zip(groups, terrains)]
+    for _ in range(10000):
+        for group in numbers:
+            rng.shuffle(group)
+        red = [h for tiles, group in zip(productive, numbers) for h, number in zip(tiles, group) if number in (6, 8)]
+        if all(len(set(a.vertices) & set(b.vertices)) < 2 for i, a in enumerate(red) for b in red[i + 1:]):
+            break
+    else:
+        raise ValueError("could not generate a non-touching red-token layout")
+    for tiles, group, group_numbers in zip(groups, terrains, numbers):
+        remaining = iter(group_numbers)
+        for tile, terrain in zip(tiles, group):
+            number = None if terrain is Terrain.DESERT else next(remaining)
+            board.hexes[tile.id] = replace(tile, terrain=terrain, number=number)
+            scenario.layout["hexes"][tile.id].update(terrain=terrain.name.lower(), number=number)
+    board.robber_hex = _initial_robber(board)
 
 
 def randomize_base_board(scenario: Scenario, board_seed: int) -> None:
@@ -671,28 +726,42 @@ def randomize_base_board(scenario: Scenario, board_seed: int) -> None:
     """
     if scenario.scenario_id != "base":
         raise ValueError("random boards are only available for the base scenario")
-    board = scenario.board
     # Land only: the sea ring (and any frame sea) stays put. Printed hexes keep their pre-ring IDs, order and
     # vertices, so this is the same layout v1 produced before Base had a ring.
-    tiles = sorted((h for h in board.hexes.values() if h.terrain is not Terrain.SEA), key=lambda h: h.id)
-    terrains = [h.terrain for h in tiles]
-    numbers = [h.number for h in tiles if h.number is not None]
-    rng = random.Random(int(hashlib.sha256(f"{board_seed}|{BOARD_SALT}".encode()).hexdigest()[:16], 16))
-    rng.shuffle(terrains)
-    productive = [h for h, terrain in zip(tiles, terrains) if terrain is not Terrain.DESERT]
-    for _ in range(10000):
-        rng.shuffle(numbers)
-        red = [h for h, number in zip(productive, numbers) if number in (6, 8)]
-        if all(len(set(a.vertices) & set(b.vertices)) < 2 for i, a in enumerate(red) for b in red[i + 1:]):
-            break
+    tiles = sorted((h for h in scenario.board.hexes.values() if h.terrain is not Terrain.SEA), key=lambda h: h.id)
+    _shuffle_land(scenario, [tiles], _board_rng(board_seed, BOARD_SALT))
+
+
+def randomize_seafarers_board(scenario: Scenario, board_seed: int) -> None:
+    """Seeded terrain and numbers for 3-4 player New Shores and Four Islands (``SEAFARERS_BOARD_SALT``).
+
+    Sea, island shapes, hex IDs, harbors (the scenario's own seeded tokens) and
+    the pirate stay as printed; only land terrain and numbers move.
+    New Shores shuffles its main island and its outer small islands as two
+    separate pools, so gold stays outside and the desert stays on the main
+    island. Four Islands has only start islands and shuffles all land as one
+    pool. 6/8 never touch; the robber starts by the scenario rule (desert, else the 12).
+    The layout depends only on ``board_seed`` (and the map), never on the game seed.
+    """
+    if (scenario.scenario_id, scenario.player_count) not in RANDOM_SEAFARERS_BOARDS:
+        raise ValueError("random boards are available for base, and for New Shores and Four Islands at 3-4 players")
+    land = sorted((h for h in scenario.board.hexes.values() if h.terrain is not Terrain.SEA), key=lambda h: h.id)
+    if scenario.scenario_id == "new-shores":
+        main = [h for h in land if scenario.island_by_vertex[h.vertices[0]] == "main"]
+        groups = [main, [h for h in land if h not in main]]
     else:
-        raise ValueError("could not generate a non-touching red-token layout")
-    remaining = iter(numbers)
-    for tile, terrain in zip(tiles, terrains):
-        number = None if terrain is Terrain.DESERT else next(remaining)
-        board.hexes[tile.id] = replace(tile, terrain=terrain, number=number)
-        scenario.layout["hexes"][tile.id].update(terrain=terrain.name.lower(), number=number)
-    board.robber_hex = next(h.id for h in board.hexes.values() if h.terrain is Terrain.DESERT)
+        groups = [land]
+    _shuffle_land(scenario, groups, _board_rng(board_seed, SEAFARERS_BOARD_SALT))
+
+
+def randomize_board(scenario: Scenario, board_seed: int) -> None:
+    """Apply the seeded random layout for this scenario (see ``supports_random_board``)."""
+    if not supports_random_board(scenario.scenario_id, scenario.player_count):
+        raise ValueError("random boards are available for base, and for New Shores and Four Islands at 3-4 players")
+    if scenario.scenario_id == "base":
+        randomize_base_board(scenario, board_seed)
+    else:
+        randomize_seafarers_board(scenario, board_seed)
 
 
 def build_scenario(scenario_id: str, player_count: int, seed: int | None = None) -> Scenario:

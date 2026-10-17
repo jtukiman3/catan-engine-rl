@@ -11,7 +11,8 @@ timing aside). ``verify DIR`` re-replays every stored game and checks its box
 score.
 
 Command line: ``python -m catan_engine.experiments run SPEC [--output DIR]
-[--workers N]``, ``report DIR`` and ``verify DIR [--workers N]``.
+[--workers N]``, ``report DIR``, ``verify DIR [--workers N]`` and
+``compare-spread DIR_A DIR_B [--json FILE]`` (paired competitiveness).
 """
 from __future__ import annotations
 
@@ -42,7 +43,7 @@ from typing import Any, Callable, Iterator
 from . import fingerprints, game_stats, headless
 from .benchmark import source_fingerprints
 from .seafarers import SeafarersGame
-from .seafarers_maps import BOARD_SALT, SCENARIO_METADATA
+from .seafarers_maps import SCENARIO_METADATA, board_algorithm, supports_random_board
 
 SCHEMA_VERSION = 1
 ROOT = Path(__file__).resolve().parents[2]
@@ -133,9 +134,10 @@ def validate(spec: Any) -> list[str]:
         mode = boards.get("mode", "random" if scenario == "base" else "scenario")
         if mode not in ("random", "scenario"):
             errors.append("boards.mode must be random or scenario")
-        elif mode == "random" and scenario is not None and scenario != "base":
-            errors.append("boards.mode random is only available for the base scenario "
-                          "(random Seafarers boards are out of scope); use mode scenario")
+        elif (mode == "random" and isinstance(scenario, str) and _is_int(players)
+              and not supports_random_board(scenario, players)):
+            errors.append("boards.mode random is only available for base, and for new-shores and "
+                          "four-islands at 3-4 players; use mode scenario")
         if not _is_int(boards.get("count")) or boards["count"] < 1:
             errors.append("boards.count must be a positive integer")
         if not _is_int(boards.get("seed")):
@@ -434,7 +436,7 @@ def resolve(spec: dict[str, Any]) -> dict[str, Any]:
                   "domestic_trade": rules.get("domestic_trade", True),
                   "turn_rule": rules.get("turn_rule", "paired"), "max_steps": rules.get("max_steps", 5000)},
         "boards": {"mode": mode, "count": boards["count"], "seed": boards["seed"],
-                   "algorithm": BOARD_SALT if mode == "random" else None},
+                   "algorithm": board_algorithm(scenario) if mode == "random" else None},
         "dice_per_board": spec.get("dice_per_board", 1),
         "lineup": list(spec["lineup"]),
         "seating": spec.get("seating", "all_rotations"),
@@ -964,6 +966,24 @@ def _boards_of(rows: list[dict[str, Any]]) -> list[int]:
     return sorted({row["board_index"] for row in rows})
 
 
+def _board_draws(boards: list[int]) -> list[Counter]:
+    """The board-clustered bootstrap's resamples: boards drawn with replacement, fixed seed.
+
+    One board has no board-level replication, so it gets no draws.
+    """
+    rng = random.Random(BOOTSTRAP_SEED)
+    draws = BOOTSTRAP_DRAWS if len(boards) >= 2 else 0
+    return [Counter(rng.choices(boards, k=len(boards))) for _ in range(draws)]
+
+
+def _interval(values: list[float]) -> list[float] | None:
+    """Percentile 95% interval of bootstrap samples, ignoring NaN (a draw with no data)."""
+    values = sorted(v for v in values if v == v)
+    if not values:
+        return None
+    return [round(game_stats._quantile(values, 0.025), 4), round(game_stats._quantile(values, 0.975), 4)]
+
+
 def _bootstrap(rows: list[dict[str, Any]], policies: list[str], fair: float) -> dict[str, Any]:
     """Board-clustered percentile intervals: resample boards with replacement (fixed seed)."""
     boards = _boards_of(rows)
@@ -974,27 +994,18 @@ def _bootstrap(rows: list[dict[str, Any]], policies: list[str], fair: float) -> 
             seats[name][row["board_index"]] += 1
         if row["winner_policy"] is not None:
             wins[row["winner_policy"]][row["board_index"]] += 1
-    rng = random.Random(BOOTSTRAP_SEED)
     samples: dict[str, list[float]] = {p: [] for p in policies}
-    draws = BOOTSTRAP_DRAWS if len(boards) >= 2 else 0  # one board has no board-level replication
-    for _ in range(draws):
-        drawn = Counter(rng.choices(boards, k=len(boards)))
+    draws = _board_draws(boards)
+    for drawn in draws:
         for p in policies:
             n = sum(seats[p][b] * k for b, k in drawn.items())
             samples[p].append(sum(wins[p][b] * k for b, k in drawn.items()) / n if n else float("nan"))
-
-    def interval(values: list[float]) -> list[float] | None:
-        values = sorted(v for v in values if v == v)
-        if not values:
-            return None
-        return [round(game_stats._quantile(values, 0.025), 4), round(game_stats._quantile(values, 0.975), 4)]
-
-    single = {p: interval(samples[p]) for p in policies}
+    single = {p: _interval(samples[p]) for p in policies}
     pairs = {}
     for i, a in enumerate(policies):
         for b in policies[i + 1:]:
-            pairs[f"{a} - {b}"] = interval([x - y for x, y in zip(samples[a], samples[b])])
-    return {"boards": len(boards), "draws": draws, "seed": BOOTSTRAP_SEED,
+            pairs[f"{a} - {b}"] = _interval([x - y for x, y in zip(samples[a], samples[b])])
+    return {"boards": len(boards), "draws": len(draws), "seed": BOOTSTRAP_SEED,
             "win_rate": single,
             "excess": {p: None if ci is None else [round(ci[0] - fair, 4), round(ci[1] - fair, 4)]
                        for p, ci in single.items()},
@@ -1036,6 +1047,163 @@ def _strength(spec: dict[str, Any], valid: list[dict[str, Any]]) -> dict[str, An
         diff = None if rates[a] is None or rates[b] is None else round(rates[a] - rates[b], 4)
         result["pairs"][key] = {"win_rate_difference": diff, "board_bootstrap95": ci}
     return result
+
+
+# Per-game spread metrics: the table's competitiveness, not one policy's strength.
+SPREAD_ROUNDS = (10, 15, 20)
+LEADER_ROUNDS = (10, 15)
+SPREAD_METRICS = ("final_sd", "win_margin", "first_minus_last", "close_finish",
+                  *(f"sd_r{r}" for r in SPREAD_ROUNDS), *(f"leader_r{r}_wins" for r in LEADER_ROUNDS), "turns")
+RATE_METRICS = frozenset({"close_finish", *(f"leader_r{r}_wins" for r in LEADER_ROUNDS)})
+
+
+def _spread_skip(row: dict[str, Any]) -> str | None:
+    """Why a row has no spread metrics, or ``None`` when it has them."""
+    if row.get("outcome") == "error":
+        return "errored"
+    if (row.get("stats") or {}).get("status") != "ok":
+        return "no_ok_box_score"
+    if row.get("outcome") != "completed" or row["stats"]["game"].get("truncated"):
+        return "truncated"
+    if sum(bool(seat["outcome"]["won"]) for seat in row["stats"]["seats"]) != 1:
+        return "no_single_winner"
+    return None
+
+
+def game_spread(row: dict[str, Any]) -> dict[str, Any]:
+    """Spread metrics of one completed game with an ok box score (see ``_spread_skip``).
+
+    ``sd_r<N>`` and ``leader_r<N>_wins`` are ``None`` when the game ended before
+    round N (some seat has no ``vp_after_round`` entry for it; the box score
+    takes that snapshot at the next round's first roll, so a game that ends
+    during round N's last turn counts as not reaching it). The leader is
+    every seat tied for most VP, so a tie counts as led by each tied seat.
+    """
+    outcomes = [seat["outcome"] for seat in row["stats"]["seats"]]
+    vps = [o["vp"] for o in outcomes]
+    winner = next(i for i, o in enumerate(outcomes) if o["won"])
+    margin = vps[winner] - max(vp for i, vp in enumerate(vps) if i != winner)
+    result: dict[str, Any] = {"final_sd": statistics.pstdev(vps), "win_margin": margin,
+                              "first_minus_last": max(vps) - min(vps), "close_finish": margin <= 1}
+
+    def at(number: int) -> list[int] | None:
+        values = [o.get("vp_after_round", {}).get(str(number)) for o in outcomes]
+        return None if any(v is None for v in values) else values
+
+    for number in SPREAD_ROUNDS:
+        values = at(number)
+        result[f"sd_r{number}"] = None if values is None else statistics.pstdev(values)
+    for number in LEADER_ROUNDS:
+        values = at(number)
+        result[f"leader_r{number}_wins"] = None if values is None else values[winner] == max(values)
+    result["turns"] = row["turns"]
+    return result
+
+
+def _clustered(values: list[tuple[int, float]], draws: list[Counter]) -> dict[str, Any]:
+    """Mean of (board, value) pairs and its board-clustered bootstrap 95% (boards drawn as in ``draws``)."""
+    sums: dict[int, float] = defaultdict(float)
+    counts: dict[int, int] = defaultdict(int)
+    for board, value in values:
+        sums[board] += float(value)
+        counts[board] += 1
+    samples = []
+    for drawn in draws:
+        n = sum(counts[b] * k for b, k in drawn.items() if b in counts)
+        samples.append(sum(sums[b] * k for b, k in drawn.items() if b in counts) / n if n else float("nan"))
+    return {"n": len(values), "mean": _mean([float(v) for _, v in values]),
+            "board_bootstrap95": _interval(samples) if draws else None}
+
+
+def _board_weighted(values: list[tuple[int, float]], draws: list[Counter]) -> dict[str, Any]:
+    """Mean over boards of each board's mean value (every board weighs the same) and its bootstrap 95%."""
+    by_board: dict[int, list[float]] = defaultdict(list)
+    for board, value in values:
+        by_board[board].append(float(value))
+    means = {board: statistics.fmean(v) for board, v in by_board.items()}
+    samples = []
+    for drawn in draws:
+        n = sum(k for b, k in drawn.items() if b in means)
+        samples.append(sum(means[b] * k for b, k in drawn.items() if b in means) / n if n else float("nan"))
+    return {"n": len(values), "boards": len(means), "mean": _mean(list(means.values())),
+            "board_bootstrap95": _interval(samples) if draws else None}
+
+
+def _competitiveness(rows: list[dict[str, Any]]) -> dict[str, Any]:
+    """Run means of the per-game spread metrics, each with a board-clustered bootstrap 95%.
+
+    Boards are the eligible games' boards and are resampled exactly as in the
+    strength section (same seed, same draws). Round metrics use only the games
+    that reached that round; ``n`` says how many.
+    """
+    games, skipped = [], Counter()
+    for row in rows:
+        reason = _spread_skip(row)
+        if reason:
+            skipped[reason] += 1
+        else:
+            games.append((row["board_index"], game_spread(row)))
+    boards = sorted({board for board, _ in games})
+    draws = _board_draws(boards)
+    metrics = {key: _clustered([(board, m[key]) for board, m in games if m[key] is not None], draws)
+               for key in SPREAD_METRICS}
+    return {"games": len(games), "skipped": dict(sorted(skipped.items())),
+            "bootstrap": {"boards": len(boards), "draws": len(draws), "seed": BOOTSTRAP_SEED},
+            "metrics": metrics}
+
+
+def compare_spread(directory_a: str | Path, directory_b: str | Path) -> dict[str, Any]:
+    """Paired A - B spread metrics of two runs over the same tasks (games paired by ``task_id``).
+
+    Every pair must have the same game and board seeds, and the same layout
+    hash when both box scores are ok, or this raises ``ExperimentError``. A pair counts for a metric only when both
+    games have it (both eligible, both reached the round). The difference is
+    averaged per board first, then over boards (each board weighs the same,
+    and so do the paired A and B means shown with it, so A - B is exact);
+    boards are resampled as in the strength section.
+    """
+    _, rows_a = _load(Path(directory_a))
+    _, rows_b = _load(Path(directory_b))
+    by_task_b = {row["task_id"]: row for row in rows_b}
+    tasks_a = {row["task_id"] for row in rows_a}
+    common = [row for row in rows_a if row["task_id"] in by_task_b]
+    mismatched, reseeded, pairs, skipped = [], [], [], Counter()
+    for a in common:
+        b = by_task_b[a["task_id"]]
+        if (a.get("seed"), a.get("board_seed")) != (b.get("seed"), b.get("board_seed")):
+            reseeded.append(a["task_id"])  # same coordinates, different dice or board stream
+            continue
+        box_a, box_b = a.get("stats") or {}, b.get("stats") or {}
+        if box_a.get("status") == "ok" and box_b.get("status") == "ok":
+            if box_a["game"]["board"]["layout_hash"] != box_b["game"]["board"]["layout_hash"]:
+                mismatched.append(a["task_id"])
+                continue
+        reasons = [f"{side}_{reason}" for side, reason in (("a", _spread_skip(a)), ("b", _spread_skip(b))) if reason]
+        if reasons:
+            skipped["+".join(reasons)] += 1
+            continue
+        pairs.append((a["board_index"], game_spread(a), game_spread(b)))
+    if reseeded:
+        raise ExperimentError(f"{len(reseeded)} paired tasks have different game or board seeds in the two runs, "
+                              f"so they are not paired games: {', '.join(reseeded[:10])}")
+    if mismatched:
+        raise ExperimentError(f"{len(mismatched)} paired tasks have different board layouts in the two runs, "
+                              f"so they are not paired games: {', '.join(mismatched[:10])}")
+    boards = sorted({board for board, _, _ in pairs})
+    draws = _board_draws(boards)
+    metrics = {}
+    for key in SPREAD_METRICS:
+        both = [(board, ma[key], mb[key]) for board, ma, mb in pairs if ma[key] is not None and mb[key] is not None]
+        diff = _board_weighted([(board, float(x) - float(y)) for board, x, y in both], draws)
+        metrics[key] = {"n": diff["n"], "boards": diff["boards"],
+                        "a_mean": _board_weighted([(board, x) for board, x, _ in both], [])["mean"],
+                        "b_mean": _board_weighted([(board, y) for board, _, y in both], [])["mean"],
+                        "difference": diff["mean"], "board_bootstrap95": diff["board_bootstrap95"]}
+    return {"a": str(directory_a), "b": str(directory_b), "paired_games": len(pairs),
+            "only_a": len(tasks_a - set(by_task_b)), "only_b": len(set(by_task_b) - tasks_a),
+            "skipped": dict(sorted(skipped.items())),
+            "bootstrap": {"boards": len(boards), "draws": len(draws), "seed": BOOTSTRAP_SEED},
+            "metrics": metrics}
 
 
 def _seat_position(spec: dict[str, Any], valid: list[dict[str, Any]]) -> dict[str, Any]:
@@ -1258,6 +1426,7 @@ def build_report(directory: str | Path) -> dict[str, Any]:
                       "checks": {key: checks[key] for key in ("unattributed_cards", "bank_unattributed_cards",
                                                               "waterfall_mismatches", "unreconciled_games")}},
         "strength": _strength(spec, valid),
+        "competitiveness": _competitiveness(rows),  # errored rows are counted as skipped
         "seat_position": _seat_position(spec, valid),
         "per_board": _per_board(spec, valid),
         "box_score": {"policies": aggregate["policies"], "truncated_policies": aggregate["truncated_policies"]},
@@ -1333,6 +1502,51 @@ def _dice_lines(dice: dict[str, Any], tag: Callable[[str], str]) -> list[str]:
                      for name, d in dice["luck_by_policy"].items()])]
 
 
+def _spread_value(key: str, value: float | None, signed: bool = False) -> str:
+    if value is None:
+        return "-"
+    if key in RATE_METRICS:
+        return f"{100 * value:+.1f}pp" if signed else _pct(value)
+    return f"{value:+.2f}" if signed else f"{value:.2f}"
+
+
+def _spread_ci(key: str, ci: list[float] | None, signed: bool = False) -> str:
+    if ci is None:
+        return "-"
+    return f"[{_spread_value(key, ci[0], signed)}, {_spread_value(key, ci[1], signed)}]"
+
+
+def _bootstrap_note(boot: dict[str, Any]) -> str:
+    return (f"board-clustered bootstrap over {boot['boards']} boards ({boot['draws']} draws, seed {boot['seed']})"
+            if boot["draws"] else "no bootstrap (needs at least two boards)")
+
+
+def _competitiveness_lines(section: dict[str, Any]) -> list[str]:
+    skipped = ", ".join(f"{k} {v}" for k, v in section["skipped"].items()) or "none"
+    lines = [f"Per-game VP spread (true VP) over {section['games']} completed games with an ok box score "
+             f"(skipped: {skipped}); 95% = {_bootstrap_note(section['bootstrap'])}. `sd` = population stdev "
+             "across seats; round metrics use only games that reached that round; a leader tie counts for "
+             "every tied seat; close finish = win margin <= 1.", ""]
+    return lines + _table(["metric", "games", "mean", "95%"],
+                          [[key, m["n"], _spread_value(key, m["mean"]), _spread_ci(key, m["board_bootstrap95"])]
+                           for key, m in section["metrics"].items()])
+
+
+def format_compare_spread(result: dict[str, Any]) -> str:
+    skipped = ", ".join(f"{k} {v}" for k, v in result["skipped"].items()) or "none"
+    lines = ["# Competitiveness: A - B (paired by task)", "", f"- A: {result['a']}", f"- B: {result['b']}",
+             f"- Paired games: {result['paired_games']} (only in A {result['only_a']}, only in B "
+             f"{result['only_b']}; skipped pairs: {skipped})",
+             f"- 95%: {_bootstrap_note(result['bootstrap'])}. A pair counts for a metric only when both games "
+             "have it; A, B and A - B average per board first, then over boards (each board weighs the same), "
+             "so they can differ slightly from the run reports' pooled means", ""]
+    lines += _table(["metric", "pairs", "A (paired)", "B (paired)", "A - B", "95%"],
+                    [[key, m["n"], _spread_value(key, m["a_mean"]), _spread_value(key, m["b_mean"]),
+                      _spread_value(key, m["difference"], True), _spread_ci(key, m["board_bootstrap95"], True)]
+                     for key, m in result["metrics"].items()])
+    return "\n".join(lines) + "\n"
+
+
 def format_report(report: dict[str, Any]) -> str:
     h, integrity, strength = report["header"], report["integrity"], report["strength"]
     rules, boards, prov = h["rules"], h["boards"], h["provenance"]
@@ -1397,6 +1611,8 @@ def format_report(report: dict[str, Any]) -> str:
                         [[" - ".join(map(tag, key.split(" - "))),
                           _signed(p["win_rate_difference"]),
                           _signed_ci(p["board_bootstrap95"])] for key, p in strength["pairs"].items()])
+    if "competitiveness" in report:
+        lines += ["", "## Competitiveness", "", *_competitiveness_lines(report["competitiveness"])]
     seat = report["seat_position"]
     lines += ["", "## Seat position", ""]
     lines += _table(["", *(f"seat {s}" for s in range(len(seat["by_seat"])))],
@@ -1530,6 +1746,10 @@ def main(argv: list[str] | None = None) -> int:
     diff_parser = commands.add_parser("fingerprint-diff", help="compare two fingerprint files by phase")
     diff_parser.add_argument("a", type=Path)
     diff_parser.add_argument("b", type=Path)
+    spread_parser = commands.add_parser("compare-spread", help="paired A - B competitiveness metrics of two runs")
+    spread_parser.add_argument("a", type=Path)
+    spread_parser.add_argument("b", type=Path)
+    spread_parser.add_argument("--json", type=Path, help="also write the comparison as JSON here")
     bank_parser = commands.add_parser("bank", help="generate a position bank (maintainers: commit it)")
     bank_parser.add_argument("rules", help="e.g. base3p")
     bank_parser.add_argument("--output", type=Path, help="default experiments/banks/<rules>.json")
@@ -1569,6 +1789,12 @@ def main(argv: list[str] | None = None) -> int:
         if args.command == "fingerprint-diff":
             print(fingerprints.format_diff(fingerprints.diff(json.loads(args.a.read_text()),
                                                              json.loads(args.b.read_text()))))
+            return 0
+        if args.command == "compare-spread":
+            result = compare_spread(args.a, args.b)
+            if args.json:
+                _write_json(args.json, result)
+            print(format_compare_spread(result), end="")
             return 0
         if args.command == "bank":
             bank = fingerprints.generate_bank(fingerprints.parse_rules_id(args.rules), workers=args.workers)

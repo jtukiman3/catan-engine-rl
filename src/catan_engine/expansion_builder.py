@@ -9,9 +9,12 @@ import json
 import math
 from pathlib import Path
 import random
+from types import SimpleNamespace
 
-from .expansion_cards import CARD_POLICIES, LEVELS, card_score, followup_score, held
+from .expansion_cards import CARD_POLICIES, LEVELS, card_score, followup_score, held, robber_block, robber_hex_score
 from .expansion_tactics import immediate_win
+from .model import Building, BuildingKind, Edge, Route, RouteKind
+from .seafarers import SeafarersGame
 
 VERSION = 1
 DEFAULT_WEIGHTS = dict(production=1.0, settlement=7.0, city=8.0, route=3.0,
@@ -30,10 +33,26 @@ TERRAIN = dict(hills='BRICK', forest='LUMBER', pasture='WOOL', fields='GRAIN', m
 # trades collecting route materials, and 'marginal' does both.
 ROUTE_POLICIES = ('greedy', 'marginal_score', 'marginal_trade', 'marginal')
 SETTLEMENT_PIECES = 5
+# Robber/pirate (move_token) hex scoring. 'legacy': every hex scores the summed
+# whole-vertex pips of the buildings on its corners (rival +1, own -2), the
+# behaviour before 2026-10-17. 'bishop': the robber scores like the Bishop
+# (expansion_cards.robber_hex_score); the robber-or-pirate choice and the pirate
+# hex stay legacy. 'pirate': 'bishop' plus the pirate scored by how many ship
+# edges it adds to each seat's shortest lane to an open settlement site.
+# 'pirate2': every move scores the change in the whole board in one unit (a 6
+# blocked on one rival settlement = 1.0 = one ship edge of rival delay = one
+# card stolen): robber to h = block(h) - block(robber now) + steal(h); pirate to
+# p = lane(p) - lane(pirate now) + steal(p), with rival delay threat-weighted.
+TOKEN_POLICIES = ('legacy', 'bishop', 'pirate', 'pirate2')
+PIRATE_WEIGHT = 1.0  # per ship edge of delay (capped at PIRATE_MAX_DELAY); about a 6 blocked on one settlement
+PIRATE_MAX_DELAY = 3
+STEAL_VALUE = 1.0  # 'pirate2': one stolen card, in the units where a blocked 6 on one settlement is 1.0
+ROUTE_AWARD_MIN = 5  # the engine's Longest Route minimum (SeafarersGame._update_awards)
+_GATE = 1e6  # 'bishop' keeps legacy's robber-or-pirate choice by pushing the other token below every hex
 
 
 class ExpansionBuilder:
-    def __init__(self, seed=0, weights=None, card_policy='scored', route_policy='greedy'):
+    def __init__(self, seed=0, weights=None, card_policy='scored', route_policy='greedy', token_policy='legacy'):
         self.rng = random.Random(seed)
         self.weights = dict(DEFAULT_WEIGHTS)
         if weights is not None:
@@ -46,6 +65,9 @@ class ExpansionBuilder:
         if route_policy not in ROUTE_POLICIES:
             raise ValueError(f'route_policy must be one of {ROUTE_POLICIES}')
         self.route_policy = route_policy
+        if token_policy not in TOKEN_POLICIES:
+            raise ValueError(f'token_policy must be one of {TOKEN_POLICIES}')
+        self.token_policy = token_policy
 
     @classmethod
     def load(cls, path, seed=0, **options):
@@ -58,7 +80,7 @@ class ExpansionBuilder:
         winning = immediate_win(observation)
         if winning is not None:
             return winning
-        context = _Context(observation, self.weights, self.card_policy, self.route_policy)
+        context = _Context(observation, self.weights, self.card_policy, self.route_policy, self.token_policy)
         actions = [a for a in observation['action_templates'] if a['type'] not in ('propose_trade', 'accept_trade')]
         if not actions:
             raise ValueError('no supported legal action')
@@ -82,8 +104,11 @@ class ExpansionBuilder:
 
 
 class _Context:
-    def __init__(self, obs, weights, card_policy='scored', route_policy='greedy'):
+    def __init__(self, obs, weights, card_policy='scored', route_policy='greedy', token_policy='legacy'):
         self.view, self.w, self.card_policy = obs['view'], weights, card_policy
+        self.token_policy = token_policy
+        self._token_gate = self._lanes = self._threat_base = None
+        self._pirate_cache = {}
         self.templates = obs['action_templates']
         self.rates = {a['give']: a['ratio'] for a in self.templates if a['type'] == 'maritime_trade'}
         v = self.view
@@ -127,17 +152,22 @@ class _Context:
         pirate = self.hexes.get(v.get('pirate_hex'), {})
         pirate_vertices = pirate.get('vertices', [])
         pirate_pairs = {frozenset((a, b)) for a, b in zip(pirate_vertices, pirate_vertices[1:] + pirate_vertices[:1])}
+        self.ship_edges = set()  # ship-buildable with the pirate ignored
         for eid, edge in self.edges.items():
             pair = frozenset((edge['a'], edge['b']))
             terrains = boundary_terrain.get(pair, [])
             kinds = set()
             if any(t not in ('sea', 'fog') for t in terrains):
                 kinds.add('ROAD')
-            if (v['scenario']['id'] != 'base' and pair not in pirate_pairs
-                    and (len(terrains) == 1 or any(t in ('sea', 'fog') for t in terrains))):
+            water = len(terrains) == 1 or any(t in ('sea', 'fog') for t in terrains)
+            if v['scenario']['id'] != 'base' and water and pair not in pirate_pairs:
                 kinds.add('SHIP')
+            # Undiscovered fog is serialised as 'hidden' and is water until discovered (lane scoring only).
+            if v['scenario']['id'] != 'base' and (water or 'hidden' in terrains):
+                self.ship_edges.add(eid)
             self.route_kinds[eid] = kinds
         self.new_island = set()
+        self.island_of = {}
         remaining = {x for x, neighbors in land_adj.items() if neighbors}
         while remaining:
             component = {remaining.pop()}
@@ -150,6 +180,8 @@ class _Context:
                         queue.append(n)
             if not component.intersection(self.own):
                 self.new_island.update(component)
+            index = len(set(self.island_of.values()))
+            self.island_of.update(dict.fromkeys(component, index))
         self.blocked_vertices = {x for x, b in self.buildings.items() if b['owner'] != self.seat}
         self.blocked_vertices.update(x for x, k in v.get('knights', {}).items() if k['owner'] != self.seat)
         self.route_cache = {}
@@ -241,6 +273,217 @@ class _Context:
         self.route_cache[key] = best
         return best
 
+    def legacy_token_score(self, a):
+        h = self.hexes[a['hex']]
+        return sum((1 if b['owner'] != self.seat else -2) * self.production[x]
+                   for x, b in self.buildings.items() if x in h['vertices'])
+
+    def _ship_distances(self, sources, blocked, cut, limit=math.inf):
+        """Fewest new ship edges from ``sources`` to each vertex: ship-buildable empty edges outside ``cut``,
+        never continuing through a ``blocked`` vertex (another seat's building or knight)."""
+        routes = self.view['routes']
+        dist = dict.fromkeys(sources, 0)
+        queue = deque(sources)
+        while queue:
+            x = queue.popleft()
+            d = dist[x]
+            if x in blocked or d >= limit:
+                continue
+            for n, e in self.adj[x]:
+                if n not in dist and e in self.ship_edges and e not in cut and e not in routes:
+                    dist[n] = d + 1
+                    queue.append(n)
+        return dist
+
+    def _lane_setup(self):
+        """Per seat, its shortest ship lane with no pirate on the board.
+
+        Target: an open site (no building or knight, distance rule) on an island the seat
+        has no building on; if there is none, any open site. Sources: the seat's
+        buildings and the endpoints of its ships.
+        """
+        v = self.view
+        knights = v.get('knights', {})
+        open_sites = self.sites - set(knights)
+        self._lanes = {}
+        for p in v['players']:
+            s = p['id']
+            settled = {self.island_of.get(x) for x, b in self.buildings.items() if b['owner'] == s}
+            targets = {x for x in open_sites if self.island_of.get(x) not in settled} or open_sites
+            sources = {x for x, b in self.buildings.items() if b['owner'] == s}
+            for eid, r in v['routes'].items():
+                if r['owner'] == s and r['kind'] == 'SHIP':
+                    sources.update((self.edges[eid]['a'], self.edges[eid]['b']))
+            blocked = {x for x, b in self.buildings.items() if b['owner'] != s}
+            blocked.update(x for x, k in knights.items() if k['owner'] != s)
+            if not sources or not targets:
+                continue
+            forward = self._ship_distances(sources, blocked, ())
+            best = min((forward[x] for x in targets if x in forward), default=None)
+            if best is None or best == 0:
+                continue  # unreachable either way, or already on the network: the pirate cannot delay it
+            backward = self._ship_distances(targets, blocked, ())
+            # Edges on some shortest lane; a pirate that cuts none of them adds no delay.
+            lane = set()
+            for e in self.ship_edges:
+                if e in v['routes']:
+                    continue
+                a, b = self.edges[e]['a'], self.edges[e]['b']
+                for x, y in ((a, b), (b, a)):
+                    if (x in forward and x not in blocked and y in backward
+                            and (y not in blocked or backward[y] == 0) and forward[x] + 1 + backward[y] == best):
+                        lane.add(e)
+            self._lanes[s] = (sources, targets, blocked, best, lane)
+
+    def pirate_delay(self, seat, hex_id):
+        """Extra ship edges (capped at PIRATE_MAX_DELAY; unreachable counts as the cap) the pirate on ``hex_id``
+        adds to ``seat``'s shortest lane, relative to no pirate."""
+        if self._lanes is None:
+            self._lane_setup()
+        lane = self._lanes.get(seat)
+        if lane is None:
+            return 0
+        sources, targets, blocked, best, edges = lane
+        cut = self.pirate_edges(hex_id)
+        if not cut & edges:
+            return 0
+        limit = best + PIRATE_MAX_DELAY - 1
+        dist = self._ship_distances(sources, blocked, cut, limit)
+        found = min((dist[x] for x in targets if x in dist), default=math.inf)
+        return min(found - best, PIRATE_MAX_DELAY)
+
+    def pirate_edges(self, hex_id):
+        """Edges the pirate on ``hex_id`` blocks (both endpoints on the hex, as Board.pirate_blocked_edges)."""
+        key = ('edges', hex_id)
+        if key not in self._pirate_cache:
+            vertices = set(self.hexes[hex_id]['vertices'])
+            self._pirate_cache[key] = {e for x in vertices for n, e in self.adj[x] if n in vertices}
+        return self._pirate_cache[key]
+
+    def pirate_score(self, hex_id):
+        """token_policy 'pirate': PIRATE_WEIGHT x (rival delay - 2 x own delay) + 0.3 per rival with a ship
+        on the hex's edges and cards to steal."""
+        if hex_id in self._pirate_cache:
+            return self._pirate_cache[hex_id]
+        v = self.view
+        delay = sum(self.pirate_delay(p['id'], hex_id) * (-2 if p['id'] == self.seat else 1) for p in v['players'])
+        cut = self.pirate_edges(hex_id)
+        victims = {r['owner'] for e, r in v['routes'].items()
+                   if e in cut and r['kind'] == 'SHIP' and r['owner'] != self.seat
+                   and v['players'][r['owner']]['public_hand_count'] > 0}
+        score = PIRATE_WEIGHT * delay + 0.3 * len(victims)
+        self._pirate_cache[hex_id] = score
+        return score
+
+    # --- token_policy 'pirate2' -------------------------------------------------------------------
+
+    def steal_value(self, victims):
+        """STEAL_VALUE x P(the best victim has a card). Hand counts are public, so P is 0 or 1; the engine skips
+        victims with no cards and, under the friendly robber, rivals on 2 or fewer visible points."""
+        v = self.view
+        friendly = v.get('options', {}).get('friendly_robber')
+        for s in victims:
+            p = v['players'][s]
+            if s != self.seat and p['public_hand_count'] > 0 and not (friendly and _visible(p) <= 2):
+                return STEAL_VALUE
+        return 0.0
+
+    def robber_victims(self, hex_id):
+        return {b['owner'] for x, b in self.buildings.items() if x in self.hexes[hex_id]['vertices']}
+
+    def pirate_victims(self, hex_id):
+        cut = self.pirate_edges(hex_id)
+        return {r['owner'] for e, r in self.view['routes'].items() if e in cut and r['kind'] == 'SHIP'}
+
+    def _threat_setup(self):
+        """Per rival, the hex-independent part of threat(): 1 + VP lead over the mean rival / 2, +1 when its
+        lane target earns the new-island bonus; and whether it is in the Longest Route race."""
+        v = self.view
+        if self._lanes is None:
+            self._lane_setup()
+        rivals = [p for p in v['players'] if p['id'] != self.seat]
+        mean = sum(_visible(p) for p in rivals) / len(rivals) if rivals else 0.0
+        bonus = v['scenario'].get('bonus_points', 0) > 0
+        open_sites = self.sites - set(v.get('knights', {}))
+        lengths = {p['id']: p.get('longest_route', 0) for p in v['players']}
+        holder = next((p['id'] for p in v['players'] if p.get('has_longest_route')), None)
+        self._threat_base = {}
+        for p in rivals:
+            s = p['id']
+            weight = 1 + max(0.0, _visible(p) - mean) / 2
+            # _lane_setup aims at an open site on an island the seat has no building on whenever one exists; the
+            # engine pays bonus_points for a settlement on an island outside the seat's home/settled islands.
+            settled = {self.island_of.get(x) for x, b in self.buildings.items() if b['owner'] == s}
+            if bonus and s in self._lanes and any(self.island_of.get(x) not in settled for x in open_sites):
+                weight += 1
+            best_other = max((n for o, n in lengths.items() if o != s), default=0)
+            if s == holder:
+                race = best_other >= lengths[s] - 2  # holding it, with a challenger within 2
+            else:
+                race = max(ROUTE_AWARD_MIN, best_other + 1) - lengths[s] <= 2  # within 2 of taking it
+            self._threat_base[s] = (weight, race)
+
+    def _route_position(self, extra=()):
+        v = self.view
+        routes = {x: Route(r['owner'], RouteKind[r['kind']]) for x, r in v['routes'].items()}
+        for eid, owner in extra:
+            routes[eid] = Route(owner, RouteKind.SHIP)
+        board = SimpleNamespace(
+            buildings={x: Building(b['owner'], BuildingKind[b['kind']]) for x, b in v['buildings'].items()},
+            routes=routes, edges={x: Edge(x, e['a'], e['b'], frozenset()) for x, e in self.edges.items()},
+            knights={x: SimpleNamespace(owner=k['owner']) for x, k in v.get('knights', {}).items()})
+        return SimpleNamespace(board=board)
+
+    def extends_route(self, seat, hex_id):
+        """Whether ships on the edges of ``seat``'s shortest lanes that the pirate on ``hex_id`` blocks would
+        lengthen its longest route (counted by the engine's own route walk)."""
+        key = ('extends', seat, hex_id)
+        if key not in self._pirate_cache:
+            if self._lanes is None:
+                self._lane_setup()
+            cut = self.pirate_edges(hex_id) & self._lanes[seat][4] if seat in self._lanes else set()
+            if cut and ('route', seat) not in self._pirate_cache:
+                self._pirate_cache[('route', seat)] = SeafarersGame._longest_route(self._route_position(), seat)
+            self._pirate_cache[key] = bool(cut) and (
+                SeafarersGame._longest_route(self._route_position([(e, seat) for e in cut]), seat)
+                > self._pirate_cache[('route', seat)])
+        return self._pirate_cache[key]
+
+    def threat(self, seat, hex_id):
+        """Weight of a rival's lane delay: VP lead and island bonus (_threat_setup), +1 when it is in the Longest
+        Route race and the pirate on ``hex_id`` blocks edges that would extend its longest route."""
+        if self._threat_base is None:
+            self._threat_setup()
+        weight, race = self._threat_base[seat]
+        return weight + (1 if race and self.extends_route(seat, hex_id) else 0)
+
+    def lane_value(self, hex_id):
+        """PIRATE_WEIGHT x (threat-weighted rival delay - 2 x own delay) with the pirate on ``hex_id``, against
+        the board with no pirate; None (no pirate on the board) is 0."""
+        if hex_id is None:
+            return 0.0
+        key = ('lane2', hex_id)
+        if key not in self._pirate_cache:
+            total = 0.0
+            for p in self.view['players']:
+                s = p['id']
+                delay = self.pirate_delay(s, hex_id)
+                if delay:
+                    total += delay * (-2 if s == self.seat else self.threat(s, hex_id))
+            self._pirate_cache[key] = PIRATE_WEIGHT * total
+        return self._pirate_cache[key]
+
+    def token_change(self, a):
+        """token_policy 'pirate2': the change in the board the move makes, relative to now. Moving the robber
+        releases its current block (gaining it back when that block is on our own production); moving the
+        pirate releases its current lane delays and keeps the robber's block."""
+        v = self.view
+        if a.get('token') == 'pirate':
+            return (self.lane_value(a['hex']) - self.lane_value(v.get('pirate_hex'))
+                    + self.steal_value(self.pirate_victims(a['hex'])))
+        return (robber_block(self, a['hex']) - robber_block(self, v.get('robber_hex'))
+                + self.steal_value(self.robber_victims(a['hex'])))
+
     def score(self, a):
         t, w, v = a['type'], self.w, self.view
         if t in ('end_turn', 'roll', 'finish_road_building'):
@@ -299,14 +542,32 @@ class _Context:
         if t in ('move_knight', 'displace_knight', 'chase_token'):
             return -0.5
         if t == 'move_token':
-            h = self.hexes[a['hex']]
-            return sum((1 if b['owner'] != self.seat else -2) * self.production[x]
-                       for x, b in self.buildings.items() if x in h['vertices'])
+            if self.token_policy == 'legacy':
+                return self.legacy_token_score(a)
+            if self.token_policy == 'pirate2':
+                return self.token_change(a)
+            pirate = a.get('token') == 'pirate'
+            if self.token_policy == 'pirate':
+                return self.pirate_score(a['hex']) if pirate else robber_hex_score(self, a['hex'])
+            if self._token_gate is None:
+                best = {}
+                for template in self.templates:
+                    if template['type'] == 'move_token':
+                        token = template.get('token', 'robber')
+                        best[token] = max(best.get(token, -math.inf), self.legacy_token_score(template))
+                self._token_gate = 'pirate' if best.get('pirate', -math.inf) > best.get('robber', -math.inf) else 'robber'
+            score = self.legacy_token_score(a) if pirate else robber_hex_score(self, a['hex'])
+            return score - (0 if self._token_gate == ('pirate' if pirate else 'robber') else _GATE)
         if t == 'steal':
             return v['players'][a['victim']]['score']
         if t in ('reject_trade', 'cancel_trade'):
             return 0
         return 0.1  # Mandatory expansion choices remain engine-authorized templates.
+
+
+def _visible(player):
+    """Public VP (the engine's visible_score; observations without it fall back to score)."""
+    return player.get('visible_score', player['score'])
 
 
 def flat_cards(seed):
@@ -345,3 +606,24 @@ def seafarers_marginal_trade(seed):
 def seafarers_marginal(seed):
     """Room Seafarers weights with route_policy='marginal': marginal_score and marginal_trade together."""
     return ExpansionBuilder.load(SEAFARERS_MODEL, seed, route_policy='marginal')
+
+
+def seafarers_marginal_bishop(seed):
+    """seafarers_marginal with token_policy='bishop': the robber hex scored like the Bishop card."""
+    return ExpansionBuilder.load(SEAFARERS_MODEL, seed, route_policy='marginal', token_policy='bishop')
+
+
+def seafarers_marginal_pirate(seed):
+    """seafarers_marginal with token_policy='pirate': Bishop-scored robber plus the pirate scored by lane delay."""
+    return ExpansionBuilder.load(SEAFARERS_MODEL, seed, route_policy='marginal', token_policy='pirate')
+
+
+def seafarers_marginal_pirate2(seed):
+    """seafarers_marginal with token_policy='pirate2': robber and pirate scored as the change they make to the
+    whole board (released block or lane delay, threat-weighted rival delay, a steal worth a card)."""
+    return ExpansionBuilder.load(SEAFARERS_MODEL, seed, route_policy='marginal', token_policy='pirate2')
+
+
+def ck_bishop(seed):
+    """scored_cards (the default C&K Builder) with token_policy='bishop'."""
+    return ExpansionBuilder(seed, card_policy='scored', token_policy='bishop')

@@ -20,7 +20,7 @@ from .model import (
     Board, Building, BuildingKind, Commodity, Edge, EventDie, GameState, Hex, Knight,
     KnightLevel, Resource, Route, RouteKind, Terrain,
 )
-from .seafarers_maps import (randomize_base_board, relocate_desert, supports_random_desert, Port, Scenario,
+from .seafarers_maps import (randomize_board, relocate_desert, supports_random_board, supports_random_desert, Port, Scenario,
                              build_scenario)
 
 
@@ -122,9 +122,9 @@ class SeafarersGame:
 
     ``act`` is intentionally the only mutation entry point.  Resource names,
     route kinds and development card names in actions are uppercase enum names.
-    ``board_seed`` (base scenario only) builds a seeded random terrain/number
-    layout (``randomize_base_board``); it is game state only when set, so games
-    without it keep their exact fingerprints.
+    ``board_seed`` (base, and New Shores / Four Islands at 3-4 players) builds a
+    seeded random terrain/number layout (``randomize_board``); it is game state
+    only when set, so games without it keep their exact fingerprints.
     """
 
     board_seed: int | None = None  # an instance attribute only when a random board was requested
@@ -144,8 +144,9 @@ class SeafarersGame:
         if board_seed is not None:
             if type(board_seed) is not int:
                 raise ValueError("board_seed must be an integer")
-            if scenario_id != "base":
-                raise ValueError("random boards are only available for the base scenario")
+            if not supports_random_board(scenario_id, player_count):
+                raise ValueError("random boards are only available for base, and for New Shores and "
+                                 "Four Islands at 3-4 players")
             if random_desert:
                 raise ValueError("a random board already places the desert; drop random_desert")
         self.random_start = random_start
@@ -161,7 +162,7 @@ class SeafarersGame:
                                     for v in h.vertices))
             relocate_desert(self.scenario, random.Random(seed).choice(candidates))
         if board_seed is not None:
-            randomize_base_board(self.scenario, board_seed)
+            randomize_board(self.scenario, board_seed)
             self.board_seed = board_seed
         self.board: Board = self.scenario.board
         # Layout discovery is match state. Never mutate/share the scenario's
