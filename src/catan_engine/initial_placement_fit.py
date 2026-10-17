@@ -37,6 +37,12 @@ Usage::
 
     PYTHONPATH=src python -m catan_engine.initial_placement_fit \\
         runs/full/ip-*-rows.csv --output runs/fit
+    PYTHONPATH=src python -m catan_engine.initial_placement_fit export runs/fit \\
+        --output-dir src/catan_engine/initial_placement_weights
+
+``export`` writes ``<condition>.json`` per condition: the win model's point
+estimates without the setup-position dummies, for
+``initial_placement_learned.LearnedSetup``.
 
 Requires numpy, pandas and matplotlib (``pip install .[analysis]``).
 """
@@ -804,7 +810,81 @@ def run(paths: Sequence[Path], output: Path, n_boot: int = 1000, folds: int = 5,
     return summary
 
 
+WEIGHTS_FORMAT = "catan-initial-placement-weights"
+WEIGHTS_VERSION = 1
+SUPPORT_COLUMNS = [f"pips_{r}" for r in RESOURCES] + ["total_pips"]
+
+
+def _sha256(path: Path) -> str:
+    import hashlib
+
+    return hashlib.sha256(Path(path).read_bytes()).hexdigest()
+
+
+def export_weights(fit_dir: Path, output_dir: Path, conditions: Sequence[str] | None = None) -> list[Path]:
+    """One weights JSON per fitted condition: the win model's point estimates without the
+    setup-position dummies (read by ``initial_placement_learned.LearnedSetup``), plus the
+    training rows' per-resource pip percentiles (the support check)."""
+    fit_dir, output_dir = Path(fit_dir), Path(output_dir)
+    coef = pd.read_csv(fit_dir / "coefficients.csv")
+    summary = json.loads((fit_dir / "summary.json").read_text())
+    names = [c["name"] for c in summary["conditions"]]
+    missing = sorted(set(conditions or []) - set(names))
+    if missing:
+        raise ValueError(f"{fit_dir}: no fitted condition {missing}; have {names}")
+    output_dir.mkdir(parents=True, exist_ok=True)
+    written = []
+    for cond, rows_path in zip(summary["conditions"], summary["inputs"]):
+        if conditions and cond["name"] not in conditions:
+            continue
+        sel = coef[(coef["condition"] == cond["name"]) & (coef["model"] == "win") & (coef["kind"] == "coef")]
+        terms = dict(zip(sel["term"], sel["coef"].astype(float)))
+        if set(terms) != set(cond["features"]):
+            raise ValueError(f"{cond['name']}: coefficients do not match the fitted features")
+        rows_path = Path(rows_path)
+        rows = pd.read_csv(rows_path, usecols=SUPPORT_COLUMNS)
+        support = {
+            col: {"p99": float(np.percentile(rows[col], 99)), "max": float(rows[col].max())}
+            for col in SUPPORT_COLUMNS
+        }
+        payload = {
+            "format": WEIGHTS_FORMAT,
+            "version": WEIGHTS_VERSION,
+            "name": cond["name"],
+            "mode": cond["mode"],
+            "post_setup_policy": cond["policy"],
+            "model": "win (conditional logit, point estimates)",
+            "weights": {t: v for t, v in terms.items() if t not in SEAT_FEATURES},
+            "excluded": {t: v for t, v in terms.items() if t in SEAT_FEATURES},
+            "dropped": cond["dropped_features"],
+            "games": cond["games"],
+            "source": {
+                "coefficients_sha256": _sha256(fit_dir / "coefficients.csv"),
+                "rows": rows_path.name,
+                "rows_sha256": _sha256(rows_path),
+            },
+            "support": support,
+        }
+        path = output_dir / f"{cond['name']}.json"
+        path.write_text(json.dumps(payload, indent=2) + "\n")
+        written.append(path)
+    return written
+
+
 def main(argv: Sequence[str] | None = None) -> None:
+    import sys
+
+    argv = list(sys.argv[1:] if argv is None else argv)
+    if argv[:1] == ["export"]:
+        ex = argparse.ArgumentParser(prog="initial_placement_fit export",
+                                     description="write per-condition weights JSON for the learned setup wrapper")
+        ex.add_argument("fit_dir", type=Path, help="a fit --output directory (coefficients.csv, summary.json)")
+        ex.add_argument("--output-dir", type=Path, required=True)
+        ex.add_argument("--conditions", nargs="+", help="condition names (default: all)")
+        e = ex.parse_args(argv[1:])
+        for path in export_weights(e.fit_dir, e.output_dir, e.conditions):
+            print(f"wrote {path}")
+        return
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     ap.add_argument("rows", nargs="+", type=Path, help="row CSVs, one per condition")
     ap.add_argument("--output", type=Path, required=True)
