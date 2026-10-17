@@ -303,8 +303,8 @@ def test_report_rebuilds_identically_with_every_section(parallel_run):
     second = ex.write_report(directory)
     assert ex.comparable(json.loads((directory / "report.json").read_text())) == ex.comparable(first)
     assert ex.comparable(first) == ex.comparable(second) and (directory / "report.md").read_text() == text
-    assert set(first) >= {"header", "warnings", "integrity", "strength", "seat_position", "per_board", "box_score",
-                          "placements", "trades", "trajectories", "dice", "timing", "games"}
+    assert set(first) >= {"header", "warnings", "integrity", "strength", "competitiveness", "seat_position",
+                          "per_board", "box_score", "placements", "trades", "trajectories", "dice", "timing", "games"}
     assert first["integrity"]["checks"] == {"unattributed_cards": 0, "bank_unattributed_cards": 0,
                                             "waterfall_mismatches": 0, "unreconciled_games": 0}
     strength = first["strength"]["policies"]
@@ -316,7 +316,8 @@ def test_report_rebuilds_identically_with_every_section(parallel_run):
     assert {"traded_with_leader_rate", "traded_with_tied_leader_rate"} <= set(weighted) and "| tied leader |" in text
     builder = f"builder@{first['header']['policy_hashes']['builder']}"
     assert f"| {builder} | 6 | 6 | 100.0% |" in text and f"{builder} wins" in text
-    for heading in ("## Integrity", "## Strength", "## Seat position", "## Per board", "## Box score",
+    assert text.index("## Strength") < text.index("## Competitiveness") < text.index("## Seat position")
+    for heading in ("## Integrity", "## Strength", "## Competitiveness", "## Seat position", "## Per board", "## Box score",
                     "## Placements", "## Trades", "## Trajectories", "## Dice", "## Timing"):
         assert heading in text
 
@@ -889,3 +890,67 @@ def test_random_boards_shuffle_land_only_and_keep_their_pre_ring_layouts(players
     assert (hashlib.sha256(json.dumps(land).encode()).hexdigest(), game.board.robber_hex) == PRE_RING_BOARD_7[players]
     box = gs.analyze_position(game, [])
     assert box["game"]["board"]["layout_hash"] == PRE_RING_BOARD_7[players][0]  # land-only, like the scripts
+
+
+# ---------- competitiveness (VP spread) ----------
+
+def _spread_row(final, after, winner, *, board=0, task="b0-d0-r0", turns=80, layout="L0"):
+    """A minimal completed row: ``after`` maps a round to every seat's VP (or ``None`` for an unreached seat)."""
+    seats = [{"seat": i, "outcome": {"vp": vp, "won": i == winner,
+                                     "vp_after_round": {r: v[i] for r, v in after.items() if v[i] is not None}}}
+             for i, vp in enumerate(final)]
+    return {"task_id": task, "board_index": board, "outcome": "completed", "winner": winner, "turns": turns,
+            "stats": {"status": "ok", "seats": seats,
+                      "game": {"truncated": False, "board": {"layout_hash": layout}}}}
+
+
+def test_game_spread_handles_leader_ties_and_games_that_end_early():
+    import statistics
+    row = _spread_row([10, 9, 6, 3], {"5": [2, 2, 2, 2], "10": [3, 4, 4, 2], "15": [6, 6, 5, 3]}, 0, turns=61)
+    m = ex.game_spread(row)
+    assert m["final_sd"] == pytest.approx(statistics.pstdev([10, 9, 6, 3]))
+    assert (m["win_margin"], m["first_minus_last"], m["close_finish"], m["turns"]) == (1, 7, True, 61)
+    assert m["sd_r10"] == pytest.approx(statistics.pstdev([3, 4, 4, 2]))
+    assert m["leader_r10_wins"] is False  # seats 1 and 2 tied for the lead, the winner was behind
+    assert m["leader_r15_wins"] is True  # tied with seat 1 for the lead: a tie counts for every tied seat
+    assert m["sd_r20"] is None  # never reached round 20
+    # One seat missing a round means the round was not reached; a two-point margin is not close.
+    m = ex.game_spread(_spread_row([12, 10, 4], {"10": [5, 4, 3], "15": [7, None, 4]}, 0))
+    assert m["sd_r15"] is None and m["leader_r15_wins"] is None and m["leader_r10_wins"] is True
+    assert m["win_margin"] == 2 and m["close_finish"] is False
+
+
+def test_competitiveness_skips_rows_without_an_ok_box_score_and_counts_round_games():
+    rows = [_spread_row([10, 4, 4], {"10": [5, 2, 2], "20": [9, 4, 4]}, 0, board=0),
+            _spread_row([10, 8, 8], {"10": [3, 4, 4]}, 0, board=1, task="b1-d0-r0"),
+            {**_spread_row([10, 8, 8], {}, 0, board=1, task="b1-d1-r0"), "stats": {"status": "unsupported"}},
+            {**_spread_row([9, 8, 8], {}, 0, board=1, task="b1-d2-r0"), "outcome": "truncated"}]
+    section = ex._competitiveness(rows)
+    assert section["games"] == 2 and section["skipped"] == {"no_ok_box_score": 1, "truncated": 1}
+    metrics = section["metrics"]
+    assert metrics["sd_r20"]["n"] == 1 and metrics["sd_r10"]["n"] == 2
+    assert metrics["win_margin"]["mean"] == 4 and metrics["close_finish"]["mean"] == 0.0
+    assert metrics["leader_r10_wins"]["mean"] == 0.5
+    assert section["bootstrap"] == {"boards": 2, "draws": ex.BOOTSTRAP_DRAWS, "seed": ex.BOOTSTRAP_SEED}
+    assert metrics["win_margin"]["board_bootstrap95"] == [2.0, 6.0]  # boards 0 (margin 6) and 1 (margin 2)
+
+
+def test_compare_spread_pairs_by_task_and_refuses_different_layouts(parallel_run, tmp_path):
+    directory, _ = parallel_run
+    same = ex.compare_spread(directory, directory)
+    assert same["paired_games"] == 6 and same["only_a"] == same["only_b"] == 0
+    assert all(m["difference"] == 0 for m in same["metrics"].values() if m["n"])
+    assert same["bootstrap"]["boards"] == 2 and "| final_sd | 6 |" in ex.format_compare_spread(same)
+    fewer = tmp_path / "fewer"
+    _tampered_copy(directory, fewer, lambda rows: rows.pop())
+    assert ex.compare_spread(directory, fewer)["only_a"] == 1
+    moved = tmp_path / "moved"
+
+    def other_layout(rows):
+        rows[0]["stats"]["game"]["board"]["layout_hash"] = "0" * 64
+
+    _tampered_copy(directory, moved, other_layout)
+    with pytest.raises(ex.ExperimentError, match="different board layouts"):
+        ex.compare_spread(directory, moved)
+    assert ex.main(["compare-spread", str(directory), str(directory), "--json", str(tmp_path / "c.json")]) == 0
+    assert json.loads((tmp_path / "c.json").read_text())["paired_games"] == 6
