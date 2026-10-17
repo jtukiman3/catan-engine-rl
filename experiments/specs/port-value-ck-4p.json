@@ -1,0 +1,34 @@
+{
+  "name": "port-value-ck-4p",
+  "question": "Port valuation, expansion arm (C&K): on fresh 4-player base + Cities & Knights boards, every seat rotation, does the playable C&K Builder (builder-cities_knights checkpoint, scored cards) that also scores settlement/city sites by port_gain (increase in port-convertible income, port weight = checkpoint production weight; port_aware_ck) win more often than the same Builder without it (checkpoint_ck)? Hypothesis to test: in C&K ports matter little because the Merchant, Merchant Fleet and Trading House substitute for them. Pre-registered: 'better' only if the 95% CI of win_rate_excess excludes 0 on the positive side; no default promotion from this run.",
+  "primary_metric": "win_rate_excess",
+  "rules": {
+    "scenario": "base",
+    "players": 4,
+    "cities_knights": true,
+    "target_vp": null,
+    "domestic_trade": true,
+    "turn_rule": "paired",
+    "max_steps": 5000
+  },
+  "boards": {
+    "mode": "random",
+    "count": 200,
+    "seed": 20261017
+  },
+  "dice_per_board": 1,
+  "lineup": [
+    "catan_engine.expansion_builder:port_aware_ck",
+    "catan_engine.expansion_builder:port_aware_ck",
+    "catan_engine.expansion_builder:checkpoint_ck",
+    "catan_engine.expansion_builder:checkpoint_ck"
+  ],
+  "seating": "all_rotations",
+  "backend": "python",
+  "workers": 8,
+  "record": {
+    "replays": true,
+    "decision_timing": true
+  },
+  "artifacts": []
+}
