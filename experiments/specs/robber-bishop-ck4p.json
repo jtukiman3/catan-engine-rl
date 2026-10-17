@@ -1,0 +1,34 @@
+{
+  "name": "robber-bishop-ck4p",
+  "question": "Robber/pirate scoring (branch robber-pirate): the expansion Builder's legacy move_token score sums whole-vertex pips over a hex's corner buildings, ignoring the hex's own number and city doubling, and scores the pirate (which blocks no production, only ship building/moving on its edges and steals from ship owners) the same way; a replay audit found the pirate chosen in 6 of ~5,900 token moves and the robber realising 81-85% of the best block value. token_policy='bishop' scores the robber hex like the Bishop card (pips x blocked cards / 5, own -2x, +0.3 per rival victim with cards) and keeps legacy's robber-or-pirate choice and pirate hex. Hypothesis: on fresh 4-player C&K boards (200 random boards x 4 rotations, ~800 games), ck_bishop beats scored_cards (the current default C&K Builder) (win_rate_excess > 0). Secondary: rival production blocked per robber move, steals.",
+  "primary_metric": "win_rate_excess",
+  "rules": {
+    "scenario": "base",
+    "players": 4,
+    "cities_knights": true,
+    "target_vp": null,
+    "domestic_trade": true,
+    "turn_rule": "paired",
+    "max_steps": 5000
+  },
+  "boards": {
+    "mode": "random",
+    "count": 200,
+    "seed": 20261016
+  },
+  "dice_per_board": 1,
+  "lineup": [
+    "catan_engine.expansion_builder:ck_bishop",
+    "catan_engine.expansion_builder:ck_bishop",
+    "catan_engine.expansion_builder:scored_cards",
+    "catan_engine.expansion_builder:scored_cards"
+  ],
+  "seating": "all_rotations",
+  "backend": "python",
+  "workers": 8,
+  "record": {
+    "replays": true,
+    "decision_timing": true
+  },
+  "artifacts": []
+}
