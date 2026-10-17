@@ -1,0 +1,541 @@
+{
+  "inputs": [
+    "../runs/full/ip-base-builder-rows.csv",
+    "../runs/full/ip-ck-builder-rows.csv",
+    "../runs/full/ip-seafarers-builder-rows.csv"
+  ],
+  "bootstrap_resamples": 400,
+  "seed": 20261017,
+  "conditions": [
+    {
+      "name": "base-builder",
+      "mode": "base",
+      "policy": "builder",
+      "rows": 32000,
+      "games": 8000,
+      "games_dropped": 0,
+      "pace_games": 8000,
+      "features": [
+        "pips_brick",
+        "pips_lumber",
+        "pips_wool",
+        "pips_grain",
+        "pips_ore",
+        "distinct_resources",
+        "duplicate_numbers",
+        "port_3to1",
+        "port_2to1_any",
+        "port_2to1_matching",
+        "pos_1",
+        "pos_2",
+        "pos_3"
+      ],
+      "dropped_features": {
+        "pips_gold": "all zero",
+        "city_pips_hills": "all zero",
+        "city_pips_forest": "all zero",
+        "city_pips_pasture": "all zero",
+        "city_pips_fields": "all zero",
+        "city_pips_mountains": "all zero",
+        "city_pips_gold": "all zero",
+        "sea_access": "all zero",
+        "island_distance": "all zero",
+        "island_reachable": "all zero"
+      },
+      "win_rate_by_setup_position": [
+        0.24175,
+        0.242625,
+        0.25,
+        0.265625
+      ],
+      "cv": {
+        "folds": 5,
+        "games": 8000,
+        "uniform": 1.3862943611198906,
+        "mean_logloss": {
+          "seat_only": 1.3859786190450583,
+          "total_pips_seat": 1.3237631985686045,
+          "resource_pips_seat": 1.2950159596525306,
+          "full": 1.2009684191364243
+        },
+        "paired_differences": {
+          "total_pips_seat_minus_seat_only": {
+            "mean": -0.06221542047645409,
+            "se": 0.003706324765213463
+          },
+          "resource_pips_seat_minus_total_pips_seat": {
+            "mean": -0.028747238916073555,
+            "se": 0.0025535737030660294
+          },
+          "full_minus_total_pips_seat": {
+            "mean": -0.12279477943218,
+            "se": 0.005133202522676944
+          },
+          "full_minus_resource_pips_seat": {
+            "mean": -0.09404754051610645,
+            "se": 0.004590948509996754
+          },
+          "full_minus_seat_only": {
+            "mean": -0.1850101999086341,
+            "se": 0.006092749403534436
+          }
+        }
+      },
+      "notes": []
+    },
+    {
+      "name": "ck-builder",
+      "mode": "ck",
+      "policy": "builder",
+      "rows": 32000,
+      "games": 8000,
+      "games_dropped": 0,
+      "pace_games": 8000,
+      "features": [
+        "pips_brick",
+        "pips_lumber",
+        "pips_wool",
+        "pips_grain",
+        "pips_ore",
+        "city_pips_hills",
+        "city_pips_forest",
+        "city_pips_pasture",
+        "city_pips_fields",
+        "city_pips_mountains",
+        "distinct_resources",
+        "duplicate_numbers",
+        "port_3to1",
+        "port_2to1_any",
+        "port_2to1_matching",
+        "pos_1",
+        "pos_2",
+        "pos_3"
+      ],
+      "dropped_features": {
+        "pips_gold": "all zero",
+        "city_pips_gold": "all zero",
+        "sea_access": "all zero",
+        "island_distance": "all zero",
+        "island_reachable": "all zero"
+      },
+      "win_rate_by_setup_position": [
+        0.223,
+        0.2475,
+        0.26175,
+        0.26775
+      ],
+      "cv": {
+        "folds": 5,
+        "games": 8000,
+        "uniform": 1.3862943611198906,
+        "mean_logloss": {
+          "seat_only": 1.3844808826793886,
+          "total_pips_seat": 1.333665554076394,
+          "resource_pips_seat": 1.279098577735333,
+          "full": 1.231475043345236
+        },
+        "paired_differences": {
+          "total_pips_seat_minus_seat_only": {
+            "mean": -0.05081532860299448,
+            "se": 0.003370689326625464
+          },
+          "resource_pips_seat_minus_total_pips_seat": {
+            "mean": -0.05456697634106128,
+            "se": 0.00359194713834078
+          },
+          "full_minus_total_pips_seat": {
+            "mean": -0.10219051073115798,
+            "se": 0.004860654924599978
+          },
+          "full_minus_resource_pips_seat": {
+            "mean": -0.04762353439009672,
+            "se": 0.0034551612315648467
+          },
+          "full_minus_seat_only": {
+            "mean": -0.1530058393341525,
+            "se": 0.005732960816671691
+          }
+        }
+      },
+      "notes": []
+    },
+    {
+      "name": "seafarers-builder",
+      "mode": "seafarers",
+      "policy": "builder",
+      "rows": 16000,
+      "games": 4000,
+      "games_dropped": 0,
+      "pace_games": 4000,
+      "features": [
+        "pips_brick",
+        "pips_lumber",
+        "pips_wool",
+        "pips_grain",
+        "pips_ore",
+        "distinct_resources",
+        "duplicate_numbers",
+        "port_3to1",
+        "port_2to1_any",
+        "port_2to1_matching",
+        "sea_access",
+        "island_distance",
+        "pos_1",
+        "pos_2",
+        "pos_3"
+      ],
+      "dropped_features": {
+        "pips_gold": "all zero",
+        "city_pips_hills": "all zero",
+        "city_pips_forest": "all zero",
+        "city_pips_pasture": "all zero",
+        "city_pips_fields": "all zero",
+        "city_pips_mountains": "all zero",
+        "city_pips_gold": "all zero",
+        "island_reachable": "no within-game variation"
+      },
+      "win_rate_by_setup_position": [
+        0.195,
+        0.226,
+        0.27825,
+        0.30075
+      ],
+      "cv": {
+        "folds": 5,
+        "games": 4000,
+        "uniform": 1.3862943611198906,
+        "mean_logloss": {
+          "seat_only": 1.372615590055973,
+          "total_pips_seat": 1.352378268418039,
+          "resource_pips_seat": 1.2119453304421064,
+          "full": 1.1900845905181086
+        },
+        "paired_differences": {
+          "total_pips_seat_minus_seat_only": {
+            "mean": -0.02023732163793413,
+            "se": 0.0031030068272504398
+          },
+          "resource_pips_seat_minus_total_pips_seat": {
+            "mean": -0.14043293797593265,
+            "se": 0.007819987176554556
+          },
+          "full_minus_total_pips_seat": {
+            "mean": -0.16229367789993035,
+            "se": 0.008356551796997392
+          },
+          "full_minus_resource_pips_seat": {
+            "mean": -0.021860739923997702,
+            "se": 0.003368381138097708
+          },
+          "full_minus_seat_only": {
+            "mean": -0.18253099953786442,
+            "se": 0.008762337075100615
+          }
+        }
+      },
+      "notes": []
+    }
+  ],
+  "contrasts": [
+    {
+      "a": "ck-builder",
+      "b": "base-builder",
+      "model": "win",
+      "scale": "raw",
+      "resource": "wool",
+      "hypothesis": "a > b",
+      "a_coef": 0.10383677180647839,
+      "b_coef": 0.18007901892293365,
+      "diff": -0.07624224711645526,
+      "se": 0.014757470015935251,
+      "boot_lo": -0.10569739610887091,
+      "boot_hi": -0.047992488174300664,
+      "verdict": "lower"
+    },
+    {
+      "a": "ck-builder",
+      "b": "base-builder",
+      "model": "win",
+      "scale": "relative",
+      "resource": "wool",
+      "hypothesis": "a > b",
+      "a_coef": -0.01023371453578685,
+      "b_coef": -0.03750026197954237,
+      "diff": 0.02726654744375552,
+      "se": 0.006195885366457351,
+      "boot_lo": 0.014815887029269085,
+      "boot_hi": 0.039583597309359494,
+      "verdict": "higher"
+    },
+    {
+      "a": "ck-builder",
+      "b": "base-builder",
+      "model": "win",
+      "scale": "raw",
+      "resource": "ore",
+      "hypothesis": "a > b",
+      "a_coef": 0.17609777151188757,
+      "b_coef": 0.2729829484617367,
+      "diff": -0.09688517694984913,
+      "se": 0.015366824710887957,
+      "boot_lo": -0.12448784709078467,
+      "boot_hi": -0.06962487933603811,
+      "verdict": "lower"
+    },
+    {
+      "a": "ck-builder",
+      "b": "base-builder",
+      "model": "win",
+      "scale": "relative",
+      "resource": "ore",
+      "hypothesis": "a > b",
+      "a_coef": 0.06202728516962234,
+      "b_coef": 0.05540366755926068,
+      "diff": 0.006623617610361655,
+      "se": 0.006549612118109321,
+      "boot_lo": -0.0070955347584369085,
+      "boot_hi": 0.019568948075744767,
+      "verdict": "inconclusive"
+    },
+    {
+      "a": "ck-builder",
+      "b": "base-builder",
+      "model": "win",
+      "scale": "raw",
+      "resource": "grain",
+      "hypothesis": "a > b",
+      "a_coef": 0.17610850351158275,
+      "b_coef": 0.2623973301863841,
+      "diff": -0.08628882667480137,
+      "se": 0.01488836044213496,
+      "boot_lo": -0.11861031004407036,
+      "boot_hi": -0.05988586312931871,
+      "verdict": "lower"
+    },
+    {
+      "a": "ck-builder",
+      "b": "base-builder",
+      "model": "win",
+      "scale": "relative",
+      "resource": "grain",
+      "hypothesis": "a > b",
+      "a_coef": 0.06203801716931752,
+      "b_coef": 0.04481804928390806,
+      "diff": 0.017219967885409457,
+      "se": 0.0061237917195541254,
+      "boot_lo": 0.005325747191420058,
+      "boot_hi": 0.029030953441809844,
+      "verdict": "higher"
+    },
+    {
+      "a": "ck-builder",
+      "b": "base-builder",
+      "model": "pace",
+      "scale": "raw",
+      "resource": "wool",
+      "hypothesis": "a > b",
+      "a_coef": 0.1960952549838622,
+      "b_coef": 0.254886584807896,
+      "diff": -0.05879132982403379,
+      "se": 0.01641541670491294,
+      "boot_lo": -0.08950255059912704,
+      "boot_hi": -0.02886522930384115,
+      "verdict": "lower"
+    },
+    {
+      "a": "ck-builder",
+      "b": "base-builder",
+      "model": "pace",
+      "scale": "relative",
+      "resource": "wool",
+      "hypothesis": "a > b",
+      "a_coef": -0.025749220177466656,
+      "b_coef": -0.02662730994657178,
+      "diff": 0.0008780897691051254,
+      "se": 0.0068131337785521445,
+      "boot_lo": -0.011275438480924936,
+      "boot_hi": 0.015236775489617218,
+      "verdict": "inconclusive"
+    },
+    {
+      "a": "ck-builder",
+      "b": "base-builder",
+      "model": "pace",
+      "scale": "raw",
+      "resource": "ore",
+      "hypothesis": "a > b",
+      "a_coef": 0.2702284458628857,
+      "b_coef": 0.3589093931043818,
+      "diff": -0.08868094724149611,
+      "se": 0.017311758908877005,
+      "boot_lo": -0.12085430365762484,
+      "boot_hi": -0.05555385419505807,
+      "verdict": "lower"
+    },
+    {
+      "a": "ck-builder",
+      "b": "base-builder",
+      "model": "pace",
+      "scale": "relative",
+      "resource": "ore",
+      "hypothesis": "a > b",
+      "a_coef": 0.04838397070155681,
+      "b_coef": 0.077395498349914,
+      "diff": -0.029011527648357183,
+      "se": 0.007709539419764049,
+      "boot_lo": -0.043480713903226456,
+      "boot_hi": -0.013845873644178565,
+      "verdict": "lower"
+    },
+    {
+      "a": "ck-builder",
+      "b": "base-builder",
+      "model": "pace",
+      "scale": "raw",
+      "resource": "grain",
+      "hypothesis": "a > b",
+      "a_coef": 0.31737529197131525,
+      "b_coef": 0.3623661056432639,
+      "diff": -0.044990813671948626,
+      "se": 0.016625326393880927,
+      "boot_lo": -0.07825942513275995,
+      "boot_hi": -0.01620016441290315,
+      "verdict": "lower"
+    },
+    {
+      "a": "ck-builder",
+      "b": "base-builder",
+      "model": "pace",
+      "scale": "relative",
+      "resource": "grain",
+      "hypothesis": "a > b",
+      "a_coef": 0.09553081680998639,
+      "b_coef": 0.08085221088879609,
+      "diff": 0.014678605921190302,
+      "se": 0.006898566631034012,
+      "boot_lo": 0.0018839331068514903,
+      "boot_hi": 0.027775130063636064,
+      "verdict": "higher"
+    },
+    {
+      "a": "seafarers-builder",
+      "b": "base-builder",
+      "model": "win",
+      "scale": "raw",
+      "resource": "lumber",
+      "hypothesis": "a > b",
+      "a_coef": 0.04040580295764344,
+      "b_coef": 0.1784171653364798,
+      "diff": -0.13801136237883638,
+      "se": 0.01632853778901569,
+      "boot_lo": -0.1696652987675861,
+      "boot_hi": -0.10963338723965854,
+      "verdict": "lower"
+    },
+    {
+      "a": "seafarers-builder",
+      "b": "base-builder",
+      "model": "win",
+      "scale": "relative",
+      "resource": "lumber",
+      "hypothesis": "a > b",
+      "a_coef": -0.0621560971561383,
+      "b_coef": -0.03916211556599625,
+      "diff": -0.02299398159014205,
+      "se": 0.007984917558133001,
+      "boot_lo": -0.04005470705440257,
+      "boot_hi": -0.007978826589298035,
+      "verdict": "lower"
+    },
+    {
+      "a": "seafarers-builder",
+      "b": "base-builder",
+      "model": "win",
+      "scale": "raw",
+      "resource": "wool",
+      "hypothesis": "a > b",
+      "a_coef": -0.03686946968580799,
+      "b_coef": 0.18007901892293365,
+      "diff": -0.21694848860874164,
+      "se": 0.015259277598747019,
+      "boot_lo": -0.24879758273421276,
+      "boot_hi": -0.1881780343100419,
+      "verdict": "lower"
+    },
+    {
+      "a": "seafarers-builder",
+      "b": "base-builder",
+      "model": "win",
+      "scale": "relative",
+      "resource": "wool",
+      "hypothesis": "a > b",
+      "a_coef": -0.13943136979958973,
+      "b_coef": -0.03750026197954237,
+      "diff": -0.10193110782004736,
+      "se": 0.01023899818157017,
+      "boot_lo": -0.12224203225204226,
+      "boot_hi": -0.08225457023526016,
+      "verdict": "lower"
+    },
+    {
+      "a": "seafarers-builder",
+      "b": "base-builder",
+      "model": "pace",
+      "scale": "raw",
+      "resource": "lumber",
+      "hypothesis": "a > b",
+      "a_coef": 0.1573937999063275,
+      "b_coef": 0.21504980209365437,
+      "diff": -0.05765600218732689,
+      "se": 0.01722351580412984,
+      "boot_lo": -0.08854639927048197,
+      "boot_hi": -0.023061718065501124,
+      "verdict": "lower"
+    },
+    {
+      "a": "seafarers-builder",
+      "b": "base-builder",
+      "model": "pace",
+      "scale": "relative",
+      "resource": "lumber",
+      "hypothesis": "a > b",
+      "a_coef": -0.01654594600127359,
+      "b_coef": -0.0664640926608134,
+      "diff": 0.049918146659539815,
+      "se": 0.008540859987143157,
+      "boot_lo": 0.033078731134825574,
+      "boot_hi": 0.06581936215512471,
+      "verdict": "higher"
+    },
+    {
+      "a": "seafarers-builder",
+      "b": "base-builder",
+      "model": "pace",
+      "scale": "raw",
+      "resource": "wool",
+      "hypothesis": "a > b",
+      "a_coef": 0.1217572239018997,
+      "b_coef": 0.254886584807896,
+      "diff": -0.1331293609059963,
+      "se": 0.015725935214059565,
+      "boot_lo": -0.16383669170153053,
+      "boot_hi": -0.10454584423033166,
+      "verdict": "lower"
+    },
+    {
+      "a": "seafarers-builder",
+      "b": "base-builder",
+      "model": "pace",
+      "scale": "relative",
+      "resource": "wool",
+      "hypothesis": "a > b",
+      "a_coef": -0.0521825220057014,
+      "b_coef": -0.02662730994657178,
+      "diff": -0.02555521205912962,
+      "se": 0.0113991540165454,
+      "boot_lo": -0.0479078972672002,
+      "boot_hi": -0.0038816939227145977,
+      "verdict": "lower"
+    }
+  ]
+}
