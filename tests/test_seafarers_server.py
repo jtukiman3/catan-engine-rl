@@ -164,7 +164,7 @@ def test_cities_and_knights_room_uses_base_map_and_enables_game(monkeypatch):
     room.start(host, 2)
 
     assert room.view(host)["expansions"] == ["cities_knights"]
-    assert calls == [("base", 3, room.seed, {"random_start": False, "random_desert": False, "friendly_robber": False, "domestic_trade": True, "cities_knights": True})]
+    assert calls == [("base", 3, room.seed, {"random_start": False, "random_desert": False, "friendly_robber": False, "domestic_trade": True, "cities_knights": True, "board_seed": room.seed})]
 
 
 @pytest.mark.parametrize("expansions", ["cities_knights", ["unknown"]])

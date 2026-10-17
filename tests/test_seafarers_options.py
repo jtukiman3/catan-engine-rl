@@ -128,13 +128,9 @@ def test_room_modes_options_and_seed_reach_game_and_report(scenario,ck):
     assert room.game.cities_knights is ck
     assert room.game.scenario.allow_ships is (scenario!='base')
     assert room.game.friendly_robber
-    if scenario == 'base':
-        assert room.game.random_desert and room.game.board_seed is None
-        assert room.report(room.host_token)['options'] == room.options
-    else:
-        # 4-player New Shores rooms start on a fresh random board, which supersedes the random desert.
-        assert not room.game.random_desert and not room.options['random_desert'] and room.game.board_seed == 42
-        assert room.report(room.host_token)['options'] == {**room.options, 'random_board': True}
+    # Base and 4-player New Shores rooms start on a fresh random board, which supersedes the random desert.
+    assert not room.game.random_desert and not room.options['random_desert'] and room.game.board_seed == 42
+    assert room.report(room.host_token)['options'] == {**room.options, 'random_board': True}
     assert room.view(room.host_token)['seed'] == 42
 
 

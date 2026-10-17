@@ -15,7 +15,7 @@ from typing import Any
 from urllib.parse import parse_qs, urlparse
 
 from .seafarers import SeafarersGame
-from .seafarers_maps import RANDOM_SEAFARERS_BOARDS, SCENARIO_METADATA, supports_random_desert
+from .seafarers_maps import SCENARIO_METADATA, supports_random_board, supports_random_desert
 from .seafarers_logging import action_description
 from .seafarers_testing import edit_position, prepare_play, integer
 from .seafarers_snapshot import export_snapshot, import_snapshot
@@ -345,8 +345,8 @@ class Room:
 
     @property
     def random_board(self) -> bool:
-        """3-4 player New Shores and Four Islands rooms start on a freshly randomized board."""
-        return (self.scenario_id, self.player_count) in RANDOM_SEAFARERS_BOARDS
+        """Base rooms, and 3-4 player New Shores and Four Islands rooms, start on a freshly randomized board."""
+        return supports_random_board(self.scenario_id, self.player_count)
 
     @durable
     def start(self, token: str, expected: object) -> None:
@@ -1003,7 +1003,7 @@ def make_handler(app: RoomApplication) -> type[BaseHTTPRequestHandler]:
                 if len(parts) == 2 and parts[0] == "assets" and parts[1] in {"app.js", "style.css", "fixes.css", "art.js", "board3d.js", "studio.js", "studio.css", "refresh.css", "study.js", "study.css"}:
                     return self._file(parts[1], "text/javascript; charset=utf-8" if parts[1].endswith("js") else "text/css; charset=utf-8")
                 if parts == ["api", "scenarios"]:
-                    return self._json(200, {"scenarios": [{"id": k, **v, "random_desert_players": [p for p in v["players"] if supports_random_desert(k, p) and (k, p) not in RANDOM_SEAFARERS_BOARDS], "random_board_players": [p for p in v["players"] if (k, p) in RANDOM_SEAFARERS_BOARDS]} for k, v in SCENARIOS.items()], "expansions": ["seafarers", "cities_knights"], "game_options": ["random_desert", "friendly_robber", "random_start", "seed", "turn_rule", "domestic_trade"]})
+                    return self._json(200, {"scenarios": [{"id": k, **v, "random_desert_players": [p for p in v["players"] if supports_random_desert(k, p) and not supports_random_board(k, p)], "random_board_players": [p for p in v["players"] if supports_random_board(k, p)]} for k, v in SCENARIOS.items()], "expansions": ["seafarers", "cities_knights"], "game_options": ["random_desert", "friendly_robber", "random_start", "seed", "turn_rule", "domestic_trade"]})
                 if len(parts) == 3 and parts[:2] == ["api", "rooms"]:
                     return self._json(200, app.get(parts[2]).view(self._token()))
                 if len(parts) == 4 and parts[:2] == ["api", "rooms"] and parts[3] == "report":
