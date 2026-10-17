@@ -9,7 +9,10 @@ def playable_builder(scenario, expansions, seed):
     if scenario == 'base' and not expansions:
         return BuildPolicy(seed)
     mode = ('cities_knights' if scenario == 'base' else 'combined') if 'cities_knights' in expansions else 'seafarers'
-    return ExpansionBuilder.load(Path(__file__).with_name('models') / f'builder-{mode}.json', seed)
+    # Seafarers-only rooms use marginal route scoring (docs/benchmarks/seafarers-routes-2026-10-17.md);
+    # C&K modes keep greedy routes until measured.
+    options = dict(route_policy='marginal') if mode == 'seafarers' else {}
+    return ExpansionBuilder.load(Path(__file__).with_name('models') / f'builder-{mode}.json', seed, **options)
 
 
 def playable_bot(kind, scenario, expansions, seed):

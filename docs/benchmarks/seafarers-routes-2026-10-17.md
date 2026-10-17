@@ -1,8 +1,8 @@
 # Seafarers Builder: marginal route policy
 
 Status: **completed 17 October 2026**, three official runs (clean `src/`,
-committed specs) on branch `seafarers-bot`. The default is not promoted yet:
-`ExpansionBuilder(route_policy='greedy')` is still the room Builder.
+committed specs) on branch `seafarers-bot`. Promoted 2026-10-17: Seafarers-only
+rooms now load the Builder with `route_policy='marginal'`; C&K modes stay greedy.
 
 Specs: `experiments/specs/seafarers-routes-ns4p.json`,
 `seafarers-routes-ns4p-parts.json`, `seafarers-routes-fi4p.json`. Run
