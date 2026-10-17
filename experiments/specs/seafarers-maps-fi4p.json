@@ -1,0 +1,34 @@
+{
+  "name": "seafarers-maps-fi4p",
+  "question": "Seafarers map robustness, milestone 1 (branch seafarers-maps): is the room's Seafarers bot (expansion Builder route_policy='marginal') better than the older greedy route policy on every map, not only New Shores (+10.6pp) and Four Islands (+22.2pp)? This run: 4-player The Six Islands (four-islands), random boards (100 board seeds; game seed varies dice/fog), 2x seafarers_marginal + 2x seafarers_greedy, all 4 rotations (~400 games). Hypothesis: seafarers_marginal beats seafarers_greedy (win_rate_excess > 0) on this map, including the maps without the +2 new-island bonus (Fog Islands, Oceania: bonus 0, target 12, fog discovery hexes). Secondary (descriptive, scripts/seafarers_pace.py and scripts/seafarers_gold_value.py over the stored box scores/replays): pace (game length, VP after rounds 10/19/25, truncation), ships (paid/free, moves, routes per settlement, first ship turn), islands (first new-island turn, settlements off the home island, island-bonus VP), fog (hexes revealed, discovery resources), gold (entitled/received/missed by source, gold share of production; observational win model on starting normal vs gold pips) differ by map.",
+  "primary_metric": "win_rate_excess",
+  "rules": {
+    "scenario": "four-islands",
+    "players": 4,
+    "cities_knights": false,
+    "target_vp": null,
+    "domestic_trade": true,
+    "turn_rule": "paired",
+    "max_steps": 5000
+  },
+  "boards": {
+    "mode": "random",
+    "count": 100,
+    "seed": 2026101802
+  },
+  "dice_per_board": 1,
+  "lineup": [
+    "catan_engine.expansion_builder:seafarers_marginal",
+    "catan_engine.expansion_builder:seafarers_marginal",
+    "catan_engine.expansion_builder:seafarers_greedy",
+    "catan_engine.expansion_builder:seafarers_greedy"
+  ],
+  "seating": "all_rotations",
+  "backend": "python",
+  "workers": 8,
+  "record": {
+    "replays": true,
+    "decision_timing": true
+  },
+  "artifacts": []
+}
