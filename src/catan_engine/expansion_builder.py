@@ -17,7 +17,10 @@ VERSION = 1
 DEFAULT_WEIGHTS = dict(production=1.0, settlement=7.0, city=8.0, route=3.0,
                        defense=5.0, improvement=5.0, card=2.5, island=3.0)
 # Optional weights: absent (or 0) keeps the checkpoint's original behaviour exactly.
-OPTIONAL_WEIGHTS = ('port',)
+OPTIONAL_WEIGHTS = ('port', 'sea')
+# 'sea' (Seafarers setup only): a setup settlement also scores w['sea'] * sea_access(x),
+# the best open new-island site reachable by ships from x, discounted by ship edges.
+SEA_MAX_DISTANCE = 5  # ship edges searched from a setup site; route_value's cap
 COSTS = {
     'build_settlement': dict(BRICK=1, LUMBER=1, WOOL=1, GRAIN=1),
     'build_city': dict(ORE=3, GRAIN=2),
@@ -248,6 +251,25 @@ class _Context:
                 value += port / self.w['production'] * self.port_gain(x) * 3 / 10
             self._site_values[x] = value
         return value
+
+    def sea_access(self, x):
+        """Arm B: value of the best open site on a new island reachable by ship from ``x``.
+
+        ``max site_value(s) / (d + 1)`` over open sites ``s`` on an island with no own
+        building, other than ``x``'s island and not adjacent to ``x``, where ``d`` is the
+        fewest new ship edges from ``x`` (``_ship_distances``: ship-buildable empty edges,
+        undiscovered fog counts as water, never through another seat's building or knight),
+        capped at SEA_MAX_DISTANCE. 0 when ``x`` touches no ship-buildable edge (inland) or
+        nothing qualifies is in range. Same discount as route_value.
+        """
+        if not any(e in self.ship_edges for _, e in self.adj[x]):
+            return 0.0
+        home = self.island_of.get(x)
+        near = {x} | {n for n, _ in self.adj[x]}
+        dist = self._ship_distances({x}, self.blocked_vertices, (), SEA_MAX_DISTANCE)
+        return max((self.site_value(s) / (d + 1) for s, d in dist.items()
+                    if s in self.sites and s in self.new_island and s not in near
+                    and self.island_of.get(s) != home), default=0.0)
 
     def route_value(self, eid, kind=None):
         """Estimate sites reachable by this route type, without free transfers.
@@ -489,7 +511,9 @@ class _Context:
             return (w['production'] * (self.production[x] / 3 + diversity)
                     + w['city' if t == 'build_city' else 'settlement']
                     + (w['island'] * v['scenario']['bonus_points'] if t == 'build_settlement' and x in self.new_island else 0)
-                    + (w['port'] * self.port_gain(x, self.builds_city(t)) if w.get('port') else 0))
+                    + (w['port'] * self.port_gain(x, self.builds_city(t)) if w.get('port') else 0)
+                    + (w['sea'] * self.sea_access(x) if t == 'setup_settlement' and w.get('sea')
+                       and v['scenario']['id'] != 'base' else 0))
         if t in ('setup_route', 'build_route'):
             value = self.route_value(a['edge'], a['kind'])
             free = t == 'setup_route' or v.get('turn_flags', {}).get('free_routes')
@@ -606,6 +630,21 @@ def port_route_seafarers(seed):
     weight on settlement/city sites and on route targets, including the marginal policy's ``reach``."""
     return ExpansionBuilder.load(MODELS / 'builder-seafarers.json', seed, route_policy='marginal',
                                  port=_production('seafarers'))
+
+
+def sea_setup(seed):
+    """Arm B (Seafarers): seafarers_marginal (the Seafarers room bot) plus sea-access setup:
+    setup_settlement adds w['sea'] * sea_access(x) with sea = checkpoint production weight.
+
+    Scale: a typical best new-island site has site_value ~3 (1 + ~10 pips/10 + island/3 ~1.04);
+    at 2 ship edges sea_access ~1.0, so with sea == production it adds production * 1.0, the
+    settlement score of ~3 more pips (production counts pips/3). x2 doubles it (~6 pips)."""
+    return ExpansionBuilder.load(SEAFARERS_MODEL, seed, route_policy='marginal', sea=_production('seafarers'))
+
+
+def sea_setup_x2(seed):
+    """sea_setup at twice the sea weight (2 x checkpoint production): the dose-response level."""
+    return ExpansionBuilder.load(SEAFARERS_MODEL, seed, route_policy='marginal', sea=2 * _production('seafarers'))
 
 
 def _production(mode):
