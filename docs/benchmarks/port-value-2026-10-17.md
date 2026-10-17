@@ -107,10 +107,30 @@ because winners build more.
     island-settling bonuses don't make up for it on Four Islands.
 - **Human pace:** humans reach about 14 VP at round 19. The best arm is 7.5.
 
+## Base robustness (18 October 2026)
+
+These runs are on branch `port-value-2` at 95abfec, after main was merged in
+(d90a1dc). They are official and use random boards. `port_route_tuned` is the
+tuned_fixed weights plus `port` set to the tuned income weight (26.0), applied
+to sites and routes.
+
+| Spec | Lineup | Head-to-head (95%) |
+|---|---|---|
+| port-route-base-4p-vs-tuned | 2× port_route vs 2× builder-tuned | −6.1 [−9.6, −2.6] |
+| port-route-base-3p | port_route vs 2× builder, 300 boards | +3.0 [−0.3, +6.3] |
+| **port-route-tuned-4p** | 2× port_route_tuned vs 2× builder-tuned | **+5.2 [+2.1, +8.4]** |
+
+What these show:
+
+- The port term adds to the CMA-ES tuned weights: +5.2 pp on top of them.
+- Plain `port_route` is weaker than `builder-tuned`.
+- At 3 players the direction holds, but the interval touches 0.
+- The promotion candidate is `port_route_tuned`, not `port_route`.
+
 ## Next
 
-1. Base `port_route`: check robustness against `builder-tuned` and at 3
-   players, then decide on promotion.
+1. Base: `port_route_tuned` is the candidate (see robustness above). Check it
+   at 3 players, then the user decides on promotion.
 2. Seafarers sea access: make it map-aware or cap the production it gives up,
    for example add the sea bonus only between sites within N pips of the best.
    Retest on both maps.
