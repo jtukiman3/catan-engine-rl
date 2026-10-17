@@ -216,3 +216,17 @@ def test_pirate_policy_partial_delay_and_victims():
                                                  ('base', True, ck_bishop)])
 def test_token_policy_games_complete(scenario, ck, factory):
     play(scenario, ck, [factory(p) for p in range(4)], seed=5)
+
+
+def test_pirate_lane_treats_undiscovered_fog_as_water():
+    obs = lane_observation()
+    layout = obs['view']['layout']
+    # An undiscovered fog hex ('hidden') on T's B0-B1 side: the engine lets ships use that coast.
+    layout['hexes']['FG'] = {'terrain': 'hidden', 'number': None, 'vertices': ['B1', 'B0', 'g1', 'g2', 'g3', 'g4']}
+    for a, b in (('B0', 'g1'), ('g1', 'g2'), ('g2', 'g3'), ('g3', 'g4'), ('g4', 'B1')):
+        layout['vertices'][a] = layout['vertices'][b] = {}
+        layout['edges'][f'x{a}{b}'] = {'a': a, 'b': b}
+    coast = next(e for e, edge in layout['edges'].items() if {edge['a'], edge['b']} == {'B0', 'B1'})
+    ctx = _Context(obs, DEFAULT_WEIGHTS, token_policy='pirate')
+    assert coast in ctx.ship_edges
+    assert 'SHIP' not in ctx.route_kinds[coast]  # route scoring keeps its pre-existing fog handling

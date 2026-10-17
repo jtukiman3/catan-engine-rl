@@ -150,10 +150,12 @@ class _Context:
             kinds = set()
             if any(t not in ('sea', 'fog') for t in terrains):
                 kinds.add('ROAD')
-            if v['scenario']['id'] != 'base' and (len(terrains) == 1 or any(t in ('sea', 'fog') for t in terrains)):
+            water = len(terrains) == 1 or any(t in ('sea', 'fog') for t in terrains)
+            if v['scenario']['id'] != 'base' and water and pair not in pirate_pairs:
+                kinds.add('SHIP')
+            # Undiscovered fog is serialised as 'hidden' and is water until discovered (lane scoring only).
+            if v['scenario']['id'] != 'base' and (water or 'hidden' in terrains):
                 self.ship_edges.add(eid)
-                if pair not in pirate_pairs:
-                    kinds.add('SHIP')
             self.route_kinds[eid] = kinds
         self.new_island = set()
         self.island_of = {}
