@@ -219,3 +219,20 @@ def test_training_seeds_are_disjoint_from_every_other_initial_placement_spec():
     for name in data:
         for other, values in seeds.items():
             assert other == name or not seeds[name] & values, f"{name} shares seeds with {other}"
+
+
+def test_random_board_conditions_keep_their_policy_kind(tmp_path):
+    pd = pytest.importorskip("pandas")
+    pytest.importorskip("matplotlib")
+    from catan_engine import initial_placement_fit as fit
+    rows = [{"task_id": f"g{g}", "mode": "seafarers", "players": 4, "seat": s, "setup_position": s,
+             "won": int(s == g % 4), "outcome": "completed", "vp_round19": 5, "total_pips": 10 + s + g,
+             "pips_ore": s + g, "rounds": 20} for g in range(8) for s in range(4)]
+    for name in ("ip-seafarers-builder-rows.csv", "ip-seafarers-builder-random-rows.csv"):
+        pd.DataFrame(rows).to_csv(tmp_path / name, index=False)
+    fixed = fit.load_condition(tmp_path / "ip-seafarers-builder-rows.csv")
+    rand = fit.load_condition(tmp_path / "ip-seafarers-builder-random-rows.csv")
+    assert (rand.name, rand.kind) == ("seafarers-builder-random", "builder") and fixed.kind == "builder"
+    with pytest.raises(ValueError, match="share a mode and post-setup policy"):
+        fit.run([tmp_path / "ip-seafarers-builder-rows.csv", tmp_path / "ip-seafarers-builder-random-rows.csv"],
+                tmp_path / "out", n_boot=2, folds=2)

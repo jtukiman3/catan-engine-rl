@@ -108,3 +108,54 @@ pips equals the per-resource sum and the two placements' sum in every row;
 exactly one winner per game; C&K rows always have `second_is_city = 1`;
 the top-scored settlement was taken 42-53% of the time; every resource is
 the dominant one in some openings (ore least often: 5-25 of 200 seats).
+
+## Rung 2: learned setup head-to-heads
+
+Code: `src/catan_engine/initial_placement_learned.py`, tests
+`tests/test_initial_placement_learned.py`, weights
+`src/catan_engine/initial_placement_weights/*.json`, specs
+`experiments/specs/ip-h2h-*.json` and `ip-*-builder-random.json`.
+
+**Wrapper.** `LearnedSetup` scores every legal `setup_settlement` vertex by
+`w . phi`: `phi` is `setup_features` (the code that writes training rows) on
+the seat's view with the piece placed there (in C&K the second piece is a
+city), `w` the per-mode win-model point estimates without the
+setup-position dummies (they do not depend on the choice). It takes the
+argmax; ties go to its own seeded RNG. Setup routes and every later decision
+are the room bot's. Train/serve match: a test checks that the features
+logged for the chosen vertex equal `setup_features` on the engine's real view
+after the placement, and that all non-network features equal the extracted
+row. Sea access and island distance are taken at decision time (before the
+seat's next route and later seats' pieces), while training rows take them at
+the end of setup; that is a known skew for those two Seafarers terms. The
+first settlement is scored alone (greedy; the second is not anticipated).
+
+**Weights.** `python -m catan_engine.initial_placement_fit export FIT_DIR
+--output-dir src/catan_engine/initial_placement_weights` writes
+`<condition>.json` (format `catan-initial-placement-weights` v1): weights,
+excluded position terms, dropped features, source hashes, and the training
+rows' 99th-percentile and maximum pips per resource (the support check).
+`base-builder`, `ck-builder`, `seafarers-builder` and `combined-builder` come
+from the rung-1 refit (`runs/fit-all`); `seafarers-builder-random` and
+`combined-builder-random` from rung-2 data on random New Shores boards
+(4000 and 2000 games), refitted together with `base-builder` so the
+Seafarers vs Base contrast is also available on random boards. A
+`-random` condition suffix names the boards, not the post-setup policy.
+
+**Head-to-heads.** 4 players, random boards, 2 learned seats
+(`learned_<mode>_builder[_random]`) vs 2 room-bot seats
+(`room_<mode>_builder`, the room bot under the same mode guard), all four
+rotations per board on shared board and dice seeds, room Builder after setup
+everywhere. Base and C&K 2000 games each; New Shores with fixed-board and
+random-board weights 2000 each, SF+C&K 1500 each (each pair plays the same
+boards); Four Islands with the random New Shores weights 1000 (transfer
+check). Training specs share no board or dice seed with any other `ip-*`
+spec (tested).
+
+`python -m catan_engine.initial_placement_learned summarize ROWS --weights
+NAME --output OUT.json` reads the extracted rows of a head-to-head and
+writes learned minus current (win rate, VP at round 19, cities lost to
+barbarians, share reaching a new island and first new-island turn) with
+board-clustered bootstrap 95% CIs, plus the share of openings above the
+training data's 99th-percentile pips per resource. Driver:
+`runs/rung2/run_all.sh` (outside the repository).

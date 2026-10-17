@@ -77,6 +77,7 @@ OTHER_FEATURES = [
     "island_distance",
     "island_reachable",
 ]
+BOARD_SUFFIX = "-random"  # condition name suffix for random-board data of a mode first fitted on a fixed layout
 SEAT_FEATURES = ["pos_1", "pos_2", "pos_3"]  # setup_position dummies, 0 = reference
 FEATURES = PIP_FEATURES + CITY_FEATURES + OTHER_FEATURES + SEAT_FEATURES
 
@@ -149,6 +150,8 @@ def load_condition(path: Path) -> Condition:
         raise ValueError(f"{path}: expected one mode, got {list(modes)}")
     mode = str(modes[0])
     kind = name[len(mode) + 1 :] if name.startswith(mode + "-") else name.split("-")[-1]
+    # A "-random" suffix names the board distribution (rung 2), not the post-setup policy.
+    kind = kind.removesuffix(BOARD_SUFFIX) or kind
     n_rows = len(df)
 
     for k in (1, 2, 3):
@@ -533,6 +536,8 @@ def contrasts(fits: Sequence[Fit]) -> list[dict]:
     "a pip under the C&K city" against "a pip in the other mode".
     """
     by = {(f.cond.mode, f.cond.kind): f for f in fits}
+    if len(by) != len(fits):
+        raise ValueError("two conditions share a mode and post-setup policy; contrasts would be ambiguous")
     out = []
     for a_mode, b_mode, resources in CONTRASTS:
         for kind in sorted({f.cond.kind for f in fits}):
@@ -770,8 +775,11 @@ def tables_md(fits: Sequence[Fit], coef: pd.DataFrame, cons: list[dict]) -> str:
 def run(paths: Sequence[Path], output: Path, n_boot: int = 1000, folds: int = 5, seed: int = 20261017) -> dict:
     output.mkdir(parents=True, exist_ok=True)
     fits = []
-    for i, p in enumerate(paths):
-        cond = load_condition(Path(p))
+    conds = [load_condition(Path(p)) for p in paths]
+    keys = [(c.mode, c.kind) for c in conds]
+    if len(set(keys)) != len(keys):
+        raise ValueError(f"two inputs share a mode and post-setup policy {keys}; fit them separately")
+    for i, cond in enumerate(conds):
         fits.append(fit_condition(cond, n_boot, folds, seed + 1000 * i))
         print(f"fitted {cond.name}: {cond.X.shape[0]} games, {len(cond.features)} features", flush=True)
     coef = pd.DataFrame([r for f in fits for r in _rows(f)])
