@@ -1,0 +1,108 @@
+# Initial placement experiment
+
+Started 17 October 2026 on branch `initial-placement`. Code:
+`src/catan_engine/initial_placement.py`, tests `tests/test_initial_placement.py`,
+specs `experiments/specs/ip-*.json`.
+
+## Question
+
+How do opening resource priorities shift between game modes? One learning
+method (a conditional-logit / linear setup-value model on per-seat setup
+features; outcome = which seat won a game, plus VP after round 19 for pace),
+fitted separately per mode. Hypotheses: Cities & Knights favours wool, ore
+and grain (knights, cities); Seafarers favours lumber and wool (ships) more
+than Base. Scope is bot setup placement only: both setup settlements (in C&K
+the second is a city) and both free setup routes. Post-setup play is the
+unchanged existing bots.
+
+Rung 1 (this document) generates the data. Fitting is a later task.
+
+## Behaviour policy
+
+`ExploringSetup` wraps a post-setup policy. At every `setup_settlement` and
+`setup_route` decision it samples from a softmax over the expansion Builder's
+setup score (`expansion_builder._Context.score`, default weights: pips/3 plus
+a diversity term for settlements, reachable-site value for routes). The same
+scorer and temperatures are used in every mode, including Base, so the
+openings are produced by one behaviour policy and mode differences come from
+outcomes, not from different samplers. All four seats use the wrapper.
+
+Temperatures: settlements 0.75, routes 1.0. Measured on 25 setups per mode
+(4 seats, 2 picks each): the top-scored settlement is taken 41-47% of the
+time (ties count as top), mean top probability 0.38, median chosen rank 2,
+90th percentile rank 8 of ~41 legal vertices; routes take the top choice
+47-61% of the time out of ~3 candidates. The wrapper samples with its own
+RNG (`seed ^ 0x5E7A9`), so the wrapped policy's random stream is unchanged.
+
+Propensities are not written by the policy: `extract` replays each stored
+game and recomputes the softmax at each setup decision (the scorer is a pure
+function of the observation; a test checks recomputed equals live).
+
+## Conditions
+
+All 4 players, paired turns, domestic trade on, `seating: fixed` (all seats
+play the same policy, so rotations would be duplicates).
+
+| spec | mode | boards | post-setup policy | games |
+|---|---|---|---|---|
+| ip-base-builder | Base | random | room Base Builder (`builder.BuildPolicy`) | 8000 |
+| ip-ck-builder | C&K on Base | random | room C&K expansion Builder | 8000 |
+| ip-seafarers-builder | Seafarers | New Shores (fixed layout) | room Seafarers Builder (`route_policy=marginal`) | 4000 |
+| ip-combined-builder | Seafarers + C&K | New Shores (fixed layout, room default) | room combined Builder | 4000 |
+| ip-base-mcts | Base | random | `expansion_mcts.SearchPolicy` | 2000 |
+| ip-seafarers-mcts | Seafarers | New Shores (fixed layout) | `expansion_mcts.SearchPolicy` | 1200 |
+
+Each spec has its own `boards.seed`, so conditions are independent draws.
+Random boards for Seafarers are not supported by the framework, so the
+Seafarers conditions use one layout: their fitted weights describe priorities
+on that board (its home island is short of grain and ore), not Seafarers in
+general. MCTS needs the native backend (`python scripts/build_native.py`).
+
+## Per-seat rows
+
+```
+PYTHONPATH=src python -m catan_engine.experiments run experiments/specs/ip-base-builder.json --output DIR
+PYTHONPATH=src python -m catan_engine.initial_placement extract DIR --output rows.csv --workers 8
+```
+
+One row per seat per stored game, the same columns in every mode
+(inapplicable ones are 0):
+
+- Identity: `task_id`, `game_seed`, `board_seed`, `board_index`,
+  `layout_hash`, `mode` (`base`, `ck`, `seafarers`, `combined`), `scenario`,
+  `players`, `policy`, `policy_hash`, `outcome`, `seat`, `setup_position`
+  (0..3, first-round order).
+- Production: `pips_{brick,lumber,wool,grain,ore,gold}` over both placements
+  (a C&K city counts once here), `settle1_pips`, `settle2_pips`,
+  `total_pips`, `distinct_resources`, `duplicate_numbers` (adjacent number
+  tokens repeated across the seat's placements).
+- C&K city: `second_is_city`, `city_pips_{hills,forest,pasture,fields,mountains,gold}`
+  (pips under the setup city by terrain; forest, pasture and mountains also
+  pay paper, cloth and coin).
+- Ports at setup vertices: `port_3to1`, `port_2to1_any`,
+  `port_2to1_matching` (a 2:1 port for a resource the seat produces),
+  `port_2to1_{resource}`.
+- Seafarers: `setup_ships`, `sea_access` (a setup vertex touches an edge a
+  ship may use that no opponent holds), `island_distance` (fewest new routes
+  from the setup network to an open site on an island where the seat has no
+  building; road/ship transfer rules ignored; 15 = none reachable),
+  `island_reachable`.
+- Board scarcity: `board_pips_{resource}`.
+- Exploration: `prop_settle1`, `prop_settle2`, `prop_route1`, `prop_route2`,
+  `cands_settle1`, `cands_settle2`, `rank_settle1`, `rank_settle2` (score
+  rank, 1 = best), `log_propensity` (sum over the seat's four choices).
+- Outcomes: `won`, `final_vp` (true VP), `vp_round19` (true VP after 19
+  complete rounds, from the box score; final VP if the game ended sooner),
+  `turns`, `rounds`, `first_new_island_turn` (empty if never),
+  `ships_built` (bought, not setup), `cities_pillaged`, `defender_points`,
+  `barbarian_attacks`, `barbarian_attacks_defended` (game-level).
+
+## Pilot (50 games per condition, 8 workers)
+
+Seconds per game (one worker): Base Builder 1.6, C&K Builder 1.6, Seafarers
+Builder 7.2, combined Builder 9.9, Base MCTS 3.4, Seafarers MCTS 15.7. Every
+game completed with an `ok` box score. Checks on the extracted rows: total
+pips equals the per-resource sum and the two placements' sum in every row;
+exactly one winner per game; C&K rows always have `second_is_city = 1`;
+the top-scored settlement was taken 42-53% of the time; every resource is
+the dominant one in some openings (ore least often: 5-25 of 200 seats).
