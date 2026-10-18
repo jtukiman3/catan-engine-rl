@@ -1,0 +1,88 @@
+{
+  "rows": "/home/meta_arcuz/code/catan/work/initial-placement-20261017/runs/rung2/ip-h2h-combined-fixedw-rows.csv",
+  "games": 1500,
+  "boards": 375,
+  "decided_games": 1500,
+  "vp_round19_games": 1500,
+  "bootstrap_draws": 2000,
+  "seed": 20261018,
+  "arms": {
+    "learned": {
+      "win_rate": 0.2796666666666667,
+      "vp_round19": 6.925,
+      "cities_pillaged": 0.8296666666666667,
+      "new_island_reached": 0.259,
+      "first_new_island_turn": 89.19047619047619
+    },
+    "current": {
+      "win_rate": 0.22033333333333333,
+      "vp_round19": 6.846666666666667,
+      "cities_pillaged": 0.8323333333333334,
+      "new_island_reached": 0.33266666666666667,
+      "first_new_island_turn": 80.69138276553106
+    }
+  },
+  "win_rate_diff": {
+    "estimate": 0.059333333333333335,
+    "ci95": [
+      0.030666666666666665,
+      0.08933333333333333
+    ]
+  },
+  "vp_round19_diff": {
+    "estimate": 0.07833333333333334,
+    "ci95": [
+      -0.11734166666666666,
+      0.2730333333333332
+    ]
+  },
+  "cities_pillaged_diff": {
+    "estimate": -0.0026666666666666666,
+    "ci95": [
+      -0.048341666666666665,
+      0.03933333333333333
+    ]
+  },
+  "new_island_reached_diff": {
+    "estimate": -0.07366666666666666,
+    "ci95": [
+      -0.10334166666666667,
+      -0.0446583333333334
+    ]
+  },
+  "first_new_island_turn_diff": {
+    "estimate": 8.49909342494513,
+    "ci95": [
+      5.35962771887097,
+      11.628535560038916
+    ]
+  },
+  "support_p99": {
+    "pips_brick": 9.0,
+    "pips_lumber": 10.0,
+    "pips_wool": 10.0,
+    "pips_grain": 7.0,
+    "pips_ore": 6.0,
+    "total_pips": 23.0
+  },
+  "out_of_support_rate": {
+    "learned": {
+      "pips_brick": 0.0,
+      "pips_lumber": 0.014666666666666666,
+      "pips_wool": 0.0023333333333333335,
+      "pips_grain": 0.26666666666666666,
+      "pips_ore": 0.3496666666666667,
+      "total_pips": 0.003,
+      "any_resource": 0.6056666666666667
+    },
+    "current": {
+      "pips_brick": 0.042,
+      "pips_lumber": 0.029333333333333333,
+      "pips_wool": 0.041,
+      "pips_grain": 0.108,
+      "pips_ore": 0.07966666666666666,
+      "total_pips": 0.05333333333333334,
+      "any_resource": 0.2886666666666667
+    }
+  }
+}
