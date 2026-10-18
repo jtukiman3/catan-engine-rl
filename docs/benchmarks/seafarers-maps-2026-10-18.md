@@ -80,3 +80,50 @@ bonus), which is L3. Ship moves are a separate capability gap.
 
 Scripts: `scripts/seafarers_pace.py`, `scripts/seafarers_gold_value.py`. Raw
 outputs: `work/seafarers-maps-20261018/results/`.
+
+## L1: shared CMA-ES tuning (2026-10-18) — null result
+
+Tuner `scripts/tune_seafarers_cma.py`, run dir `work/seafarers-l1-20261018`.
+- Parameters: 9 = log-multipliers of the 8 L0 weights plus the gold multiplier.
+- Fitness: candidate in 1 seat vs 3× L0, all rotations. Each generation plays 4 seeds per map on all 5 maps (80 games per candidate). Every candidate in a generation sees the same seeds and dice.
+- Run: 24 generations, λ=12. All games finished.
+
+**Training:** the CMA mean never gained consistently. Center fitness wandered between −5 and +9pp with no trend. The best sample per generation (+4 to +12pp) is what the maximum of 12 noisy draws gives: at 80 games, the SE of one candidate is about 4.8pp.
+
+**Validation** (fresh seeds, 400 games per candidate, SE ≈ 2.2pp). The excess is pooled, then per map NS / FI / TD / Fog / Oc:
+
+| candidate | pooled | NS | FI | TD | Fog | Oc |
+|---|---|---|---|---|---|---|
+| g12-sample0 | −0.5 | +1.3 | −2.5 | −5.0 | +3.7 | 0.0 |
+| g12-sample11 | −2.3 | −6.2 | −3.8 | −3.8 | +1.3 | +1.3 |
+| g19-sample4 | −0.3 | −6.2 | 0.0 | −1.3 | +7.5 | −1.3 |
+| g03-sample6 | 0.0 | −2.5 | −1.3 | −1.3 | +5.0 | 0.0 |
+| final mean | −0.5 | −2.5 | −1.3 | −5.0 | +3.7 | +2.5 |
+
+No candidate beat L0, so **the validation finalist is L0 itself**. The
+frozen `models/builder-seafarers-l1.json` therefore has L0's weights, and the
+holdout runs (`seafarers-l1-*4p`, L0 vs L0) are exactly 0 by construction.
+They are not informative, and the bar is not met.
+
+**How the weights moved anyway** (L0 → generation 24 mean):
+- production 0.72 → 0.16
+- city 4.4 → 12.2
+- settlement 4.1 → 6.3
+- improvement 5.9 → 1.5
+- card 1.9 → 0.65
+- island 3.1 → 1.5
+- route 3.4 → 3.1
+- defense 2.5 → 0.95
+- gold multiplier 1.4 → 2.8
+
+The weights moved by large factors, but the win rate did not change. The
+fitness landscape around L0 is close to flat, so these values are not
+identified. Do not read gold 2.8× as gold's value: bots receive under 1 gold
+card per game, so the gold weight barely affects play.
+
+**Reading:** re-weighting the existing terms does not buy a detectable gain;
+roughly, it rules out more than about 4pp pooled. Two lessons:
+- The bots' Seafarers deficit is structural, not a tuning problem. The
+  missing pieces are a no-bonus new-land value, exploration value and ship
+  moves.
+- Per-map weights (L2) are unlikely to change this on their own.
