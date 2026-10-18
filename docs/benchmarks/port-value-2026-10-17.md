@@ -119,18 +119,20 @@ to sites and routes.
 | port-route-base-4p-vs-tuned | 2× port_route vs 2× builder-tuned | −6.1 [−9.6, −2.6] |
 | port-route-base-3p | port_route vs 2× builder, 300 boards | +3.0 [−0.3, +6.3] |
 | **port-route-tuned-4p** | 2× port_route_tuned vs 2× builder-tuned | **+5.2 [+2.1, +8.4]** |
+| **port-route-tuned-3p** | port_route_tuned vs 2× builder-tuned, 300 boards (spec ab54289) | **+7.5 [+3.8, +11.3]** |
 
 What these show:
 
 - The port term adds to the CMA-ES tuned weights: +5.2 pp on top of them.
 - Plain `port_route` is weaker than `builder-tuned`.
-- At 3 players the direction holds, but the interval touches 0.
+- At 3 players plain `port_route`'s direction holds, but its interval touches 0.
+  `port_route_tuned` passes at 3 players.
 - The promotion candidate is `port_route_tuned`, not `port_route`.
 
 ## Next
 
-1. Base: `port_route_tuned` is the candidate (see robustness above). Check it
-   at 3 players, then the user decides on promotion.
+1. Base: `port_route_tuned` passes at 3 and 4 players. Promotion is the
+   user's decision.
 2. Seafarers sea access: make it map-aware or cap the production it gives up,
    for example add the sea bonus only between sites within N pips of the best.
    Retest on both maps.
