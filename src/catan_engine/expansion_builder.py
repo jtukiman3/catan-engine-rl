@@ -49,10 +49,12 @@ PIRATE_MAX_DELAY = 3
 STEAL_VALUE = 1.0  # 'pirate2': one stolen card, in the units where a blocked 6 on one settlement is 1.0
 ROUTE_AWARD_MIN = 5  # the engine's Longest Route minimum (SeafarersGame._update_awards)
 _GATE = 1e6  # 'bishop' keeps legacy's robber-or-pirate choice by pushing the other token below every hex
+GOLD_MULTIPLIER = 1.4  # a gold hex's pips count this many normal pips in vertex production
 
 
 class ExpansionBuilder:
-    def __init__(self, seed=0, weights=None, card_policy='scored', route_policy='greedy', token_policy='legacy'):
+    def __init__(self, seed=0, weights=None, card_policy='scored', route_policy='greedy', token_policy='legacy',
+                 gold_multiplier=GOLD_MULTIPLIER):
         self.rng = random.Random(seed)
         self.weights = dict(DEFAULT_WEIGHTS)
         if weights is not None:
@@ -68,19 +70,27 @@ class ExpansionBuilder:
         if token_policy not in TOKEN_POLICIES:
             raise ValueError(f'token_policy must be one of {TOKEN_POLICIES}')
         self.token_policy = token_policy
+        if isinstance(gold_multiplier, bool) or not isinstance(gold_multiplier, (int, float)) \
+                or not math.isfinite(gold_multiplier) or gold_multiplier <= 0:
+            raise ValueError('gold_multiplier must be a finite number > 0')
+        self.gold_multiplier = gold_multiplier
 
     @classmethod
     def load(cls, path, seed=0, **options):
+        """A checkpoint's weights (and its ``gold_multiplier``, if it has one; default 1.4)."""
         data = json.loads(Path(path).read_text())
         if data['version'] != VERSION:
             raise ValueError('unsupported expansion Builder checkpoint')
+        if 'gold_multiplier' in data:
+            options.setdefault('gold_multiplier', data['gold_multiplier'])
         return cls(seed, data['weights'], **options)
 
     def choose_action(self, observation):
         winning = immediate_win(observation)
         if winning is not None:
             return winning
-        context = _Context(observation, self.weights, self.card_policy, self.route_policy, self.token_policy)
+        context = _Context(observation, self.weights, self.card_policy, self.route_policy, self.token_policy,
+                           self.gold_multiplier)
         actions = [a for a in observation['action_templates'] if a['type'] not in ('propose_trade', 'accept_trade')]
         if not actions:
             raise ValueError('no supported legal action')
@@ -104,7 +114,8 @@ class ExpansionBuilder:
 
 
 class _Context:
-    def __init__(self, obs, weights, card_policy='scored', route_policy='greedy', token_policy='legacy'):
+    def __init__(self, obs, weights, card_policy='scored', route_policy='greedy', token_policy='legacy',
+                 gold_multiplier=GOLD_MULTIPLIER):
         self.view, self.w, self.card_policy = obs['view'], weights, card_policy
         self.token_policy = token_policy
         self._token_gate = self._lanes = self._threat_base = None
@@ -125,7 +136,7 @@ class _Context:
         for h in self.hexes.values():
             pips = 6 - abs(7 - h['number']) if h['number'] else 0
             for x in h['vertices']:
-                self.production[x] += pips * (1.4 if h['terrain'] == 'gold' else 1)
+                self.production[x] += pips * (gold_multiplier if h['terrain'] == 'gold' else 1)
                 if h['terrain'] in TERRAIN:
                     self.materials[x][TERRAIN[h['terrain']]] += pips
         self.buildings = v['buildings']
@@ -606,6 +617,17 @@ def seafarers_marginal_trade(seed):
 def seafarers_marginal(seed):
     """Room Seafarers weights with route_policy='marginal': marginal_score and marginal_trade together."""
     return ExpansionBuilder.load(SEAFARERS_MODEL, seed, route_policy='marginal')
+
+
+SEAFARERS_L1_MODEL = Path(__file__).with_name('models') / 'builder-seafarers-l1.json'
+
+
+def seafarers_l1(seed):
+    """Rung L1 of the Seafarers map study: seafarers_marginal with CMA-ES-tuned shared weights and gold multiplier
+    (models/builder-seafarers-l1.json, written by scripts/tune_seafarers_cma.py freeze)."""
+    if not SEAFARERS_L1_MODEL.exists():
+        raise FileNotFoundError(f'{SEAFARERS_L1_MODEL} is not frozen yet: run scripts/tune_seafarers_cma.py freeze')
+    return ExpansionBuilder.load(SEAFARERS_L1_MODEL, seed, route_policy='marginal')
 
 
 def seafarers_marginal_bishop(seed):
