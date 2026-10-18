@@ -1,0 +1,33 @@
+{
+  "name": "port-route-tuned-3p",
+  "question": "Base robustness for the promotion candidate: on fresh 3-player Base boards, every seat rotation, does port_route_tuned (tuned_fixed weights + port weight = tuned income weight on sites and route targets) win more often than builder-tuned (tuned_fixed)? Pre-registered: 'better' only if the 95% CI of the head-to-head excludes 0 on the positive side; the user decides on promotion.",
+  "primary_metric": "win_rate_excess",
+  "rules": {
+    "scenario": "base",
+    "players": 3,
+    "cities_knights": false,
+    "target_vp": null,
+    "domestic_trade": true,
+    "turn_rule": "paired",
+    "max_steps": 5000
+  },
+  "boards": {
+    "mode": "random",
+    "count": 300,
+    "seed": 20261023
+  },
+  "dice_per_board": 1,
+  "lineup": [
+    "catan_engine.builder_params:port_route_tuned",
+    "catan_engine.builder_params:tuned_fixed",
+    "catan_engine.builder_params:tuned_fixed"
+  ],
+  "seating": "all_rotations",
+  "backend": "python",
+  "workers": 6,
+  "record": {
+    "replays": true,
+    "decision_timing": true
+  },
+  "artifacts": []
+}
