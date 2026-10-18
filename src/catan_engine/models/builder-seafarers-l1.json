@@ -1,0 +1,47 @@
+{
+ "version": 1,
+ "weights": {
+  "production": 0.7212258107494626,
+  "settlement": 4.055875464371463,
+  "city": 4.4154797692368595,
+  "route": 3.3639111317761436,
+  "defense": 2.450557749037189,
+  "improvement": 5.858506021081384,
+  "card": 1.8889415229708693,
+  "island": 3.113246470537535
+ },
+ "gold_multiplier": 1.4,
+ "training_seed": 1018,
+ "training_run": "seafarers-l1-20261018",
+ "scope": "4-player Seafarers, shared over New Shores, Four Islands, Through the Desert, Fog Islands, Oceania; route_policy='marginal'; validation finalist, not promoted",
+ "provenance": {
+  "label": "L0",
+  "x": [
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0
+  ],
+  "train_fitness": null,
+  "validation_fitness": 0.0,
+  "validation_map_excess": {
+   "ns": 0.0,
+   "fi": 0.0,
+   "td": 0.0,
+   "fog": 0.0,
+   "oc": 0.0
+  },
+  "protocol_sha256": "3c977b45b5262928ddae4698ed91a7d718309e40285ee19e5abc8e4066e34d5b",
+  "training_state": {
+   "generations": 24,
+   "last_sha256": "6f010c0f48d577f7f0798dea9f854c8232d4271608b66889baf7863aeb57cf03"
+  },
+  "code_commit": "0e83936fd7ae2d7495ffabb7efe541a631b85b0b",
+  "script": "scripts/tune_seafarers_cma.py"
+ }
+}
