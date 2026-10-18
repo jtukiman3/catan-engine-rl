@@ -48,8 +48,9 @@ def durable(method):
     return wrapped
 
 
-BOT_POLICIES = ("local", "builder", "builder-tuned", "mcts", "jev")
+BOT_POLICIES = ("local", "builder", "builder-tuned", "builder-classic", "mcts", "jev")
 BOT_LABELS = {"local": "Navigator", "builder": "Builder", "builder-tuned": "Tuned Builder",
+              "builder-classic": "Classic Builder",
               "mcts": "MCTS", "jev": "JEV"}
 
 
@@ -233,21 +234,24 @@ class Room:
     @property
     def tuned_builder_available(self) -> bool:
         # ParamBuildPolicy parametrizes the Base Builder only (docs/benchmarks/builder-tuning-2026-10-06.md).
+        # Also gates 'builder-classic' (plain BuildPolicy, the Base room Builder before 2026-10-18).
         return self.builder_available and self.scenario_id == "base" and not self.expansions
 
     @property
     def available_bot_policies(self) -> list[str]:
         return (["local"] + (["builder"] if self.builder_available else [])
-                + (["builder-tuned"] if self.tuned_builder_available else [])
+                + (["builder-tuned", "builder-classic"] if self.tuned_builder_available else [])
                 + (["mcts"] if self.mcts_available else []) + (["jev"] if self.jev_available else []))
 
     def _check_bot_policy(self, policy: object) -> str:
         if policy not in BOT_POLICIES:
-            raise ValueError("bot policy must be local, builder, builder-tuned, mcts, or jev")
+            raise ValueError("bot policy must be local, builder, builder-tuned, builder-classic, mcts, or jev")
         if policy == "builder" and not self.builder_available:
             raise ValueError("Builder supports games with 3–4 players")
         if policy == "builder-tuned" and not self.tuned_builder_available:
             raise ValueError("Tuned Builder supports Base games with 3–4 players and no expansions")
+        if policy == "builder-classic" and not self.tuned_builder_available:
+            raise ValueError("Classic Builder supports Base games with 3–4 players and no expansions")
         if policy == "mcts" and not self.mcts_available:
             raise ValueError("MCTS requires the native engine, Base or New Shores, 3–6 players, and paired turns")
         if policy == "jev" and not self.jev_available:
@@ -442,7 +446,7 @@ class Room:
                 break
             before = self.game.view(player)
             policy_name = self.seats[player].get("bot_policy")
-            if policy_name in ("builder", "builder-tuned", "mcts"):
+            if policy_name in ("builder", "builder-tuned", "builder-classic", "mcts"):
                 policies = self._mcts_policies if policy_name == "mcts" else self._builder_policies
                 policy = policies.get(player)
                 observation = bot_observation(self.game, player)
