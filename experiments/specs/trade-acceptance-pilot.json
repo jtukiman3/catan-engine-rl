@@ -1,0 +1,16 @@
+{
+  "name": "trade-acceptance-pilot",
+  "question": "Exploratory instrumentation pilot, no strength comparison: can standard replays of all-trader 4-player Base games on random boards support an audit of every trade accept/reject decision and its observed (non-causal) follow-up windows?",
+  "primary_metric": "win_rate",
+  "rules": {"scenario": "base", "players": 4, "cities_knights": false, "target_vp": null,
+            "domestic_trade": true, "turn_rule": "paired", "max_steps": 5000},
+  "boards": {"mode": "random", "count": 4, "seed": 20261008},
+  "dice_per_board": 4,
+  "lineup": ["catan_engine.trader:trader_factory", "catan_engine.trader:trader_factory",
+             "catan_engine.trader:trader_factory", "catan_engine.trader:trader_factory"],
+  "seating": "all_rotations",
+  "backend": "python",
+  "workers": null,
+  "record": {"replays": true, "decision_timing": true},
+  "artifacts": []
+}
