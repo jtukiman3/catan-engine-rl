@@ -5,7 +5,9 @@ Cities & Knights, and combined games, on Python and Rust server backends.
 Choose **Builder (3–4 players)** under **Bot opponents**, then fill open seats
 and start. Local bots remain the default; 5–6 player rooms use the existing
 bot options. No API key or user-run training is required. Expansion games load
-bundled trained checkpoints; the Base policy is unchanged.
+bundled trained checkpoints. Since 18 October 2026 the Base room Builder is
+`port_route_tuned` (see "Base Builder default" below); the original policy
+described next is still selectable as **Classic Builder**.
 
 The Base policy is the original handwritten research Builder, not Phi, online RL, MCTS,
 or the experimental card-repair planner. Its objective rewards victory points,
@@ -136,6 +138,22 @@ building points, Longest Road and metropolis awards; it conservatively omits
 island/discovery bonuses and card effects. It is not a complete tactical solver.
 Saved four-player regression witnesses are recorded in
 [the repair audit](benchmarks/expansion-immediate-wins-2026-10-05.json).
+
+## Base Builder default: tuned weights + port-aware planning — 18 October 2026
+
+In Base rooms (3–4 players, no expansions) **Builder** (`builder`) now plays
+`builder_params.port_route_tuned`: the Tuned Builder's CMA-ES weights plus a
+port term (a port-converted card counts as a produced card) applied to the
+current position and to expansion sites, so it plans roads toward useful
+ports. Head to head against Tuned Builder it gained +5.2 points [+2.1, +8.4]
+at 4 players and +7.5 [+3.8, +11.3] at 3 players
+(`docs/benchmarks/port-value-2026-10-17.md`). The previous default, plain
+`BuildPolicy`, is the Base-only lobby option **Classic Builder**
+(`builder-classic`); **Tuned Builder** (`builder-tuned`) is unchanged.
+Expansion rooms are unchanged. The headless/experiments policy name `builder`
+is still plain `BuildPolicy`. Saved rooms with Base `builder` seats restore
+onto the new default (the per-seat plan and card memory carry over).
+Validation: `tests/test_bot_lineup.py`.
 
 ## Tuned Builder and per-seat lineups — 14 October 2026
 

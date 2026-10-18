@@ -131,8 +131,10 @@ What these show:
 
 ## Next
 
-1. Base: `port_route_tuned` passes at 3 and 4 players. Promotion is the
-   user's decision.
+1. Base: `port_route_tuned` passes at 3 and 4 players. Promoted on
+   18 October 2026: it is now the Base room Builder (`builder_models.playable_builder`);
+   the old default stays selectable as `builder-classic`, and `builder-tuned` is
+   unchanged. Headless `builder` stays plain BuildPolicy.
 2. Seafarers sea access: make it map-aware or cap the production it gives up,
    for example add the sea bonus only between sites within N pips of the best.
    Retest on both maps.
