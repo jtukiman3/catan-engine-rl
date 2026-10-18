@@ -202,23 +202,129 @@ def test_summary_differences_and_support(tmp_path):
     assert "| win rate |" in learned.format_summary(result, "t")
 
 
-def test_training_seeds_are_disjoint_from_every_other_initial_placement_spec():
-    """Data-generation specs (one policy, ``seating: fixed``) share no board or dice seed with any other
-    ip-* spec. Head-to-heads may share seeds with each other on purpose (fixed- vs random-board weights
-    play the same boards)."""
+RUNG2B = ("ip-maj-", "ip-pace-", "ip-mcts-h2h-")
+
+
+def _spec_seeds():
     from catan_engine import experiments
-    seeds, data = {}, set()
+    seeds, specs = {}, {}
     for path in sorted(SPECS.glob("ip-*.json")):
         spec = json.loads(path.read_text())
         resolved = {"lineup": spec["lineup"], "seating": spec["seating"], "dice_per_board": spec["dice_per_board"],
                     "boards": dict(spec["boards"])}
-        seeds[path.name] = {s for task in experiments.expand(resolved) for s in (task["seed"], task["board_seed"]) if s}
-        if spec["seating"] == "fixed":
-            data.add(path.name)
-    assert len(data) == 8 and len(seeds) == 15
+        tasks = experiments.expand(resolved)
+        seeds[path.name] = {s for task in tasks for s in (task["seed"], task["board_seed"]) if s}
+        specs[path.name] = (spec, tasks)
+    return seeds, specs
+
+
+def test_training_seeds_are_disjoint_from_every_other_initial_placement_spec():
+    """Data-generation specs (one policy, ``seating: fixed``, not a rung-2b pace arm) share no board or dice
+    seed with any other ip-* spec. Head-to-heads may share seeds with each other on purpose (fixed- vs
+    random-board weights play the same boards)."""
+    seeds, specs = _spec_seeds()
+    data = {name for name, (spec, _) in specs.items() if spec["seating"] == "fixed" and not name.startswith("ip-pace-")}
+    assert len(data) == 8 and len(seeds) == 32
     for name in data:
         for other, values in seeds.items():
             assert other == name or not seeds[name] & values, f"{name} shares seeds with {other}"
+
+
+def test_rung2b_specs_are_disjoint_except_paired_pace_arms():
+    """Every rung-2b spec shares no seed with any other ip-* spec, except that the two arms of a pace pair
+    play exactly the same games (same task ids, board and dice seeds), all learned vs all current."""
+    seeds, specs = _spec_seeds()
+    new = sorted(name for name in seeds if name.startswith(RUNG2B))
+    assert len(new) == 17
+    partner = lambda name: (name.replace("-learned.json", "-current.json") if name.endswith("-learned.json")
+                            else name.replace("-current.json", "-learned.json"))
+    for name in new:
+        for other, values in seeds.items():
+            if other != name and not (name.startswith("ip-pace-") and other == partner(name)):
+                assert not seeds[name] & values, f"{name} shares seeds with {other}"
+    for name in new:
+        spec, tasks = specs[name]
+        assert spec["boards"]["mode"] == "random" and len(tasks) == 1000, name
+        lineup = spec["lineup"]
+        if name.startswith("ip-pace-"):
+            arm = "learned" if name.endswith("-learned.json") else "current"
+            assert len(set(lineup)) == 1 and ("learned_" in lineup[0]) == (arm == "learned"), name
+            other_spec, other_tasks = specs[partner(name)]
+            assert other_spec["rules"] == spec["rules"]
+            assert [(t["task_id"], t["seed"], t["board_seed"]) for t in tasks] == \
+                   [(t["task_id"], t["seed"], t["board_seed"]) for t in other_tasks]
+        else:
+            n_learned = sum("learned_" in p for p in lineup)
+            assert n_learned == (3 if name.startswith("ip-maj-") else 2) and spec["seating"] == "all_rotations"
+            assert len({t["rotation"] for t in tasks}) == 4
+
+
+def test_mcts_factories_wrap_search_and_refuse_another_mode():
+    from catan_engine.expansion_mcts import SearchPolicy
+    base = make_env("base", 4, board_seed=1).reset(seed=1)
+    agent = learned.learned_base_mcts(1)
+    assert isinstance(agent.policy, SearchPolicy) and agent.weights_file["name"] == "base-builder"
+    assert agent.choose_action(base)["type"] == "setup_settlement" and len(agent.log) == 1
+    sea = learned.learned_seafarers_mcts_random(2)
+    assert isinstance(sea.policy, SearchPolicy) and sea.weights_file["name"] == "seafarers-builder-random"
+    assert isinstance(learned.mcts_base(3).policy, SearchPolicy)
+    for factory in (learned.learned_seafarers_mcts_random, learned.mcts_seafarers):
+        with pytest.raises(ValueError, match="games is playing a 'base' game"):
+            factory(1).choose_action(base)
+    with pytest.raises(ValueError, match="games is playing a 'seafarers' game"):
+        learned.mcts_base(1).choose_action(make_env("new-shores", 4, board_seed=2).reset(seed=2))
+
+
+def _pace_rows(path, policy, games):
+    """games: (board, vp per seat, turns, island turn of seat 0 or None, cities lost by seat 1)."""
+    fields = ["task_id", "board_index", "board_seed", "game_seed", "layout_hash", "policy", "outcome", "vp_round19",
+              "turns", "first_new_island_turn", "cities_pillaged"]
+    with open(path, "w", newline="") as handle:
+        writer = csv.DictWriter(handle, fieldnames=fields)
+        writer.writeheader()
+        for g, (board, vps, turns, island, lost) in enumerate(games):
+            for seat in range(4):
+                writer.writerow({"task_id": f"b{board}-g{g}", "board_index": board, "board_seed": board,
+                                 "game_seed": 100 + g, "layout_hash": f"h{board}", "policy": policy,
+                                 "outcome": "completed", "vp_round19": "" if vps is None else vps[seat],
+                                 "turns": turns, "first_new_island_turn": island if seat == 0 and island else "",
+                                 "cities_pillaged": lost if seat == 1 else 0})
+
+
+def test_pace_pairs_games_and_differences(tmp_path):
+    pytest.importorskip("numpy")
+    _pace_rows(tmp_path / "l.csv", "x:learned_base_builder",
+               [(0, [8, 8, 8, 8], 60, 20, 0), (0, None, 50, None, 0), (1, [6, 6, 6, 6], 70, 30, 1)])
+    _pace_rows(tmp_path / "c.csv", "x:room_base_builder",
+               [(0, [6, 6, 6, 6], 70, 30, 1), (0, [5, 5, 5, 5], 80, 40, 0), (1, [6, 6, 6, 6], 90, None, 2)])
+    result = learned.pace(tmp_path / "l.csv", tmp_path / "c.csv", draws=200)
+    assert result["games"] == 3 and result["boards"] == 2 and result["vp_round19_games"] == 2
+    assert result["arms"]["learned"]["vp_round19"] == pytest.approx(7.0)  # the game without VP is dropped in both arms
+    assert result["arms"]["current"]["vp_round19"] == pytest.approx(6.0)
+    assert result["vp_round19_diff"]["estimate"] == pytest.approx(1.0)
+    assert result["turns_diff"]["estimate"] == pytest.approx(60 - 80)
+    assert result["new_island_reached_diff"]["estimate"] == pytest.approx(2 / 12 - 2 / 12)
+    assert result["first_new_island_turn_diff"]["estimate"] == pytest.approx(25 - 35)
+    assert result["cities_pillaged_diff"]["estimate"] == pytest.approx(1 / 12 - 3 / 12)
+    lo, hi = result["turns_diff"]["ci95"]
+    assert lo <= -20 <= hi
+    assert "| game length (turns) |" in learned.format_pace(result, "t")
+    with pytest.raises(ValueError, match="has a seat of the other arm"):
+        learned.pace(tmp_path / "c.csv", tmp_path / "c.csv")
+    text = (tmp_path / "l.csv").read_text().replace("completed", "truncated", 4)  # game b0-g0 hit the step cap
+    (tmp_path / "cut.csv").write_text(text)
+    cut = learned.pace(tmp_path / "cut.csv", tmp_path / "c.csv", draws=50)
+    assert cut["incomplete_games"] == {"learned": 1, "current": 0}
+    assert cut["turns_diff"]["estimate"] == pytest.approx(60 - 85)  # the censored pair is left out of length
+    _pace_rows(tmp_path / "short.csv", "x:room_base_builder", [(0, [6] * 4, 70, 30, 1)])
+    with pytest.raises(ValueError, match="not have the same games"):
+        learned.pace(tmp_path / "l.csv", tmp_path / "short.csv")
+    _pace_rows(tmp_path / "moved.csv", "x:room_base_builder",
+               [(0, [6] * 4, 70, 30, 1), (0, [5] * 4, 80, 40, 0), (1, [6] * 4, 90, None, 2)])
+    text = (tmp_path / "moved.csv").read_text().replace(",h1,", ",other,")
+    (tmp_path / "moved.csv").write_text(text)
+    with pytest.raises(ValueError, match="not the same board and dice"):
+        learned.pace(tmp_path / "l.csv", tmp_path / "moved.csv")
 
 
 def test_random_board_conditions_keep_their_policy_kind(tmp_path):

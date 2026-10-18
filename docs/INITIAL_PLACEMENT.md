@@ -159,3 +159,27 @@ barbarians, share reaching a new island and first new-island turn) with
 board-clustered bootstrap 95% CIs, plus the share of openings above the
 training data's 99th-percentile pips per resource. Driver:
 `runs/rung2/run_all.sh` (outside the repository).
+
+## Rung 2b: robustness (majority learned, absolute pace, MCTS post-setup)
+
+Same scope as rung 2: only setup settlements change. Random boards; board seeds
+disjoint from every earlier `ip-*` spec (`test_rung2b_specs_are_disjoint_except_paired_pace_arms`).
+Weights: `base-builder`, `ck-builder`, and `seafarers-builder-random` /
+`combined-builder-random` for New Shores, New Shores + C&K and Four Islands.
+
+- **A. Majority learned** `ip-maj-{base,ck,seafarers,combined,fourislands}`: 3 learned
+  v 1 current, all 4 rotations, 1000 games each. `summarize` as in rung 2. A smaller
+  gain than at 2 v 2 suggests spot-stealing from the current seats.
+- **B. Absolute pace** `ip-pace-{mode}-{learned,current}`: all four seats one arm,
+  1000 games per arm on identical board and dice seeds. `python -m
+  catan_engine.initial_placement_learned pace LEARNED_ROWS CURRENT_ROWS --output X.json`
+  pairs games by task id (refusing mismatched seeds/layouts) and reports all-learned
+  minus all-current mean seat VP at round 19, game length (completed pairs only),
+  new-island reach and first new-island turn, cities lost to barbarians, with
+  board-bootstrap CIs.
+- **C. MCTS post-setup** `ip-mcts-h2h-{base,seafarers}`: `learned_base_mcts` /
+  `learned_seafarers_mcts_random` (the Builder-data weights choosing setup for
+  `expansion_mcts.SearchPolicy`) v plain `mcts_base` / `mcts_seafarers`, 2 v 2, all
+  rotations, 1000 games each.
+
+Driver: `runs/rung2b/run_all.sh` (summaries in `runs/rung2b/summaries/all.md`).

@@ -19,7 +19,10 @@ under the same mode guard, the control arm.
 ``summarize`` reads the per-seat rows that ``initial_placement extract`` writes
 for a head-to-head run and reports learned minus current: win rate, VP at
 round 19, first new-island turn, cities lost to barbarians, and how often an
-opening falls outside the training data's per-resource pip range.
+opening falls outside the training data's per-resource pip range. ``pace``
+pairs an all-learned run with an all-current run on the same board and dice
+seeds (rung 2b) and reports the arm difference in absolute pace: mean seat VP
+at round 19, game length, new-island reach and timing, cities lost.
 """
 from __future__ import annotations
 
@@ -214,6 +217,29 @@ def room_combined_builder(seed: int) -> ModeGuard:
     return ModeGuard(_room("combined", seed), "combined")
 
 
+def _search(seed: int):
+    from .expansion_mcts import SearchPolicy
+    return SearchPolicy(seed)
+
+
+def learned_base_mcts(seed: int) -> LearnedSetup:
+    """Rung 2b: the Base (Builder-data) weights choosing setup for MCTS post-setup play."""
+    return LearnedSetup(_search(seed), seed, "base-builder", mode="base")
+
+
+def learned_seafarers_mcts_random(seed: int) -> LearnedSetup:
+    """Rung 2b: the random New Shores (Builder-data) weights choosing setup for MCTS post-setup play."""
+    return LearnedSetup(_search(seed), seed, "seafarers-builder-random", mode="seafarers")
+
+
+def mcts_base(seed: int) -> ModeGuard:
+    return ModeGuard(_search(seed), "base")
+
+
+def mcts_seafarers(seed: int) -> ModeGuard:
+    return ModeGuard(_search(seed), "seafarers")
+
+
 # ----- head-to-head summary from extracted per-seat rows -----
 
 def _float(value: Any) -> float | None:
@@ -341,6 +367,106 @@ def format_summary(result: dict[str, Any], title: str = "") -> str:
     return "\n".join(lines) + "\n"
 
 
+PACE_METRICS = {"vp_round19": "mean seat VP at round 19", "turns": "game length (turns)",
+                "new_island_reached": "seats reaching a new island", "first_new_island_turn":
+                "first new-island turn (if reached)", "cities_pillaged": "cities lost to barbarians per seat"}
+
+
+def _games(rows_path: str | Path) -> dict[str, list[dict[str, Any]]]:
+    with open(rows_path, newline="") as handle:
+        games: dict[str, list[dict[str, Any]]] = {}
+        for row in csv.DictReader(handle):
+            games.setdefault(row["task_id"], []).append(row)
+    return games
+
+
+def pace(learned_rows: str | Path, current_rows: str | Path, *, learned: str = "learned_", draws: int = 2000,
+         seed: int = 20261019) -> dict[str, Any]:
+    """All-learned minus all-current from two runs on the same seeds, paired game by game.
+
+    Games are matched by task id and must share board seed, game seed, layout
+    and seat count; every learned-run seat must be a learned policy and no
+    current-run seat may be. Each board contributes its paired games to one
+    bootstrap unit. VP at round 19 uses games where both arms have it for every
+    seat; game length uses games both arms completed (a truncated game's length
+    is censored); first new-island turn is a ratio over seats that reached one.
+    """
+    import numpy as np
+    arms = {"learned": _games(learned_rows), "current": _games(current_rows)}
+    if set(arms["learned"]) != set(arms["current"]):
+        only = sorted(set(arms["learned"]) ^ set(arms["current"]))
+        raise ValueError(f"runs do not have the same games ({len(only)} unmatched, e.g. {only[:3]})")
+    for name, games in arms.items():
+        for task_id, seats in games.items():
+            if any((learned in r["policy"]) != (name == "learned") for r in seats):
+                raise ValueError(f"{name} run game {task_id} has a seat of the other arm")
+    # Per board, per arm (offset 0 learned, 8 current): VP sum, VP seats, turns, games, reached seats,
+    # first-island turn sum, seats, cities lost.
+    per_board: dict[Any, list[float]] = {}
+    incomplete = {"learned": 0, "current": 0}
+    vp_games = 0
+    for task_id in sorted(arms["learned"]):
+        pair = {a: arms[a][task_id] for a in arms}
+        keys = [(len(s), {(r["board_seed"], r["game_seed"], r["layout_hash"]) for r in s}) for s in pair.values()]
+        if keys[0] != keys[1] or len(keys[0][1]) != 1:
+            raise ValueError(f"game {task_id} is not the same board and dice in both runs")
+        acc = per_board.setdefault(pair["learned"][0]["board_index"], [0.0] * 16)
+        vp_ok = all(_float(r["vp_round19"]) is not None for s in pair.values() for r in s)
+        vp_games += vp_ok
+        turns_ok = all(s[0]["outcome"] == "completed" and _float(s[0]["turns"]) is not None for s in pair.values())
+        for offset, (name, seats) in zip((0, 8), pair.items()):
+            incomplete[name] += seats[0]["outcome"] != "completed"
+            if vp_ok:
+                acc[offset] += sum(float(r["vp_round19"]) for r in seats)
+                acc[offset + 1] += len(seats)
+            if turns_ok:
+                acc[offset + 2] += float(seats[0]["turns"])
+                acc[offset + 3] += 1
+            for r in seats:
+                turn = _float(r["first_new_island_turn"])
+                if turn is not None:
+                    acc[offset + 4] += 1
+                    acc[offset + 5] += turn
+            acc[offset + 6] += len(seats)
+            acc[offset + 7] += sum(int(r["cities_pillaged"]) for r in seats)
+    boards = sorted(per_board)
+    total = np.array([per_board[b] for b in boards]).sum(axis=0)
+    safe = lambda a, b: np.where(b > 0, a / np.where(b > 0, b, 1), np.nan)
+    stats = {"vp_round19": (0, 1), "turns": (2, 3), "new_island_reached": (4, 6), "first_new_island_turn": (5, 4),
+             "cities_pillaged": (7, 6)}
+    result: dict[str, Any] = {"learned_rows": str(learned_rows), "current_rows": str(current_rows),
+                              "games": len(arms["learned"]), "boards": len(boards),
+                              "vp_round19_games": vp_games,
+                              "incomplete_games": incomplete, "bootstrap_draws": draws, "seed": seed, "arms": {}}
+    for name, offset in (("learned", 0), ("current", 8)):
+        result["arms"][name] = {}
+        for key, (num, den) in stats.items():
+            value = safe(total[offset + num], total[offset + den])
+            result["arms"][name][key] = None if not np.isfinite(value) else float(value)
+    for i, (key, (num, den)) in enumerate(stats.items()):
+        fn = lambda t, num=num, den=den: safe(t[num], t[den]) - safe(t[8 + num], t[8 + den])
+        estimate = fn(total[:, None])[0]
+        result[f"{key}_diff"] = {"estimate": None if not np.isfinite(estimate) else float(estimate),
+                                 "ci95": _bootstrap(boards, per_board, fn, draws, seed + i)}
+    return result
+
+
+def format_pace(result: dict[str, Any], title: str = "") -> str:
+    fmt = lambda x, d=3: "-" if x is None else f"{x:+.{d}f}"
+    val = lambda x: "-" if x is None else f"{x:.3f}"
+    lines = [f"### {title}" if title else "", "",
+             f"{result['games']} paired games on {result['boards']} boards (VP at round 19 on "
+             f"{result['vp_round19_games']}; not completed: learned {result['incomplete_games']['learned']}, "
+             f"current {result['incomplete_games']['current']}).", "",
+             "| metric | all learned | all current | learned - current [board-bootstrap 95%] |", "|---|---|---|---|"]
+    for key, label in PACE_METRICS.items():
+        diff = result[f"{key}_diff"]
+        lo, hi = diff["ci95"]
+        lines.append(f"| {label} | {val(result['arms']['learned'][key])} | {val(result['arms']['current'][key])} | "
+                     f"{fmt(diff['estimate'])} [{fmt(lo)}, {fmt(hi)}] |")
+    return "\n".join(lines) + "\n"
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     sub = parser.add_subparsers(dest="command", required=True)
@@ -350,7 +476,22 @@ def main(argv: list[str] | None = None) -> int:
     sm.add_argument("--output", required=True, help="JSON output; a .md table is written next to it")
     sm.add_argument("--title", default="")
     sm.add_argument("--draws", type=int, default=2000)
+    pc = sub.add_parser("pace", help="all-learned minus all-current from two paired runs' extracted rows")
+    pc.add_argument("learned_rows", help="rows CSV of the all-learned run")
+    pc.add_argument("current_rows", help="rows CSV of the all-current run on the same seeds")
+    pc.add_argument("--output", required=True, help="JSON output; a .md table is written next to it")
+    pc.add_argument("--title", default="")
+    pc.add_argument("--draws", type=int, default=2000)
     args = parser.parse_args(argv)
+    if args.command == "pace":
+        result = pace(args.learned_rows, args.current_rows, draws=args.draws)
+        text = format_pace(result, args.title)
+        output = Path(args.output)
+        output.parent.mkdir(parents=True, exist_ok=True)
+        output.write_text(json.dumps(result, indent=2))
+        output.with_suffix(".md").write_text(text)
+        print(text)
+        return 0
     result = summarize(args.rows, args.weights, draws=args.draws)
     output = Path(args.output)
     output.parent.mkdir(parents=True, exist_ok=True)
