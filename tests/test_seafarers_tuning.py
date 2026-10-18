@@ -128,6 +128,9 @@ def test_resume_round_trip_matches_an_uninterrupted_run(tmp_path):
     tune.freeze(straight, model)
     frozen = ExpansionBuilder.load(model)
     assert frozen.weights == pytest.approx(pick["weights"]) and frozen.gold_multiplier == pick["gold_multiplier"]
+    tune.train(straight, protocol, 4, 1, _fake_play)  # training moved on: the old validation is stale
+    with pytest.raises(SystemExit, match="validate again"):
+        tune.freeze(straight, model)
 
 
 def test_partial_rows_resume_without_replaying(tmp_path):
@@ -149,3 +152,18 @@ def test_l0_candidate_plays_the_same_game_as_headless():
                              stats=False)
     assert row["outcome"] == ref["outcome"] == "completed"
     assert (row["winner"], row["turns"], row["scores"]) == (ref["winner"], ref["turns"], ref["true_scores"])
+
+
+def test_pooled_needs_the_five_complete_holdout_runs(monkeypatch):
+    runs = Path("/home/meta_arcuz/code/catan/work/experiments")
+    dirs = [runs / f"seafarers-maps-{k}4p" for k in tune.MAPS]
+    if not all((d / "games.jsonl.gz").exists() for d in dirs):
+        pytest.skip("milestone-1 runs not present")
+    # Stand-in: treat the milestone-1 runs as the registered set.
+    monkeypatch.setattr(tune, "MAPS", {k: m[:5] + (m[4],) for k, m in tune.MAPS.items()})
+    result = tune.pooled(dirs, focal=tune.L0_POLICY)
+    assert result["pooled_excess"] == pytest.approx(0.078) and result["bar_met"]
+    with pytest.raises(SystemExit, match="exactly the five"):
+        tune.pooled(dirs[:4], focal=tune.L0_POLICY)
+    with pytest.raises(SystemExit, match="exactly the five"):
+        tune.pooled(dirs[:4] + dirs[:1], focal=tune.L0_POLICY)

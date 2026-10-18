@@ -73,8 +73,24 @@ MAPS = {
 PLAYERS = 4
 
 
+def code_fingerprint():
+    """sha256 of what decides games and selection: every .py under src/catan_engine, the L0 checkpoint,
+    scripts/builder_cma.py and this script's game/selection functions (the frozen L1 json is excluded)."""
+    import inspect
+    h = hashlib.sha256()
+    package = TREE / "src/catan_engine"
+    files = sorted(package.rglob("*.py")) + [SEAFARERS_MODEL, TREE / "scripts/builder_cma.py"]
+    for f in files:
+        h.update(str(f.relative_to(TREE)).encode() + b"\0" + hashlib.sha256(f.read_bytes()).digest())
+    for fn in (decode, panel_tasks, training_tasks, validation_tasks, job_id, play, fitness, load_es,
+               train_generation, validation_candidates):
+        h.update(fn.__name__.encode() + b"\0" + inspect.getsource(fn).encode())
+    return h.hexdigest()
+
+
 def build_protocol(panel_boards=4, validation_boards=20):
     return {
+        "code_sha256": code_fingerprint(),
         "version": 1,
         "study": "seafarers-maps rung L1: shared tuned weights + gold multiplier",
         "l0": {"policy": L0_POLICY, "weights": L0_WEIGHTS, "gold_multiplier": GOLD_MULTIPLIER,
@@ -227,11 +243,14 @@ def run_jobs(jobs, workers, partial, play_fn=play):
     if todo:
         os.environ["PYTHONHASHSEED"] = "0"
         partial.parent.mkdir(parents=True, exist_ok=True)
+        # Real games always run in spawned workers: PYTHONHASHSEED only reaches a fresh interpreter, and the
+        # Builder iterates sets. Only an injected (test) play_fn may run in-process.
+        in_process = workers <= 1 and play_fn is not play
         with partial.open("a") as sink:
-            if workers <= 1:
+            if in_process:
                 results = map(play_fn, todo)
             else:
-                pool = ProcessPoolExecutor(max_workers=workers, mp_context=multiprocessing.get_context("spawn"))
+                pool = ProcessPoolExecutor(max_workers=max(1, workers), mp_context=multiprocessing.get_context("spawn"))
                 results = pool.map(play_fn, todo, chunksize=4)
             try:
                 for row in results:
@@ -239,7 +258,7 @@ def run_jobs(jobs, workers, partial, play_fn=play):
                     sink.write(json.dumps(row) + "\n")
                     sink.flush()
             finally:
-                if workers > 1:
+                if not in_process:
                     pool.shutdown()
     played = {"games": len(todo), "seconds": round(time.time() - started, 1)}
     return [{"cand": cand["index"], **done[key]} for (task, cand), key in zip(jobs, ids)], played
@@ -384,6 +403,12 @@ def validation_candidates(out, top_k):
     return out_list
 
 
+def training_state(out):
+    """Generations done and sha256 of the last generation record: what a validation was selected from."""
+    gens = generations(out)
+    return {"generations": len(gens), "last_sha256": hashlib.sha256(gens[-1].read_bytes()).hexdigest() if gens else None}
+
+
 def validate(out, protocol, workers, play_fn=play):
     protocol = register(out, protocol)
     check_disjoint(protocol)
@@ -395,7 +420,8 @@ def validate(out, protocol, workers, play_fn=play):
         f.writelines(json.dumps(r) + "\n" for r in rows)
     pick = max(range(len(candidates)), key=lambda i: (scores[i]["fitness"], -i))
     write_json(out / "validation" / "validation.json",
-               {"candidates": candidates, "fitness": scores, "played": played, "finalist": candidates[pick]["label"],
+               {"candidates": candidates, "fitness": scores, "played": played, "training_state": training_state(out),
+                "finalist": candidates[pick]["label"],
                 "finalist_index": pick, "finished": time.strftime("%Y-%m-%d %H:%M:%S")})
     for c, s in zip(candidates, scores):
         print(f"{c['label']:<22} {s['fitness']:+.4f} " + " ".join(f"{k} {m['excess']:+.3f}" for k, m in s["maps"].items()))
@@ -405,6 +431,8 @@ def validate(out, protocol, workers, play_fn=play):
 
 def freeze(out, model_path=MODEL_OUT):
     validation = json.loads((out / "validation" / "validation.json").read_text())
+    if validation.get("training_state") != training_state(out):
+        raise SystemExit("validation.json was selected from a different training state; run validate again")
     final = validation["candidates"][validation["finalist_index"]]
     fit = validation["fitness"][validation["finalist_index"]]
     commit = subprocess.run(["git", "-C", str(TREE), "rev-parse", "HEAD"], capture_output=True, text=True).stdout.strip()
@@ -418,6 +446,7 @@ def freeze(out, model_path=MODEL_OUT):
                        "validation_fitness": fit["fitness"],
                        "validation_map_excess": {k: m["excess"] for k, m in fit["maps"].items()},
                        "protocol_sha256": hashlib.sha256((out / "protocol.json").read_bytes()).hexdigest(),
+                       "training_state": validation["training_state"],
                        "code_commit": commit, "script": "scripts/tune_seafarers_cma.py"}})
     print(f"froze {final['label']} -> {model_path}")
 
@@ -427,11 +456,28 @@ def pooled(directories, focal="catan_engine.expansion_builder:seafarers_l1", dra
     board bootstrap stratified by map. Like the framework's win_rate_excess, truncated games are censored
     (counted, not decided); errored games are counted too."""
     import random
+    expected = {m[5] for m in MAPS.values()}
+    names = []
+    for directory in directories:
+        directory = Path(directory)
+        spec = json.loads((directory / "spec.json").read_text())
+        names.append(spec["name"])
+        if spec["name"] in expected:
+            committed = json.loads((TREE / "experiments/specs" / f"{spec['name']}.json").read_text())
+            if spec["provenance"]["spec_as_given"] != committed:
+                raise SystemExit(f"{directory}: spec differs from the committed {spec['name']}.json")
+        if (directory / "games.partial.jsonl").exists():
+            raise SystemExit(f"{directory}: unfinished run (games.partial.jsonl present)")
+    if sorted(names) != sorted(expected):
+        raise SystemExit(f"pooled needs exactly the five holdout runs {sorted(expected)}; got {names}")
     per_map, strata = {}, []
     for directory in directories:
         directory = Path(directory)
+        tasks = json.loads((directory / "spec.json").read_text())["tasks"]
         with gzip.open(directory / "games.jsonl.gz", "rt") as f:
             rows = [json.loads(line) for line in f if line.strip()]
+        if len(rows) != tasks or len({r["task_id"] for r in rows}) != tasks:
+            raise SystemExit(f"{directory}: {len(rows)} rows for {tasks} tasks")
         decided = [r for r in rows if r["outcome"] == "completed"]
         boards = {}
         for r in decided:
