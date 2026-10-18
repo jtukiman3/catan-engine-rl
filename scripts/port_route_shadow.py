@@ -9,6 +9,8 @@ shadow follows the control's trajectory, so a multi-step plan it commits to
 strength.
 
     python scripts/port_route_shadow.py --games 6 --workers 6
+    # Arm B (sea-access setup): another treated policy for the Seafarers modes
+    python scripts/port_route_shadow.py --modes ns,fi --arm catan_engine.expansion_builder:sea_setup
 """
 from __future__ import annotations
 
@@ -33,11 +35,12 @@ MODES = {
 }
 ROUTES = {"setup_route", "build_route"}
 SITES = {"setup_settlement", "build_settlement"}
+SETUP = {"setup_settlement"}
 
 
 def play(task):
-    mode, game_index = task
-    m = MODES[mode]
+    mode, game_index, arm_override = task
+    m = dict(MODES[mode], **({"arm": arm_override} if arm_override else {}))
     seed = 20261018 + game_index
     env = headless.make_env(m["scenario"], 4, cities_knights=m["cities_knights"], board_seed=seed)
     observation = env.reset(seed=seed)
@@ -53,7 +56,7 @@ def play(task):
             differs = action != shadow
             counts["decisions"] += 1
             counts["changed"] += differs
-            for label, kinds in (("route", ROUTES), ("site", SITES)):
+            for label, kinds in (("route", ROUTES), ("site", SITES), ("setup", SETUP)):
                 if types & kinds:
                     counts[f"{label}_decisions"] += 1
                     counts[f"{label}_changed"] += differs
@@ -69,8 +72,9 @@ def main():
     parser.add_argument("--games", type=int, default=6)
     parser.add_argument("--workers", type=int, default=6)
     parser.add_argument("--modes", default=",".join(MODES))
+    parser.add_argument("--arm", default=None, help="treated policy for every chosen mode (default: per-mode arm A)")
     args = parser.parse_args()
-    tasks = [(mode, i) for mode in args.modes.split(",") for i in range(args.games)]
+    tasks = [(mode, i, args.arm) for mode in args.modes.split(",") for i in range(args.games)]
     totals = {mode: Counter() for mode in args.modes.split(",")}
     with ProcessPoolExecutor(args.workers) as pool:
         for mode, counts in pool.map(play, tasks):
@@ -80,7 +84,8 @@ def main():
         rate = lambda a, b: round(c[a] / c[b], 4) if c[b] else None  # noqa: E731
         report[mode] = {**c, "changed_rate": rate("changed", "decisions"),
                         "route_changed_rate": rate("route_changed", "route_decisions"),
-                        "site_changed_rate": rate("site_changed", "site_decisions")}
+                        "site_changed_rate": rate("site_changed", "site_decisions"),
+                        "setup_changed_rate": rate("setup_changed", "setup_decisions")}
     print(json.dumps(report, indent=2))
 
 
