@@ -14,8 +14,7 @@
   "boards": {
     "mode": "random",
     "count": 200,
-    "seed": 2026101950,
-    "algorithm": "terrain-and-numbers-v1"
+    "seed": 2026101950
   },
   "dice_per_board": 1,
   "lineup": [
