@@ -97,3 +97,44 @@ def test_pre_wrapper_ck_save_restores_into_the_wrapped_builder():
         assert policy.policy.rng.getstate() == old.rng.getstate()
     finally:
         room._cancel_bot_timer()
+
+
+def test_only_base_ck_rooms_wrap_mcts():
+    from catan_engine.builder_models import playable_mcts
+    from catan_engine.expansion_mcts import SearchPolicy
+    room = playable_mcts(*CK, 7)
+    assert type(room) is LearnedSetup and room.mode == 'ck' and type(room.policy) is SearchPolicy
+    assert room.weights == learned_ck_builder(7).weights
+    assert type(playable_mcts(*CK, 7, learned_setup=False)) is SearchPolicy
+    for scenario, expansions in (('base', []), ('new-shores', ['seafarers']),
+                                 ('new-shores', ['seafarers', 'cities_knights'])):
+        assert type(playable_mcts(scenario, expansions, 7)) is SearchPolicy
+
+
+def test_ck_room_mcts_save_restores_the_wrapper_and_its_search():
+    pytest.importorskip('catan_engine._catan_native')
+    from catan_engine.expansion_mcts import SearchPolicy
+    app = RoomApplication(jev_available=False)
+    room, host = app.create({'scenario_id': 'base', 'player_count': 4, 'seed': 42,
+                             'expansions': ['cities_knights'], 'options': {'domestic_trade': False}})
+    try:
+        room.fill_bots(host, room.revision, policy='mcts')
+        room.configure(host, {'revision': room.revision, 'ready': True})
+        human = playable_builder(*CK, 4242)
+        room.start(host, room.revision)
+        for _ in range(30):
+            room._pump_bots(chain=False)
+            assert not room.bot_error, room.bot_error
+            if room.game.view(0)['winner'] is not None:
+                break
+            room.act(host, human.choose_action(bot_observation(room.game, 0)), room.revision)
+        assert set(room._mcts_policies) == {1, 2, 3}
+        data = json.loads(json.dumps(seafarers_saves.room_checkpoint(room)))
+        restored = seafarers_saves.restore_room(data, RoomApplication(jev_available=False))
+        for seat, policy in room._mcts_policies.items():
+            again = restored._mcts_policies[seat]
+            assert type(again) is LearnedSetup and type(again.policy) is SearchPolicy
+            assert again.log == policy.log and len(again.log) == 2
+            assert seafarers_saves.encode(vars(again.policy)) == seafarers_saves.encode(vars(policy.policy))
+    finally:
+        room._cancel_bot_timer()

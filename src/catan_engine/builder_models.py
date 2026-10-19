@@ -43,3 +43,25 @@ def playable_bot(kind, scenario, expansions, seed):
     if kind != 'builder':
         raise ValueError(f'unknown Builder kind {kind!r}')
     return playable_builder(scenario, expansions, seed)
+
+
+def playable_mcts(scenario, expansions, seed, *, learned_setup=True):
+    """The room MCTS. Base + C&K rooms pick setup settlements with the fitted 'ck-builder' weights (+12.8 pp
+    [+7.5, +17.8] over plain MCTS, docs/benchmarks/ck-search-2026-10-19.md on branch ck-search); every later
+    decision is SearchPolicy's. ``learned_setup=False`` returns plain SearchPolicy."""
+    from .expansion_mcts import SearchPolicy
+    policy = SearchPolicy(seed)
+    if learned_setup and scenario == 'base' and list(expansions) == ['cities_knights']:
+        from .initial_placement_learned import LearnedSetup
+        return LearnedSetup(policy, seed, 'ck-builder', mode='ck')
+    return policy
+
+
+def ck_room_builder(seed):
+    """Experiment factory: the Base + C&K room Builder (learned setup + checkpoint Builder)."""
+    return playable_builder('base', ['cities_knights'], seed)
+
+
+def ck_room_mcts(seed):
+    """Experiment factory: the Base + C&K room MCTS (learned setup + SearchPolicy)."""
+    return playable_mcts('base', ['cities_knights'], seed)
