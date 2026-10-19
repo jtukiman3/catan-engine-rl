@@ -724,7 +724,8 @@ def _checkpoint(mode, seed, port):
 
 
 def checkpoint_ck(seed):
-    """The playable C&K Builder (builder_models.playable_builder for base + C&K): checkpoint weights, scored cards."""
+    """The C&K checkpoint Builder: checkpoint weights, scored cards. The base + C&K room bot is this wrapped in
+    learned setup placement (builder_models.playable_builder); ``learned_setup=False`` returns it unwrapped."""
     return _checkpoint('cities_knights', seed, port=False)
 
 

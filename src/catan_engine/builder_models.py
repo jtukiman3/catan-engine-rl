@@ -8,7 +8,9 @@ from .expansion_builder import ExpansionBuilder
 BASE_ONLY_KINDS = ('builder-tuned', 'builder-classic')
 
 
-def playable_builder(scenario, expansions, seed):
+def playable_builder(scenario, expansions, seed, *, learned_setup=True):
+    """The room Builder. ``learned_setup=False`` returns the Base + C&K Builder without the learned
+    setup wrapper (the pre-2026-10-19 room bot, kept as the control arm in initial_placement)."""
     if scenario == 'base' and not expansions:
         # Tuned weights plus port-aware planning: +5.2 pp (4p) and +7.5 pp (3p) over the
         # tuned Builder (docs/benchmarks/port-value-2026-10-17.md). Plain BuildPolicy is
@@ -19,7 +21,14 @@ def playable_builder(scenario, expansions, seed):
     # Seafarers-only rooms use marginal route scoring (docs/benchmarks/seafarers-routes-2026-10-17.md);
     # C&K modes keep greedy routes until measured.
     options = dict(route_policy='marginal') if mode == 'seafarers' else {}
-    return ExpansionBuilder.load(Path(__file__).with_name('models') / f'builder-{mode}.json', seed, **options)
+    builder = ExpansionBuilder.load(Path(__file__).with_name('models') / f'builder-{mode}.json', seed, **options)
+    if learned_setup and mode == 'cities_knights':
+        # Base + C&K rooms pick setup settlements with the fitted 'ck-builder' weights; every later
+        # decision is the checkpoint Builder's. +8.7 pp [+6.5, +11.0] over 2000 games
+        # (docs/benchmarks/initial-placement-learned-setup-2026-10-18.md).
+        from .initial_placement_learned import LearnedSetup
+        return LearnedSetup(builder, seed, 'ck-builder', mode='ck')
+    return builder
 
 
 def playable_bot(kind, scenario, expansions, seed):

@@ -228,7 +228,7 @@ def test_expansion_factories_match_room_bots_plus_port():
     assert control.weights == ck and arm.weights == {**ck, 'port': ck['production']}
     assert (arm.route_policy, arm.token_policy, arm.card_policy, arm.port_routes) == ('greedy', 'legacy', 'scored', True)
     assert (control.route_policy, control.token_policy, control.card_policy) == ('greedy', 'legacy', 'scored')
-    room = playable_builder('base', ['cities_knights'], 3)
+    room = playable_builder('base', ['cities_knights'], 3).policy  # C&K rooms wrap it in LearnedSetup
     assert (room.weights, room.route_policy, room.token_policy, room.card_policy) == \
         (control.weights, control.route_policy, control.token_policy, control.card_policy)
     arm, control = eb.port_route_seafarers(3), eb.seafarers_marginal(3)
@@ -250,7 +250,7 @@ def test_expansion_factories_match_room_bots_plus_port():
 def test_zero_port_full_game_traces_match_room_bot(scenario, ck, control, zero):
     expansions = ['cities_knights'] if ck else ['seafarers']
     traces = []
-    for factory in (lambda s: playable_builder(scenario, expansions, s), control, zero):
+    for factory in (lambda s: playable_builder(scenario, expansions, s, learned_setup=False), control, zero):
         game = SeafarersGame(scenario, 4, seed=8, cities_knights=ck, domestic_trade=False)
         policies = [factory(p) for p in range(4)]
         trace = []

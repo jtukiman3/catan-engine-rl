@@ -117,11 +117,33 @@ def unpack_game(data):
     return game
 
 
+def policy_state(policy):
+    """A bot policy's saved state. A wrapper (a ``policy`` attribute, e.g. LearnedSetup) saves its own
+    fields plus its wrapped policy's state."""
+    state = vars(policy)
+    if 'policy' not in state:
+        return encode(state)
+    return {'wrapper': encode({k: v for k, v in state.items() if k != 'policy'}),
+            'inner': policy_state(state['policy'])}
+
+
+def restore_policy_state(policy, state):
+    wrapped = 'policy' in vars(policy)
+    if isinstance(state, dict) and 'wrapper' in state:
+        if not wrapped:  # saved wrapped, now plain: keep the wrapped policy's state
+            return restore_policy_state(policy, state['inner'])
+        policy.__dict__.update(decode(state['wrapper']))
+        return restore_policy_state(policy.policy, state['inner'])
+    # Plain state; a save from before the room bot was wrapped restores into the wrapped policy.
+    target = policy.policy if wrapped else policy
+    target.__dict__.update(decode(state))
+
+
 def room_checkpoint(room):
     return {'room': {key: getattr(room, key) for key in ROOM_FIELDS},
             'game': pack_game(room.game), 'draft': pack_game(room.test_draft),
             'test_checkpoint': pack_game(room.test_checkpoint),
-            'builder_policies': {str(p): encode(vars(policy)) for p, policy in room._builder_policies.items()},
+            'builder_policies': {str(p): policy_state(policy) for p, policy in room._builder_policies.items()},
             'mcts_policies': {str(p): encode(vars(policy)) for p, policy in room._mcts_policies.items()}}
 
 
@@ -141,7 +163,7 @@ def restore_room(data, app):
         seat = int(seat)
         kind = (room.seats[seat] or {}).get('bot_policy', 'builder')
         policy = playable_bot(kind, room.scenario_id, room.expansions, room.seed + seat)
-        policy.__dict__.update(decode(state))
+        restore_policy_state(policy, state)
         room._builder_policies[seat] = policy
     for seat, state in data['mcts_policies'].items():
         from .expansion_mcts import SearchPolicy

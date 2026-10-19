@@ -258,7 +258,7 @@ def test_port_weight_is_optional_and_zero_keeps_behaviour():
         mode = 'cities_knights' if ck else 'seafarers'
         expansions = ['cities_knights'] if ck else ['seafarers']
         options = {} if ck else dict(route_policy='marginal')  # Seafarers rooms use marginal routes
-        factories = [lambda s: playable_builder(scenario, expansions, s),
+        factories = [lambda s: playable_builder(scenario, expansions, s, learned_setup=False),
                      eb.checkpoint_ck if ck else eb.seafarers_marginal,
                      lambda s: ExpansionBuilder.load(eb.MODELS / f'builder-{mode}.json', s, port=0.0, **options)]
         traces = []

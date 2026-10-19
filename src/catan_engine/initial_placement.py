@@ -131,7 +131,8 @@ def _room_builder(mode: str, seed: int):
     scenario, expansions = {"base": ("base", []), "ck": ("base", ["cities_knights"]),
                             "seafarers": ("new-shores", ["seafarers"]),
                             "combined": ("new-shores", ["seafarers", "cities_knights"])}[mode]
-    return playable_builder(scenario, expansions, seed)
+    # The current-setup control arm: the C&K room Builder without its learned setup wrapper.
+    return playable_builder(scenario, expansions, seed, learned_setup=False)
 
 
 def explore_base_builder(seed: int) -> ExploringSetup:
