@@ -1,0 +1,34 @@
+{
+  "name": "ip-pace-seafarers-current",
+  "question": "Initial placement rung 2b, absolute pace (branch initial-placement), New Shores, random boards, CURRENT arm: all 4 seats room_seafarers_builder. Paired with ip-pace-seafarers-learned on the same boards seed (identical board and dice seeds per game), one game per board. No win-rate comparison is possible within a run; the comparison is initial_placement_learned pace on the two runs' extracted rows: mean seat VP at round 19, game length (turns), share of seats reaching a new island and first new-island turn (Seafarers), cities lost to barbarians (C&K), board-bootstrap CIs on all-learned minus all-current. Hypothesis: all-learned tables reach higher VP at round 19 and finish sooner. Setup routes and all post-setup decisions by the unchanged room bot. Board seeds are disjoint from every earlier ip-* spec. No default promotion.",
+  "primary_metric": "mean_vp",
+  "rules": {
+    "scenario": "new-shores",
+    "players": 4,
+    "cities_knights": false,
+    "target_vp": null,
+    "domestic_trade": true,
+    "turn_rule": "paired",
+    "max_steps": 5000
+  },
+  "boards": {
+    "mode": "random",
+    "count": 1000,
+    "seed": 2026101828
+  },
+  "dice_per_board": 1,
+  "lineup": [
+    "catan_engine.initial_placement_learned:room_seafarers_builder",
+    "catan_engine.initial_placement_learned:room_seafarers_builder",
+    "catan_engine.initial_placement_learned:room_seafarers_builder",
+    "catan_engine.initial_placement_learned:room_seafarers_builder"
+  ],
+  "seating": "fixed",
+  "backend": "python",
+  "workers": 8,
+  "record": {
+    "replays": true,
+    "decision_timing": true
+  },
+  "artifacts": []
+}

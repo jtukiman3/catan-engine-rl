@@ -1,0 +1,34 @@
+{
+  "name": "ip-combined-builder",
+  "question": "Initial placement rung 1 (data generation, branch initial-placement): 4 seats all play the exploring setup wrapper (catan_engine.initial_placement.ExploringSetup: softmax over the expansion Builder setup score, settlement T=0.75, route T=1.0) over the room combined (Seafarers + C&K) expansion Builder after setup, on the shipped Heading for New Shores layout (single fixed layout; game seeds vary dice, decks, ports where seeded). The per-seat setup features, propensities and outcomes (python -m catan_engine.initial_placement extract) feed a later conditional-logit fit of which opening resources win in this mode. No win-rate hypothesis: all seats play the same policy; the primary metric only checks the plumbing (mean VP).",
+  "primary_metric": "mean_vp",
+  "rules": {
+    "scenario": "new-shores",
+    "players": 4,
+    "cities_knights": true,
+    "target_vp": null,
+    "domestic_trade": true,
+    "turn_rule": "paired",
+    "max_steps": 5000
+  },
+  "boards": {
+    "mode": "scenario",
+    "count": 4000,
+    "seed": 2026101704
+  },
+  "dice_per_board": 1,
+  "lineup": [
+    "catan_engine.initial_placement:explore_combined_builder",
+    "catan_engine.initial_placement:explore_combined_builder",
+    "catan_engine.initial_placement:explore_combined_builder",
+    "catan_engine.initial_placement:explore_combined_builder"
+  ],
+  "seating": "fixed",
+  "backend": "python",
+  "workers": 8,
+  "record": {
+    "replays": true,
+    "decision_timing": true
+  },
+  "artifacts": []
+}
