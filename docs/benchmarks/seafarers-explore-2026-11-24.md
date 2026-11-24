@@ -79,4 +79,61 @@ not used in the pilot, arm = `seafarers_explore` at the pilot-chosen default, co
     play exactly as L0 there; any difference is seat and dice noise.
 - Nothing is promoted to room defaults; that is the user's decision.
 
-RESULTS_PLACEHOLDER
+## Results
+
+All five evaluation runs are **official**: clean `src/` at df82431 and committed specs. Every game
+completed: none truncated or errored, and every box score ok.
+
+### Primary: PASS
+
+Per-seat win rate, 2 arm seats vs 2 L0 seats, every rotation, 400 games per map:
+
+| run | arm | L0 | arm − L0 | 95% CI (board bootstrap) |
+|---|---|---|---|---|
+| Fog Islands (`seafarers-explore-fog4p`) | 29.8% | 20.3% | +9.5pp | [+6.0, +13.3] |
+| Oceania (`seafarers-explore-oc4p`) | 27.3% | 22.8% | +4.5pp | [+1.5, +7.5] |
+| **Pooled, 200 boards** | 28.5% | 21.5% | **+7.0pp** | **[+4.6, +9.4]** |
+
+The pooled CI is above 0, so the pre-registered test **passes**. Each map's CI is also above 0 on its
+own. The framework's own report gives the same per-map differences: Fog [+5.75, +13.25], Oceania
+[+1.25, +7.5]. Both fog maps use one shipped layout; the seed changes only the fog contents and dice.
+
+### Secondary: pace
+
+All four seats arm against all four seats L0, on the same 100 board seeds per map. The L0 side is
+the diagnosis's `seafarers-newland-{fog,oc}4p` runs. Those were **exploratory**, because their spec was
+committed after they ran. L0's code path and behaviour hash are unchanged, so they are still a valid
+paired control. These figures are descriptive means; no interval was computed.
+
+| metric (per seat-game) | Fog L0 | Fog arm | Oceania L0 | Oceania arm |
+|---|---|---|---|---|
+| VP after round 19 | 5.92 | 6.15 | 5.89 | 5.98 |
+| final VP | 8.12 | 8.20 | 7.92 | 7.85 |
+| settled off home (share of seats) | 3.3% | **43.2%** | 1.5% | **49.5%** |
+| fog hexes revealed per seat (sea included) | 0.37 | 2.22 | 0.24 | 2.02 |
+| discovery cards per seat (land revealed by ships) | 0.31 | 1.89 | 0.20 | 1.69 |
+| seats that revealed any fog | 15.5% | 64% | 11.0% | 62% |
+| settled off home, among seats that revealed land | 19.6% | 64.8% | 16.2% | 79.6% |
+| paid ships per seat | 4.00 | 5.24 | 3.89 | 5.24 |
+| rounds per game (median; quartiles) | 28.3 (22.7–33.8) | 26.6 (22.7–30.1) | 26.9 (22.0–31.3) | 25.8 (21.6–29.0) |
+
+The mechanism works as intended: seats now explore, and about half of them settle new land.
+Pace improves only a little: VP after round 19 rises by +0.23 on Fog and +0.10 on Oceania, and games
+are about 1–2 rounds shorter. The win-rate edge in 2v2 is larger than the all-arm pace gain. Part of it
+is probably taking the fog land before L0 seats do, which is a relative gain.
+
+### New Shores guard
+
+`seafarers-explore-ns4p`, 400 games, random boards: arm 25.0%, L0 25.0%, a difference of **0.0pp** with
+CI [0, 0]. No regression. As expected, New Shores has no fog, so the arm plays exactly as L0: the
+behaviour hash on new-shores4p is `cca9bae10ad6` for both. With every rotation, the identical play
+makes the win share split exactly evenly.
+
+## Not measured / caveats
+
+- Weight 2 comes from a small, noisy pilot (80 games per weight). Weights above 2 were not tried.
+- 3-player Fog and Oceania, the 5–6-player Fog stack, and C&K combined with fog were not run.
+- The pace comparison has no intervals, and its L0 side is exploratory (see above).
+- The arm still ignores port value at fog sites, moving ships, and trading toward ship materials.
+- **Not promoted.** `seafarers_explore` is an option; the room default stays L0. That is the user's call.
+
