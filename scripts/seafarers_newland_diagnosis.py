@@ -442,7 +442,7 @@ def summarize(seats: list[dict]) -> dict:
         "useful_paid_ships_mean": _mean([s["useful_paid_ships"] for s in seats]),
         "wasted_paid_ship_cards_mean": _mean([2 * s["wasted_paid_ships"] for s in seats]),
     }
-    return {
+    out = {
         "pace": pace,
         "games": len(games), "seat_games": len(seats),
         "rounds_quartiles": _quart([s["rounds"] for s in seats if s["seat"] == 0]),
@@ -507,6 +507,16 @@ def summarize(seats: list[dict]) -> dict:
                     "paid_ships_mean": _mean([sum(x["how"] == "paid" for x in s["ships"]) for s in winners]),
                     "vp_sources_mean": {k: _mean(v) for k, v in sorted(win_sources.items())}},
     }
+    if not snaps:  # --no-snapshots: fields that depend on turn snapshots or ship decisions are unavailable
+        for key in SNAPSHOT_FIELDS:
+            out[key] = None
+    return out
+
+
+SNAPSHOT_FIELDS = ("target_then_offhome", "turn_snapshots", "snap", "snap_first10", "share_snaps", "seat_share",
+                   "saturated_turn_quartiles", "positive_ship_seats", "spend_per_seat_before_saturation",
+                   "spend_per_saturated_seat_after", "ship_legal_decisions", "ship_legal_chosen",
+                   "ship_legal_best_ship_score_mean", "ship_legal_chosen_score_mean")
 
 
 def main(argv=None) -> int:

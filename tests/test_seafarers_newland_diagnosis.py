@@ -86,3 +86,4 @@ def test_analyze_game_pace_fields_are_consistent(fog_row, tmp_path):
         assert s["snapshots"] == []  # snapshots off
     summary = diag.summarize(seats)
     assert set(summary["pace"]["vp_r19_sources_mean"]) == set(diag.VP_KEYS)
+    assert all(summary[k] is None for k in diag.SNAPSHOT_FIELDS)  # unavailable, not zeros
