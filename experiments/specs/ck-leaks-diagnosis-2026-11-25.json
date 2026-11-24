@@ -1,0 +1,34 @@
+{
+  "name": "ck-leaks-diagnosis-2026-11-25",
+  "question": "Leak diagnosis (2026-11-25): room lineup 2 ck_room_builder + 2 ck_room_mcts, 50 random boards x 4 rotations = 200 games, fresh seed. Where do the bots lose value (discards, unplayed progress cards, idle commodities, barbarian losses, Defender ties, bank-trade rates)? Diagnostic, not an evaluation.",
+  "primary_metric": "win_rate",
+  "rules": {
+    "scenario": "base",
+    "players": 4,
+    "cities_knights": true,
+    "target_vp": null,
+    "domestic_trade": true,
+    "turn_rule": "paired",
+    "max_steps": 5000
+  },
+  "boards": {
+    "mode": "random",
+    "count": 50,
+    "seed": 2026112501
+  },
+  "dice_per_board": 1,
+  "lineup": [
+    "catan_engine.builder_models:ck_room_builder",
+    "catan_engine.builder_models:ck_room_builder",
+    "catan_engine.builder_models:ck_room_mcts",
+    "catan_engine.builder_models:ck_room_mcts"
+  ],
+  "seating": "all_rotations",
+  "backend": "python",
+  "workers": 3,
+  "record": {
+    "replays": true,
+    "decision_timing": true
+  },
+  "artifacts": []
+}

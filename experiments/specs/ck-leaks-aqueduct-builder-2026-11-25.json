@@ -1,0 +1,34 @@
+{
+  "name": "ck-leaks-aqueduct-builder-2026-11-25",
+  "question": "OFFICIAL, pre-registered in docs/benchmarks/ck-leaks-2026-11-25.md: need-aware Aqueduct picks. ck_room_builder_aqueduct (room Builder, same learned setup, choice_policy='aqueduct') x2 vs ck_room_builder x2, 150 random boards x 4 rotations = 600 games, fresh seed. Primary: arm - control win share, board-clustered 95% bootstrap; PASS if the CI is above 0. Secondary: Aqueduct on-target share, cities lost, Defender VP, game length. Nothing is promoted.",
+  "primary_metric": "win_rate",
+  "rules": {
+    "scenario": "base",
+    "players": 4,
+    "cities_knights": true,
+    "target_vp": null,
+    "domestic_trade": true,
+    "turn_rule": "paired",
+    "max_steps": 5000
+  },
+  "boards": {
+    "mode": "random",
+    "count": 150,
+    "seed": 2026112530
+  },
+  "dice_per_board": 1,
+  "lineup": [
+    "catan_engine.builder_models:ck_room_builder_aqueduct",
+    "catan_engine.builder_models:ck_room_builder_aqueduct",
+    "catan_engine.builder_models:ck_room_builder",
+    "catan_engine.builder_models:ck_room_builder"
+  ],
+  "seating": "all_rotations",
+  "backend": "python",
+  "workers": 3,
+  "record": {
+    "replays": true,
+    "decision_timing": true
+  },
+  "artifacts": []
+}

@@ -1,0 +1,34 @@
+{
+  "name": "ck-leaks-pilot-d4-2026-11-25",
+  "question": "PILOT (not an evaluation): barbarian-aware knight effort, ck_room_builder_threat4 (2 seats) vs ck_room_builder (2 seats), 20 random boards x 4 rotations = 80 games. Picks the threat_distance setting for the pre-registered official run.",
+  "primary_metric": "win_rate",
+  "rules": {
+    "scenario": "base",
+    "players": 4,
+    "cities_knights": true,
+    "target_vp": null,
+    "domestic_trade": true,
+    "turn_rule": "paired",
+    "max_steps": 5000
+  },
+  "boards": {
+    "mode": "random",
+    "count": 20,
+    "seed": 2026112511
+  },
+  "dice_per_board": 1,
+  "lineup": [
+    "catan_engine.builder_models:ck_room_builder_threat4",
+    "catan_engine.builder_models:ck_room_builder_threat4",
+    "catan_engine.builder_models:ck_room_builder",
+    "catan_engine.builder_models:ck_room_builder"
+  ],
+  "seating": "all_rotations",
+  "backend": "python",
+  "workers": 3,
+  "record": {
+    "replays": true,
+    "decision_timing": true
+  },
+  "artifacts": []
+}

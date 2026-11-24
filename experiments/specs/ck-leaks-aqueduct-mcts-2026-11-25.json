@@ -1,0 +1,34 @@
+{
+  "name": "ck-leaks-aqueduct-mcts-2026-11-25",
+  "question": "OFFICIAL secondary, pre-registered in docs/benchmarks/ck-leaks-2026-11-25.md: the same Aqueduct rule on the room MCTS (which defers Aqueduct picks to the Builder). ck_room_mcts_aqueduct x2 vs ck_room_mcts x2, 100 random boards x 4 rotations = 400 games, fresh seed. Arm - control win share with a board-clustered 95% bootstrap. Nothing is promoted.",
+  "primary_metric": "win_rate",
+  "rules": {
+    "scenario": "base",
+    "players": 4,
+    "cities_knights": true,
+    "target_vp": null,
+    "domestic_trade": true,
+    "turn_rule": "paired",
+    "max_steps": 5000
+  },
+  "boards": {
+    "mode": "random",
+    "count": 100,
+    "seed": 2026112540
+  },
+  "dice_per_board": 1,
+  "lineup": [
+    "catan_engine.builder_models:ck_room_mcts_aqueduct",
+    "catan_engine.builder_models:ck_room_mcts_aqueduct",
+    "catan_engine.builder_models:ck_room_mcts",
+    "catan_engine.builder_models:ck_room_mcts"
+  ],
+  "seating": "all_rotations",
+  "backend": "python",
+  "workers": 3,
+  "record": {
+    "replays": true,
+    "decision_timing": true
+  },
+  "artifacts": []
+}

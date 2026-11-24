@@ -67,3 +67,59 @@ def ck_room_builder(seed):
 def ck_room_mcts(seed):
     """Experiment factory: the Base + C&K room MCTS (learned setup + SearchPolicy)."""
     return playable_mcts('base', ['cities_knights'], seed)
+
+
+def _ck_room_builder_options(seed, **options):
+    """The Base + C&K room Builder (learned setup) with ExpansionBuilder ``options`` on the checkpoint."""
+    from .initial_placement_learned import LearnedSetup
+    builder = ExpansionBuilder.load(Path(__file__).with_name('models') / 'builder-cities_knights.json', seed, **options)
+    return LearnedSetup(builder, seed, 'ck-builder', mode='ck')
+
+
+def ck_room_builder_threat(seed):
+    """Experiment arm (docs/benchmarks/ck-leaks-2026-11-25.md): the room Builder with barbarian-aware knight
+    effort (defense_policy='threat', threat_distance 3). Not the room default."""
+    return _ck_room_builder_options(seed, defense_policy='threat')
+
+
+def ck_room_builder_threat2(seed):
+    """Pilot setting: threat_distance 2."""
+    return _ck_room_builder_options(seed, defense_policy='threat', threat_distance=2)
+
+
+def ck_room_builder_threat4(seed):
+    """Pilot setting: threat_distance 4."""
+    return _ck_room_builder_options(seed, defense_policy='threat', threat_distance=4)
+
+
+
+def ck_room_builder_need(seed):
+    """Experiment arm (docs/benchmarks/ck-leaks-2026-11-25.md): the room Builder whose Aqueduct picks and forced
+    discards follow its purchase targets (choice_policy='need'). Not the room default."""
+    return _ck_room_builder_options(seed, choice_policy='need')
+
+
+def ck_room_builder_aqueduct(seed):
+    """Pilot setting: only the Aqueduct pick follows the targets."""
+    return _ck_room_builder_options(seed, choice_policy='aqueduct')
+
+
+def ck_room_builder_discard(seed):
+    """Pilot setting: only forced discards follow the targets."""
+    return _ck_room_builder_options(seed, choice_policy='discard')
+
+
+def ck_room_mcts_need(seed):
+    """Experiment arm: the room MCTS with choice_policy='need' for the decisions it defers to the Builder
+    (Aqueduct picks and forced discards are never searched). Not the room default."""
+    policy = playable_mcts('base', ['cities_knights'], seed)
+    policy.policy.choice_policy = 'need'
+    return policy
+
+
+def ck_room_mcts_aqueduct(seed):
+    """Experiment arm: the room MCTS with choice_policy='aqueduct' for the Aqueduct picks it defers to the
+    Builder (they are never searched). Not the room default."""
+    policy = playable_mcts('base', ['cities_knights'], seed)
+    policy.policy.choice_policy = 'aqueduct'
+    return policy
