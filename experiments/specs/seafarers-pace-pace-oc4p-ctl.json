@@ -1,0 +1,34 @@
+{
+  "name": "seafarers-pace-pace-oc4p-ctl",
+  "question": "Pre-registered in docs/benchmarks/seafarers-pace-2026-11-25.md before running. Arm = seafarers_newland (seafarers_explore plus new-land settlement value on maps with no island bonus, default newland_weight from the pilot); control = seafarers_explore (the Seafarers room bot). Secondary pace run, oceania: all four seats control, fixed seating, 100 boards; the paired run seafarers-pace-pace-oc4p-arm uses the same seeds. Report with scripts/seafarers_newland_diagnosis.py --no-snapshots: VP after round 19, VP sources, off-home share, first off-home round, home/off-home pips, wasted ships.",
+  "primary_metric": "win_rate_excess",
+  "rules": {
+    "scenario": "oceania",
+    "players": 4,
+    "cities_knights": false,
+    "target_vp": null,
+    "domestic_trade": true,
+    "turn_rule": "paired",
+    "max_steps": 5000
+  },
+  "boards": {
+    "mode": "scenario",
+    "count": 100,
+    "seed": 2026112541
+  },
+  "dice_per_board": 1,
+  "lineup": [
+    "catan_engine.expansion_builder:seafarers_explore",
+    "catan_engine.expansion_builder:seafarers_explore",
+    "catan_engine.expansion_builder:seafarers_explore",
+    "catan_engine.expansion_builder:seafarers_explore"
+  ],
+  "seating": "fixed",
+  "backend": "python",
+  "workers": 3,
+  "record": {
+    "replays": true,
+    "decision_timing": false
+  },
+  "artifacts": []
+}

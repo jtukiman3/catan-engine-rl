@@ -888,7 +888,7 @@ def seafarers_explore(seed, explore_weight=None):
     return ExpansionBuilder.load(SEAFARERS_MODEL, seed, route_policy='marginal', explore_weight=weight)
 
 
-NEWLAND_WEIGHT = 1.0  # placeholder until the 2026-11-25 pilot picks it (docs/benchmarks/seafarers-pace-2026-11-25.md)
+NEWLAND_WEIGHT = 1.0  # seafarers_newland's default; chosen by the 2026-11-25 pilot (docs/benchmarks/seafarers-pace-2026-11-25.md)
 
 
 def seafarers_newland(seed, newland_weight=None):
