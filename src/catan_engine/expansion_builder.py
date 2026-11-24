@@ -59,11 +59,25 @@ GOLD_MULTIPLIER = 1.4  # a gold hex's pips count this many normal pips in vertex
 # C&K: a city on these terrains yields one resource plus this commodity.
 CK_COMMODITY = dict(forest='PAPER', pasture='CLOTH', mountains='COIN')
 MODELS = Path(__file__).with_name('models')
+# Exploration (explore_weight > 0): the public fog stack per (scenario, players), printed in the scenario rules
+# (seafarers_maps / seafarers_extended_maps). Only its composition is used, minus what has been discovered;
+# the hidden placement is never read. Terrain names as the layout serialises them.
+_FOG12 = dict(sea=2, gold=2, fields=2, hills=2, mountains=2, pasture=1, forest=1)
+_FOG18 = dict(sea=3, gold=3, hills=2, forest=2, pasture=2, fields=2, mountains=3, desert=1)
+_FOG_NUMBERS_3P = (3, 3, 4, 5, 6, 8, 9, 10, 11, 12)
+_FOG_NUMBERS_4P = (3, 4, 5, 6, 8, 9, 10, 11, 11, 12)
+_FOG_NUMBERS_56P = (2, 2, 3, 3, 4, 5, 5, 6, 8, 9, 10, 11, 11, 12)
+FOG_POOLS = {
+    ('fog-islands', 3): (_FOG12, _FOG_NUMBERS_3P), ('fog-islands', 4): (_FOG12, _FOG_NUMBERS_4P),
+    ('fog-islands', 5): (_FOG18, _FOG_NUMBERS_56P), ('fog-islands', 6): (_FOG18, _FOG_NUMBERS_56P),
+    ('oceania', 3): (_FOG12, _FOG_NUMBERS_3P), ('oceania', 4): (_FOG12, _FOG_NUMBERS_4P),
+}
+DISCOVERY_CARD = 0.5  # score units of one discovery card: a paid ship (2 cards) is charged 1
 
 
 class ExpansionBuilder:
     def __init__(self, seed=0, weights=None, card_policy='scored', route_policy='greedy', token_policy='legacy',
-                 port_routes=True, gold_multiplier=GOLD_MULTIPLIER):
+                 port_routes=True, gold_multiplier=GOLD_MULTIPLIER, explore_weight=0.0):
         self.rng = random.Random(seed)
         self.weights = dict(DEFAULT_WEIGHTS)
         if weights is not None:
@@ -88,12 +102,17 @@ class ExpansionBuilder:
                 or not math.isfinite(gold_multiplier) or gold_multiplier <= 0:
             raise ValueError('gold_multiplier must be a finite number > 0')
         self.gold_multiplier = gold_multiplier
+        # Fog exploration value (_Context.fog_value / discovery). 0 keeps the behaviour before 2026-11-24 exactly.
+        if isinstance(explore_weight, bool) or not isinstance(explore_weight, (int, float)) \
+                or not math.isfinite(explore_weight) or explore_weight < 0:
+            raise ValueError('explore_weight must be a finite number >= 0')
+        self.explore_weight = explore_weight
 
     @classmethod
     def load(cls, path, seed=0, **options):
         """Load a checkpoint. ``options`` named in OPTIONAL_WEIGHTS override the
         checkpoint's weights; the rest are constructor options (card_policy,
-        route_policy, token_policy, port_routes, gold_multiplier). The checkpoint's
+        route_policy, token_policy, port_routes, gold_multiplier, explore_weight). The checkpoint's
         ``gold_multiplier`` (if it has one; default 1.4) applies unless passed."""
         data = json.loads(Path(path).read_text())
         if data['version'] != VERSION:
@@ -108,7 +127,7 @@ class ExpansionBuilder:
         if winning is not None:
             return winning
         context = _Context(observation, self.weights, self.card_policy, self.route_policy, self.token_policy,
-                           self.port_routes, self.gold_multiplier)
+                           self.port_routes, self.gold_multiplier, self.explore_weight)
         actions = [a for a in observation['action_templates'] if a['type'] not in ('propose_trade', 'accept_trade')]
         if not actions:
             raise ValueError('no supported legal action')
@@ -133,7 +152,7 @@ class ExpansionBuilder:
 
 class _Context:
     def __init__(self, obs, weights, card_policy='scored', route_policy='greedy', token_policy='legacy',
-                 port_routes=True, gold_multiplier=GOLD_MULTIPLIER):
+                 port_routes=True, gold_multiplier=GOLD_MULTIPLIER, explore=0.0):
         self.view, self.w, self.card_policy = obs['view'], weights, card_policy
         self.port_routes = port_routes
         self._site_values = {}
@@ -151,6 +170,11 @@ class _Context:
             self.adj[e['a']].append((e['b'], eid))
             self.adj[e['b']].append((e['a'], eid))
         self.hexes = v['layout']['hexes']
+        # Undiscovered fog ('hidden') is sea in the engine until a ship reveals it. Before exploration existed the
+        # context treated it as land for roads and islands and as neither for ships; explore=0 keeps that exactly.
+        self.hidden = {hid for hid, h in self.hexes.items() if h['terrain'] == 'hidden'}
+        self.explore = explore if self.hidden and v['scenario']['id'] != 'base' else 0.0
+        water_terrains = ('sea', 'fog', 'hidden') if self.explore else ('sea', 'fog')
         self.production = {x: 0.0 for x in self.adj}
         self.materials = {x: Counter() for x in self.adj}
         # Greater Catan: new-island land is numbered when first reached; value it at the token supply's mean.
@@ -178,7 +202,7 @@ class _Context:
             for a, b in zip(vertices, vertices[1:] + vertices[:1]):
                 pair = frozenset((a, b))
                 boundary_terrain.setdefault(pair, []).append(h['terrain'])
-                if h['terrain'] not in ('sea', 'fog'):
+                if h['terrain'] not in water_terrains:
                     land_adj[a].add(b)
                     land_adj[b].add(a)
         self.route_kinds = {}
@@ -190,9 +214,9 @@ class _Context:
             pair = frozenset((edge['a'], edge['b']))
             terrains = boundary_terrain.get(pair, [])
             kinds = set()
-            if any(t not in ('sea', 'fog') for t in terrains):
+            if any(t not in water_terrains for t in terrains):
                 kinds.add('ROAD')
-            water = len(terrains) == 1 or any(t in ('sea', 'fog') for t in terrains)
+            water = len(terrains) == 1 or any(t in water_terrains for t in terrains)
             if v['scenario']['id'] != 'base' and water and pair not in pirate_pairs:
                 kinds.add('SHIP')
             # Undiscovered fog is serialised as 'hidden' and is water until discovered (lane scoring only).
@@ -250,6 +274,52 @@ class _Context:
                         self.targets.append((track, {material: level + 1}, weights['improvement']))
         else:
             self.targets.append(('buy_development', COSTS['buy_development'], weights['card']))
+        self.fog_hexes = {}  # vertex -> undiscovered fog hexes on it (only with explore > 0)
+        self.p_land = self.fog_pips = 0.0
+        if self.explore:
+            for hid in self.hidden:
+                for x in self.hexes[hid]['vertices']:
+                    self.fog_hexes.setdefault(x, set()).add(hid)
+            self.p_land, self.fog_pips = self.fog_odds()
+
+    def fog_odds(self):
+        """(P(an undiscovered fog hex is productive land), mean pips of its number) from public information only:
+        the scenario's printed fog stack (FOG_POOLS; the 12-tile 4-player stack for an unknown scenario) minus the
+        terrains and numbers already discovered (layout hexes with ``fog: False``). Productive = not sea or desert."""
+        v = self.view
+        terrains, numbers = FOG_POOLS.get((v['scenario']['id'], len(v['players'])), (_FOG12, _FOG_NUMBERS_4P))
+        left, tokens = Counter(terrains), Counter(numbers)
+        for h in self.hexes.values():
+            if h.get('fog') is False:
+                left[h['terrain']] -= 1
+                if h['number']:
+                    tokens[h['number']] -= 1
+        total = sum(max(0, n) for n in left.values())
+        land = sum(max(0, n) for t, n in left.items() if t not in ('sea', 'desert'))
+        pips = [6 - abs(7 - n) for n, c in tokens.items() for _ in range(max(0, c))]
+        return (land / total if total else 0.0), (sum(pips) / len(pips) if pips else 0.0)
+
+    def fog_value(self, x):
+        """Expected site value of open vertex ``x`` on ``k`` undiscovered fog hexes once a ship reveals them
+        (0 when ``x`` touches no fog or is not open). Same scale as site_value:
+
+        ``base + (production[x] + k * p_land * fog_pips) / 10``, where base is site_value's ``1 + island``
+        when ``x`` already has visible production (a known site that fog can only improve), else
+        ``P(some fog hex at x is land) * (1 + island)`` with ``P = 1 - (1 - p_land)^k``; island = w['island'] / 3
+        unless ``x`` is on an island with an own building. The port term is left out."""
+        hexes = self.fog_hexes.get(x)
+        if not hexes or x in self.buildings or any(n in self.buildings for n, _ in self.adj[x]):
+            return 0.0
+        k, p = len(hexes), self.p_land
+        island = self.w['island'] / 3 if x in self.new_island or x not in self.island_of else 0
+        base = 1 + island if self.production[x] > 0 else (1 - (1 - p) ** k) * (1 + island)
+        return base + (self.production[x] + k * p * self.fog_pips) / 10
+
+    def discovery(self, eid):
+        """Expected discovery cards from a ship on ``eid``: p_land per undiscovered fog hex its endpoints touch
+        (the engine reveals every such hex and pays one card per productive land hex, a gold choice on gold)."""
+        edge = self.edges[eid]
+        return self.p_land * len(self.fog_hexes.get(edge['a'], set()) | self.fog_hexes.get(edge['b'], set()))
 
     def site_value(self, x):
         """Value of open site ``x`` as a route target: route_value at distance 0 and ``reach``.
@@ -321,6 +391,8 @@ class _Context:
                 continue
             if x in self.sites:
                 best = max(best, self.site_value(x) / (distance + 1))
+            if current == 'SHIP' and x in self.fog_hexes:  # a ship ending here reveals x's fog
+                best = max(best, self.explore * self.fog_value(x) / (distance + 1))
             if x in self.blocked_vertices:
                 continue
             for n, e in self.adj[x]:
@@ -648,6 +720,9 @@ class _Context:
             free = t == 'setup_route' or v.get('turn_flags', {}).get('free_routes')
             if not free and self.marginal_score:
                 value = max(0, value - self.reach)  # only an improvement on the waiting site counts
+            if self.explore and a['kind'] == 'SHIP':
+                cards = self.explore * DISCOVERY_CARD * self.discovery(a['edge'])
+                return w['route'] * value - (0 if free else 1) + cards
             return w['route'] * value - (0 if free else 1)
         if t == 'move_ship':
             return -1  # Repositioning needs an explicit destination/connection model.
@@ -787,6 +862,32 @@ def sea_setup(seed):
 def sea_setup_x2(seed):
     """sea_setup at twice the sea weight (2 x checkpoint production): the dose-response level."""
     return ExpansionBuilder.load(SEAFARERS_MODEL, seed, route_policy='marginal', sea=2 * _production('seafarers'))
+
+
+EXPLORE_WEIGHT = 1.0  # seafarers_explore's default; chosen by the 2026-11-24 pilot (docs/benchmarks/seafarers-explore-2026-11-24.md)
+
+
+def seafarers_explore(seed, explore_weight=None):
+    """seafarers_marginal (the Seafarers room bot) plus fog exploration: a ship's route search also targets open
+    vertices on undiscovered fog, at explore_weight x their expected site value (_Context.fog_value) discounted by
+    ship edges like visible sites, and a ship scores explore_weight x DISCOVERY_CARD per expected discovery card."""
+    weight = EXPLORE_WEIGHT if explore_weight is None else explore_weight
+    return ExpansionBuilder.load(SEAFARERS_MODEL, seed, route_policy='marginal', explore_weight=weight)
+
+
+def seafarers_explore_half(seed):
+    """Pilot arm: explore_weight 0.5."""
+    return seafarers_explore(seed, 0.5)
+
+
+def seafarers_explore_2(seed):
+    """Pilot arm: explore_weight 2."""
+    return seafarers_explore(seed, 2.0)
+
+
+def seafarers_explore_1(seed):
+    """Pilot arm: explore_weight 1."""
+    return seafarers_explore(seed, 1.0)
 
 
 def _production(mode):

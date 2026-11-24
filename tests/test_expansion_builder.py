@@ -297,3 +297,106 @@ def test_port_aware_values_port_sites_in_play():
     plain = eb._Context(obs, DEFAULT_WEIGHTS)
     for a in sites:
         assert context.score(a) == pytest.approx(plain.score(a) + gains[a['vertex']])
+
+
+# ---------- fog exploration (explore_weight) ----------
+
+from catan_engine.expansion_builder import seafarers_explore, FOG_POOLS
+
+
+@pytest.fixture(scope='module')
+def fog_games():
+    """Decision observations (with the game state) of one seeded 4-player Fog Islands game per seed, played by
+    the room Builder (L0), cut at 600 decisions."""
+    out = []
+    for seed in (5, 23):
+        game = SeafarersGame('fog-islands', 4, seed=seed, domestic_trade=False)
+        policies = [seafarers_marginal(p) for p in range(4)]
+        for _ in range(600):
+            if game.winner is not None:
+                break
+            seat = min(game.acting_players)
+            obs = bot_observation(game, seat)
+            out.append(obs)
+            game.act(seat, policies[seat].choose_action(obs))
+    return out
+
+
+def test_explore_weight_zero_is_l0(fog_games):
+    weights = seafarers_marginal(0).weights
+    with pytest.raises(ValueError):
+        ExpansionBuilder(explore_weight=-1)
+    with pytest.raises(ValueError):
+        ExpansionBuilder(explore_weight=float('nan'))
+    for obs in fog_games[::2]:
+        assert seafarers_explore(5, 0.0).choose_action(obs) == seafarers_marginal(5).choose_action(obs)
+        ctx = _Context(obs, weights, route_policy='marginal', explore=0.0)
+        assert ctx.explore == 0 and not ctx.fog_hexes
+        assert [ctx.score(a) for a in obs['action_templates']] == \
+            [_Context(obs, weights, route_policy='marginal').score(a) for a in obs['action_templates']]
+
+
+def test_explore_without_fog_changes_nothing(new_shores_observations):
+    for obs in new_shores_observations[::4]:
+        assert seafarers_explore(5, 2.0).choose_action(obs) == seafarers_marginal(5).choose_action(obs)
+
+
+def test_fog_odds_use_public_stack_minus_discoveries():
+    game = SeafarersGame('fog-islands', 4, seed=5)
+    weights = seafarers_marginal(0).weights
+    ctx = _Context(bot_observation(game, 0), weights, route_policy='marginal', explore=1.0)
+    terrains, numbers = FOG_POOLS[('fog-islands', 4)]
+    assert ctx.p_land == pytest.approx(10 / 12)
+    assert ctx.fog_pips == pytest.approx(sum(6 - abs(7 - n) for n in numbers) / len(numbers))
+    # Discover one hex: the odds move by exactly its public terrain and number.
+    hid = sorted(game.fog_truth)[0]
+    vertex = game.board.hexes[hid].vertices[0]
+    edge = next(e for e in game.board.edges.values() if vertex in (e.a, e.b))
+    game._discover_from_ship(0, edge.id)
+    view = bot_observation(game, 0)
+    revealed = [h for h in view['view']['layout']['hexes'].values() if h.get('fog') is False]
+    left = sum(terrains.values()) - len(revealed)
+    land = 10 - sum(h['terrain'] not in ('sea', 'desert') for h in revealed)
+    assert _Context(view, weights, route_policy='marginal', explore=1.0).p_land == pytest.approx(land / left)
+
+
+def test_explore_uses_public_information_only(fog_games):
+    """Permuting the hidden fog truth (same stack, different placement) changes neither observation nor choice."""
+    game = SeafarersGame('fog-islands', 4, seed=5, domestic_trade=False)
+    policies = [seafarers_marginal(p) for p in range(4)]
+    for _ in range(40):
+        seat = min(game.acting_players)
+        game.act(seat, policies[seat].choose_action(bot_observation(game, seat)))
+    seat = min(game.acting_players)
+    before = bot_observation(game, seat)
+    hidden = sorted(h for h in game.fog_truth if h not in game.discovered_fog)
+    truths = [game.fog_truth[h] for h in hidden]
+    game.fog_truth.update(zip(hidden, truths[1:] + truths[:1]))
+    after = bot_observation(game, seat)
+    assert before == after
+    assert seafarers_explore(3, 2.0).choose_action(before) == seafarers_explore(3, 2.0).choose_action(after)
+
+
+def test_explore_prefers_a_fog_ship_when_l0_wants_no_ship(fog_games):
+    """Where L0 would buy no ship (every paid ship scores <= 0: no visible target beats the waiting home site),
+    exploration scores every fog-touching ship at least as high as L0 and, at weight 2, sometimes makes a fog
+    ship the best ship with a positive score."""
+    weights = seafarers_marginal(0).weights
+    checked = flipped = 0
+    for obs in fog_games:
+        ships = [a for a in obs['action_templates'] if a['type'] == 'build_route' and a['kind'] == 'SHIP']
+        if not ships or obs['view']['turn_flags'].get('free_routes'):
+            continue
+        l0 = _Context(obs, weights, route_policy='marginal')
+        if max(l0.score(a) for a in ships) > 0:
+            continue
+        ctx = _Context(obs, weights, route_policy='marginal', explore=2.0)
+        fog_ships = [a for a in ships if ctx.discovery(a['edge']) > 0]
+        if not fog_ships:
+            continue
+        checked += 1
+        for a in fog_ships:
+            assert ctx.score(a) > l0.score(a)
+        best = max(ships, key=ctx.score)
+        flipped += ctx.score(best) > 0 and ctx.discovery(best['edge']) > 0
+    assert checked > 0 and flipped > 0
