@@ -144,12 +144,12 @@ def room_checkpoint(room):
             'game': pack_game(room.game), 'draft': pack_game(room.test_draft),
             'test_checkpoint': pack_game(room.test_checkpoint),
             'builder_policies': {str(p): policy_state(policy) for p, policy in room._builder_policies.items()},
-            'mcts_policies': {str(p): encode(vars(policy)) for p, policy in room._mcts_policies.items()}}
+            'mcts_policies': {str(p): policy_state(policy) for p, policy in room._mcts_policies.items()}}
 
 
 def restore_room(data, app):
     from .seafarers_server import Room
-    from .builder_models import playable_bot
+    from .builder_models import playable_bot, playable_mcts
     meta = data['room']
     room = Room(meta['code'], meta['scenario_id'], meta['player_count'], meta['seats'][0]['name'],
                 seed=meta['seed'], expansions=[x for x in meta['expansions'] if x != 'seafarers'],
@@ -166,10 +166,9 @@ def restore_room(data, app):
         restore_policy_state(policy, state)
         room._builder_policies[seat] = policy
     for seat, state in data['mcts_policies'].items():
-        from .expansion_mcts import SearchPolicy
         seat = int(seat)
-        policy = SearchPolicy(room.seed + seat)
-        policy.__dict__.update(decode(state))
+        policy = playable_mcts(room.scenario_id, room.expansions, room.seed + seat)
+        restore_policy_state(policy, state)
         room._mcts_policies[seat] = policy
     # External API clients/jobs are process-local. Recreate them on explicit resume.
     jev_seats = [i for i, seat in enumerate(room.seats) if seat and seat.get('bot_policy') == 'jev']

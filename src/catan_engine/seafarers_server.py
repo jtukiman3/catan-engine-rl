@@ -21,7 +21,7 @@ from .seafarers_logging import action_description
 from .seafarers_testing import edit_position, prepare_play, integer
 from .seafarers_snapshot import export_snapshot, import_snapshot
 from .builder import BuildPolicy
-from .builder_models import playable_bot, playable_builder
+from .builder_models import playable_bot, playable_builder, playable_mcts
 from .seafarers_bots import bot_observation, jev_policies, load_jev_key
 from .model import EventDie
 from .seafarers_room_stats import INVALIDATED, RoomStats
@@ -459,8 +459,7 @@ class Room:
                 try:
                     if policy is None:
                         if policy_name == "mcts":
-                            from .expansion_mcts import SearchPolicy
-                            policy = SearchPolicy(self.seed + player)
+                            policy = playable_mcts(self.scenario_id, self.expansions, self.seed + player)
                         else:
                             policy = playable_bot(policy_name, self.scenario_id, self.expansions, self.seed + player)
                         policies[player] = policy
