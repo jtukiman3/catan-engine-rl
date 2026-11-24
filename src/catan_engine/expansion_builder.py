@@ -864,7 +864,7 @@ def sea_setup_x2(seed):
     return ExpansionBuilder.load(SEAFARERS_MODEL, seed, route_policy='marginal', sea=2 * _production('seafarers'))
 
 
-EXPLORE_WEIGHT = 1.0  # seafarers_explore's default; chosen by the 2026-11-24 pilot (docs/benchmarks/seafarers-explore-2026-11-24.md)
+EXPLORE_WEIGHT = 2.0  # seafarers_explore's default; chosen by the 2026-11-24 pilot (docs/benchmarks/seafarers-explore-2026-11-24.md)
 
 
 def seafarers_explore(seed, explore_weight=None):

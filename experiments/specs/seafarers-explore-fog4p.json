@@ -1,0 +1,34 @@
+{
+  "name": "seafarers-explore-fog4p",
+  "question": "Pre-registered in docs/benchmarks/seafarers-explore-2026-11-24.md before running. Arm = seafarers_explore (L0 = seafarers_marginal plus fog exploration value, default explore_weight from the pilot); control = L0. Fog Islands, 4 players, 2 arm seats vs 2 L0 seats, every rotation, 100 boards x 4 = 400 games, fresh seeds. Primary: arm-minus-L0 per-seat win rate, pooled with the other fog map (scripts/seafarers_explore_pooled.py, board-clustered bootstrap); PASS if the pooled 95% CI is above 0.",
+  "primary_metric": "win_rate_excess",
+  "rules": {
+    "scenario": "fog-islands",
+    "players": 4,
+    "cities_knights": false,
+    "target_vp": null,
+    "domestic_trade": true,
+    "turn_rule": "paired",
+    "max_steps": 5000
+  },
+  "boards": {
+    "mode": "scenario",
+    "count": 100,
+    "seed": 2026112430
+  },
+  "dice_per_board": 1,
+  "lineup": [
+    "catan_engine.expansion_builder:seafarers_explore",
+    "catan_engine.expansion_builder:seafarers_explore",
+    "catan_engine.expansion_builder:seafarers_marginal",
+    "catan_engine.expansion_builder:seafarers_marginal"
+  ],
+  "seating": "all_rotations",
+  "backend": "python",
+  "workers": 8,
+  "record": {
+    "replays": true,
+    "decision_timing": false
+  },
+  "artifacts": []
+}
