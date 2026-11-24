@@ -151,6 +151,12 @@ every action, with periodic all-seat observations, conservation checks and exact
 replay fingerprints. Run `python -m pytest tests/test_native_extended.py` after
 building the native extension. Oceania retains its existing 3–4-player limit.
 
+**Greater Catan is Python-only.** The native engine has no number-token
+depletion, home-token choice or 8-city limit. `RustSeafarersEnv`,
+`RustPlayableGame` and native rooms therefore raise a `ValueError` for
+`greater-catan`, and a native server omits it from `/api/scenarios`. This avoids
+silently running the wrong rules (`seafarers_maps.NATIVE_UNSUPPORTED_SCENARIOS`).
+
 Chromium acceptance passed against the opt-in native server: real setup/turns,
 trades, discard and gold choices, host position tools, fog snapshot roundtrips,
 all six map catalogs, desktop/mobile sizes, 2D/3D switching and checkpoint/reload

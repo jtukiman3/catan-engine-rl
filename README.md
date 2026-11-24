@@ -111,6 +111,11 @@ or **C&K + Seafarers**, then a compatible map.
 Heading for New Shores, Four / Six Islands, Fog Islands, and Through the Desert.
 These maps also support C&K combined play. The separately adapted **Oceania** map
 remains at 3–4 players; its larger layout has no verified project reference.
+**Greater Catan** (Treasures, Dragons & Adventurers, 3–4 players, optional C&K)
+follows the printed layout, inventories and number-token depletion rule. When the token supply runs out, the player moves a highlighted
+home-island number to the newly reached island. It needs the Python rules engine;
+native (`--backend rust`) servers do not offer it. See
+`docs/SEAFARERS_MAPS.md#greater-catan`.
 
 With 5–6 players, expanded supplies and current **paired-player turns** are the
 default. After a normal turn, the player three seats ahead gets an action turn

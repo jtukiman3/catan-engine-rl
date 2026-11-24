@@ -38,6 +38,7 @@ TERRAIN = dict(hills='BRICK', forest='LUMBER', pasture='WOOL', fields='GRAIN', m
 # trades collecting route materials, and 'marginal' does both.
 ROUTE_POLICIES = ('greedy', 'marginal_score', 'marginal_trade', 'marginal')
 SETTLEMENT_PIECES = 5
+EXPECTED_NEW_PIPS = 3  # Greater Catan supplies (3,5,9,11 / 3,4,5,9,10) average 3 and 3.2 pips
 # Robber/pirate (move_token) hex scoring. 'legacy': every hex scores the summed
 # whole-vertex pips of the buildings on its corners (rival +1, own -2), the
 # behaviour before 2026-10-17. 'bishop': the robber scores like the Bishop
@@ -144,8 +145,10 @@ class _Context:
         self.hexes = v['layout']['hexes']
         self.production = {x: 0.0 for x in self.adj}
         self.materials = {x: Counter() for x in self.adj}
-        for h in self.hexes.values():
-            pips = 6 - abs(7 - h['number']) if h['number'] else 0
+        # Greater Catan: new-island land is numbered when first reached; value it at the token supply's mean.
+        awaiting = set(v.get('greater_catan', {}).get('unnumbered_new_hexes', ()))
+        for hid, h in self.hexes.items():
+            pips = 6 - abs(7 - h['number']) if h['number'] else EXPECTED_NEW_PIPS if hid in awaiting else 0
             for x in h['vertices']:
                 self.production[x] += pips * (1.4 if h['terrain'] == 'gold' else 1)
                 if h['terrain'] in TERRAIN:
@@ -221,7 +224,7 @@ class _Context:
         self.knights = [k for k in v.get('knights', {}).values() if k['owner'] == self.seat]
         self.defense = sum(LEVELS[k['level']] for k in self.knights if k['active'])
         self.targets = []
-        if any(b['kind'] == 'SETTLEMENT' for b in self.own.values()) and self.cities < 4:
+        if any(b['kind'] == 'SETTLEMENT' for b in self.own.values()) and self.cities < v['scenario'].get('city_limit', 4):
             self.targets.append(('build_city', COSTS['build_city'], weights['city']))
         if self.sites & self.connected:
             self.targets.append(('build_settlement', COSTS['build_settlement'], weights['settlement']))
@@ -695,6 +698,12 @@ class _Context:
             return score - (0 if self._token_gate == ('pirate' if pirate else 'robber') else _GATE)
         if t == 'steal':
             return v['players'][a['victim']]['score']
+        if t == 'move_number_token':
+            # Cards per roll the token moves: own buildings count +1 (cities 2), rivals' -0.5.
+            def stake(hid):
+                return sum((1 if b['owner'] == self.seat else -0.5) * (1 if b['kind'] == 'SETTLEMENT' else 2)
+                           for x, b in self.buildings.items() if x in self.hexes[hid]['vertices'])
+            return (6 - abs(7 - a['number'])) * (stake(a['destination_hex']) - stake(a['hex']))
         if t in ('reject_trade', 'cancel_trade'):
             return 0
         return 0.1  # Mandatory expansion choices remain engine-authorized templates.
