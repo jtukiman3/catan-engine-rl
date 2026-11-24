@@ -77,7 +77,7 @@ DISCOVERY_CARD = 0.5  # score units of one discovery card: a paid ship (2 cards)
 
 class ExpansionBuilder:
     def __init__(self, seed=0, weights=None, card_policy='scored', route_policy='greedy', token_policy='legacy',
-                 port_routes=True, gold_multiplier=GOLD_MULTIPLIER, explore_weight=0.0):
+                 port_routes=True, gold_multiplier=GOLD_MULTIPLIER, explore_weight=0.0, newland_weight=0.0):
         self.rng = random.Random(seed)
         self.weights = dict(DEFAULT_WEIGHTS)
         if weights is not None:
@@ -107,12 +107,17 @@ class ExpansionBuilder:
                 or not math.isfinite(explore_weight) or explore_weight < 0:
             raise ValueError('explore_weight must be a finite number >= 0')
         self.explore_weight = explore_weight
+        # New-land value on maps without an island bonus (_Context.newland). 0 keeps the behaviour before 2026-11-25.
+        if isinstance(newland_weight, bool) or not isinstance(newland_weight, (int, float)) \
+                or not math.isfinite(newland_weight) or newland_weight < 0:
+            raise ValueError('newland_weight must be a finite number >= 0')
+        self.newland_weight = newland_weight
 
     @classmethod
     def load(cls, path, seed=0, **options):
         """Load a checkpoint. ``options`` named in OPTIONAL_WEIGHTS override the
         checkpoint's weights; the rest are constructor options (card_policy,
-        route_policy, token_policy, port_routes, gold_multiplier, explore_weight). The checkpoint's
+        route_policy, token_policy, port_routes, gold_multiplier, explore_weight, newland_weight). The checkpoint's
         ``gold_multiplier`` (if it has one; default 1.4) applies unless passed."""
         data = json.loads(Path(path).read_text())
         if data['version'] != VERSION:
@@ -127,7 +132,7 @@ class ExpansionBuilder:
         if winning is not None:
             return winning
         context = _Context(observation, self.weights, self.card_policy, self.route_policy, self.token_policy,
-                           self.port_routes, self.gold_multiplier, self.explore_weight)
+                           self.port_routes, self.gold_multiplier, self.explore_weight, self.newland_weight)
         actions = [a for a in observation['action_templates'] if a['type'] not in ('propose_trade', 'accept_trade')]
         if not actions:
             raise ValueError('no supported legal action')
@@ -152,8 +157,16 @@ class ExpansionBuilder:
 
 class _Context:
     def __init__(self, obs, weights, card_policy='scored', route_policy='greedy', token_policy='legacy',
-                 port_routes=True, gold_multiplier=GOLD_MULTIPLIER, explore=0.0):
+                 port_routes=True, gold_multiplier=GOLD_MULTIPLIER, explore=0.0, newland=0.0):
         self.view, self.w, self.card_policy = obs['view'], weights, card_policy
+        # newland > 0 on a map whose scenario pays no island bonus (bonus_points == 0): a settlement on an island
+        # with no own building scores w['island'] * newland, as if the map paid ``newland`` bonus points, and the
+        # route/site island term (w['island'] / 3, which L0 counts even at bonus 0) is scaled by the same factor,
+        # so score and route values agree. Maps with a bonus, and newland == 0, keep L0's values exactly.
+        bonus = obs['view']['scenario'].get('bonus_points', 0)
+        self.newland = newland if newland and not bonus and obs['view']['scenario']['id'] != 'base' else 0.0
+        self.island_site = weights['island'] / 3 * (self.newland if self.newland else 1)
+        self.island_points = self.newland if self.newland else bonus
         self.port_routes = port_routes
         self._site_values = {}
         self.token_policy = token_policy
@@ -311,7 +324,7 @@ class _Context:
         if not hexes or x in self.buildings or any(n in self.buildings for n, _ in self.adj[x]):
             return 0.0
         k, p = len(hexes), self.p_land
-        island = self.w['island'] / 3 if x in self.new_island or x not in self.island_of else 0
+        island = self.island_site if x in self.new_island or x not in self.island_of else 0
         base = 1 + island if self.production[x] > 0 else (1 - (1 - p) ** k) * (1 + island)
         return base + (self.production[x] + k * p * self.fog_pips) / 10
 
@@ -335,7 +348,7 @@ class _Context:
         """
         value = self._site_values.get(x)
         if value is None:
-            value = 1 + self.production[x] / 10 + (self.w['island'] / 3 if x in self.new_island else 0)
+            value = 1 + self.production[x] / 10 + (self.island_site if x in self.new_island else 0)
             port = self.w.get('port')
             if port and self.port_routes:
                 value += port / self.w['production'] * self.port_gain(x) * 3 / 10
@@ -711,7 +724,7 @@ class _Context:
             diversity = sum(n / (2 + income[r]) for r, n in self.materials[x].items())
             return (w['production'] * (self.production[x] / 3 + diversity)
                     + w['city' if t == 'build_city' else 'settlement']
-                    + (w['island'] * v['scenario']['bonus_points'] if t == 'build_settlement' and x in self.new_island else 0)
+                    + (w['island'] * self.island_points if t == 'build_settlement' and x in self.new_island else 0)
                     + (w['port'] * self.port_gain(x, self.builds_city(t)) if w.get('port') else 0)
                     + (w['sea'] * self.sea_access(x) if t == 'setup_settlement' and w.get('sea')
                        and v['scenario']['id'] != 'base' else 0))
@@ -873,6 +886,38 @@ def seafarers_explore(seed, explore_weight=None):
     ship edges like visible sites, and a ship scores explore_weight x DISCOVERY_CARD per expected discovery card."""
     weight = EXPLORE_WEIGHT if explore_weight is None else explore_weight
     return ExpansionBuilder.load(SEAFARERS_MODEL, seed, route_policy='marginal', explore_weight=weight)
+
+
+NEWLAND_WEIGHT = 1.0  # placeholder until the 2026-11-25 pilot picks it (docs/benchmarks/seafarers-pace-2026-11-25.md)
+
+
+def seafarers_newland(seed, newland_weight=None):
+    """seafarers_explore (explore_weight EXPLORE_WEIGHT) plus new-land value on maps with no island bonus: a settlement
+    on an island with no own building scores w['island'] x newland_weight, and the route/site island term is scaled
+    by newland_weight (_Context.newland). Maps that pay an island bonus play exactly as seafarers_explore."""
+    weight = NEWLAND_WEIGHT if newland_weight is None else newland_weight
+    return ExpansionBuilder.load(SEAFARERS_MODEL, seed, route_policy='marginal', explore_weight=EXPLORE_WEIGHT,
+                                 newland_weight=weight)
+
+
+def seafarers_newland_1(seed):
+    """Pilot arm: newland_weight 1."""
+    return seafarers_newland(seed, 1.0)
+
+
+def seafarers_newland_2(seed):
+    """Pilot arm: newland_weight 2."""
+    return seafarers_newland(seed, 2.0)
+
+
+def seafarers_newland_3(seed):
+    """Pilot arm: newland_weight 3."""
+    return seafarers_newland(seed, 3.0)
+
+
+def seafarers_newland_0(seed):
+    """seafarers_newland at newland_weight 0: must play exactly as seafarers_explore (behaviour-hash check)."""
+    return seafarers_newland(seed, 0.0)
 
 
 def seafarers_explore_half(seed):
