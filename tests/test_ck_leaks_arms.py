@@ -96,6 +96,16 @@ def test_need_aqueduct_takes_the_missing_city_ore():
     assert {ExpansionBuilder(seed).choose_action(obs)['resource'] for seed in range(20)} != {'ORE'}
 
 
+def test_need_aqueduct_prefers_a_small_target_gain_over_scarcity():
+    # Codex review: with tiny weights the scarcity tie-break must not beat a real target gain.
+    game = city_builder('choose_aqueduct')
+    game.pending_aqueduct = {0}
+    give(game, 0, ORE=2, GRAIN=2)
+    weights = {name: 0.001 for name in DEFAULT_WEIGHTS} | {'city': 0.01}
+    obs = bot_observation(game, 0)
+    assert ExpansionBuilder(1, weights, choice_policy='aqueduct').choose_action(obs)['resource'] == 'ORE'
+
+
 def test_need_discard_keeps_the_city_and_legacy_drops_the_largest_pile():
     game = city_builder('discard')
     game.pending_discards = [0]

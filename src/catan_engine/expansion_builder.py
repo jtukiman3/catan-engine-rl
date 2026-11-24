@@ -869,8 +869,10 @@ class _Context:
             return 0
         if t == 'choose_aqueduct' and self.need_aqueduct:
             r = a['resource']
-            # Ties go to the resource held least (a small, bounded tie-break below any target gain).
-            return 0.1 + self.target_value({**self.hand, r: self.hand.get(r, 0) + 1}) + 0.01 / (1 + self.hand.get(r, 0))
+            # Ties go to the resource held least. The tie-break (< 1e-9) stays below any target gain for weights
+            # above 1e-6 (a gain is at least utility / 132 with at most 10 missing cards; Codex review 2026-11-25).
+            return (0.1 + self.target_value({**self.hand, r: self.hand.get(r, 0) + 1})
+                    + 1e-9 / (1 + self.hand.get(r, 0)))
         return 0.1  # Mandatory expansion choices remain engine-authorized templates.
 
 
