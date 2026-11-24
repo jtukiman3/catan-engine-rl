@@ -82,7 +82,7 @@ moving ships.
 
 Fog Islands, 4 players, 2 arm seats vs 2 control (`seafarers_explore`) seats, every rotation, 20 boards × 4 =
 80 games per weight, seed 2026112510 (`seafarers-pace-pilot-n{1,2,3}`). All 240 games completed, box scores ok,
-status official (committed specs, clean `src/` at 56d49ff). Rule fixed beforehand: highest arm − control per-seat
+status official (committed specs, clean `src/` at b127360). Rule fixed beforehand: highest arm − control per-seat
 win rate, ties to the smaller weight. CIs are the framework's board bootstrap (20 boards).
 
 | newland_weight | arm win rate | control win rate | arm − control | 95% CI |
@@ -120,4 +120,75 @@ control = `seafarers_explore`.
 
 ## Results
 
-RESULTS_PLACEHOLDER
+All eight evaluation runs are **official** (committed specs, clean `src/` at a59a12d). Every game completed:
+none truncated or errored, every box score ok.
+
+### Primary: FAIL
+
+Per-seat win rate, 2 arm seats vs 2 control seats, every rotation, 400 games per map:
+
+| run | arm | control | arm − control | 95% CI (board bootstrap) |
+|---|---|---|---|---|
+| Fog Islands (`seafarers-pace-fog4p`) | 25.0% | 25.0% | 0.0pp | [−2.5, +2.5] |
+| Oceania (`seafarers-pace-oc4p`) | 25.0% | 25.0% | 0.0pp | [−2.0, +1.8] |
+| **Pooled, 200 boards** | 25.0% | 25.0% | **0.0pp** | **[−1.6, +1.6]** |
+
+The pooled CI includes 0, so the pre-registered test **fails**. The arm does change play (on 50 of 100 Fog boards
+and 41 of 100 Oceania boards the four rotations differ in game length; in the pace runs 55 of 100 Fog games
+differ from the control), but the changed games split evenly. The exact 0.0 on both maps is partly structural:
+on boards where both bots play identically, every-rotation seating gives each side exactly half the wins.
+
+### Secondary: pace (all-arm vs all-control, same 100 board seeds per map)
+
+Descriptive means per seat-game; the VP@r19 interval is a paired board bootstrap of per-game mean VP (10000 draws).
+
+| metric | Fog control | Fog arm | Oceania control | Oceania arm |
+|---|---|---|---|---|
+| VP after round 19 | 6.14 | 6.27 | 6.13 | 6.17 |
+| … paired difference [95% CI] | | +0.13 [+0.02, +0.24] | | +0.04 [−0.05, +0.13] |
+| … settlements / cities | 3.27 / 1.37 | 3.26 / 1.45 | 3.08 / 1.70 | 3.09 / 1.75 |
+| … Longest Route / VP cards / Largest Army | 0.49 / 0.61 / 0.41 | 0.50 / 0.63 / 0.42 | 0.48 / 0.56 / 0.32 | 0.47 / 0.55 / 0.31 |
+| … island bonus | 0 | 0 | 0 | 0 |
+| final VP | 8.26 | 8.29 | 8.15 | 8.24 |
+| settled off home (share of seats) | 45.3% | 47.0% | 52.0% | 54.5% |
+| off-home settlements per seat | 0.81 | 0.81 | 0.91 | 0.93 |
+| first off-home round (quartiles) | 11 / 16 / 22 | 9.75 / 14.5 / 21 | 12 / 18 / 23 | 12 / 18 / 23 |
+| pips at round 19: home / off home | 33.1 / 2.5 | 33.7 / 2.4 | 33.1 / 3.1 | 33.4 / 3.3 |
+| paid ships per seat (wasted / useful) | 5.75 (2.92 / 2.83) | 5.64 (2.83 / 2.81) | 5.30 (2.43 / 2.88) | 5.40 (2.40 / 3.00) |
+| rounds per game (median) | 27.3 | 26.1 | 26.0 | 26.8 |
+
+The arm moves almost nothing: the off-home share rises 2pp, the first off-home settlement comes about one round
+earlier on Fog and not at all on Oceania, and VP after round 19 rises by 0.13 (Fog, CI above 0) and 0.04
+(Oceania, CI includes 0), mostly through cities, not new land. At weight 1 the route values are unchanged, so the
+arm only acts once a new-island site is already on the network; by then `seafarers_explore` usually settles it
+anyway.
+
+### Guards
+
+| run | arm | control | arm − control | 95% CI |
+|---|---|---|---|---|
+| New Shores (`seafarers-pace-ns4p`, random boards) | 25.0% | 25.0% | 0.0pp | [0, 0] |
+| Four Islands (`seafarers-pace-fi4p`, random boards) | 25.0% | 25.0% | 0.0pp | [0, 0] |
+
+No regression. Both maps pay an island bonus, so the arm plays exactly as the control (behaviour hashes
+`cca9bae10ad6` and `fd07753de631` for both), and every-rotation seating splits the wins exactly.
+
+## Conclusion
+
+A new-land settlement value does not fix pace on the fog maps; the bottleneck is not how much the bot values new
+land once it can reach it. Step 1 points elsewhere: new land arrives late (median round 15–18), is poorer than home
+land, earns no bonus on these maps, and costs ~4 extra ships, about half of which lead to no settlement; meanwhile
+bots reach only ~0.7–0.9 cities by round 19. The more promising levers are city tempo on the home island and ship
+efficiency (wasted ships are as common under L0), not more pull toward new land. `seafarers_newland` stays an
+option; nothing is promoted.
+
+## Not measured / caveats
+
+- Weights above 3 and below 1 were not tried; the pilot (80 games per weight) is noisy.
+- The pace VP@r19 interval treats per-game mean VP as the unit; the other pace figures have no intervals.
+- Both fog maps use one shipped layout; the seed changes only the fog contents and dice.
+- 3-player and 5–6-player fog maps, C&K combined with fog, and human per-turn comparison were not run.
+- "Wasted ships" counts ships not on the shortest own-ship path to a later settlement; ships that only served
+  Longest Route or blocked a rival count as wasted.
+- The ad hoc position banks barely contain new-island decisions, so the behaviour-hash check for weight 0 is
+  backed by the unit tests on real Fog game positions.
