@@ -27,7 +27,7 @@ import math
 from catan_engine.expansion_builder import ExpansionBuilder, _Context, DEFAULT_WEIGHTS, COSTS, LEVELS
 from catan_engine.expansion_tactics import immediate_win
 from catan_engine.model import (Building, BuildingKind, Commodity, Edge, Hex, Knight, KnightLevel,
-                                Resource, Route, RouteKind, Terrain)
+                                Resource, Route, RouteKind, Terrain, plain_copy)
 from catan_engine.rust_backend import RustGame
 from catan_engine.seafarers import SeafarersGame
 from catan_engine.seafarers_maps import Port
@@ -146,8 +146,8 @@ def public_simulator(obs):
     g.random_desert, g.random_start = options['random_desert'], options['random_start']
     ports = tuple(Port(row['id'], tuple(row['vertices']), row['ratio'],
                        Resource[row['resource'].upper()] if row['resource'] else None) for row in v['layout']['ports'])
-    g.scenario = replace(g.scenario, ports=ports, layout=deepcopy(v['layout']))
-    g.layout = deepcopy(v['layout'])
+    g.scenario = replace(g.scenario, ports=ports, layout=plain_copy(v['layout']))
+    g.layout = plain_copy(v['layout'])
     g.board.hexes = {key: Hex(key, Terrain[h['terrain'].upper()], h['number'], tuple(h['vertices']))
                      for key, h in v['layout']['hexes'].items()}
     # Turn state: the paired-turn anchor survives into the special turn.
@@ -241,7 +241,28 @@ def barbarian_term(view, weights=VALUE_WEIGHTS):
     return 0.
 
 
+_ROUTE_LENGTHS: dict = {}
+_ROUTE_LENGTHS_LIMIT = 4096
+
+
 def route_lengths(view):
+    """Each player's longest route, cached by everything _longest_route reads: the routes (with their edges'
+    endpoints), the building and knight owners on the board, and the seats."""
+    edges = view['layout']['edges']
+    key = (tuple([(x, r['owner'], r['kind'], edges[x]['a'], edges[x]['b']) for x, r in view['routes'].items()]),
+           tuple([(x, b['owner'], b['kind']) for x, b in view['buildings'].items()]),
+           tuple([(x, k['owner']) for x, k in view.get('knights', {}).items()]),
+           tuple([p['id'] for p in view['players']]))
+    found = _ROUTE_LENGTHS.get(key)
+    if found is None:
+        found = tuple(_route_lengths(view))
+        if len(_ROUTE_LENGTHS) >= _ROUTE_LENGTHS_LIMIT:
+            del _ROUTE_LENGTHS[next(iter(_ROUTE_LENGTHS))]
+        _ROUTE_LENGTHS[key] = found
+    return list(found)
+
+
+def _route_lengths(view):
     board = SimpleNamespace(
         buildings={x: Building(b['owner'], BuildingKind[b['kind']]) for x, b in view['buildings'].items()},
         routes={x: Route(r['owner'], RouteKind[r['kind']]) for x, r in view['routes'].items()},

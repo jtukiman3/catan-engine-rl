@@ -8,7 +8,6 @@ inherit C&K phases or pieces.  Its public boundary is JSON-shaped dictionaries.
 """
 
 from collections import Counter, defaultdict
-from copy import deepcopy
 from dataclasses import dataclass, field
 from functools import lru_cache
 import random
@@ -18,7 +17,7 @@ from weakref import WeakKeyDictionary
 from .engine import Engine, IllegalAction
 from .model import (
     Board, Building, BuildingKind, Commodity, Edge, EventDie, GameState, Hex, Knight,
-    KnightLevel, Resource, Route, RouteKind, Terrain,
+    KnightLevel, Resource, Route, RouteKind, Terrain, plain_copy,
 )
 from .seafarers_maps import (GREATER_CATAN_ID, GREATER_CATAN_SUPPLY, greater_catan_hexes, randomize_board,
                              relocate_desert, supports_random_board, supports_random_desert, Port, Scenario,
@@ -168,7 +167,7 @@ class SeafarersGame:
         self.board: Board = self.scenario.board
         # Layout discovery is match state. Never mutate/share the scenario's
         # public template, especially across rooms or checkpoints.
-        self.layout = deepcopy(self.scenario.layout)
+        self.layout = plain_copy(self.scenario.layout)
         self.fog_truth = dict(self.scenario.fog_truth)
         self.discovered_fog: set[str] = set()
         self.players = [SFPlayer(i, f"Player {i + 1}", i >= 2) for i in range(player_count)]
@@ -279,7 +278,7 @@ class SeafarersGame:
         result = {
             "scenario": {"id": self.scenario.scenario_id, "title": self.scenario.title,
                          "target_score": self.target_score, "bonus_points": self.scenario.bonus_points},
-            "layout": deepcopy(self.layout),
+            "layout": plain_copy(self.layout),
             "expansions": list(self.expansions),
             "options": {"random_desert": self.random_desert, "friendly_robber": self.friendly_robber, "random_start": self.random_start,
                         "turn_rule": self.turn_rule, "domestic_trade": self.domestic_trade},
@@ -528,13 +527,18 @@ class SeafarersGame:
             return []
         result: list[dict[str, Any]] = []
         route_counts = Counter(r.kind for r in self.board.routes.values() if r.owner == player_id)
-        for edge in self.board.edges.values():
-            for kind, cost in ((RouteKind.ROAD, ROAD_COST), (RouteKind.SHIP, SHIP_COST)):
-                free_kind_ok = (self.free_route_kind is None or self.free_route_kind is kind)
-                if (route_counts[kind] < 15 and (self.phase != "road_building" or free_kind_ok)
-                        and (self.phase == "road_building" or self._has(p, cost))
-                        and self._can_place_route(player_id, edge.id, kind)):
-                    result.append({"type": "build_route", "edge": edge.id, "kind": kind.name})
+        # Per kind, everything but the edge is loop-invariant (all pure checks): decide it once.
+        buildable = [kind for kind, cost in ((RouteKind.ROAD, ROAD_COST), (RouteKind.SHIP, SHIP_COST))
+                     if route_counts[kind] < 15
+                     and (self.phase != "road_building" or self.free_route_kind is None or self.free_route_kind is kind)
+                     and (self.phase == "road_building" or self._has(p, cost))]
+        if buildable:
+            candidates = self._route_frontier_edges(player_id)
+            for edge in self.board.edges.values():
+                if edge.id in candidates:
+                    for kind in buildable:
+                        if self._can_place_route(player_id, edge.id, kind):
+                            result.append({"type": "build_route", "edge": edge.id, "kind": kind.name})
         if self.phase == "road_building":
             result.append({"type": "finish_road_building"})
             return result
@@ -542,9 +546,8 @@ class SeafarersGame:
             for source in sorted(self.board.routes):
                 route = self.board.routes[source]
                 if route.owner == player_id and route.kind is RouteKind.SHIP and route.built_turn != self.turn and self._ship_open(source):
-                    for destination in sorted(self.board.edges):
-                        if self._can_move_ship(player_id, source, destination, check_open=False):
-                            result.append({"type": "move_ship", "from_edge": source, "to_edge": destination})
+                    for destination in self._ship_move_targets(player_id, source):
+                        result.append({"type": "move_ship", "from_edge": source, "to_edge": destination})
         if sum(b.owner == player_id and b.kind is BuildingKind.SETTLEMENT for b in self.board.buildings.values()) < 5 and self._has(p, SETTLEMENT_COST):
             result += [{"type": "build_settlement", "vertex": v} for v in sorted(self.board.vertices) if self._can_settle(v)]
         if sum(b.owner == player_id and b.kind in (BuildingKind.CITY, BuildingKind.METROPOLIS)
@@ -1654,32 +1657,41 @@ class SeafarersGame:
 
     def _can_setup_edge(self, vertex: str, edge_id: str) -> bool:
         edge = self.board.edges[edge_id]
-        return bool(edge.allows) and vertex in (edge.a, edge.b) and edge_id not in self.board.pirate_blocked_edges()
+        return bool(edge.allows) and vertex in (edge.a, edge.b) and not self.board.pirate_blocks(edge_id)
 
     def _can_place_route(self, pid: int, edge_id: str, kind: RouteKind, setup: bool = False) -> bool:
-        edge = self.board.edges.get(edge_id)
-        if not edge or edge_id in self.board.routes or kind not in edge.allows:
+        board = self.board
+        edge = board.edges.get(edge_id)
+        routes = board.routes
+        if not edge or edge_id in routes or kind not in edge.allows:
             return False
-        if kind is RouteKind.SHIP and edge_id in self.board.pirate_blocked_edges():
+        if kind is RouteKind.SHIP and board.pirate_blocks(edge_id):
             return False
-        if sum(r.owner == pid and r.kind is kind for r in self.board.routes.values()) >= 15:
-            return False
+        # Pure checks, so their order is free: the cheap connection test first, the route count last.
         if setup:
-            return self.pending_setup_vertex in (edge.a, edge.b)
-        for v in (edge.a, edge.b):
-            building = self.board.buildings.get(v)
-            if building and building.owner == pid:
-                return True
-            if building and building.owner != pid:
-                continue
-            knight = self.board.knights.get(v)
-            if knight and knight.owner != pid:
-                continue
-            for adjoining in self.board.incident_edges(v):
-                route = self.board.routes.get(adjoining.id)
-                if route and route.owner == pid and route.kind is kind:
-                    return True
-        return False
+            connected = self.pending_setup_vertex in (edge.a, edge.b)
+        else:
+            connected = False
+            for v in (edge.a, edge.b):
+                building = board.buildings.get(v)
+                if building:
+                    if building.owner == pid:
+                        connected = True
+                        break
+                    continue
+                knight = board.knights.get(v)
+                if knight and knight.owner != pid:
+                    continue
+                for adjoining in board.incident_edge_ids(v):
+                    route = routes.get(adjoining)
+                    if route and route.owner == pid and route.kind is kind:
+                        connected = True
+                        break
+                if connected:
+                    break
+        if not connected:
+            return False
+        return sum(r.owner == pid and r.kind is kind for r in routes.values()) < 15
 
     def _can_move_ship(self, pid: int, source: str, target: str, *, check_open: bool = True) -> bool:
         if source == target:
@@ -1688,7 +1700,7 @@ class SeafarersGame:
         if (not route or route.owner != pid or route.kind is not RouteKind.SHIP
                 or route.built_turn == self.turn or check_open and not self._ship_open(source)):
             return False
-        if source in self.board.pirate_blocked_edges() or target in self.board.pirate_blocked_edges():
+        if self.board.pirate_blocks(source) or self.board.pirate_blocks(target):
             return False
         saved = self.board.routes.pop(source)
         try:
@@ -1701,6 +1713,52 @@ class SeafarersGame:
                 self.board.routes.pop(target, None)
         finally:
             self.board.routes[source] = saved
+
+    def _route_frontier_edges(self, pid: int) -> set[str]:
+        """Edges touching ``pid``'s buildings or route ends: a superset of every edge where
+        ``_can_place_route(pid, edge, kind)`` (not setup) can hold, since it needs one of those vertices."""
+        board = self.board
+        vertices = {v for v, b in board.buildings.items() if b.owner == pid}
+        edges = board.edges
+        for edge_id, route in board.routes.items():
+            if route.owner == pid:
+                edge = edges.get(edge_id)
+                if edge is not None:
+                    vertices.add(edge.a)
+                    vertices.add(edge.b)
+        return {edge_id for v in vertices for edge_id in board.incident_edge_ids(v)}
+
+    def _ship_move_targets(self, pid: int, source: str) -> list[str]:
+        """Every ``destination`` in sorted edge order with ``_can_move_ship(pid, source, destination,
+        check_open=False)``, for a source that already passed the owner/kind/built-turn checks.
+
+        Same results and side effects as probing each destination: the source route is lifted once
+        instead of per destination, which leaves ``board.routes`` in the same (source-last) order.
+        """
+        board = self.board
+        if board.pirate_blocks(source):
+            return []
+        routes = board.routes
+        targets = []
+        saved = routes.pop(source)
+        try:
+            for target in sorted(self._route_frontier_edges(pid)):
+                if target == source or board.pirate_blocks(target):
+                    continue
+                if not self._can_place_route(pid, target, RouteKind.SHIP):
+                    continue
+                if self.cities_knights:
+                    routes[target] = saved
+                    try:
+                        reach = self._all_knights_reach_building(pid)
+                    finally:
+                        routes.pop(target, None)
+                    if not reach:
+                        continue
+                targets.append(target)
+        finally:
+            routes[source] = saved
+        return targets
 
     def _ship_open(self, edge_id: str) -> bool:
         route = self.board.routes[edge_id]

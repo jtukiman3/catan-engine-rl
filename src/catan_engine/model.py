@@ -119,20 +119,81 @@ class Board:
     pirate_hex: str | None = None
 
     def incident_edges(self, vertex: str) -> list[Edge]:
-        return [edge for edge in self.edges.values() if vertex in (edge.a, edge.b)]
+        edges = self.edges
+        return [edges[edge_id] for edge_id in _edge_index(edges)[0].get(vertex, ())]
 
     def adjacent_hexes(self, vertex: str) -> list[Hex]:
-        return [hex_ for hex_ in self.hexes.values() if vertex in hex_.vertices]
+        hexes = self.hexes
+        return [hexes[hex_id] for hex_id in _hex_index(hexes).get(vertex, ())]
+
+    def incident_edge_ids(self, vertex: str) -> tuple[str, ...]:
+        """Ids of ``incident_edges(vertex)``, same order."""
+        return _edge_index(self.edges)[0].get(vertex, ())
+
+    def pirate_blocks(self, edge_id: str) -> bool:
+        """``edge_id in pirate_blocked_edges()`` without building the set."""
+        if self.pirate_hex is None or self.pirate_hex not in self.hexes:
+            return False
+        blocked = _edge_index(self.edges)[2].get(tuple(self.hexes[self.pirate_hex].vertices))
+        return edge_id in (blocked if blocked is not None else self.pirate_blocked_edges())
 
     def pirate_blocked_edges(self) -> set[str]:
         if self.pirate_hex is None or self.pirate_hex not in self.hexes:
             return set()
-        pirate_vertices = set(self.hexes[self.pirate_hex].vertices)
-        return {
-            edge.id
-            for edge in self.edges.values()
-            if edge.a in pirate_vertices and edge.b in pirate_vertices
-        }
+        pirate_vertices = tuple(self.hexes[self.pirate_hex].vertices)
+        incident, position, blocked = _edge_index(self.edges)
+        found = blocked.get(pirate_vertices)
+        if found is None:  # endpoints never change per id, so this depends on the hex's vertices only
+            found = {edge_id for vertex in pirate_vertices for edge_id in incident.get(vertex, ())
+                     if (edge := self.edges[edge_id]).a in pirate_vertices and edge.b in pirate_vertices}
+            # Board order, as the former full scan inserted them (keeps set iteration order identical).
+            found = blocked[pirate_vertices] = tuple(sorted(found, key=position.__getitem__))
+        return set(found)
+
+
+# Topology indexes for Board.incident_edges / adjacent_hexes. An edge's endpoints and a hex's
+# vertices never change for a given id (fog reveals, number swaps and ship lanes replace the
+# frozen value under the same id), so an index maps vertex -> ids in dict order and the current
+# objects are looked up per call. Keyed by the dict's identity; each entry holds the dict itself,
+# so an id cannot be reused while its entry exists, and a changed key count rebuilds.
+_INDEX_LIMIT = 256
+_EDGE_INDEXES: dict[int, tuple[dict, int, tuple]] = {}
+_HEX_INDEXES: dict[int, tuple[dict, int, dict[str, tuple[str, ...]]]] = {}
+
+
+def _remember(cache: dict, key: int, entry: tuple) -> None:
+    if len(cache) >= _INDEX_LIMIT:
+        del cache[next(iter(cache))]  # oldest first
+    cache[key] = entry
+
+
+def _edge_index(edges: dict[str, Edge]) -> tuple[dict[str, tuple[str, ...]], dict[str, int], dict]:
+    entry = _EDGE_INDEXES.get(id(edges))
+    if entry is not None and entry[0] is edges and entry[1] == len(edges):
+        return entry[2]
+    incident: dict[str, list[str]] = {}
+    position: dict[str, int] = {}
+    for index, (edge_id, edge) in enumerate(edges.items()):
+        position[edge_id] = index
+        incident.setdefault(edge.a, []).append(edge_id)
+        if edge.b != edge.a:
+            incident.setdefault(edge.b, []).append(edge_id)
+    value = ({vertex: tuple(ids) for vertex, ids in incident.items()}, position, {})
+    _remember(_EDGE_INDEXES, id(edges), (edges, len(edges), value))
+    return value
+
+
+def _hex_index(hexes: dict[str, Hex]) -> dict[str, tuple[str, ...]]:
+    entry = _HEX_INDEXES.get(id(hexes))
+    if entry is not None and entry[0] is hexes and entry[1] == len(hexes):
+        return entry[2]
+    adjacent: dict[str, list[str]] = {}
+    for hex_id, hex_ in hexes.items():
+        for vertex in dict.fromkeys(hex_.vertices):
+            adjacent.setdefault(vertex, []).append(hex_id)
+    value = {vertex: tuple(ids) for vertex, ids in adjacent.items()}
+    _remember(_HEX_INDEXES, id(hexes), (hexes, len(hexes), value))
+    return value
 
 
 @dataclass(slots=True)
@@ -176,3 +237,23 @@ class GameState:
     @property
     def player(self) -> PlayerState:
         return self.players[self.current_player]
+
+
+_ATOMS = (str, int, float, bool, type(None))
+
+
+def plain_copy(value):
+    """``copy.deepcopy`` for JSON-like data (dicts with atomic keys, lists, atoms), several times faster.
+
+    Anything else (tuples, sets, enums, objects) goes through ``deepcopy``. Unlike ``deepcopy`` it does
+    not preserve aliasing inside ``value``; use it only on data built without shared mutable parts.
+    """
+    kind = type(value)
+    if kind is dict:
+        return {key: (item if type(item) in _ATOMS else plain_copy(item)) for key, item in value.items()}
+    if kind is list:
+        return [item if type(item) in _ATOMS else plain_copy(item) for item in value]
+    if kind in _ATOMS:
+        return value
+    from copy import deepcopy
+    return deepcopy(value)

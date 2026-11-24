@@ -150,6 +150,92 @@ class ExpansionBuilder:
         return action
 
 
+_BOARD_CACHE: dict = {}
+_BOARD_CACHE_LIMIT = 64
+
+
+def _board_derivations(v, gold_multiplier, explore):
+    """What _Context derives from the public board alone, cached by that board's content.
+
+    The key holds every layout field read here (edge endpoints, vertex order, hex terrain/number/vertices, the
+    pirate hex, Greater Catan's unnumbered hexes, the scenario id) plus the options that change the result, so
+    a hit is the value a fresh build would give. Values are shared between contexts and must not be mutated.
+    """
+    layout = v['layout']
+    edges, hexes = layout['edges'], layout['hexes']
+    awaiting = set(v.get('greater_catan', {}).get('unnumbered_new_hexes', ()))
+    pirate = hexes.get(v.get('pirate_hex'), {})
+    key = (tuple(layout['vertices']), tuple([(eid, e['a'], e['b']) for eid, e in edges.items()]),
+           tuple([(hid, h['terrain'], h['number'], tuple(h['vertices'])) for hid, h in hexes.items()]),
+           tuple(pirate.get('vertices', [])), tuple(sorted(awaiting)), v['scenario']['id'], gold_multiplier, explore)
+    found = _BOARD_CACHE.get(key)
+    if found is not None:
+        return found
+    water_terrains = ('sea', 'fog', 'hidden') if explore else ('sea', 'fog')
+    adj = {x: [] for x in layout['vertices']}
+    for eid, e in edges.items():
+        adj[e['a']].append((e['b'], eid))
+        adj[e['b']].append((e['a'], eid))
+    production = {x: 0.0 for x in adj}
+    materials = {x: Counter() for x in adj}
+    # Greater Catan: new-island land is numbered when first reached; value it at the token supply's mean.
+    for hid, h in hexes.items():
+        pips = 6 - abs(7 - h['number']) if h['number'] else EXPECTED_NEW_PIPS if hid in awaiting else 0
+        for x in h['vertices']:
+            production[x] += pips * (gold_multiplier if h['terrain'] == 'gold' else 1)
+            if h['terrain'] in TERRAIN:
+                materials[x][TERRAIN[h['terrain']]] += pips
+    # Only land-hex boundaries join land vertices. A sea edge with land
+    # at both endpoints must not merge two distinct islands.
+    boundary_terrain = {}
+    land_adj = {x: set() for x in adj}
+    for h in hexes.values():
+        vertices = h['vertices']
+        for a, b in zip(vertices, vertices[1:] + vertices[:1]):
+            pair = frozenset((a, b))
+            boundary_terrain.setdefault(pair, []).append(h['terrain'])
+            if h['terrain'] not in water_terrains:
+                land_adj[a].add(b)
+                land_adj[b].add(a)
+    route_kinds = {}
+    pirate_vertices = pirate.get('vertices', [])
+    pirate_pairs = {frozenset((a, b)) for a, b in zip(pirate_vertices, pirate_vertices[1:] + pirate_vertices[:1])}
+    ship_edges = set()  # ship-buildable with the pirate ignored
+    for eid, edge in edges.items():
+        pair = frozenset((edge['a'], edge['b']))
+        terrains = boundary_terrain.get(pair, [])
+        kinds = set()
+        if any(t not in water_terrains for t in terrains):
+            kinds.add('ROAD')
+        water = len(terrains) == 1 or any(t in water_terrains for t in terrains)
+        if v['scenario']['id'] != 'base' and water and pair not in pirate_pairs:
+            kinds.add('SHIP')
+        # Undiscovered fog is serialised as 'hidden' and is water until discovered (lane scoring only).
+        if v['scenario']['id'] != 'base' and (water or 'hidden' in terrains):
+            ship_edges.add(eid)
+        route_kinds[eid] = kinds
+    components, island_of = [], {}
+    remaining = {x for x, neighbors in land_adj.items() if neighbors}
+    while remaining:
+        component = {remaining.pop()}
+        queue = list(component)
+        for x in queue:
+            for n in land_adj[x]:
+                if n in remaining:
+                    remaining.remove(n)
+                    component.add(n)
+                    queue.append(n)
+        components.append(component)
+        index = len(set(island_of.values()))
+        island_of.update(dict.fromkeys(component, index))
+    found = SimpleNamespace(adj=adj, production=production, materials=materials, route_kinds=route_kinds,
+                            ship_edges=ship_edges, island_of=island_of, components=components)
+    if len(_BOARD_CACHE) >= _BOARD_CACHE_LIMIT:
+        del _BOARD_CACHE[next(iter(_BOARD_CACHE))]
+    _BOARD_CACHE[key] = found
+    return found
+
+
 class _Context:
     def __init__(self, obs, weights, card_policy='scored', route_policy='greedy', token_policy='legacy',
                  port_routes=True, gold_multiplier=GOLD_MULTIPLIER, explore=0.0):
@@ -165,26 +251,15 @@ class _Context:
         self.seat = v['you']['id']
         self.hand = {**v['you']['resources'], **v['you'].get('commodities', {})}
         self.edges = v['layout']['edges']
-        self.adj = {x: [] for x in v['layout']['vertices']}
-        for eid, e in self.edges.items():
-            self.adj[e['a']].append((e['b'], eid))
-            self.adj[e['b']].append((e['a'], eid))
         self.hexes = v['layout']['hexes']
         # Undiscovered fog ('hidden') is sea in the engine until a ship reveals it. Before exploration existed the
         # context treated it as land for roads and islands and as neither for ships; explore=0 keeps that exactly.
         self.hidden = {hid for hid, h in self.hexes.items() if h['terrain'] == 'hidden'}
         self.explore = explore if self.hidden and v['scenario']['id'] != 'base' else 0.0
-        water_terrains = ('sea', 'fog', 'hidden') if self.explore else ('sea', 'fog')
-        self.production = {x: 0.0 for x in self.adj}
-        self.materials = {x: Counter() for x in self.adj}
-        # Greater Catan: new-island land is numbered when first reached; value it at the token supply's mean.
-        awaiting = set(v.get('greater_catan', {}).get('unnumbered_new_hexes', ()))
-        for hid, h in self.hexes.items():
-            pips = 6 - abs(7 - h['number']) if h['number'] else EXPECTED_NEW_PIPS if hid in awaiting else 0
-            for x in h['vertices']:
-                self.production[x] += pips * (gold_multiplier if h['terrain'] == 'gold' else 1)
-                if h['terrain'] in TERRAIN:
-                    self.materials[x][TERRAIN[h['terrain']]] += pips
+        # Board-only derivations (adjacency, production, route kinds, islands) are shared, read-only, between
+        # contexts on the same public board: see _board_derivations.
+        board = _board_derivations(v, gold_multiplier, bool(self.explore))
+        self.adj, self.production, self.materials = board.adj, board.production, board.materials
         self.buildings = v['buildings']
         self.own = {x: b for x, b in self.buildings.items() if b['owner'] == self.seat}
         self.sites = {x for x in self.adj if self.production[x] > 0 and x not in self.buildings
@@ -193,52 +268,12 @@ class _Context:
         for eid, route in v['routes'].items():
             if route['owner'] == self.seat:
                 self.connected.update((self.edges[eid]['a'], self.edges[eid]['b']))
-        # Only land-hex boundaries join land vertices. A sea edge with land
-        # at both endpoints must not merge two distinct islands.
-        boundary_terrain = {}
-        land_adj = {x: set() for x in self.adj}
-        for h in self.hexes.values():
-            vertices = h['vertices']
-            for a, b in zip(vertices, vertices[1:] + vertices[:1]):
-                pair = frozenset((a, b))
-                boundary_terrain.setdefault(pair, []).append(h['terrain'])
-                if h['terrain'] not in water_terrains:
-                    land_adj[a].add(b)
-                    land_adj[b].add(a)
-        self.route_kinds = {}
-        pirate = self.hexes.get(v.get('pirate_hex'), {})
-        pirate_vertices = pirate.get('vertices', [])
-        pirate_pairs = {frozenset((a, b)) for a, b in zip(pirate_vertices, pirate_vertices[1:] + pirate_vertices[:1])}
-        self.ship_edges = set()  # ship-buildable with the pirate ignored
-        for eid, edge in self.edges.items():
-            pair = frozenset((edge['a'], edge['b']))
-            terrains = boundary_terrain.get(pair, [])
-            kinds = set()
-            if any(t not in water_terrains for t in terrains):
-                kinds.add('ROAD')
-            water = len(terrains) == 1 or any(t in water_terrains for t in terrains)
-            if v['scenario']['id'] != 'base' and water and pair not in pirate_pairs:
-                kinds.add('SHIP')
-            # Undiscovered fog is serialised as 'hidden' and is water until discovered (lane scoring only).
-            if v['scenario']['id'] != 'base' and (water or 'hidden' in terrains):
-                self.ship_edges.add(eid)
-            self.route_kinds[eid] = kinds
+        self.route_kinds, self.ship_edges = board.route_kinds, board.ship_edges
         self.new_island = set()
-        self.island_of = {}
-        remaining = {x for x, neighbors in land_adj.items() if neighbors}
-        while remaining:
-            component = {remaining.pop()}
-            queue = list(component)
-            for x in queue:
-                for n in land_adj[x]:
-                    if n in remaining:
-                        remaining.remove(n)
-                        component.add(n)
-                        queue.append(n)
+        self.island_of = board.island_of
+        for component in board.components:
             if not component.intersection(self.own):
                 self.new_island.update(component)
-            index = len(set(self.island_of.values()))
-            self.island_of.update(dict.fromkeys(component, index))
         self.blocked_vertices = {x for x, b in self.buildings.items() if b['owner'] != self.seat}
         self.blocked_vertices.update(x for x, k in v.get('knights', {}).items() if k['owner'] != self.seat)
         self.route_cache = {}

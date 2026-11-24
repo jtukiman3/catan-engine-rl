@@ -10,6 +10,7 @@ from dataclasses import fields, is_dataclass
 from enum import Enum
 import random
 
+from .model import plain_copy
 from .seafarers import PROGRESS_DECKS
 
 
@@ -110,14 +111,14 @@ def transition_facts(before, after, actor, action, step):
 
 def filter_event(event, viewer: int | None):
     """None means public-only. Metadata and hidden identities are stripped."""
-    result = {key: deepcopy(event[key]) for key in ("step", "actor", "turn", "action", "dice", "event_die")}
+    result = {key: plain_copy(event[key]) for key in ("step", "actor", "turn", "action", "dice", "event_die")}
     if viewer not in event["action_visible_to"]:
         for key in event["private_action_fields"]:
             result["action"].pop(key, None)
     for kind, identity_keys in (("material_changes", ("materials",)), ("card_changes", ("gained", "lost"))):
         result[kind] = []
         for change in event[kind]:
-            filtered = {key: deepcopy(value) for key, value in change.items() if key != "visible_to"}
+            filtered = {key: plain_copy(value) for key, value in change.items() if key != "visible_to"}
             visible = change["visible_to"] == "public" or viewer in change["visible_to"]
             if not visible:
                 for key in identity_keys:
