@@ -635,6 +635,152 @@ def _through_desert(players: int, seed: int | None) -> Scenario:
                             frame_positions=frame, port_anchors=port_anchors, sea_ring=True)
 
 
+GREATER_CATAN_ID = "greater-catan"
+GREATER_CATAN_SALT = "greater-catan-tiles-v1"
+# Maps whose rules the native (Rust) engine does not implement; it refuses them.
+NATIVE_UNSUPPORTED_SCENARIOS = frozenset({GREATER_CATAN_ID})
+_GT, _GH, _GM, _GW, _GP, _GD, _GS = (Terrain.FOREST, Terrain.HILLS, Terrain.MOUNTAINS, Terrain.FIELDS,
+                                     Terrain.PASTURE, Terrain.DESERT, Terrain.SEA)
+# Treasures, Dragons & Adventurers (2021) p.8-9 component tables.
+GREATER_CATAN_HOME_TERRAINS = {
+    3: (_GT,) * 3 + (_GH,) * 2 + (_GM,) * 3 + (_GW,) * 3 + (_GP,) * 3,
+    4: (_GT,) * 4 + (_GH,) * 3 + (_GM,) * 3 + (_GW,) * 4 + (_GP,) * 4 + (_GD,),
+}
+GREATER_CATAN_NEW_TILES = {
+    3: (_GT,) * 3 + (_GH,) * 3 + (_GM,) * 3 + (_GW,) * 3 + (_GP,) * 2 + (_GS,) * 6,
+    4: (_GT,) * 4 + (_GH,) * 3 + (_GM,) * 4 + (_GW,) * 3 + (_GP,) * 4 + (_GD,) + (_GS,) * 7,
+}
+# The face-down new-island token supply ("number token supply").
+GREATER_CATAN_SUPPLY = {3: (3, 5, 9, 11), 4: (3, 4, 5, 9, 10)}
+# 3 players: tokens are printed on fixed home-island spaces (p.8); terrain is shuffled under them.
+_GREATER_CATAN_3P_NUMBERS = {
+    (2, 6): 6, (2, 8): 9, (3, 5): 10, (3, 7): 2, (3, 9): 4, (4, 4): 6, (4, 6): 4,
+    (4, 8): 11, (4, 10): 8, (5, 5): 9, (5, 7): 3, (5, 9): 10, (6, 6): 5, (6, 8): 8,
+}
+# Printed frame rows (starts, lengths) and gray new-island areas, pp.8-9.
+_GREATER_CATAN_FRAME = {3: ((2, 1, 0, 1, 0, 1, 2), (6, 7, 8, 7, 8, 7, 6)),
+                        4: ((2, 1, 0, 1, 0, 1, 2), (8, 9, 10, 9, 10, 9, 8))}
+_GREATER_CATAN_3P_NEW = {(0, 2), (0, 4), (0, 6), (0, 8), (0, 10), (0, 12), (1, 1), (1, 3), (1, 11), (1, 13),
+                         (2, 0), (2, 2), (2, 12), (2, 14), (4, 0), (4, 14), (5, 1), (5, 13), (6, 2), (6, 12)}
+# Printed harbors as (row, half-column, side); pointy sides 0-5 run SE, SW, W, NW, NE, E.
+# Harbor types are not legible in the diagrams, so their 2:1/3:1 tokens stay seeded.
+_GREATER_CATAN_PORTS = {
+    3: ((2, 6, 4), (3, 5, 3), (3, 9, 4), (4, 4, 2), (4, 10, 5), (5, 5, 1), (5, 9, 0), (6, 6, 0)),
+    4: ((1, 7, 4), (1, 11, 4), (2, 6, 3), (3, 5, 2), (4, 12, 5), (4, 6, 1), (5, 7, 0), (5, 11, 0)),
+}
+# The ninth 4-player harbor is printed on the frame beside a gray (shuffled) space.
+_GREATER_CATAN_4P_OUTER_PORT = (1, 17, 4)
+_POINTY_SIDE_NEIGHBORS = ((1, 1), (1, -1), (0, -2), (-1, -1), (-1, 1), (0, 2))
+# 4 players: the base game's A-R discs, counterclockwise from the upper-left corner, skipping the desert.
+_BASE_DISCS = (5, 2, 6, 3, 8, 10, 9, 12, 11, 4, 8, 10, 9, 4, 5, 6, 3, 11)
+_GREATER_CATAN_4P_SPIRAL = ((1, 7), (2, 6), (3, 5), (4, 6), (5, 7), (5, 9), (5, 11), (4, 12), (3, 13),
+                            (2, 12), (1, 11), (1, 9), (2, 8), (3, 7), (4, 8), (4, 10), (3, 11), (2, 10), (3, 9))
+
+
+def _hex_distance(a: tuple[int, int], b: tuple[int, int]) -> int:
+    dq, dr = abs(a[0] - b[0]), abs(a[1] - b[1])
+    return dq + max(0, (dr - dq) // 2)
+
+
+def greater_catan_cells(players: int) -> dict[str, Any]:
+    """Pointy (row, half-column) cells: home land, home sea, new-island area, frame sea and pirate.
+
+    Printed layouts of the 2021 rulebook pp.8-9. The pirate's "x" is the frame
+    sea just left of the middle row, which lies in the ordinary outer sea ring.
+    """
+    starts, lengths = _GREATER_CATAN_FRAME[players]
+    rows = {(q, start + 2 * i) for q, (start, length) in enumerate(zip(starts, lengths)) for i in range(length)}
+    if players == 3:
+        home, new = set(_GREATER_CATAN_3P_NUMBERS), set(_GREATER_CATAN_3P_NEW)
+    else:
+        center = (3, 9)
+        home = {cell for cell in rows if _hex_distance(cell, center) <= 2}
+        new = {cell for cell in rows if _hex_distance(cell, center) > 3}
+    return {"home": home, "sea": rows - home - new, "new": new, "frame": set(), "pirate": (3, -1)}
+
+
+def _greater_catan_ports(players: int, arrangement: dict[tuple[int, int], Terrain]) -> tuple[tuple[int, int, int], ...]:
+    """Printed harbor anchors. The ninth 4-player harbor faces a shuffled gray space;
+    when that space is sea it moves to a free home-coast edge chosen from the
+    face-up terrain (so snapshots, which keep only the terrain, rebuild it)."""
+    anchors = _GREATER_CATAN_PORTS[players]
+    if players == 3:
+        return anchors
+    q, r, _ = _GREATER_CATAN_4P_OUTER_PORT
+    if arrangement[(q, r)] is not Terrain.SEA:
+        return anchors + (_GREATER_CATAN_4P_OUTER_PORT,)
+    home = greater_catan_cells(players)["home"]
+
+    def corners(q: int, r: int, side: int) -> set[tuple[float, float]]:
+        return {(round(r * math.sqrt(3) / 2 + math.cos(math.radians(30 + 60 * i)), 3),
+                 round(1.5 * q + math.sin(math.radians(30 + 60 * i)), 3)) for i in (side, (side + 1) % 6)}
+
+    used = set().union(*(corners(*anchor) for anchor in anchors))
+    free = [(q, r, side) for q, r in sorted(home) for side, (dq, dr) in enumerate(_POINTY_SIDE_NEIGHBORS)
+            if (q + dq, r + dr) not in home and not corners(q, r, side) & used]
+    rng = random.Random("harbor:" + ",".join(arrangement[p].name for p in sorted(arrangement)))
+    return anchors + (rng.choice(free),)
+
+
+def greater_catan_arrangement(players: int, seed: int | None) -> dict[tuple[int, int], Terrain]:
+    """Seeded face-up terrain for the home island and the new-island area (sea included)."""
+    cells = greater_catan_cells(players)
+    rng = _board_rng(seed, GREATER_CATAN_SALT) if seed is not None else random.Random()
+    home, new = list(GREATER_CATAN_HOME_TERRAINS[players]), list(GREATER_CATAN_NEW_TILES[players])
+    rng.shuffle(home)
+    rng.shuffle(new)
+    key = lambda p: (p[0], p[1])
+    return {**dict(zip(sorted(cells["home"], key=key), home)), **dict(zip(sorted(cells["new"], key=key), new))}
+
+
+def greater_catan_home_numbers(players: int, arrangement: dict[tuple[int, int], Terrain]) -> dict[tuple[int, int], int | None]:
+    """Home-island tokens: printed spaces at 3 players, the base A-R spiral at 4 players."""
+    if players == 3:
+        return dict(_GREATER_CATAN_3P_NUMBERS)
+    discs = iter(_BASE_DISCS)
+    return {pos: None if arrangement[pos] is Terrain.DESERT else next(discs) for pos in _GREATER_CATAN_4P_SPIRAL}
+
+
+def _greater_catan(players: int, seed: int | None,
+                   arrangement: dict[tuple[int, int], Terrain] | None = None) -> Scenario:
+    cells = greater_catan_cells(players)
+    if arrangement is None:
+        arrangement = greater_catan_arrangement(players, seed)
+    from collections import Counter
+    if (set(arrangement) != cells["home"] | cells["new"]
+            or Counter(arrangement[p] for p in cells["home"]) != Counter(GREATER_CATAN_HOME_TERRAINS[players])
+            or Counter(arrangement[p] for p in cells["new"]) != Counter(GREATER_CATAN_NEW_TILES[players])):
+        raise ValueError("Greater Catan terrain differs from the scenario inventory")
+    numbers = greater_catan_home_numbers(players, arrangement)
+    specs: dict[tuple[int, int], tuple[Terrain, int | None]] = {
+        pos: (arrangement[pos], numbers[pos]) for pos in cells["home"]}
+    specs.update((pos, (terrain, None)) for pos, terrain in arrangement.items()
+                 if pos in cells["new"] and terrain is not Terrain.SEA)
+    new_land = {pos: spec for pos, spec in specs.items() if pos in cells["new"]}
+    regions = {"main": set(cells["home"])}
+    for name, component in _islands(new_land, GREATER_CATAN_ID).items():
+        regions["new-" + name.removeprefix("island-")] = component
+    scenario = _assemble_custom(
+        GREATER_CATAN_ID, "Greater Catan", players, seed, cells["home"] | cells["sea"] | cells["new"], specs,
+        regions, start_regions=frozenset({"main"}), target_score=18, bonus_points=0,
+        port_count=8 if players == 3 else 9, port_regions=frozenset({"main"}),
+        pirate_position=cells["pirate"], frame_positions=cells["frame"],
+        port_anchors=_greater_catan_ports(players, arrangement), pointy=True, sea_ring=True)
+    # The robber starts on the home desert; the 3-player inventory has none, so it waits off the board.
+    home_desert = [f"h_q{q}_r{r}" for q, r in sorted(cells["home"]) if arrangement[(q, r)] is Terrain.DESERT]
+    scenario.board.robber_hex = home_desert[0] if home_desert else None
+    for pos in cells["home"] | set(new_land):
+        scenario.layout["hexes"][f"h_q{pos[0]}_r{pos[1]}"]["greater_catan"] = "home" if pos in cells["home"] else "new"
+    return scenario
+
+
+def greater_catan_hexes(scenario: Scenario) -> tuple[frozenset[str], frozenset[str]]:
+    """(home-island land hexes, new-island land hexes) of a Greater Catan scenario."""
+    marks = {hid: h.get("greater_catan") for hid, h in scenario.layout["hexes"].items()}
+    return (frozenset(hid for hid, mark in marks.items() if mark == "home"),
+            frozenset(hid for hid, mark in marks.items() if mark == "new"))
+
+
 def supports_random_desert(scenario_id: str, players: int) -> bool:
     return (scenario_id == "base" and players in (3, 4)) or (scenario_id == "new-shores" and players == 4)
 
@@ -765,10 +911,16 @@ def randomize_board(scenario: Scenario, board_seed: int) -> None:
 
 
 def build_scenario(scenario_id: str, player_count: int, seed: int | None = None) -> Scenario:
-    if scenario_id not in {"base", "new-shores", "four-islands", "through-the-desert", "oceania", "fog-islands"}:
+    if scenario_id not in {"base", "new-shores", "four-islands", "through-the-desert", "oceania", "fog-islands",
+                           GREATER_CATAN_ID}:
         raise ValueError(f"unknown Seafarers scenario: {scenario_id!r}")
-    if type(player_count) is not int or player_count not in ({3, 4} if scenario_id == "oceania" else {3, 4, 5, 6}):
-        raise ValueError("Oceania requires 3 or 4 players" if scenario_id == "oceania" else "this map supports 3 to 6 players")
+    if type(player_count) is not int or player_count not in ({3, 4} if scenario_id in ("oceania", GREATER_CATAN_ID)
+                                                             else {3, 4, 5, 6}):
+        raise ValueError("Oceania requires 3 or 4 players" if scenario_id == "oceania"
+                         else "Greater Catan has official rules for 3 or 4 players only" if scenario_id == GREATER_CATAN_ID
+                         else "this map supports 3 to 6 players")
+    if scenario_id == GREATER_CATAN_ID:
+        return _greater_catan(player_count, seed)
     if scenario_id == "base":
         return _base(player_count, seed)
     if player_count >= 5:
@@ -790,4 +942,6 @@ SCENARIO_METADATA = (
     {"id": "through-the-desert", "title": "Through the Desert", "player_counts": (3, 4, 5, 6), "target_score": 14},
     {"id": "oceania", "title": "Oceania (adapted layout)", "player_counts": (3, 4), "target_score": 12},
     {"id": "fog-islands", "title": "The Fog Islands", "player_counts": (3, 4, 5, 6), "target_score": 12},
+    # Python rules only: the native backend rejects it (rust_backend.NATIVE_UNSUPPORTED_SCENARIOS).
+    {"id": GREATER_CATAN_ID, "title": "Greater Catan", "player_counts": (3, 4), "target_score": 18},
 )

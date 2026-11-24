@@ -20,7 +20,8 @@ from .model import (
     Board, Building, BuildingKind, Commodity, Edge, EventDie, GameState, Hex, Knight,
     KnightLevel, Resource, Route, RouteKind, Terrain,
 )
-from .seafarers_maps import (randomize_board, relocate_desert, supports_random_board, supports_random_desert, Port, Scenario,
+from .seafarers_maps import (GREATER_CATAN_ID, GREATER_CATAN_SUPPLY, greater_catan_hexes, randomize_board,
+                             relocate_desert, supports_random_board, supports_random_desert, Port, Scenario,
                              build_scenario)
 
 
@@ -231,6 +232,23 @@ class SeafarersGame:
         self.commercial_harbor_targets: set[int] = set()
         self.next_trade_id = 1
         self.public_log: list[str] = [f"{self.scenario.title} started."]
+        if scenario_id == GREATER_CATAN_ID:
+            # Instance state only on this map, so every other game keeps its exact fingerprint.
+            # The face-down supply is drawn from the front; its order is never shown.
+            self.number_supply: list[int] = list(GREATER_CATAN_SUPPLY[player_count])
+            self.rng.shuffle(self.number_supply)
+            self.pending_numbering: list[str] = []
+            self.numbering_resume_phase = "action"
+            self.numbering_resume_actors: list[int] = []
+
+    @property
+    def greater_catan(self) -> bool:
+        return self.scenario.scenario_id == GREATER_CATAN_ID
+
+    @property
+    def city_limit(self) -> int:
+        # Greater Catan adds the 4 Treasures, Dragons & Adventurers cities per player.
+        return 8 if self.greater_catan else 4
 
     # ---------- public JSON boundary ----------
 
@@ -318,6 +336,18 @@ class SeafarersGame:
             "pending_trade": self._trade_view(player_id),
             "log": self.public_log[-100:],
         }
+        if self.greater_catan:
+            home, new = greater_catan_hexes(self.scenario)
+            result["scenario"]["city_limit"] = self.city_limit
+            result["greater_catan"] = {
+                "supply_count": len(self.number_supply),
+                "home_tokens": sum(self.board.hexes[h].number is not None for h in home),
+                "unnumbered_new_hexes": sorted(h for h in new if self._awaits_number(h)),
+                "depleted_home_hexes": sorted(h for h in home if self.board.hexes[h].number is None
+                                              and self.board.hexes[h].terrain is not Terrain.DESERT),
+                "pending_hexes": list(self.pending_numbering),
+                "rules_relaxed": (self._number_token_moves()[1] if self.phase == "choose_number_token" else None),
+            }
         if self.cities_knights:
             result.update({
                 "event_die": self.last_event,
@@ -485,6 +515,10 @@ class SeafarersGame:
                     for v in self._knight_retreats(pending.get("owner", -1), pending.get("origin", ""))]
         if self.phase == "progress_choice":
             return self._progress_choice_actions(player_id)
+        if self.phase == "choose_number_token":
+            return [{"type": "move_number_token", "hex": source, "destination_hex": target,
+                     "number": self.board.hexes[source].number}
+                    for source, target in self._number_token_moves()[0]]
         if self.phase == "trade_response":
             result = [{"type": "reject_trade", "id": self.pending_trade["id"]}]
             if all(self.pending_trade["receive"][item] <= self._material_hand(p, item) for item in MATERIALS):
@@ -514,7 +548,7 @@ class SeafarersGame:
         if sum(b.owner == player_id and b.kind is BuildingKind.SETTLEMENT for b in self.board.buildings.values()) < 5 and self._has(p, SETTLEMENT_COST):
             result += [{"type": "build_settlement", "vertex": v} for v in sorted(self.board.vertices) if self._can_settle(v)]
         if sum(b.owner == player_id and b.kind in (BuildingKind.CITY, BuildingKind.METROPOLIS)
-               for b in self.board.buildings.values()) < 4 and self._has(p, CITY_COST):
+               for b in self.board.buildings.values()) < self.city_limit and self._has(p, CITY_COST):
             result += [{"type": "build_city", "vertex": v} for v, b in self.board.buildings.items() if b.owner == player_id and b.kind is BuildingKind.SETTLEMENT]
         if not self.cities_knights and self.development_deck and self._has(p, DEVELOPMENT_COST):
             result.append({"type": "buy_development"})
@@ -624,7 +658,7 @@ class SeafarersGame:
                 elif card == "MEDICINE":
                     if (self._has(self.players[pid], {Resource.ORE: 2, Resource.GRAIN: 1})
                             and sum(b.owner == pid and b.kind in (BuildingKind.CITY, BuildingKind.METROPOLIS)
-                                    for b in self.board.buildings.values()) < 4):
+                                    for b in self.board.buildings.values()) < self.city_limit):
                         result += [{**base, "vertex": v} for v, b in self.board.buildings.items()
                                    if b.owner == pid and b.kind is BuildingKind.SETTLEMENT]
                 elif card == "MERCHANT":
@@ -759,6 +793,7 @@ class SeafarersGame:
             self.phase = "setup_settlement"
         if gold:
             self._begin_discovery_gold(pid, gold)
+        self._number_new_land(pid, edge)
 
     def _act_roll(self, pid: int, a: dict[str, Any]) -> None:
         self._require_phase("roll")
@@ -1125,6 +1160,7 @@ class SeafarersGame:
             self.free_route_kind = None
         if gold:
             self._begin_discovery_gold(pid, gold)
+        self._number_new_land(pid, edge)
 
     def _act_finish_road_building(self, pid: int, a: dict[str, Any]) -> None:
         self._require_phase("road_building")
@@ -1143,6 +1179,7 @@ class SeafarersGame:
         gold = self._discover_from_ship(pid, target)
         if gold:
             self._begin_discovery_gold(pid, gold)
+        self._number_new_land(pid, target)
 
     def _act_build_settlement(self, pid: int, a: dict[str, Any]) -> None:
         self._require_phase("action")
@@ -1159,7 +1196,8 @@ class SeafarersGame:
             p.settled_islands.add(island)
             if island not in p.home_islands:
                 p.island_points += self.scenario.bonus_points
-                self.public_log.append(f"Player {pid + 1} settled a new island (+{self.scenario.bonus_points} VP).")
+                if self.scenario.bonus_points or not self.greater_catan:  # Greater Catan has no island bonus
+                    self.public_log.append(f"Player {pid + 1} settled a new island (+{self.scenario.bonus_points} VP).")
 
     def _act_build_city(self, pid: int, a: dict[str, Any]) -> None:
         self._require_phase("action")
@@ -1168,7 +1206,7 @@ class SeafarersGame:
         if not building or building.owner != pid or building.kind is not BuildingKind.SETTLEMENT:
             raise IllegalAction("a city upgrades your settlement")
         if sum(b.owner == pid and b.kind in (BuildingKind.CITY, BuildingKind.METROPOLIS)
-               for b in self.board.buildings.values()) >= 4:
+               for b in self.board.buildings.values()) >= self.city_limit:
             raise IllegalAction("no city pieces remain")
         self._pay(self.players[pid], CITY_COST)
         building.kind = BuildingKind.CITY
@@ -1888,6 +1926,106 @@ class SeafarersGame:
             self.public_log.append(f"Player {pid + 1} discovered {terrain.name.lower()}.")
         return gold
 
+    # ---------- Greater Catan depletion rule ----------
+
+    def _awaits_number(self, hex_id: str) -> bool:
+        """New-island land other than the desert that has no number token yet.
+
+        Only new-island hexes qualify, so a depleted home hex is never renumbered.
+        """
+        tile = self.board.hexes[hex_id]
+        return (tile.number is None and tile.terrain not in (Terrain.SEA, Terrain.DESERT)
+                and hex_id in greater_catan_hexes(self.scenario)[1])
+
+    def _set_number(self, hex_id: str, number: int | None) -> None:
+        old = self.board.hexes[hex_id]
+        self.board.hexes[hex_id] = Hex(old.id, old.terrain, number, old.vertices)
+        self.layout["hexes"][hex_id]["number"] = number
+
+    def _home_token_hexes(self) -> list[str]:
+        return [h for h in sorted(greater_catan_hexes(self.scenario)[0]) if self.board.hexes[h].number is not None]
+
+    def _number_new_land(self, pid: int, edge_id: str) -> None:
+        """A road or ship reaching a corner of unnumbered new-island land numbers that hex.
+
+        Tokens come from the face-down supply (several reached hexes in hex-ID
+        order); once it is empty, ``pid`` moves a home-island token for each
+        remaining hex (``choose_number_token``), then the interrupted phase resumes.
+        """
+        if not self.greater_catan:
+            return
+        edge = self.board.edges[edge_id]
+        reached = {edge.a, edge.b}
+        waiting = []
+        for hex_id in sorted(greater_catan_hexes(self.scenario)[1]):
+            if (hex_id in self.pending_numbering or not self._awaits_number(hex_id)
+                    or not reached.intersection(self.board.hexes[hex_id].vertices)):
+                continue
+            if self.number_supply:
+                number = self.number_supply.pop(0)
+                self._set_number(hex_id, number)
+                self.public_log.append(f"Player {pid + 1} drew a {number} from the number token supply.")
+            else:
+                waiting.append(hex_id)
+        if waiting and self._home_token_hexes():
+            if self.phase != "choose_number_token":
+                self.numbering_resume_phase = self.phase
+                self.numbering_resume_actors = list(self.acting_players)
+            self.pending_numbering.extend(waiting)
+            self.phase, self.acting_players = "choose_number_token", [pid]
+
+    def _number_token_moves(self) -> tuple[list[tuple[str, str]], int | None]:
+        """Legal (home source, new-island target) pairs and how many rules were relaxed.
+
+        Rules: (1) no adjacent 6/8 on the new islands; (2) the source touches
+        your settlement or city; (3) every settlement or city on the source keeps
+        a numbered other neighboring hex. If no move keeps all three, rule 1 is
+        dropped, then rules 1-2, then all three.
+        """
+        if not self.greater_catan or not self.pending_numbering or not self.acting_players:
+            return [], None
+        pid = self.acting_players[0]
+        _, new = greater_catan_hexes(self.scenario)
+        hexes = self.board.hexes
+
+        def no_red_neighbor(source: str, target: str) -> bool:
+            if hexes[source].number not in (6, 8):
+                return True
+            return not any(hexes[other].number in (6, 8) and len(set(hexes[target].vertices) & set(hexes[other].vertices)) == 2
+                           for other in new if other != target)
+
+        def owner_adjacent(source: str, target: str) -> bool:
+            return any((b := self.board.buildings.get(v)) is not None and b.owner == pid for v in hexes[source].vertices)
+
+        def neighbors_keep_numbers(source: str, target: str) -> bool:
+            return all(any(h.id != source and h.number is not None for h in self.board.adjacent_hexes(v))
+                       for v in hexes[source].vertices if v in self.board.buildings)
+
+        rules = (no_red_neighbor, owner_adjacent, neighbors_keep_numbers)
+        pairs = [(source, target) for target in self.pending_numbering for source in self._home_token_hexes()]
+        for relaxed in range(len(rules) + 1):
+            legal = [pair for pair in pairs if all(rule(*pair) for rule in rules[relaxed:])]
+            if legal:
+                return legal, relaxed
+        return [], None
+
+    def _act_move_number_token(self, pid: int, a: dict[str, Any]) -> None:
+        self._require_phase("choose_number_token")
+        source, target = self._string(a, "hex"), self._string(a, "destination_hex")
+        moves, relaxed = self._number_token_moves()
+        number = self.board.hexes[source].number if source in self.board.hexes else None
+        if (source, target) not in moves or a.get("number", number) != number:
+            raise IllegalAction("illegal number token move")
+        self._set_number(source, None)
+        self._set_number(target, number)
+        self.pending_numbering.remove(target)
+        self.public_log.append(f"Player {pid + 1} moved a {number} from the home island to a new island"
+                               + (f" (rules 1-{relaxed} relaxed)." if relaxed > 1 else " (rule 1 relaxed)."
+                                  if relaxed == 1 else "."))
+        if not self.pending_numbering or not self._home_token_hexes():
+            self.pending_numbering.clear()
+            self.phase, self.acting_players = self.numbering_resume_phase, list(self.numbering_resume_actors)
+
     def _map_discovered_land(self, hex_id: str) -> None:
         """Attach revealed land to its edge-connected scoring region."""
         discovered = self.board.hexes[hex_id]
@@ -1985,6 +2123,10 @@ class SeafarersGame:
         if self.winner is not None or self.classic_special_build:
             return
         if actor == self.current_player and self._score(actor, reveal_vp=True) >= self.target_score:
+            if self.greater_catan:
+                # A winning route can also reach new land. Victory ends the
+                # game immediately, so there is no outstanding token choice.
+                self.pending_numbering.clear()
             self.winner = actor; self.phase = "game_over"; self.acting_players = []
             self.public_log.append(f"Player {actor + 1} won the game.")
 

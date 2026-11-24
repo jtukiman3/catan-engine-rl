@@ -4,24 +4,64 @@ from pathlib import Path
 from .builder import BuildPolicy
 from .expansion_builder import ExpansionBuilder
 
+# Builder-family kinds that play Base games only (no expansions).
+BASE_ONLY_KINDS = ('builder-tuned', 'builder-classic')
 
-def playable_builder(scenario, expansions, seed):
+
+def playable_builder(scenario, expansions, seed, *, learned_setup=True):
+    """The room Builder. ``learned_setup=False`` returns the Base + C&K Builder without the learned
+    setup wrapper (the pre-2026-10-19 room bot, kept as the control arm in initial_placement)."""
     if scenario == 'base' and not expansions:
-        return BuildPolicy(seed)
+        # Tuned weights plus port-aware planning: +5.2 pp (4p) and +7.5 pp (3p) over the
+        # tuned Builder (docs/benchmarks/port-value-2026-10-17.md). Plain BuildPolicy is
+        # still selectable as 'builder-classic'.
+        from .builder_params import port_route_tuned
+        return port_route_tuned(seed)
     mode = ('cities_knights' if scenario == 'base' else 'combined') if 'cities_knights' in expansions else 'seafarers'
     # Seafarers-only rooms use marginal route scoring (docs/benchmarks/seafarers-routes-2026-10-17.md);
     # C&K modes keep greedy routes until measured.
     options = dict(route_policy='marginal') if mode == 'seafarers' else {}
-    return ExpansionBuilder.load(Path(__file__).with_name('models') / f'builder-{mode}.json', seed, **options)
+    builder = ExpansionBuilder.load(Path(__file__).with_name('models') / f'builder-{mode}.json', seed, **options)
+    if learned_setup and mode == 'cities_knights':
+        # Base + C&K rooms pick setup settlements with the fitted 'ck-builder' weights; every later
+        # decision is the checkpoint Builder's. +8.7 pp [+6.5, +11.0] over 2000 games
+        # (docs/benchmarks/initial-placement-learned-setup-2026-10-18.md).
+        from .initial_placement_learned import LearnedSetup
+        return LearnedSetup(builder, seed, 'ck-builder', mode='ck')
+    return builder
 
 
 def playable_bot(kind, scenario, expansions, seed):
-    """A playable Builder-family policy: ``builder`` or ``builder-tuned`` (Base only)."""
-    if kind == 'builder-tuned':
+    """A playable Builder-family policy: ``builder``, or (Base only) ``builder-tuned`` / ``builder-classic``."""
+    if kind in BASE_ONLY_KINDS:
         if scenario != 'base' or expansions:
-            raise ValueError('the tuned Builder plays Base games only')
+            raise ValueError(f'the {"tuned" if kind == "builder-tuned" else "classic"} Builder plays Base games only')
+        if kind == 'builder-classic':
+            return BuildPolicy(seed)
         from .builder_params import tuned_fixed
         return tuned_fixed(seed)
     if kind != 'builder':
         raise ValueError(f'unknown Builder kind {kind!r}')
     return playable_builder(scenario, expansions, seed)
+
+
+def playable_mcts(scenario, expansions, seed, *, learned_setup=True):
+    """The room MCTS. Base + C&K rooms pick setup settlements with the fitted 'ck-builder' weights (+12.8 pp
+    [+7.5, +17.8] over plain MCTS, docs/benchmarks/ck-search-2026-10-19.md on branch ck-search); every later
+    decision is SearchPolicy's. ``learned_setup=False`` returns plain SearchPolicy."""
+    from .expansion_mcts import SearchPolicy
+    policy = SearchPolicy(seed)
+    if learned_setup and scenario == 'base' and list(expansions) == ['cities_knights']:
+        from .initial_placement_learned import LearnedSetup
+        return LearnedSetup(policy, seed, 'ck-builder', mode='ck')
+    return policy
+
+
+def ck_room_builder(seed):
+    """Experiment factory: the Base + C&K room Builder (learned setup + checkpoint Builder)."""
+    return playable_builder('base', ['cities_knights'], seed)
+
+
+def ck_room_mcts(seed):
+    """Experiment factory: the Base + C&K room MCTS (learned setup + SearchPolicy)."""
+    return playable_mcts('base', ['cities_knights'], seed)

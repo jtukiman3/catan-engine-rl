@@ -1,0 +1,34 @@
+{
+  "name": "port-route-fi-4p",
+  "question": "Rung 1 (port_gain on settlement/city sites only) was null in every mode (base +0.5pp, C&K -0.6pp, New Shores +0.8pp; CIs span 0) because the term only acted on sites already reachable. Arm A, Four Islands: on seeded random 4-player Four Islands boards, every seat rotation, does the Seafarers room Builder (marginal routes) with port value on sites and route targets (port_route_seafarers) win more often than the room Builder (seafarers_marginal)? Pre-registered: 'better' only if the 95% CI of win_rate_excess excludes 0 on the positive side; no default promotion from this run. Secondary (mechanism): settlements/cities on port vertices, port-trade counts, first port settlement turn (from replays).",
+  "primary_metric": "win_rate_excess",
+  "rules": {
+    "scenario": "four-islands",
+    "players": 4,
+    "cities_knights": false,
+    "target_vp": null,
+    "domestic_trade": true,
+    "turn_rule": "paired",
+    "max_steps": 5000
+  },
+  "boards": {
+    "mode": "random",
+    "count": 100,
+    "seed": 20261018
+  },
+  "dice_per_board": 1,
+  "lineup": [
+    "catan_engine.expansion_builder:port_route_seafarers",
+    "catan_engine.expansion_builder:port_route_seafarers",
+    "catan_engine.expansion_builder:seafarers_marginal",
+    "catan_engine.expansion_builder:seafarers_marginal"
+  ],
+  "seating": "all_rotations",
+  "backend": "python",
+  "workers": 6,
+  "record": {
+    "replays": true,
+    "decision_timing": true
+  },
+  "artifacts": []
+}

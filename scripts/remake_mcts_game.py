@@ -43,7 +43,7 @@ def main():
     parser.add_argument('--no-open', action='store_true')
     parser.add_argument('--scenario', default='new-shores', help='base or new-shores (default: new-shores)')
     parser.add_argument('--bots', default='mcts,mcts,mcts',
-                        help='comma-separated policy per bot seat, in seat order: local, builder, builder-tuned, mcts, jev')
+                        help='comma-separated policy per bot seat, in seat order: local, builder, builder-tuned, builder-classic, mcts, jev')
     parser.add_argument('--domestic-trade', action='store_true', help='allow player-to-player trade offers')
     args = parser.parse_args()
     bots = tuple(x.strip() for x in args.bots.split(',') if x.strip())

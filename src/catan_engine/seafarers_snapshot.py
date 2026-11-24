@@ -16,14 +16,16 @@ from typing import Any, get_args, get_origin, get_type_hints
 
 from .model import Board, Building, BuildingKind, Commodity, Edge, Hex, Resource, Route, RouteKind, Terrain
 from .seafarers import DEVELOPMENT_DECK, PROGRESS_DECKS, SFPlayer, SeafarersGame
-from .seafarers_maps import Port, Scenario, relocate_desert
+from .seafarers_maps import (GREATER_CATAN_ID, GREATER_CATAN_SUPPLY, Port, Scenario, _greater_catan,
+                             greater_catan_cells, greater_catan_hexes, relocate_desert)
 
 FORMAT = "catan-seafarers-test-case"
 VERSION = 1
 MAX_BYTES = 900_000
-SCENARIOS = {"base", "new-shores", "four-islands", "through-the-desert", "oceania", "fog-islands"}
+SCENARIOS = {"base", "new-shores", "four-islands", "through-the-desert", "oceania", "fog-islands", GREATER_CATAN_ID}
+THREE_FOUR_ONLY = {"oceania", GREATER_CATAN_ID}
 PHASES = {"setup_settlement", "setup_route", "roll", "action", "discard", "move_token",
-          "steal", "choose_gold", "road_building", "trade_response", "game_over"}
+          "steal", "choose_gold", "road_building", "trade_response", "choose_number_token", "game_over"}
 CLASSES = {cls.__name__: cls for cls in (Board, Building, Edge, Hex, Route, SFPlayer, Port, Scenario)}
 ENUMS = {cls.__name__: cls for cls in (Resource, Commodity, Terrain, RouteKind, BuildingKind)}
 
@@ -55,8 +57,11 @@ GAME_TYPES = {
     "free_route_kind": type(None), "commercial_harbor_targets": set[int],
     "next_trade_id": int, "public_log": list[str],
 }
-# Instance fields present only on some games: ``board_seed`` exists only on a seeded random board.
-OPTIONAL_GAME_TYPES = {"board_seed": int}
+# Instance fields present only on some games: ``board_seed`` exists only on a seeded random board,
+# the number-token fields only (and always) on Greater Catan.
+GREATER_CATAN_TYPES = {"number_supply": list[int], "pending_numbering": list[str],
+                       "numbering_resume_phase": str, "numbering_resume_actors": list[int]}
+OPTIONAL_GAME_TYPES = {"board_seed": int, **GREATER_CATAN_TYPES}
 
 
 def _require(condition, message):
@@ -229,13 +234,25 @@ def _validate(game, baseline):
         if game.scenario.allow_ships and (len(adjacent) == 1 or any(h.terrain is Terrain.SEA for h in adjacent)):
             allowed.add(RouteKind.SHIP)
         _require(edge.allows == frozenset(allowed), "route terrain permissions mismatch")
+    home, new = (greater_catan_hexes(baseline.scenario) if baseline.scenario.scenario_id == GREATER_CATAN_ID
+                 else (frozenset(), frozenset()))
     for hid, hex_ in game.board.hexes.items():
         _require(hex_.id == hid and hex_.vertices == baseline.board.hexes[hid].vertices, "invalid hex topology")
-        if hid not in baseline.fog_truth:
-            _require((hex_.terrain, hex_.number) == (baseline.board.hexes[hid].terrain, baseline.board.hexes[hid].number),
+        expected = baseline.board.hexes[hid]
+        if hid in home:
+            # A home token may have moved to a new island; its hex never gains another.
+            _require(hex_.terrain is expected.terrain and hex_.number in (expected.number, None),
+                     "home terrain or number differs from scenario")
+        elif hid in new:
+            _require(hex_.terrain is expected.terrain and (hex_.number is None or hex_.terrain is not Terrain.DESERT),
+                     "new-island terrain differs from scenario")
+        elif hid not in baseline.fog_truth:
+            _require((hex_.terrain, hex_.number) == (expected.terrain, expected.number),
                      "fixed terrain or number differs from scenario")
+        # Greater Catan land may lack a token: new land until reached, home land once depleted.
         _require(hex_.number is None if hex_.terrain in {Terrain.SEA, Terrain.DESERT}
-                 else type(hex_.number) is int and hex_.number in {2, 3, 4, 5, 6, 8, 9, 10, 11, 12}, "invalid number token")
+                 else (hex_.number is None and hid in home | new)
+                 or type(hex_.number) is int and hex_.number in {2, 3, 4, 5, 6, 8, 9, 10, 11, 12}, "invalid number token")
     _require(game.fog_truth == game.scenario.fog_truth and set(game.fog_truth) == set(baseline.fog_truth), "fog catalog mismatch")
     _require(Counter(terrain for terrain, _ in game.fog_truth.values()) ==
              Counter(terrain for terrain, _ in baseline.fog_truth.values()), "fog terrain pool differs from scenario")
@@ -309,7 +326,7 @@ def _validate(game, baseline):
         _require(player.commodities == baseline.players[index].commodities and not player.progress_cards
                  and player.improvements == baseline.players[index].improvements and player.defender_points == 0
                  and player.progress_vp == 0 and player.merchant_fleet is None, "Cities & Knights player state unsupported")
-        for kind, limit in ((BuildingKind.SETTLEMENT, 5), (BuildingKind.CITY, 4)):
+        for kind, limit in ((BuildingKind.SETTLEMENT, 5), (BuildingKind.CITY, game.city_limit)):
             _require(sum(b.owner == index and b.kind is kind for b in game.board.buildings.values()) <= limit, "building piece limit exceeded")
         for kind in RouteKind:
             _require(sum(r.owner == index and r.kind is kind for r in game.board.routes.values()) <= 15, "route piece limit exceeded")
@@ -403,10 +420,69 @@ def _validate(game, baseline):
                       else game.acting_players == [game.pending_trade["to"]]), "invalid trade actor")
     else:
         _require(game.pending_trade is None, "trade outside response phase")
+    _validate_greater_catan(game, baseline, home, new)
     # No hidden state should reach the ordinary JSON view or crash its renderer.
     probe = deepcopy(game)
     for pid in range(n):
         probe.view(pid)
+
+
+def _validate_greater_catan(game, baseline, home, new):
+    """Token conservation and the pending home-token choice of the depletion rule."""
+    present = set(GREATER_CATAN_TYPES) & set(vars(game))
+    if not game.greater_catan:
+        _require(not present, "number-token state outside Greater Catan")
+        _require(game.phase != "choose_number_token", "number-token phase outside Greater Catan")
+        return
+    _require(present == set(GREATER_CATAN_TYPES), "missing Greater Catan number-token state")
+    n, hexes = len(game.players), game.board.hexes
+    on_board = Counter(hexes[h].number for h in home | new if hexes[h].number is not None)
+    printed = Counter(baseline.board.hexes[h].number for h in home if baseline.board.hexes[h].number is not None)
+    _require(on_board + Counter(game.number_supply) == printed + Counter(GREATER_CATAN_SUPPLY[n]),
+             "number tokens are not conserved")
+    depleted = any(hexes[h].number is None and baseline.board.hexes[h].number is not None for h in home)
+    _require(not depleted or not game.number_supply, "home tokens moved while the supply had tokens")
+    pending = game.pending_numbering
+    _require(len(set(pending)) == len(pending) and all(game._awaits_number(h) for h in pending),
+             "invalid pending number-token hexes")
+    seat = lambda pid: type(pid) is int and 0 <= pid < n
+    _require(all(seat(p) for p in game.numbering_resume_actors), "invalid number-token resume actors")
+    if game.phase != "choose_number_token":
+        _require(not pending, "pending number tokens outside their choice")
+        return
+    resume = game.numbering_resume_phase
+    _require(bool(pending) and not game.number_supply and bool(game._home_token_hexes()),
+             "number-token choice without an empty supply and a home token")
+    _require(resume in {"setup_settlement", "roll", "action", "road_building", "choose_gold"},
+             "invalid number-token resume phase")
+    if resume == "setup_settlement":
+        _require(0 < game.setup_index < 2 * n
+                 and game.acting_players == [game.setup_order[game.setup_index - 1]]
+                 and game.current_player == game.setup_order[game.setup_index]
+                 and game.numbering_resume_actors == [game.current_player], "invalid setup number-token choice")
+    else:
+        _require(game.acting_players == [game.current_player], "invalid number-token chooser")
+        expected = sorted(game.pending_gold) if resume == "choose_gold" else [game.current_player]
+        _require(game.numbering_resume_actors == expected
+                 and (resume != "road_building" or game.free_routes > 0), "invalid number-token continuation")
+
+
+def _greater_catan_baseline(state, players):
+    """The canonical scenario for this snapshot's face-up terrain (its tokens follow from it)."""
+    board = state.get("board") if type(state) is dict else None
+    _require(isinstance(board, Board) and type(board.hexes) is dict, "invalid board")
+    arrangement = {}
+    for q, r in greater_catan_cells(players)["home"] | greater_catan_cells(players)["new"]:
+        hex_ = board.hexes.get(f"h_q{q}_r{r}")
+        _require(isinstance(hex_, Hex) and isinstance(hex_.terrain, Terrain), "board topology mismatch")
+        arrangement[(q, r)] = hex_.terrain
+    try:
+        scenario = _greater_catan(players, 0, arrangement)
+    except ValueError:
+        _require(False, "Greater Catan terrain differs from the scenario inventory")
+    baseline = SeafarersGame(GREATER_CATAN_ID, players, seed=0)
+    baseline.scenario, baseline.board, baseline.layout = scenario, scenario.board, deepcopy(scenario.layout)
+    return baseline
 
 
 def export_snapshot(game):
@@ -425,7 +501,8 @@ def import_snapshot(document):
     _require(document["format"] == FORMAT and type(document["version"]) is int and document["version"] == VERSION, "unsupported format/version")
     _require(type(document["scenario"]) is str and document["scenario"] in SCENARIOS
              and type(document["players"]) is int
-             and document["players"] in ({3, 4} if document["scenario"] == "oceania" else {3, 4, 5, 6}), "unsupported scenario/player count")
+             and document["players"] in ({3, 4} if document["scenario"] in THREE_FOUR_ONLY else {3, 4, 5, 6}),
+             "unsupported scenario/player count")
     baseline = SeafarersGame(document["scenario"], document["players"], seed=0)
     try:
         state = _decode(document["state"])
@@ -448,6 +525,12 @@ def import_snapshot(document):
             # A seeded random board: validate against that layout rather than the printed one.
             _require(not state["random_desert"], "random board with a random desert")
             baseline = SeafarersGame(document["scenario"], document["players"], seed=0, board_seed=state["board_seed"])
+        _require((document["scenario"] == GREATER_CATAN_ID) == set(GREATER_CATAN_TYPES).issubset(state)
+                 and set(GREATER_CATAN_TYPES).isdisjoint(state) != (document["scenario"] == GREATER_CATAN_ID),
+                 "number-token state must accompany exactly the Greater Catan map")
+        if document["scenario"] == GREATER_CATAN_ID:
+            # Face-up terrain is seeded: validate against this snapshot's own arrangement.
+            baseline = _greater_catan_baseline(state, document["players"])
         game = deepcopy(baseline)
         game.__dict__.update(state)
         _require(game.scenario.scenario_id == document["scenario"] and len(game.players) == document["players"], "metadata/state mismatch")

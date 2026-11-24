@@ -175,8 +175,8 @@ def prepare_play(game, data):
         if sum(b.owner == p.id and b.kind is BuildingKind.SETTLEMENT for b in g.board.buildings.values()) > 5:
             raise ValueError(f"Player {p.id + 1} exceeds SETTLEMENT piece limit (5)")
         if sum(b.owner == p.id and b.kind in (BuildingKind.CITY, BuildingKind.METROPOLIS)
-               for b in g.board.buildings.values()) > 4:
-            raise ValueError(f"Player {p.id + 1} exceeds CITY piece limit (4)")
+               for b in g.board.buildings.values()) > g.city_limit:
+            raise ValueError(f"Player {p.id + 1} exceeds CITY piece limit ({g.city_limit})")
         for kind in RouteKind:
             if sum(r.owner == p.id and r.kind is kind for r in g.board.routes.values()) > 15:
                 raise ValueError(f"Player {p.id + 1} exceeds {kind.name} piece limit (15)")
@@ -237,6 +237,10 @@ def prepare_play(game, data):
     g.pending_token = None
     g.pending_victims.clear()
     g.pending_trade = None
+    if g.greater_catan:
+        # Edited routes never draw tokens; the next route reaching such land does.
+        g.pending_numbering.clear()
+        g.numbering_resume_phase, g.numbering_resume_actors = "action", [pid]
     if g.cities_knights:
         g.last_event = None
         g.pending_city_losses.clear()

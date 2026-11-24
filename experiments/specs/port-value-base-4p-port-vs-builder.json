@@ -1,0 +1,34 @@
+{
+  "name": "port-value-base-4p-port-vs-builder",
+  "question": "Does a direct port term help the Base Builder? port_aware = default Builder weights + port weight 8.0 on port_gain (extra cards per roll from the seat's port rates on its own income, same units and weight as income_total), 2x port_aware vs 2x default builder on fresh 4-player random boards, every seat rotation. Pre-registered: port_aware is 'better' only if the win_rate_excess 95% CI (board-clustered bootstrap) excludes 0 on the positive side; a CI covering 0 is 'no detectable effect', a CI wholly below 0 is 'worse'. No default promotion in this milestone.",
+  "primary_metric": "win_rate_excess",
+  "rules": {
+    "scenario": "base",
+    "players": 4,
+    "cities_knights": false,
+    "target_vp": null,
+    "domestic_trade": true,
+    "turn_rule": "paired",
+    "max_steps": 5000
+  },
+  "boards": {
+    "mode": "random",
+    "count": 200,
+    "seed": 20261017
+  },
+  "dice_per_board": 1,
+  "lineup": [
+    "catan_engine.builder_params:port_aware",
+    "catan_engine.builder_params:port_aware",
+    "builder",
+    "builder"
+  ],
+  "seating": "all_rotations",
+  "backend": "python",
+  "workers": null,
+  "record": {
+    "replays": true,
+    "decision_timing": true
+  },
+  "artifacts": []
+}

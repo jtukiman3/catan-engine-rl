@@ -1,6 +1,6 @@
 """Absolute Seafarers pace per seat policy from an experiments run directory.
 
-    PYTHONPATH=src python scripts/seafarers_pace.py work/experiments/seafarers-maps-oc4p [--json OUT]
+    PYTHONPATH=src python scripts/seafarers_pace.py work/experiments/seafarers-maps-oc4p [--rounds N] [--json OUT]
 
 Per lineup policy (pooled over seats and rotations), from ``games.jsonl.gz``
 rows, their verified box scores (``stats``) and stored replays. Means are per
@@ -11,6 +11,7 @@ Outcome and pace
 - ``win_rate``; ``final_vp_mean``; ``vp_r10/r19/r25_mean``: true VP after that
   many complete rounds (box score ``rounds[i]`` with ``round == r``); a game
   that ended earlier counts its final VP. Round 19 is the human game's length.
+  ``--rounds N`` also reports ``vp_rN_mean`` for that round (main's option).
 - Game level (``games``): rounds per game = ``game.rolls / players`` (median,
   IQR), truncated share (no winner within ``max_steps``).
 
@@ -111,7 +112,7 @@ def _flow_in(box: dict, cause: str) -> int:
     return sum((box["flow"]["in"].get(cause) or {}).values())
 
 
-def seat_values(box: dict, facts: dict[str, Any]) -> dict[str, Any]:
+def seat_values(box: dict, facts: dict[str, Any], vp_rounds: tuple[int, ...] = VP_ROUNDS) -> dict[str, Any]:
     """Every per-seat-game value the summary pools (``None`` = not applicable)."""
     building, counts = box["building"], box["building"]["counts"]
     gold = box["dice"]["gold"]
@@ -119,7 +120,7 @@ def seat_values(box: dict, facts: dict[str, Any]) -> dict[str, Any]:
     island = building.get("first_island_turn")
     values = {
         "won": int(box["outcome"]["won"]), "final_vp": box["outcome"]["vp"],
-        **{f"vp_r{r}": _vp_at(box, r) for r in VP_ROUNDS},
+        **{f"vp_r{r}": _vp_at(box, r) for r in vp_rounds},
         "paid_ships": counts.get("ship", 0), "free_ships": counts.get("free_ship", 0),
         "setup_ships": counts.get("setup_ship", 0),
         "paid_roads": counts.get("road", 0), "free_roads": counts.get("free_road", 0),
@@ -160,13 +161,13 @@ def _quartiles(values: list[float]) -> dict[str, float | None]:
     return {"median": median, "q1": q1, "q3": q3}
 
 
-def summarize(values: dict[str, list]) -> dict[str, Any]:
+def summarize(values: dict[str, list], vp_rounds: tuple[int, ...] = VP_ROUNDS) -> dict[str, Any]:
     present = lambda k: [v for v in values[k] if v is not None]
     mean = lambda k: round(statistics.fmean(present(k)), 3) if present(k) else None
     median = lambda k: statistics.median(present(k)) if present(k) else None
     total = lambda k: sum(present(k))
     out = {"seat_games": len(values["won"]), "win_rate": mean("won"), "final_vp_mean": mean("final_vp")}
-    out.update({f"vp_r{r}_mean": mean(f"vp_r{r}") for r in VP_ROUNDS})
+    out.update({f"vp_r{r}_mean": mean(f"vp_r{r}") for r in vp_rounds})
     for key in ("paid_ships", "free_ships", "setup_ships", "ship_moves", "paid_roads", "free_roads",
                 "setup_roads", "settlements_built"):
         out[f"{key}_mean"] = mean(key)
@@ -191,7 +192,9 @@ def summarize(values: dict[str, list]) -> dict[str, Any]:
     return out
 
 
-def pace(directory: Path, facts: Callable[[dict, Path], list[dict]] = replay_facts) -> dict:
+def pace(directory: Path, facts: Callable[[dict, Path], list[dict]] = replay_facts,
+         rounds: int | None = None) -> dict:
+    vp_rounds = tuple(sorted(set(VP_ROUNDS) | ({rounds} if rounds else set())))
     per = defaultdict(lambda: defaultdict(list))
     skipped = {"errored": 0, "no_ok_stats": 0, "replay_failed": 0}
     rounds, truncated = [], []
@@ -213,21 +216,22 @@ def pace(directory: Path, facts: Callable[[dict, Path], list[dict]] = replay_fac
         truncated.append(int(bool(game["truncated"])))
         for seat, policy in enumerate(row["seats"]):
             name = policy.rpartition(":")[2] or policy
-            for key, value in seat_values(stats["seats"][seat], seat_facts[seat]).items():
+            for key, value in seat_values(stats["seats"][seat], seat_facts[seat], vp_rounds).items():
                 per[name][key].append(value)
-    summary = {policy: summarize(values) for policy, values in sorted(per.items())}
+    summary = {policy: summarize(values, vp_rounds) for policy, values in sorted(per.items())}
     games = {"used": len(rounds), "rounds": _quartiles(rounds),
              "truncated_share": round(statistics.fmean(truncated), 3) if truncated else None}
-    return {"directory": str(directory), "vp_rounds": list(VP_ROUNDS), "games": games,
+    return {"directory": str(directory), "vp_rounds": list(vp_rounds), "games": games,
             "skipped": skipped, "skipped_games": sum(skipped.values()), "policies": summary}
 
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("directory", type=Path)
+    parser.add_argument("--rounds", type=int, help="also report VP after this many complete rounds")
     parser.add_argument("--json", type=Path, help="also write the summary here")
     args = parser.parse_args(argv)
-    result = pace(args.directory)
+    result = pace(args.directory, rounds=args.rounds)
     games = result["games"]
     q = games["rounds"]
     print(f"{result['directory']}: {games['used']} games, rounds median {q['median']} "

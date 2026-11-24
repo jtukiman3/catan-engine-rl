@@ -13,12 +13,21 @@ import json
 from .engine import IllegalAction
 from .rl import SCHEMA_VERSION, SeafarersEnv, check_board_algorithm, observation_from_view
 from .seafarers import SeafarersGame
-from .seafarers_maps import board_algorithm
+from .seafarers_maps import NATIVE_UNSUPPORTED_SCENARIOS, board_algorithm
 
 ENGINE = "rust-catan-v1"
 
 
+def check_native_scenario(scenario_id: str) -> None:
+    """Greater Catan's number-token depletion, home-token choice and 8-city limit exist
+    only in Python; refuse it rather than silently play the wrong rules natively."""
+    if scenario_id in NATIVE_UNSUPPORTED_SCENARIOS:
+        raise ValueError("Greater Catan is only available on the Python rules engine; "
+                         "the native backend does not implement its number-token rules")
+
+
 def _initial_state(game: SeafarersGame):
+    check_native_scenario(game.scenario.scenario_id)
     vertices = sorted(game.board.vertices)
     index = {v: i for i, v in enumerate(vertices)}
     hexes = list(game.board.hexes.values())
@@ -184,6 +193,7 @@ class RustSeafarersEnv(SeafarersEnv):
             raise ValueError("VP to win must be an integer from 5 to 30")
         if type(fast) is not bool:
             raise ValueError("fast must be boolean")
+        check_native_scenario(scenario)
         self.scenario, self.players, self.max_steps = scenario, players, max_steps
         self.cities_knights, self.fast = cities_knights, fast
         self.target_score, self.domestic_trade, self.turn_rule = target_score, domestic_trade, turn_rule
@@ -290,6 +300,7 @@ class _RoomPlayer:
 class RustPlayableGame(RustGame):
     """Room adapter: native gameplay, Python policies and test-position tooling."""
     def __init__(self, scenario_id, player_count=4, seed=None, **options):
+        check_native_scenario(scenario_id)
         initial=SeafarersGame(scenario_id,player_count,seed,**options)
         self._install(initial)
 

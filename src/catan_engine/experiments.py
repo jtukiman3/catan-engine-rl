@@ -43,7 +43,7 @@ from typing import Any, Callable, Iterator
 from . import fingerprints, game_stats, headless
 from .benchmark import source_fingerprints
 from .seafarers import SeafarersGame
-from .seafarers_maps import SCENARIO_METADATA, board_algorithm, supports_random_board
+from .seafarers_maps import NATIVE_UNSUPPORTED_SCENARIOS, SCENARIO_METADATA, board_algorithm, supports_random_board
 
 SCHEMA_VERSION = 1
 ROOT = Path(__file__).resolve().parents[2]
@@ -160,6 +160,8 @@ def validate(spec: Any) -> list[str]:
     if spec.get("backend", "python") not in ("python", "rust"):
         errors.append("backend must be python or rust")
     elif spec.get("backend") == "rust":
+        if scenario in NATIVE_UNSUPPORTED_SCENARIOS:
+            errors.append(f"backend rust does not implement {scenario}; use backend python")
         try:
             from ._catan_native import NativeGame  # noqa: F401
         except ImportError:

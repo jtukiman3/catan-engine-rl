@@ -111,6 +111,11 @@ or **C&K + Seafarers**, then a compatible map.
 Heading for New Shores, Four / Six Islands, Fog Islands, and Through the Desert.
 These maps also support C&K combined play. The separately adapted **Oceania** map
 remains at 3–4 players; its larger layout has no verified project reference.
+**Greater Catan** (Treasures, Dragons & Adventurers, 3–4 players, optional C&K)
+follows the printed layout, inventories and number-token depletion rule. When the token supply runs out, the player moves a highlighted
+home-island number to the newly reached island. It needs the Python rules engine;
+native (`--backend rust`) servers do not offer it. See
+`docs/SEAFARERS_MAPS.md#greater-catan`.
 
 With 5–6 players, expanded supplies and current **paired-player turns** are the
 default. After a normal turn, the player three seats ahead gets an action turn
@@ -786,8 +791,11 @@ Seafarers, Cities & Knights, and combined games, and **Tuned Builder** (the
 CMA-ES weights from `docs/benchmarks/builder-tuning-2026-10-06.md`) for Base
 games with 3–4 players. **Bot opponents** sets the default for every open seat;
 each open seat card in the lobby has its own chooser, so one table can mix
-Builder, Tuned Builder, MCTS, JEV and local bots. Base Builder uses the original
-research policy; expansions use bundled trained construction priorities. Both run
+Builder, Tuned Builder, Classic Builder, MCTS, JEV and local bots. Base Builder
+uses the tuned weights plus port-aware planning (`port_route_tuned`, +5 to +7.5
+points over Tuned Builder in headless tests); **Classic Builder** keeps the
+original research policy for Base games; expansions use bundled trained
+construction priorities. All of them run
 locally without an API key; Local remains the default. Training has not
 established a strength gain over the untrained expansion Builder.
 

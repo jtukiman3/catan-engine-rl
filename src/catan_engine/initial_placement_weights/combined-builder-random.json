@@ -1,0 +1,69 @@
+{
+  "format": "catan-initial-placement-weights",
+  "version": 1,
+  "name": "combined-builder-random",
+  "mode": "combined",
+  "post_setup_policy": "builder",
+  "model": "win (conditional logit, point estimates)",
+  "weights": {
+    "pips_brick": -0.031967183880241,
+    "pips_lumber": 0.0833917690853273,
+    "pips_wool": 0.0596831240047085,
+    "pips_grain": 0.147626390504171,
+    "pips_ore": 0.126896891729174,
+    "city_pips_hills": 0.1548003661534726,
+    "city_pips_forest": 0.2250879221756873,
+    "city_pips_pasture": 0.228160150019798,
+    "city_pips_fields": 0.1782865761907675,
+    "city_pips_mountains": 0.2346194764797248,
+    "distinct_resources": 0.5347824594483627,
+    "duplicate_numbers": 0.0460385660411981,
+    "port_3to1": 0.3131446114970272,
+    "port_2to1_any": -0.0777022311790538,
+    "port_2to1_matching": 0.0427573583124552,
+    "sea_access": -0.0884597219175703,
+    "island_distance": -0.1091357686021023
+  },
+  "excluded": {
+    "pos_1": 0.0629841281304192,
+    "pos_2": 0.0814214224664745,
+    "pos_3": -0.0005295132007071
+  },
+  "dropped": {
+    "pips_gold": "all zero",
+    "city_pips_gold": "all zero",
+    "island_reachable": "no within-game variation"
+  },
+  "games": 2000,
+  "source": {
+    "coefficients_sha256": "213ffaf00ef76ccffadd41fe8c85e45ba2a1a52aa79b587fa55426794dc22166",
+    "rows": "ip-combined-builder-random-rows.csv",
+    "rows_sha256": "a74a8a4d87d10de6e445432137a73f09c623f7f43524a955623a4b109d355620"
+  },
+  "support": {
+    "pips_brick": {
+      "p99": 10.0,
+      "max": 14.0
+    },
+    "pips_lumber": {
+      "p99": 12.0,
+      "max": 17.0
+    },
+    "pips_wool": {
+      "p99": 12.0,
+      "max": 17.0
+    },
+    "pips_grain": {
+      "p99": 11.0,
+      "max": 16.0
+    },
+    "pips_ore": {
+      "p99": 10.0,
+      "max": 16.0
+    },
+    "total_pips": {
+      "p99": 24.0,
+      "max": 25.0
+    }
+  }
+}

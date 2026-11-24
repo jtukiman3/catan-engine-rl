@@ -1,0 +1,33 @@
+{
+  "name": "port-route-base-3p",
+  "question": "Robustness of port_route (+7.0pp vs builder at 4p) at 3 players: on fresh 3-player base boards, every seat rotation, does 1x port_route win more often than 2x the room Builder (builder)? Pre-registered: 'better' only if the 95% CI of the head-to-head win_rate_excess excludes 0 on the positive side; no default promotion from this run.",
+  "primary_metric": "win_rate_excess",
+  "rules": {
+    "scenario": "base",
+    "players": 3,
+    "cities_knights": false,
+    "target_vp": null,
+    "domestic_trade": true,
+    "turn_rule": "paired",
+    "max_steps": 5000
+  },
+  "boards": {
+    "mode": "random",
+    "count": 300,
+    "seed": 20261021
+  },
+  "dice_per_board": 1,
+  "lineup": [
+    "catan_engine.builder_params:port_route",
+    "builder",
+    "builder"
+  ],
+  "seating": "all_rotations",
+  "backend": "python",
+  "workers": 6,
+  "record": {
+    "replays": true,
+    "decision_timing": true
+  },
+  "artifacts": []
+}

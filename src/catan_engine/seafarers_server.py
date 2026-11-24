@@ -15,12 +15,13 @@ from typing import Any
 from urllib.parse import parse_qs, urlparse
 
 from .seafarers import SeafarersGame
-from .seafarers_maps import SCENARIO_METADATA, supports_random_board, supports_random_desert
+from .seafarers_maps import (NATIVE_UNSUPPORTED_SCENARIOS, SCENARIO_METADATA, supports_random_board,
+                             supports_random_desert)
 from .seafarers_logging import action_description
 from .seafarers_testing import edit_position, prepare_play, integer
 from .seafarers_snapshot import export_snapshot, import_snapshot
 from .builder import BuildPolicy
-from .builder_models import playable_bot, playable_builder
+from .builder_models import playable_bot, playable_builder, playable_mcts
 from .seafarers_bots import bot_observation, jev_policies, load_jev_key
 from .model import EventDie
 from .seafarers_room_stats import INVALIDATED, RoomStats
@@ -48,8 +49,9 @@ def durable(method):
     return wrapped
 
 
-BOT_POLICIES = ("local", "builder", "builder-tuned", "mcts", "jev")
+BOT_POLICIES = ("local", "builder", "builder-tuned", "builder-classic", "mcts", "jev")
 BOT_LABELS = {"local": "Navigator", "builder": "Builder", "builder-tuned": "Tuned Builder",
+              "builder-classic": "Classic Builder",
               "mcts": "MCTS", "jev": "JEV"}
 
 
@@ -72,6 +74,9 @@ class Room:
             raise ValueError("unknown scenario")
         if player_count not in SCENARIOS[scenario_id]["players"]:
             raise ValueError("unsupported player count for this map")
+        if backend == "rust" and scenario_id in NATIVE_UNSUPPORTED_SCENARIOS:
+            raise ValueError("Greater Catan is only available on the Python rules engine; "
+                             "restart the server with --backend python to play it")
         self.code = code
         self.scenario_id = scenario_id
         self.player_count = player_count
@@ -233,21 +238,24 @@ class Room:
     @property
     def tuned_builder_available(self) -> bool:
         # ParamBuildPolicy parametrizes the Base Builder only (docs/benchmarks/builder-tuning-2026-10-06.md).
+        # Also gates 'builder-classic' (plain BuildPolicy, the Base room Builder before 2026-10-18).
         return self.builder_available and self.scenario_id == "base" and not self.expansions
 
     @property
     def available_bot_policies(self) -> list[str]:
         return (["local"] + (["builder"] if self.builder_available else [])
-                + (["builder-tuned"] if self.tuned_builder_available else [])
+                + (["builder-tuned", "builder-classic"] if self.tuned_builder_available else [])
                 + (["mcts"] if self.mcts_available else []) + (["jev"] if self.jev_available else []))
 
     def _check_bot_policy(self, policy: object) -> str:
         if policy not in BOT_POLICIES:
-            raise ValueError("bot policy must be local, builder, builder-tuned, mcts, or jev")
+            raise ValueError("bot policy must be local, builder, builder-tuned, builder-classic, mcts, or jev")
         if policy == "builder" and not self.builder_available:
             raise ValueError("Builder supports games with 3–4 players")
         if policy == "builder-tuned" and not self.tuned_builder_available:
             raise ValueError("Tuned Builder supports Base games with 3–4 players and no expansions")
+        if policy == "builder-classic" and not self.tuned_builder_available:
+            raise ValueError("Classic Builder supports Base games with 3–4 players and no expansions")
         if policy == "mcts" and not self.mcts_available:
             raise ValueError("MCTS requires the native engine, Base or New Shores, 3–6 players, and paired turns")
         if policy == "jev" and not self.jev_available:
@@ -442,7 +450,7 @@ class Room:
                 break
             before = self.game.view(player)
             policy_name = self.seats[player].get("bot_policy")
-            if policy_name in ("builder", "builder-tuned", "mcts"):
+            if policy_name in ("builder", "builder-tuned", "builder-classic", "mcts"):
                 policies = self._mcts_policies if policy_name == "mcts" else self._builder_policies
                 policy = policies.get(player)
                 observation = bot_observation(self.game, player)
@@ -451,8 +459,7 @@ class Room:
                 try:
                     if policy is None:
                         if policy_name == "mcts":
-                            from .expansion_mcts import SearchPolicy
-                            policy = SearchPolicy(self.seed + player)
+                            policy = playable_mcts(self.scenario_id, self.expansions, self.seed + player)
                         else:
                             policy = playable_bot(policy_name, self.scenario_id, self.expansions, self.seed + player)
                         policies[player] = policy
@@ -1003,7 +1010,8 @@ def make_handler(app: RoomApplication) -> type[BaseHTTPRequestHandler]:
                 if len(parts) == 2 and parts[0] == "assets" and parts[1] in {"app.js", "style.css", "fixes.css", "art.js", "board3d.js", "studio.js", "studio.css", "refresh.css", "study.js", "study.css"}:
                     return self._file(parts[1], "text/javascript; charset=utf-8" if parts[1].endswith("js") else "text/css; charset=utf-8")
                 if parts == ["api", "scenarios"]:
-                    return self._json(200, {"scenarios": [{"id": k, **v, "random_desert_players": [p for p in v["players"] if supports_random_desert(k, p) and not supports_random_board(k, p)], "random_board_players": [p for p in v["players"] if supports_random_board(k, p)]} for k, v in SCENARIOS.items()], "expansions": ["seafarers", "cities_knights"], "game_options": ["random_desert", "friendly_robber", "random_start", "seed", "turn_rule", "domestic_trade"]})
+                    # A native server omits maps its engine does not implement.
+                    return self._json(200, {"scenarios": [{"id": k, **v, "random_desert_players": [p for p in v["players"] if supports_random_desert(k, p) and not supports_random_board(k, p)], "random_board_players": [p for p in v["players"] if supports_random_board(k, p)]} for k, v in SCENARIOS.items() if app.backend != "rust" or k not in NATIVE_UNSUPPORTED_SCENARIOS], "expansions": ["seafarers", "cities_knights"], "game_options": ["random_desert", "friendly_robber", "random_start", "seed", "turn_rule", "domestic_trade"]})
                 if len(parts) == 3 and parts[:2] == ["api", "rooms"]:
                     return self._json(200, app.get(parts[2]).view(self._token()))
                 if len(parts) == 4 and parts[:2] == ["api", "rooms"] and parts[3] == "report":

@@ -2,6 +2,7 @@
 import pytest
 
 from catan_engine.builder import BuildPolicy
+from catan_engine.builder_models import playable_bot, playable_builder
 from catan_engine.builder_params import ParamBuildPolicy
 from catan_engine.seafarers_server import RoomApplication
 
@@ -56,8 +57,8 @@ def test_mixed_lineup_plays_with_the_right_policy_objects():
             break
         if 0 in room.view(host)['game']['acting_players']:
             room.act(host, human.choose_action(bot_observation(game, 0)), room.revision)
-    assert type(room._builder_policies[1]) is BuildPolicy
-    assert type(room._builder_policies[2]) is ParamBuildPolicy
+    assert type(room._builder_policies[1]) is ParamBuildPolicy and room._builder_policies[1].active['port'] > 0
+    assert type(room._builder_policies[2]) is ParamBuildPolicy and not room._builder_policies[2].active.get('port')
     assert 3 not in room._builder_policies
     assert room.bot_error is None
 
@@ -83,3 +84,74 @@ def test_tuned_builder_survives_recovery(tmp_path):
     assert type(restored._builder_policies[1]) is ParamBuildPolicy
     assert restored._builder_policies[1].active == room._builder_policies[1].active
     again.close()
+
+
+def _tuned_income():
+    from catan_engine.builder_params import BUNDLED, WEIGHTS_DIR, load_weights
+    return load_weights(WEIGHTS_DIR / BUNDLED['tuned_fixed'])['early']['income']
+
+
+def test_base_room_builder_is_port_route_tuned():
+    from catan_engine.builder_params import port_route_tuned
+    policy = playable_builder('base', [], 7)
+    assert type(policy) is ParamBuildPolicy and policy.port_routes
+    assert policy.active == port_route_tuned(7).active
+    assert policy.active['port'] == _tuned_income() != 0
+    assert playable_bot('builder', 'base', [], 7).active == policy.active
+
+
+def test_classic_builder_is_plain_build_policy_and_base_only():
+    assert type(playable_bot('builder-classic', 'base', [], 7)) is BuildPolicy
+    assert not playable_bot('builder-tuned', 'base', [], 7).active.get('port')
+    for scenario, expansions in (('new-shores', ['seafarers']), ('base', ['cities_knights'])):
+        with pytest.raises(ValueError, match='Base games only'):
+            playable_bot('builder-classic', scenario, expansions, 7)
+    for scenario, expansions in (('new-shores', []), ('base', ['cities_knights'])):
+        room, host = RoomApplication(jev_available=False).create(
+            {'scenario_id': scenario, 'player_count': 4, 'seed': 42, 'expansions': expansions})
+        assert 'builder-classic' not in room.view(host)['bot_policies']
+        with pytest.raises(ValueError, match='Classic'):
+            room.fill_bots(host, room.revision, policy='builder-classic')
+        with pytest.raises(ValueError, match='Classic'):
+            room.fill_bots(host, room.revision, seat_policies={1: 'builder-classic'})
+
+
+def test_classic_builder_seat_plays_and_is_labelled():
+    room, host = room_for()
+    assert 'builder-classic' in room.view(host)['bot_policies']
+    room.fill_bots(host, room.revision, seat_policies={1: 'builder-classic', 2: 'builder', 3: 'builder-tuned'})
+    assert [s['name'] for s in room.view(host)['seats'][1:]] == ['Classic Builder 2', 'Builder 3', 'Tuned Builder 4']
+    room.configure(host, {'revision': room.revision, 'ready': True})
+    room.start(host, room.revision)
+    human = BuildPolicy(100)
+    from catan_engine.seafarers_bots import bot_observation
+    for _ in range(40):
+        if room.game.winner is not None:
+            break
+        if 0 in room.view(host)['game']['acting_players']:
+            room.act(host, human.choose_action(bot_observation(room.game, 0)), room.revision)
+    assert type(room._builder_policies[1]) is BuildPolicy
+    assert room.bot_error is None
+
+
+def test_old_base_builder_save_restores_with_the_new_default(tmp_path):
+    """A room saved while 'builder' meant plain BuildPolicy restores; the seat now plays port_route_tuned."""
+    from catan_engine import seafarers_saves
+    app = RoomApplication(jev_available=False, save_dir=tmp_path)
+    room, host = app.create({'scenario_id': 'base', 'player_count': 3, 'seed': 42,
+                             'options': {'domestic_trade': False}})
+    room.fill_bots(host, room.revision, seat_policies={1: 'builder', 2: 'builder-classic'})
+    room.configure(host, {'revision': room.revision, 'ready': True})
+    room.start(host, room.revision)
+    old = BuildPolicy(43)  # the pre-2026-10-18 Base 'builder' state, saved as-is
+    old.plan = [{'type': 'end_turn'}]
+    data = seafarers_saves.room_checkpoint(room)
+    data['builder_policies'] = {'1': seafarers_saves.encode(vars(old)),
+                                '2': seafarers_saves.encode(vars(BuildPolicy(44)))}
+    app.close()
+    restored = seafarers_saves.restore_room(data, RoomApplication(jev_available=False))
+    assert restored.seats[1]['bot_policy'] == 'builder' and restored.seats[2]['bot_policy'] == 'builder-classic'
+    assert type(restored._builder_policies[1]) is ParamBuildPolicy
+    assert restored._builder_policies[1].active['port'] == _tuned_income()
+    assert restored._builder_policies[1].plan == [{'type': 'end_turn'}]
+    assert type(restored._builder_policies[2]) is BuildPolicy

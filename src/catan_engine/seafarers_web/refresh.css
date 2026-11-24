@@ -552,6 +552,9 @@ button:not(:disabled):hover {border-color:var(--deep);box-shadow:inset 0 0 0 1px
 #board .number-token.hot .number-text,#board .number-token.hot .number-pips {fill:#ad3029}
 #board .number {fill:#fff5dc;stroke:#795f3e;stroke-width:1.5}
 #board .number-token.hot .number {stroke:#ad3029;stroke-width:2}
+#board .number-token.awaiting-number .number {fill:#fff5dcaa;stroke-dasharray:4 3}
+#board .number-token.awaiting-number .number-text {fill:#795f3e}
+#board .number-token.depleted-number .number {fill:none;stroke:#795f3e99;stroke-dasharray:2 3}
 .player-defense {display:flex;align-items:center;gap:4px;margin-top:5px;font-size:.67rem;white-space:nowrap}
 .knight-count {margin-left:auto;font-size:.64rem}
 .defense-shield {display:grid;place-items:center;width:13px;height:15px;background:#286d5c;color:#fff7e2;clip-path:polygon(50% 0,100% 15%,94% 72%,50% 100%,6% 72%,0 15%);font-weight:800;font-size:.6rem}

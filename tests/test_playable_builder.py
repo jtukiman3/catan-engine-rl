@@ -58,7 +58,7 @@ def test_builder_unavailable_for_unsupported_rules(scenario, players, expansions
 
 def test_builder_selection_without_api_key_and_reopen_seats():
     room, host = RoomApplication(jev_available=False).create({'scenario_id': 'base', 'player_count': 3})
-    assert room.view(host)['bot_policies'] == ['local', 'builder', 'builder-tuned'] + (['mcts'] if room.mcts_available else [])
+    assert room.view(host)['bot_policies'] == ['local', 'builder', 'builder-tuned', 'builder-classic'] + (['mcts'] if room.mcts_available else [])
     room.fill_bots(host, room.revision, policy='builder')
     assert room.seats[1]['name'] == 'Builder 2'
     room._builder_policies[1] = BuildPolicy(5)
@@ -163,7 +163,13 @@ def test_trained_expansion_builder_completes_room_game(scenario, expansions, pla
             assert 0 in room._acting_players()
             room.act(host, human.choose_action(bot_observation(room.game, 0)), room.revision)
         assert room.game.view(0)['winner'] is not None
-        assert all(isinstance(p, ExpansionBuilder) for p in room._builder_policies.values())
+        policies = room._builder_policies.values()
+        if scenario == 'base' and expansions == ['cities_knights']:  # C&K rooms: learned setup, Builder play
+            from catan_engine.initial_placement_learned import LearnedSetup
+            assert all(type(p) is LearnedSetup and isinstance(p.policy, ExpansionBuilder) for p in policies)
+            assert all([e['type'] for e in p.log] == ['setup_settlement'] * 2 for p in policies)
+        else:
+            assert all(isinstance(p, ExpansionBuilder) for p in policies)
         assert room.view(host)['jev']['requests'] == 0
     finally:
         room._cancel_bot_timer()

@@ -492,3 +492,87 @@ first-player edge.
     the others used 1000 seeds.
   - Replication: 800 random boards, with (b) on 100 seeds.
 
+## Acceptance measurement pilot — 8 October 2026
+
+The next research question is whether evaluating what a trade enables for its
+proposer, and what survives until the responder can spend, improves acceptance.
+The first milestone adds measurements to existing experiment replays. It does
+not change Builder, outgoing offers, acceptance decisions, or playable defaults.
+Claude Opus 5.5 implemented the initial audit and pilot under Codex oversight.
+
+`experiments/specs/trade-acceptance-pilot.json` fixes four-player Base, four
+random layouts, four dice seeds per layout, normal victory target, and four
+existing Trader-wrapped Builders. Identical lineup rotations are deduplicated
+by the standard framework: 16 games, not 64 independent games. This development
+run is exploratory and cannot rank policies. Its ordinary win-rate report is
+retained for framework compatibility; audit correctness and response coverage
+are the pilot's acceptance criteria.
+
+Run games and verify them through the existing framework, then add the audit:
+
+```bash
+PYTHONPATH=src python -m catan_engine.experiments run experiments/specs/trade-acceptance-pilot.json --output work/my-trade-pilot --workers 4
+PYTHONPATH=src python -m catan_engine.experiments verify work/my-trade-pilot --workers 4
+PYTHONHASHSEED=0 PYTHONPATH=src python scripts/pilot_trade_acceptance.py work/my-trade-pilot --output work/my-trade-audit
+```
+
+The audit retains all encountered responses, legal acceptance opportunities,
+forced rejections, unasked responders after someone else accepts, and reasons
+reconstructed from the default negotiator's public-event memory. It records
+specific shared settlement vertices, distinguishing direct network access from
+one-road access. These are geometric opportunities: supply is reported
+separately, and affordability or a player's actual intention is not inferred.
+Sites made unavailable by adjacent settlements are counted as unavailable too.
+
+Follow-up records measure proposer purchases before the responder's next
+normal turn and responder purchases through the end of that turn. They record
+the next action-phase start separately from the turn start, including cases
+where the game ends or is capped during dice/pending choices. Free roads
+are separate from paid purchases. Terminal games and incomplete/capped windows
+remain distinct; incomplete windows must not become zero-benefit observations.
+Player-visible facts and the responder's own hand are separated from observed
+future outcomes and the separate omniscient audit file. These research files
+are private offline artifacts, not a public game log.
+
+An observed purchase or lost site does not prove that accepting caused it.
+There are no counterfactual continuations or new search policies in this pilot.
+Next, validate paired accept/reject branches, retaining other responders after
+rejection. Compare the existing acceptance rule, an immediate-threat check,
+next-action-phase continuations, and longer continuations in separate arms.
+Keep the base policy and offer generator fixed. Use independent evaluation
+samples, trading-capable opponents, matched simulation-transition budgets for
+horizon comparisons, and board-clustered uncertainty for complete-game wins.
+The main experiment budget follows measured runtime and response frequency;
+the pilot does not establish strength or trigger automatic policy promotion.
+
+Completed pilot: all 16 games reached victory, with zero caps or errors; the
+standard verifier checked all 16 replays and box scores. The audit reproduced
+all 3,591 recorded responses: 2,263 forced rejections, 1,328 legal acceptance
+opportunities, 265 accepts and 1,063 voluntary rejections. Its 265 completed
+trades also match the independently verified box scores. All 42 checks across
+the existing Trader, audit, and independent review suites passed. Independent
+geometry checks matched engine legality at 96 sampled seat-positions.
+
+Among the 265 accepted trades, 31 involved at least one shared geometric site;
+six response windows ended with a relevant site unavailable before the next
+normal turn. Four included the proposer settling a decision-time shared site.
+These are descriptive observations from four layouts, not causal evidence.
+The six response witnesses span five games, with two referring to the same
+site in one game; they must not be treated as six independent game outcomes.
+Zero accepted-response windows ended with the proposer winning before the
+responder's turn; this does not establish that the current safeguard is sufficient.
+
+Artifacts: `work/trade-acceptance-20261008/pilot/` (standard experiment),
+`audit/summary.json` and the compressed decision records,
+`contested-site-witnesses.json`, and `oversight-verification.json` under the same
+work directory. Claude's local command allowlist blocked its pilot launcher;
+Codex ran and verified the registered experiment with normal execution tools.
+The delegated report's pending-run section is therefore superseded by these
+results. Source hashes in the final audit match the reviewed code.
+
+Next milestone: reproduce and branch the saved contested-site decisions before
+implementing a new acceptance policy. Pair accept/reject within each sampled
+latent world, then evaluate on independent samples; independent sampling of the
+two branches is not the proposed paired design. Keep actual hidden-state
+counterfactual audits separate from fair player-information estimates. The
+longer-horizon evaluator and tactical acceptance guard remain unimplemented.

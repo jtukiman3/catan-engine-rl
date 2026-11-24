@@ -19,6 +19,11 @@ from .seafarers import SeafarersGame
 VERSION = 1
 DEFAULT_WEIGHTS = dict(production=1.0, settlement=7.0, city=8.0, route=3.0,
                        defense=5.0, improvement=5.0, card=2.5, island=3.0)
+# Optional weights: absent (or 0) keeps the checkpoint's original behaviour exactly.
+OPTIONAL_WEIGHTS = ('port', 'sea')
+# 'sea' (Seafarers setup only): a setup settlement also scores w['sea'] * sea_access(x),
+# the best open new-island site reachable by ships from x, discounted by ship edges.
+SEA_MAX_DISTANCE = 5  # ship edges searched from a setup site; route_value's cap
 COSTS = {
     'build_settlement': dict(BRICK=1, LUMBER=1, WOOL=1, GRAIN=1),
     'build_city': dict(ORE=3, GRAIN=2),
@@ -33,6 +38,7 @@ TERRAIN = dict(hills='BRICK', forest='LUMBER', pasture='WOOL', fields='GRAIN', m
 # trades collecting route materials, and 'marginal' does both.
 ROUTE_POLICIES = ('greedy', 'marginal_score', 'marginal_trade', 'marginal')
 SETTLEMENT_PIECES = 5
+EXPECTED_NEW_PIPS = 3  # Greater Catan supplies (3,5,9,11 / 3,4,5,9,10) average 3 and 3.2 pips
 # Robber/pirate (move_token) hex scoring. 'legacy': every hex scores the summed
 # whole-vertex pips of the buildings on its corners (rival +1, own -2), the
 # behaviour before 2026-10-17. 'bishop': the robber scores like the Bishop
@@ -50,15 +56,20 @@ STEAL_VALUE = 1.0  # 'pirate2': one stolen card, in the units where a blocked 6 
 ROUTE_AWARD_MIN = 5  # the engine's Longest Route minimum (SeafarersGame._update_awards)
 _GATE = 1e6  # 'bishop' keeps legacy's robber-or-pirate choice by pushing the other token below every hex
 GOLD_MULTIPLIER = 1.4  # a gold hex's pips count this many normal pips in vertex production
+# C&K: a city on these terrains yields one resource plus this commodity.
+CK_COMMODITY = dict(forest='PAPER', pasture='CLOTH', mountains='COIN')
+MODELS = Path(__file__).with_name('models')
 
 
 class ExpansionBuilder:
     def __init__(self, seed=0, weights=None, card_policy='scored', route_policy='greedy', token_policy='legacy',
-                 gold_multiplier=GOLD_MULTIPLIER):
+                 port_routes=True, gold_multiplier=GOLD_MULTIPLIER):
         self.rng = random.Random(seed)
         self.weights = dict(DEFAULT_WEIGHTS)
         if weights is not None:
-            if set(weights) != set(DEFAULT_WEIGHTS) or any(not math.isfinite(v) or v <= 0 for v in weights.values()):
+            required, optional = set(DEFAULT_WEIGHTS), set(OPTIONAL_WEIGHTS)
+            if (not required <= set(weights) <= required | optional
+                    or any(not math.isfinite(v) or (v < 0 if k in optional else v <= 0) for k, v in weights.items())):
                 raise ValueError('invalid expansion Builder weights')
             self.weights.update(weights)
         if card_policy not in CARD_POLICIES:
@@ -70,6 +81,9 @@ class ExpansionBuilder:
         if token_policy not in TOKEN_POLICIES:
             raise ValueError(f'token_policy must be one of {TOKEN_POLICIES}')
         self.token_policy = token_policy
+        # With a nonzero 'port' weight, route targets also count their port gain
+        # (_Context.site_value). False keeps the rung-1 arms (port_aware_*).
+        self.port_routes = port_routes
         if isinstance(gold_multiplier, bool) or not isinstance(gold_multiplier, (int, float)) \
                 or not math.isfinite(gold_multiplier) or gold_multiplier <= 0:
             raise ValueError('gold_multiplier must be a finite number > 0')
@@ -77,20 +91,24 @@ class ExpansionBuilder:
 
     @classmethod
     def load(cls, path, seed=0, **options):
-        """A checkpoint's weights (and its ``gold_multiplier``, if it has one; default 1.4)."""
+        """Load a checkpoint. ``options`` named in OPTIONAL_WEIGHTS override the
+        checkpoint's weights; the rest are constructor options (card_policy,
+        route_policy, token_policy, port_routes, gold_multiplier). The checkpoint's
+        ``gold_multiplier`` (if it has one; default 1.4) applies unless passed."""
         data = json.loads(Path(path).read_text())
         if data['version'] != VERSION:
             raise ValueError('unsupported expansion Builder checkpoint')
         if 'gold_multiplier' in data:
             options.setdefault('gold_multiplier', data['gold_multiplier'])
-        return cls(seed, data['weights'], **options)
+        extra = {k: options.pop(k) for k in OPTIONAL_WEIGHTS if k in options}
+        return cls(seed, {**data['weights'], **extra}, **options)
 
     def choose_action(self, observation):
         winning = immediate_win(observation)
         if winning is not None:
             return winning
         context = _Context(observation, self.weights, self.card_policy, self.route_policy, self.token_policy,
-                           self.gold_multiplier)
+                           self.port_routes, self.gold_multiplier)
         actions = [a for a in observation['action_templates'] if a['type'] not in ('propose_trade', 'accept_trade')]
         if not actions:
             raise ValueError('no supported legal action')
@@ -115,8 +133,10 @@ class ExpansionBuilder:
 
 class _Context:
     def __init__(self, obs, weights, card_policy='scored', route_policy='greedy', token_policy='legacy',
-                 gold_multiplier=GOLD_MULTIPLIER):
+                 port_routes=True, gold_multiplier=GOLD_MULTIPLIER):
         self.view, self.w, self.card_policy = obs['view'], weights, card_policy
+        self.port_routes = port_routes
+        self._site_values = {}
         self.token_policy = token_policy
         self._token_gate = self._lanes = self._threat_base = None
         self._pirate_cache = {}
@@ -133,8 +153,10 @@ class _Context:
         self.hexes = v['layout']['hexes']
         self.production = {x: 0.0 for x in self.adj}
         self.materials = {x: Counter() for x in self.adj}
-        for h in self.hexes.values():
-            pips = 6 - abs(7 - h['number']) if h['number'] else 0
+        # Greater Catan: new-island land is numbered when first reached; value it at the token supply's mean.
+        awaiting = set(v.get('greater_catan', {}).get('unnumbered_new_hexes', ()))
+        for hid, h in self.hexes.items():
+            pips = 6 - abs(7 - h['number']) if h['number'] else EXPECTED_NEW_PIPS if hid in awaiting else 0
             for x in h['vertices']:
                 self.production[x] += pips * (gold_multiplier if h['terrain'] == 'gold' else 1)
                 if h['terrain'] in TERRAIN:
@@ -203,15 +225,14 @@ class _Context:
         waiting = (self.sites & self.connected) - set(v.get('knights', {}))
         pieces = sum(b['kind'] == 'SETTLEMENT' for b in self.own.values()) < SETTLEMENT_PIECES
         if route_policy != 'greedy' and waiting and pieces:
-            self.reach = max(1 + self.production[x] / 10 + (weights['island'] / 3 if x in self.new_island else 0)
-                             for x in waiting)
+            self.reach = max(self.site_value(x) for x in waiting)
         self.marginal_score = self.reach is not None and route_policy in ('marginal_score', 'marginal')
         marginal_trade = self.reach is not None and route_policy in ('marginal_trade', 'marginal')
         self.cities = sum(b['kind'] in ('CITY', 'METROPOLIS') for b in self.own.values())
         self.knights = [k for k in v.get('knights', {}).values() if k['owner'] == self.seat]
         self.defense = sum(LEVELS[k['level']] for k in self.knights if k['active'])
         self.targets = []
-        if any(b['kind'] == 'SETTLEMENT' for b in self.own.values()) and self.cities < 4:
+        if any(b['kind'] == 'SETTLEMENT' for b in self.own.values()) and self.cities < v['scenario'].get('city_limit', 4):
             self.targets.append(('build_city', COSTS['build_city'], weights['city']))
         if self.sites & self.connected:
             self.targets.append(('build_settlement', COSTS['build_settlement'], weights['settlement']))
@@ -229,6 +250,46 @@ class _Context:
                         self.targets.append((track, {material: level + 1}, weights['improvement']))
         else:
             self.targets.append(('buy_development', COSTS['buy_development'], weights['card']))
+
+    def site_value(self, x):
+        """Value of open site ``x`` as a route target: route_value at distance 0 and ``reach``.
+
+        ``1 + production/10 + island bonus``; with a nonzero 'port' weight (and
+        ``port_routes``) plus ``(w['port'] / w['production']) * port_gain(x) * 3/10``.
+        Scale: the settlement score counts production as ``w['production'] * pips/3``
+        and the port term as ``w['port'] * port_gain`` (= converted pips/3), so
+        converted pips weigh ``w['port'] / w['production']`` of produced pips. The
+        site value counts production as ``pips/10``, hence converted pips/10 at that
+        ratio: with ``w['port'] == w['production']`` a converted card counts like a
+        produced card here too.
+        """
+        value = self._site_values.get(x)
+        if value is None:
+            value = 1 + self.production[x] / 10 + (self.w['island'] / 3 if x in self.new_island else 0)
+            port = self.w.get('port')
+            if port and self.port_routes:
+                value += port / self.w['production'] * self.port_gain(x) * 3 / 10
+            self._site_values[x] = value
+        return value
+
+    def sea_access(self, x):
+        """Arm B: value of the best open site on a new island reachable by ship from ``x``.
+
+        ``max site_value(s) / (d + 1)`` over open sites ``s`` on an island with no own
+        building, other than ``x``'s island and not adjacent to ``x``, where ``d`` is the
+        fewest new ship edges from ``x`` (``_ship_distances``: ship-buildable empty edges,
+        undiscovered fog counts as water, never through another seat's building or knight),
+        capped at SEA_MAX_DISTANCE. 0 when ``x`` touches no ship-buildable edge (inland) or
+        nothing qualifies is in range. Same discount as route_value.
+        """
+        if not any(e in self.ship_edges for _, e in self.adj[x]):
+            return 0.0
+        home = self.island_of.get(x)
+        near = {x} | {n for n, _ in self.adj[x]}
+        dist = self._ship_distances({x}, self.blocked_vertices, (), SEA_MAX_DISTANCE)
+        return max((self.site_value(s) / (d + 1) for s, d in dist.items()
+                    if s in self.sites and s in self.new_island and s not in near
+                    and self.island_of.get(s) != home), default=0.0)
 
     def route_value(self, eid, kind=None):
         """Estimate sites reachable by this route type, without free transfers.
@@ -259,7 +320,7 @@ class _Context:
             if distance != seen[(x, current)]:
                 continue
             if x in self.sites:
-                best = max(best, (1 + self.production[x] / 10 + (self.w['island'] / 3 if x in self.new_island else 0)) / (distance + 1))
+                best = max(best, self.site_value(x) / (distance + 1))
             if x in self.blocked_vertices:
                 continue
             for n, e in self.adj[x]:
@@ -386,6 +447,77 @@ class _Context:
         self._pirate_cache[hex_id] = score
         return score
 
+    def building_yield(self, x, kind):
+        """Expected material pips (cards per 36 rolls) from one building at ``x``.
+
+        Gold is excluded: its free choice never needs a port. A C&K city on
+        forest, pasture or mountains yields one resource plus one commodity.
+        """
+        ck = 'cities_knights' in self.view['expansions']
+        out = Counter()
+        for h in self.hexes.values():
+            if not h['number'] or h['terrain'] not in TERRAIN or x not in h['vertices']:
+                continue
+            pips = 6 - abs(7 - h['number'])
+            out[TERRAIN[h['terrain']]] += pips
+            if kind != 'SETTLEMENT':
+                out[CK_COMMODITY[h['terrain']] if ck and h['terrain'] in CK_COMMODITY else TERRAIN[h['terrain']]] += pips
+        return out
+
+    def convertible(self, income, vertices):
+        """Extra cards per 36 rolls over 4:1 bank trades when every material is
+        traded at the best rate the ports touching ``vertices`` give.
+
+        Engine rules (SeafarersGame._trade_rate): a 2:1 port covers its resource
+        only, a 3:1 port covers every resource and commodity, the permanent
+        Trading House (C&K TRADE >= 3) makes commodities 2:1. The Merchant and
+        Merchant Fleet are temporary and ignored.
+        """
+        ports = [p for p in self.view['layout'].get('ports', []) if vertices.intersection(p['vertices'])]
+        trading_house = 'cities_knights' in self.view['expansions'] and self.view['you']['improvements'].get('TRADE', 0) >= 3
+        total = 0.0
+        for material, n in income.items():
+            resource = material in TERRAIN.values()
+            rate = min([4] + [p['ratio'] for p in ports
+                              if p['resource'] is None or resource and p['resource'].upper() == material]
+                       + ([2] if trading_house and not resource else []))
+            total += n * (1 / rate - 1 / 4)
+        return total
+
+    def port_gain(self, x, city=False):
+        """Increase in convertible income from building at ``x``, in production units.
+
+        Convertible income is ``sum_r income_r * (1/rate_r - 1/4)`` (pips) with
+        the seat's buildings and the ports they touch; the gain compares it with
+        and without ``x`` (for a city: ``x`` as a city versus as a settlement).
+        Divided by 3 because the production term scores ``pips / 3``: with
+        ``w['port'] == w['production']`` one port-converted card counts like one
+        produced card (ignoring the diversity bonus). A 2:1 port without matching
+        income is worth ~0; ``x``'s own income at existing ports also counts.
+        """
+        own = set(self.own)
+        base = getattr(self, '_own_yield', None) if x not in own else None
+        if base is None:
+            base = Counter()
+            for vertex, b in self.own.items():
+                if vertex != x:
+                    base.update(self.building_yield(vertex, b['kind']))
+            if x not in own:
+                self._own_yield = base  # every open site shares it
+        # An upgrade (city on an own settlement) gains only the city's extra income; a city placed on an
+        # empty vertex (C&K second setup placement) gains all of it, like a settlement.
+        upgrade = city and x in own
+        with_x = base + self.building_yield(x, 'CITY' if city else 'SETTLEMENT')
+        without_x = base + self.building_yield(x, 'SETTLEMENT') if upgrade else base
+        before = own if upgrade else own - {x}
+        return (self.convertible(with_x, own | {x}) - self.convertible(without_x, before)) / 3
+
+    def builds_city(self, t):
+        """Whether action type ``t`` places a city: build_city, or the second-round C&K setup placement
+        (the engine's setup_settlement then builds a city; each seat's first placement is its only earlier one)."""
+        return t == 'build_city' or (t == 'setup_settlement' and 'cities_knights' in self.view['expansions']
+                                     and bool(self.own))
+
     # --- token_policy 'pirate2' -------------------------------------------------------------------
 
     def steal_value(self, victims):
@@ -507,7 +639,10 @@ class _Context:
             diversity = sum(n / (2 + income[r]) for r, n in self.materials[x].items())
             return (w['production'] * (self.production[x] / 3 + diversity)
                     + w['city' if t == 'build_city' else 'settlement']
-                    + (w['island'] * v['scenario']['bonus_points'] if t == 'build_settlement' and x in self.new_island else 0))
+                    + (w['island'] * v['scenario']['bonus_points'] if t == 'build_settlement' and x in self.new_island else 0)
+                    + (w['port'] * self.port_gain(x, self.builds_city(t)) if w.get('port') else 0)
+                    + (w['sea'] * self.sea_access(x) if t == 'setup_settlement' and w.get('sea')
+                       and v['scenario']['id'] != 'base' else 0))
         if t in ('setup_route', 'build_route'):
             value = self.route_value(a['edge'], a['kind'])
             free = t == 'setup_route' or v.get('turn_flags', {}).get('free_routes')
@@ -571,6 +706,12 @@ class _Context:
             return score - (0 if self._token_gate == ('pirate' if pirate else 'robber') else _GATE)
         if t == 'steal':
             return v['players'][a['victim']]['score']
+        if t == 'move_number_token':
+            # Cards per roll the token moves: own buildings count +1 (cities 2), rivals' -0.5.
+            def stake(hid):
+                return sum((1 if b['owner'] == self.seat else -0.5) * (1 if b['kind'] == 'SETTLEMENT' else 2)
+                           for x, b in self.buildings.items() if x in self.hexes[hid]['vertices'])
+            return (6 - abs(7 - a['number'])) * (stake(a['destination_hex']) - stake(a['hex']))
         if t in ('reject_trade', 'cancel_trade'):
             return 0
         return 0.1  # Mandatory expansion choices remain engine-authorized templates.
@@ -589,6 +730,67 @@ def flat_cards(seed):
 def scored_cards(seed):
     """Per-template choice scores (expansion_cards.card_score), no hold rules; the default ExpansionBuilder."""
     return ExpansionBuilder(seed, card_policy='scored')
+
+
+def _checkpoint(mode, seed, port):
+    # port_routes=False: the rung-1 arms value ports at the build site only.
+    builder = ExpansionBuilder.load(MODELS / f'builder-{mode}.json', seed, port_routes=False)
+    if port:
+        builder.weights['port'] = builder.weights['production']
+    return builder
+
+
+def checkpoint_ck(seed):
+    """The playable C&K Builder (builder_models.playable_builder for base + C&K): checkpoint weights, scored cards."""
+    return _checkpoint('cities_knights', seed, port=False)
+
+
+def checkpoint_seafarers(seed):
+    """builder-seafarers checkpoint, scored cards, greedy routes (the Seafarers room bot before
+    2026-10-17; the room bot is now seafarers_marginal)."""
+    return _checkpoint('seafarers', seed, port=False)
+
+
+def port_aware_ck(seed):
+    """checkpoint_ck plus port valuation of settlement/city sites, port weight = checkpoint production weight."""
+    return _checkpoint('cities_knights', seed, port=True)
+
+
+def port_aware_seafarers(seed):
+    """checkpoint_seafarers plus port valuation, port weight = checkpoint production weight."""
+    return _checkpoint('seafarers', seed, port=True)
+
+
+def port_route_ck(seed):
+    """Arm A (C&K): checkpoint_ck (greedy routes, the C&K room bot) plus port weight = checkpoint production
+    weight on settlement/city sites (rung 1) and on route targets (site_value)."""
+    return ExpansionBuilder.load(MODELS / 'builder-cities_knights.json', seed, port=_production('cities_knights'))
+
+
+def port_route_seafarers(seed):
+    """Arm A (Seafarers): seafarers_marginal (the Seafarers room bot) plus port weight = checkpoint production
+    weight on settlement/city sites and on route targets, including the marginal policy's ``reach``."""
+    return ExpansionBuilder.load(MODELS / 'builder-seafarers.json', seed, route_policy='marginal',
+                                 port=_production('seafarers'))
+
+
+def sea_setup(seed):
+    """Arm B (Seafarers): seafarers_marginal (the Seafarers room bot) plus sea-access setup:
+    setup_settlement adds w['sea'] * sea_access(x) with sea = checkpoint production weight.
+
+    Scale: a typical best new-island site has site_value ~3 (1 + ~10 pips/10 + island/3 ~1.04);
+    at 2 ship edges sea_access ~1.0, so with sea == production it adds production * 1.0, the
+    settlement score of ~3 more pips (production counts pips/3). x2 doubles it (~6 pips)."""
+    return ExpansionBuilder.load(SEAFARERS_MODEL, seed, route_policy='marginal', sea=_production('seafarers'))
+
+
+def sea_setup_x2(seed):
+    """sea_setup at twice the sea weight (2 x checkpoint production): the dose-response level."""
+    return ExpansionBuilder.load(SEAFARERS_MODEL, seed, route_policy='marginal', sea=2 * _production('seafarers'))
+
+
+def _production(mode):
+    return json.loads((MODELS / f'builder-{mode}.json').read_text())['weights']['production']
 
 
 def timed_cards(seed):

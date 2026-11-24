@@ -138,7 +138,9 @@ def walk_replay(replay: dict, *, expected_fingerprint: str | None = None) -> Gam
             memory[seat].update(observation)
             values = Position.from_observation({**observation, "known_development_plays": dict(memory[seat].counts)}
                                                ).feature_values()
-            if list(values) != list(SNAPSHOT_FEATURES):
+            # Keys appended after the snapshot list (port_gain) are not extracted,
+            # so rows stay identical; any change within the list still fails.
+            if list(values)[:len(SNAPSHOT_FEATURES)] != list(SNAPSHOT_FEATURES):
                 raise RuntimeError("Builder feature names changed; bump EXTRACTOR_VERSION and SNAPSHOT_FEATURES")
             facts = env.history[last_step[seat]:env.steps]
             gained = _seat_changes(facts, seat, ("roll",), +1)

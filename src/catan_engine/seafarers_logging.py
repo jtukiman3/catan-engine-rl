@@ -206,6 +206,8 @@ def action_description(before: dict[str, Any], action: dict[str, Any] | None,
                    "displace_knight": "Displaced a knight.", "chase_token": "Chased away a robber or pirate."}.get(kind, f"Moved the {action.get('token', 'token')}.")
     elif kind == "choose_gold":
         summary = "Chose resources from gold."
+    elif kind == "move_number_token":
+        category, summary = "move", f"Moved a {action.get('number')} from the home island to a new island."
     elif kind == "choose_progress":
         category, summary = "card", "Drew a progress card."
     elif kind == "discard_progress":
@@ -218,7 +220,8 @@ def action_description(before: dict[str, Any], action: dict[str, Any] | None,
     while overlap and old_log[-overlap:] != new_log[:overlap]:
         overlap -= 1
     for message in new_log[overlap:]:
-        if any(word in message for word in ("(+", "discovered", "won the game", "barbarians", "Setup complete", "revealed")):
+        if any(word in message for word in ("(+", "discovered", "won the game", "barbarians", "Setup complete", "revealed",
+                                            "number token supply")):
             details.append(message)
     improvements = public_improvement_changes(before, after)
     for change in improvements:

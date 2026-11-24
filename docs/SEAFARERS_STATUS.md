@@ -11,6 +11,44 @@ Cities & Knights; the research/RL/JEV boundary now supports it as a follow-up.
 The requested initial testing, RL foundation, and JEV integration milestone is
 complete. The human checks below are explicit limitations to verify during use.
 
+## Greater Catan, 19 October 2026
+
+- New map `greater-catan` (TD&A scenario 3), 3–4 players, Seafarers with
+  optional C&K. Its inventories, home tokens, token supply, depletion rule
+  (three-rule relaxation), 8-city limit, 18/20 target and home-only setup follow
+  the rulebook text. Seeded, face-up outer terrain; no island bonus. Roads, ships
+  (built, free, moved, setup) and the Diplomat replacement all number new land.
+  The interrupted phase resumes after the home-token choice.
+- Browser: listed on Python servers. The choice highlights home-token sources and
+  targets; the dialog names the relaxed rules. In 2D, unnumbered new land shows
+  “?” and depleted home tiles show an empty ring. Bots (local, Builder,
+  RandomPolicy), snapshots (token conservation), room saves and RL replay
+  support it.
+- Layout correction (same day, after review): the board now follows the p. 8–9
+  diagrams: printed frame rows, home contours (3 players: low in the frame),
+  gray areas, all 14 printed 3-player home numbers, the pirate's “x” left of the
+  middle row, and printed harbor edges. `tests/test_greater_catan.py` checks these
+  against an independent transcription; it passes (50), as do the map, snapshot,
+  save and server tests (174). The six other maps' boards are unchanged from the
+  last commit (88 board/layout/port comparisons).
+- Independent Codex review fixed imports of the token-choice phase on other
+  maps, ambiguous identical destination tiles (now choose source then destination
+  on the board), and a winning route leaving an unfinished choice in its saved
+  final position. All 168 focused final checks passed; the HTTP catalog check
+  required localhost access. Pre-change Base/New Shores saves and snapshots load.
+  Isolated Chromium verified room creation, token transfers for 3/4 players with
+  and without C&K, identical-target selection in both 2D and HD-2D, and mobile
+  width. No browser errors. Evidence: `work/greater-catan-20261019/`.
+  Playable preview: <http://127.0.0.1:8796>; start with
+  `python work/greater-catan-20261019/serve.py` (matches persist in that folder).
+- Limitations: harbor types are seeded (icons illegible in the diagrams); the
+  ninth 4-player harbor is printed beside a gray space and moves to a home coast
+  when that space is sea. Interpretations are listed in
+  `docs/SEAFARERS_MAPS.md#greater-catan`. The native backend refuses the map and
+  native servers omit it. There are no 5–6 player rules. Next: a human playtest
+  of the verified preview. Recommended next map: New World
+  (its harbor placement is a new setup step; see that doc's candidate table).
+
 ## Outer sea ring, 5–6 October 2026
 
 - New Shores, Four/Six Islands, Through the Desert and Fog Islands (3–6

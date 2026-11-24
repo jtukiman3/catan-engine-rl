@@ -9,7 +9,8 @@ for the four printed Seafarers maps are transcribed from scenarios 1–4 in the 
 [Catan: Seafarers rules (2021 PDF)](https://www.catan.com/sites/default/files/2021-06/catan-seafarers_2021_rule_book_201201.pdf).
 
 The accepted IDs are `base`, `new-shores`, `four-islands`,
-`through-the-desert`, `fog-islands`, and `oceania`. The optional seed controls
+`through-the-desert`, `fog-islands`, `oceania`, and `greater-catan` (see
+[Greater Catan](#greater-catan) below). The optional seed controls
 the shuffle of harbor token types. On discovery maps it also controls the two
 face-down stacks; it never changes printed face-up terrain or numbers. A `Port`
 has two coastal vertex IDs, a ratio, and either a resource or `None` for a
@@ -38,6 +39,7 @@ board seed, which supersedes the random desert option. Base uses
 | The Fog Islands | 42 | 42 | 8 / 9 | 12 | Face-up terrain, fog contours, numbers, and harbor coasts from pages 15–16 |
 | Through the Desert | 35 | 42 | 8 / 9 | 14 | Terrain, numbers, contours, and harbor coasts from pages 18–19 |
 | Oceania | 70 including perimeter sea | 70 including perimeter sea | 8 / 9 | 12 | Face-up tiles, numbers, and fog contours transcribed from user-provided 3/4-player CATAN Universe screenshots |
+| Greater Catan | 49 | 63 | 8 / 9 | 18 (20 with C&K) | TD&A rulebook pp. 8–10: inventories, rules, home and gray-area contours, 3-player tokens, pirate and harbor edges from the diagrams (harbor types seeded, see below) |
 
 The Oceania rules and 12-point target come from “Scenario 10 + 11: Oceania”
 on page 28 of the official *Catan – Cities & Knights User's Guide*. Its board
@@ -84,3 +86,99 @@ caps the printed bonus at 8 points for either player count.
 The rules text for 3-player New Shores says the “pirate” starts on the hills 12,
 but the setup diagram shows the robber there and the pirate at sea. This module
 follows the diagram; the sentence is an evident robber/pirate wording error.
+
+## Greater Catan
+
+Scenario 3 of the official
+[Treasures, Dragons & Adventurers rulebook](https://www.catan.com/sites/default/files/2021-08/Treasure%20Dragons%20and%20Adventurers%20Rulebook_210107-sm.pdf)
+(pp. 8–10), for 3 and 4 players, with Seafarers and optionally Cities & Knights.
+`build_scenario` refuses 5–6 players: the rulebook gives no rules for them.
+Python rules only: the native backend refuses it (see Limitations).
+
+**Transcribed from the rulebook** (pp. 8–9 tables and diagrams, pp. 9–10 rules):
+
+| | 3 players | 4 players |
+| --- | --- | --- |
+| Frame rows (top to bottom) | 6-7-8-7-8-7-6 | 8-9-10-9-10-9-8 |
+| Home island | forest 3, hills 2, mountains 3, fields 3, pasture 3 | base game: 4/3/3/4/4 + desert |
+| Home sea | 15; the island's two-hex bottom row touches the frame | 18 (a full ring) |
+| Home tokens | 2, 3, 4×2, 5, 6×2, 8×2, 9×2, 10×2, 11 on fixed spaces | base A–R discs, alphabetical spiral |
+| New-island area | forest 3, hills 3, mountains 3, fields 3, pasture 2, sea 6 | 4/3/4/3/4 + desert, sea 7 |
+| Token supply | 3, 5, 9, 11 | 3, 4, 5, 9, 10 |
+| Harbors | 5 special + 3 generic | 5 special + 4 generic |
+
+Cells use pointy (row, half-column) coordinates, as in `greater_catan_cells`.
+At 3 players the 14-hex home island sits low in the frame (rows 2–6, two hexes
+in the top and bottom rows) with the gray area in three groups: a 14-space
+band over the top three rows, and 3 spaces down each lower side. At 4 players the
+19-hex home hexagon is centered and the gray area is two 13-space crescents.
+The pirate's “x” is the frame sea immediately left of the middle row, `(3, -1)`
+at both counts; it lies in the ordinary outer sea ring (`frame_hex_ids`).
+Harbors sit on the printed coast edges. At 4 players the ninth harbor is printed
+beside a gray space `(1, 17)`; when that space shuffles to sea, the harbor moves
+to a home-coast edge chosen from the face-up terrain, so it never faces open sea.
+
+Home terrain and the new-island area (land and sea) are shuffled from the seed
+(salt `greater-catan-tiles-v1`) and placed face up. Outer terrain is visible,
+never fog, and starts without numbers. Setup is restricted to the home island.
+Robber and pirate both play. The target is 18, or 20 with C&K. Each player may
+build 8 cities (the TD&A cities). There is no island bonus.
+
+**Depletion rule.** When a road or ship (built, free, Diplomat replacement,
+moved, or placed in setup) reaches a corner of an unnumbered new-island hex, that
+hex takes the next face-down supply token. When the supply is empty, the player
+moves a home-island token there (phase `choose_number_token`, action
+`move_number_token` with `hex`, `destination_hex`, `number`), then the
+interrupted phase resumes: setup, roll, action, Road Building or a resource
+choice. A route reaching several hexes numbers them in hex-ID order; once the
+supply runs out, the player picks the source and destination for each remaining
+hex. The view's `greater_catan.rules_relaxed` reports the tier.
+Rules: (1) no adjacent 6/8 on the new islands, (2) the source touches your
+settlement or city, (3) every settlement or city on the source keeps another
+numbered neighbor. Without a fully legal move, rule 1 is dropped, then rules
+1–2, then all three. Only new-island hexes can be numbered, so a depleted home
+hex never takes a token again. With no home token left, the hex stays
+unnumbered.
+
+**Interpretations and adaptations** (not claimed as printed fact):
+
+- *Harbor types.* The harbor icons are not legible at the diagrams' resolution,
+  so the 2:1/3:1 tokens are shuffled from the seed over the printed edges. The
+  ninth 4-player harbor's fallback edge (above) is this project's choice.
+- *Outer sea ring.* As on the other maps, an ordinary sea ring surrounds the
+  printed frame so edge coasts touch sea; the pirate's “x” is one of its cells.
+- *Token-table columns* are assumed to be 2–12 left to right (without 7). That
+  reading reproduces exactly the 18 base discs for the 4-player home island.
+- *4-player spiral* starts at the upper-left corner, counterclockwise.
+- *Robber at 3 players.* The inventory has no desert, so “the robber starts on
+  the desert” cannot apply; the robber stays off the board until first moved.
+- *Rule 3* applies to every settlement or city on the source hex, any owner,
+  as the sentence reads literally. Relaxation is cumulative: rule 1, then
+  rules 1–2, then all three.
+- *Deserts* never take a token. There is no gold in either inventory.
+- The test-position editor never draws tokens for routes it places. The next
+  route reaching such land does.
+
+**Limitations.** The native backend (`RustSeafarersEnv`, `RustPlayableGame`,
+native servers) raises a clear `ValueError`. Native servers omit the map from
+`/api/scenarios`; Python servers list it as “Greater Catan”.
+HD-2D shows numbers but not the “?” and depleted markers drawn in 2D.
+
+## Next map candidates (assessed 19 October 2026)
+
+Sources: the TD&A rulebook text above (scenarios 1, 2 and 4) and the 2021
+Seafarers rulebook text (scenarios 5–9, pp. 20–31). Scenario diagrams other than
+Greater Catan's have not been transcribed.
+
+| Candidate | Rules already here | New rules needed | Verdict |
+| --- | --- | --- | --- |
+| **New World** (Seafarers 9) | ships, robber and pirate, harbors, per-island bonus, seeded boards, setup on any island (Four Islands) | random 42-hex map (19 sea, 23 land, no desert or gold) with 23 tokens and no adjacent 6/8 (redraw, else swap); 1 VP once per foreign island, 16 chits, target 12; robber and pirate start on the frame and enter play when first moved; frame shape from the p. 31 diagram. **Harbors are a setup step**: players in turn place 9 face-down-shuffled harbors on land/sea or land/frame edges, which needs a UI step or a deliberate automated adaptation | **Recommended next**; no new in-game mechanic, but harbor placement is new setup |
+| The Treasure Islands (TD&A 1) | Greater Catan's token supply, fog discovery, island bonus (1 VP chit), Road Building, dev cards | treasure tokens (resources, choice, 2 free routes, dev/progress card), printed layout and token mix | Good second; needs the map pages |
+| Into the Unknown (TD&A 2) | discovery, token supply | keep-or-reveal treasures with hand-limit, harbor and VP effects; third setup settlement; no pirate | Larger |
+| The Forgotten Tribe (Seafarers 5) | ships, harbors, robber and pirate | 8 VP chits, 4 dev cards and 6 harbors on marked coast edges, claimed by building or moving a ship onto that edge; claimed harbors are placed by the player at a coastal settlement (no adjacent harbors) or held; no settling or robber on the small islands; robber never returns to its starting desert; target 13 | New mechanic |
+| Cloth for Catan (Seafarers 6) | ships, robber and pirate | third setup settlement; 8 numbered villages with 5 cloth each pay cloth when rolled to connected players (2 cloth = 1 VP); connected routes are closed to moving; pirate locked until connected and may steal cloth; no Longest Trade Route VP | New mechanic |
+| The Pirate Islands (Seafarers 7) | ships | pirate fortresses, warships, moving pirate fleet attacks, fixed unbranched routes; win by capturing own fortress and 10 VP | Large; skip for now |
+| The Wonders of Catan (Seafarers 8) | robber, island VP | wonder cards with requirements and four paid levels; blocked setup intersections; no pirate; win by a finished wonder, or 10 VP and the highest wonder level | Large; skip for now |
+| Desert Dragons (TD&A 4) | — | dragons; cannot combine with C&K | Large |
+
+None should enter the pool as a partial variant just to grow it.

@@ -1,0 +1,34 @@
+{
+  "name": "port-route-base-4p",
+  "question": "Rung 1 (port_gain on settlement/city sites only) was null in every mode (base +0.5pp, C&K -0.6pp, New Shores +0.8pp; CIs span 0) because the term only acted on sites already reachable. Arm A, base: on fresh 4-player base boards, every seat rotation, does the Builder with port value on settlement sites AND on route targets (expansion_quality site value = pips + (port/income)*36*marginal port gain; builder_params:port_route, port = income weight) win more often than the room Builder (builder)? Pre-registered: 'better' only if the 95% CI of win_rate_excess excludes 0 on the positive side; no default promotion from this run. Secondary (mechanism): settlements/cities on port vertices, port-trade counts, first port settlement turn (from replays).",
+  "primary_metric": "win_rate_excess",
+  "rules": {
+    "scenario": "base",
+    "players": 4,
+    "cities_knights": false,
+    "target_vp": null,
+    "domestic_trade": true,
+    "turn_rule": "paired",
+    "max_steps": 5000
+  },
+  "boards": {
+    "mode": "random",
+    "count": 200,
+    "seed": 20261018
+  },
+  "dice_per_board": 1,
+  "lineup": [
+    "catan_engine.builder_params:port_route",
+    "catan_engine.builder_params:port_route",
+    "builder",
+    "builder"
+  ],
+  "seating": "all_rotations",
+  "backend": "python",
+  "workers": 6,
+  "record": {
+    "replays": true,
+    "decision_timing": true
+  },
+  "artifacts": []
+}

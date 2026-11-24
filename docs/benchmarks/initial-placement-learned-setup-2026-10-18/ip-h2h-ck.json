@@ -1,0 +1,88 @@
+{
+  "rows": "/home/meta_arcuz/code/catan/work/initial-placement-20261017/runs/rung2/ip-h2h-ck-rows.csv",
+  "games": 2000,
+  "boards": 500,
+  "decided_games": 2000,
+  "vp_round19_games": 2000,
+  "bootstrap_draws": 2000,
+  "seed": 20261018,
+  "arms": {
+    "learned": {
+      "win_rate": 0.2935,
+      "vp_round19": 6.93775,
+      "cities_pillaged": 0.70075,
+      "new_island_reached": 0.0,
+      "first_new_island_turn": null
+    },
+    "current": {
+      "win_rate": 0.2065,
+      "vp_round19": 6.5525,
+      "cities_pillaged": 0.779,
+      "new_island_reached": 0.0,
+      "first_new_island_turn": null
+    }
+  },
+  "win_rate_diff": {
+    "estimate": 0.087,
+    "ci95": [
+      0.065,
+      0.11
+    ]
+  },
+  "vp_round19_diff": {
+    "estimate": 0.38525,
+    "ci95": [
+      0.23921874999999998,
+      0.5377749999999998
+    ]
+  },
+  "cities_pillaged_diff": {
+    "estimate": -0.07825,
+    "ci95": [
+      -0.11100625,
+      -0.045743750000000034
+    ]
+  },
+  "new_island_reached_diff": {
+    "estimate": 0.0,
+    "ci95": [
+      0.0,
+      0.0
+    ]
+  },
+  "first_new_island_turn_diff": {
+    "estimate": null,
+    "ci95": [
+      null,
+      null
+    ]
+  },
+  "support_p99": {
+    "pips_brick": 10.0,
+    "pips_lumber": 12.0,
+    "pips_wool": 12.0,
+    "pips_grain": 12.0,
+    "pips_ore": 10.0,
+    "total_pips": 24.0
+  },
+  "out_of_support_rate": {
+    "learned": {
+      "pips_brick": 0.0,
+      "pips_lumber": 0.00625,
+      "pips_wool": 0.0045,
+      "pips_grain": 0.014,
+      "pips_ore": 0.0185,
+      "total_pips": 0.00025,
+      "any_resource": 0.04325
+    },
+    "current": {
+      "pips_brick": 0.0225,
+      "pips_lumber": 0.0065,
+      "pips_wool": 0.00675,
+      "pips_grain": 0.00325,
+      "pips_ore": 0.0045,
+      "total_pips": 0.00275,
+      "any_resource": 0.04325
+    }
+  }
+}
