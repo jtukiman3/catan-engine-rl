@@ -138,3 +138,10 @@ def test_ck_room_mcts_save_restores_the_wrapper_and_its_search():
             assert seafarers_saves.encode(vars(again.policy)) == seafarers_saves.encode(vars(policy.policy))
     finally:
         room._cancel_bot_timer()
+
+
+def test_seafarers_room_builder_explores_fog():
+    from catan_engine.expansion_builder import EXPLORE_WEIGHT
+    room = playable_builder('fog-islands', ['seafarers'], 7)
+    assert (room.route_policy, room.explore_weight) == ('marginal', EXPLORE_WEIGHT)
+    assert playable_builder('new-shores', ['seafarers', 'cities_knights'], 7).explore_weight == 0

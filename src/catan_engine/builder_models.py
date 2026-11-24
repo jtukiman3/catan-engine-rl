@@ -18,9 +18,11 @@ def playable_builder(scenario, expansions, seed, *, learned_setup=True):
         from .builder_params import port_route_tuned
         return port_route_tuned(seed)
     mode = ('cities_knights' if scenario == 'base' else 'combined') if 'cities_knights' in expansions else 'seafarers'
-    # Seafarers-only rooms use marginal route scoring (docs/benchmarks/seafarers-routes-2026-10-17.md);
-    # C&K modes keep greedy routes until measured.
-    options = dict(route_policy='marginal') if mode == 'seafarers' else {}
+    # Seafarers-only rooms use marginal route scoring (docs/benchmarks/seafarers-routes-2026-10-17.md) and
+    # value fog exploration: +7.0 pp [+4.6, +9.4] pooled on Fog Islands + Oceania, identical play on maps
+    # without fog (docs/benchmarks/seafarers-explore-2026-11-24.md). C&K modes keep greedy routes until measured.
+    from .expansion_builder import EXPLORE_WEIGHT
+    options = dict(route_policy='marginal', explore_weight=EXPLORE_WEIGHT) if mode == 'seafarers' else {}
     builder = ExpansionBuilder.load(Path(__file__).with_name('models') / f'builder-{mode}.json', seed, **options)
     if learned_setup and mode == 'cities_knights':
         # Base + C&K rooms pick setup settlements with the fitted 'ck-builder' weights; every later
