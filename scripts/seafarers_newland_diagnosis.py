@@ -32,6 +32,20 @@ reachable open sites (``home_open_reach == 0`` at a turn start;
 and at decisions where a paid ship template was legal: L0's best ship score vs the chosen
 action's score and type. Game level: winner, rounds, winner's VP sources, truncation.
 
+Pace metrics (added 2026-11-25, to explain VP pace):
+
+- ``vp_r19_sources`` / ``vp_end_sources``: VP by source (settlements, cities, longest_route, vp_cards,
+  island_bonus, largest_army, other) after 19 complete rounds (same point as the box score's round-19
+  snapshot: the next normal turn's roll phase) and at game end; they add up to the engine score.
+- ``first_offhome_round``: complete rounds (rolls // players) when the first off-home settlement was built.
+- ``pips_r19`` / ``pips_end``: production pips of the seat's buildings (city counts twice; gold counts;
+  robber ignored) split into ``home`` (island in the seat's home islands) and ``offhome``.
+- ``wasted_ships``: ships the seat placed that never lay on the ship path to one of its later settlements
+  (fewest own ship edges from that settlement back to an own building that existed before it);
+  ``wasted_paid_ships`` x 2 cards = lumber+wool spent on them.
+
+``--no-snapshots`` skips the per-turn ``_Context`` snapshots (much faster; snapshot fields are then None).
+
 Prints a per-map summary; ``--json`` writes it; ``--seats`` writes the per-seat records.
 """
 from __future__ import annotations
@@ -150,24 +164,98 @@ def turn_snapshot(game, seat, bot):
     }
 
 
+VP_KEYS = ("settlements", "cities", "longest_route", "vp_cards", "island_bonus", "largest_army", "other")
+
+
+def vp_breakdown(game, seat) -> dict:
+    """VP by source; sums to ``game._score(seat, reveal_vp=True)``."""
+    owned = Counter(b.kind.name for b in game.board.buildings.values() if b.owner == seat)
+    parts = game._public_score_breakdown(seat)
+    p = game.players[seat]
+    out = {"settlements": owned["SETTLEMENT"], "cities": 2 * owned["CITY"],
+           "longest_route": parts["Longest Road"], "island_bonus": parts["New island bonus"],
+           "largest_army": parts["Largest Army"],
+           "vp_cards": (p.development + p.new_development).count("VICTORY_POINT")}
+    out["other"] = game._score(seat, True) - sum(out.values())
+    return out
+
+
+def _vertex_pips(game):
+    pips = Counter()
+    for h in game.board.hexes.values():
+        if h.number and h.terrain is not Terrain.SEA:
+            for v in h.vertices:
+                pips[v] += 6 - abs(7 - h.number)
+    return pips
+
+
+def pip_split(game, seat) -> dict:
+    """Production pips of the seat's buildings (city x2) on home islands vs off home."""
+    pips = _vertex_pips(game)
+    home = game.players[seat].home_islands
+    islands = game.scenario.island_by_vertex
+    out = {"home": 0, "offhome": 0}
+    for v, b in game.board.buildings.items():
+        if b.owner == seat:
+            out["home" if islands.get(v) in home else "offhome"] += pips[v] * (2 if b.kind.name == "CITY" else 1)
+    return out
+
+
+def ship_path_to(game, seat, vertex) -> list:
+    """Own ship edges on the fewest-edge own-ship path from ``vertex`` back to an own building (other
+    than at ``vertex``); [] when the vertex is not reached by own ships."""
+    if any(b.owner == seat for v, b in game.board.buildings.items() if v == vertex):
+        return []
+    adj = defaultdict(list)
+    for eid, r in game.board.routes.items():
+        if r.owner == seat and r.kind is RouteKind.SHIP:
+            e = game.board.edges[eid]
+            adj[e.a].append((e.b, eid))
+            adj[e.b].append((e.a, eid))
+    prev = {vertex: None}
+    queue = deque([vertex])
+    while queue:
+        x = queue.popleft()
+        b = game.board.buildings.get(x)
+        if x != vertex and b is not None and b.owner == seat:
+            path = []
+            while prev[x] is not None:
+                x, eid = prev[x]
+                path.append(eid)
+            return path
+        for n, eid in adj[x]:
+            if n not in prev:
+                prev[n] = (x, eid)
+                queue.append(n)
+    return []
+
+
 def analyze_game(args):
-    row, directory = args
+    row, directory, snapshots = (*args, True)[:3]
     bot = _bot()
     record = game_stats.record_from_headless_row(row, base=Path(directory))
     game = game_stats._new_game(record)
     n = len(row["seats"])
     seats = [{"snapshots": [], "ships": [], "first_offhome_turn": None, "offhome_settlements": 0,
               "spend_before": Counter(), "spend_after": Counter(), "saturated_turn": None, "home_full_turn": None,
-              "trade_give": Counter(), "trade_get": Counter(), "discarded": 0, "ship_decisions": []}
+              "trade_give": Counter(), "trade_get": Counter(), "discarded": 0, "ship_decisions": [],
+              "first_offhome_round": None, "vp_r19_sources": None, "pips_r19": None, "useful_ships": set()}
              for _ in range(n)]
     seen_turns = set()
+    rolls = 0
+    r19_done = False
     for decision in record.decisions:
         if "action" not in decision:
             raise ValueError("injected dice rolls are not supported")
         p, a = decision["player"], decision["action"]
         t = a.get("type")
         s = seats[p]
-        if t == "roll" and (game.turn, p) not in seen_turns:
+        if not r19_done and game.phase == "roll" and rolls // n >= 19 and game.winner is None:
+            r19_done = True
+            for q in range(n):
+                seats[q]["vp_r19_sources"] = vp_breakdown(game, q)
+                seats[q]["pips_r19"] = pip_split(game, q)
+        if t == "roll" and (game.turn, p) not in seen_turns and snapshots:
             seen_turns.add((game.turn, p))
             snap = turn_snapshot(game, p, bot)
             s["snapshots"].append(snap)
@@ -175,7 +263,7 @@ def analyze_game(args):
                 s["saturated_turn"] = game.turn
             if s["home_full_turn"] is None and snap["home_open"] == 0:
                 s["home_full_turn"] = game.turn
-        if game.phase == "action" and t not in ("roll", "end_turn"):
+        if snapshots and game.phase == "action" and t not in ("roll", "end_turn"):
             ctx, templates = _context(game, p, bot)
             ships = [x for x in templates if x["type"] == "build_route" and x.get("kind") == "SHIP"]
             if ships:
@@ -195,7 +283,10 @@ def analyze_game(args):
             ends = {game.board.edges[a["edge"]].a, game.board.edges[a["edge"]].b}
             touches_hidden = any(h not in game.discovered_fog and ends & set(game.board.hexes[h].vertices)
                                  for h in game.fog_truth)
+        if t == "build_settlement":
+            s["useful_ships"].update(ship_path_to(game, p, a["vertex"]))
         game.act(p, a)
+        rolls += t == "roll"
         revealed = [game.board.hexes[h].terrain.name for h in sorted(set(game.discovered_fog) - fog_before)]
         bucket = s["spend_after" if s["saturated_turn"] is not None else "spend_before"]
         if t in ("build_route", "setup_route") and a.get("kind") == "SHIP":
@@ -213,6 +304,7 @@ def analyze_game(args):
                 s["offhome_settlements"] += 1
                 if s["first_offhome_turn"] is None:
                     s["first_offhome_turn"] = turn
+                    s["first_offhome_round"] = rolls // n
         elif t in ("build_city", "buy_development"):
             bucket[t] += 1
         elif t == "maritime_trade":
@@ -229,6 +321,13 @@ def analyze_game(args):
     for seat in range(n):
         s = seats[seat]
         vb = box[seat] or {}
+        useful = s.pop("useful_ships")
+        if s["vp_r19_sources"] is None:  # game ended before round 19: end state, as _vp_at does
+            s["vp_r19_sources"], s["pips_r19"] = vp_breakdown(game, seat), pip_split(game, seat)
+        s["vp_end_sources"], s["pips_end"] = vp_breakdown(game, seat), pip_split(game, seat)
+        s["wasted_ships"] = sum(x["edge"] not in useful for x in s["ships"])
+        s["wasted_paid_ships"] = sum(x["edge"] not in useful and x["how"] == "paid" for x in s["ships"])
+        s["useful_paid_ships"] = sum(x["edge"] in useful and x["how"] == "paid" for x in s["ships"])
         out.append({
             "seed": row.get("seed"), "board_seed": row.get("board_seed"), "seat": seat,
             "won": bool((vb.get("outcome") or {}).get("won")), "final_vp": (vb.get("outcome") or {}).get("vp"),
@@ -316,7 +415,35 @@ def summarize(seats: list[dict]) -> dict:
         give.update(s["trade_give"])
         get.update(s["trade_get"])
     games = {(s["seed"], s["board_seed"]) for s in seats}
+    off = [s for s in seats if s["first_offhome_turn"] is not None]
+    pace = {
+        "vp_r19_sources_mean": {k: _mean([s["vp_r19_sources"][k] for s in seats]) for k in VP_KEYS},
+        "vp_end_sources_mean": {k: _mean([s["vp_end_sources"][k] for s in seats]) for k in VP_KEYS},
+        "first_offhome_round_quartiles": _quart([s["first_offhome_round"] for s in seats]),
+        "pips_r19_mean": {k: _mean([s["pips_r19"][k] for s in seats]) for k in ("home", "offhome")},
+        "pips_end_mean": {k: _mean([s["pips_end"][k] for s in seats]) for k in ("home", "offhome")},
+        "offhome_seats": {
+            "n": len(off),
+            "vp_r19_mean": _mean([s["vp_r19"] for s in off]),
+            "vp_r19_sources_mean": {k: _mean([s["vp_r19_sources"][k] for s in off]) for k in VP_KEYS},
+            "pips_r19_mean": {k: _mean([s["pips_r19"][k] for s in off]) for k in ("home", "offhome")},
+            "offhome_pips_per_settlement_end": _mean([s["pips_end"]["offhome"] / s["offhome_settlements"]
+                                                      for s in off if s["offhome_settlements"]]),
+            "paid_ships_mean": _mean([sum(x["how"] == "paid" for x in s["ships"]) for s in off]),
+            "win_share": _share([s["won"] for s in off])},
+        "homeonly_seats": {
+            "n": len(seats) - len(off),
+            "vp_r19_mean": _mean([s["vp_r19"] for s in seats if s["first_offhome_turn"] is None]),
+            "paid_ships_mean": _mean([sum(x["how"] == "paid" for x in s["ships"]) for s in seats
+                                      if s["first_offhome_turn"] is None]),
+            "win_share": _share([s["won"] for s in seats if s["first_offhome_turn"] is None])},
+        "wasted_ships_mean": _mean([s["wasted_ships"] for s in seats]),
+        "wasted_paid_ships_mean": _mean([s["wasted_paid_ships"] for s in seats]),
+        "useful_paid_ships_mean": _mean([s["useful_paid_ships"] for s in seats]),
+        "wasted_paid_ship_cards_mean": _mean([2 * s["wasted_paid_ships"] for s in seats]),
+    }
     return {
+        "pace": pace,
         "games": len(games), "seat_games": len(seats),
         "rounds_quartiles": _quart([s["rounds"] for s in seats if s["seat"] == 0]),
         "truncated_share": _share([s["truncated"] for s in seats if s["seat"] == 0]),
@@ -389,6 +516,7 @@ def main(argv=None) -> int:
     parser.add_argument("--seats", type=Path, help="per-seat records (.jsonl.gz)")
     parser.add_argument("--workers", type=int, default=8)
     parser.add_argument("--limit", type=int)
+    parser.add_argument("--no-snapshots", action="store_true", help="skip per-turn _Context snapshots (fast)")
     args = parser.parse_args(argv)
     rows = [r for r in _rows(args.directory) if r.get("error") is None and r.get("outcome") != "error"
             and (r.get("stats") or {}).get("status") == "ok"]
@@ -396,7 +524,7 @@ def main(argv=None) -> int:
         rows = rows[:args.limit]
     seats, failed = [], 0
     with ProcessPoolExecutor(args.workers) as pool:
-        for result in pool.map(analyze_game, [(r, str(args.directory)) for r in rows]):
+        for result in pool.map(analyze_game, [(r, str(args.directory), not args.no_snapshots) for r in rows]):
             seats.extend(result)
     summary = {"directory": str(args.directory), "failed": failed, **summarize(seats)}
     print(json.dumps(summary, indent=1))
