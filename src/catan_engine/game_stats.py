@@ -59,6 +59,7 @@ MATERIALS = RESOURCES + COMMODITIES
 NAMES = tuple(m.name for m in MATERIALS)
 INDEX = {m: i for i, m in enumerate(MATERIALS)}
 NAME_INDEX = {name: i for i, name in enumerate(NAMES)}
+COMMODITY_NAMES = frozenset(c.name for c in COMMODITIES)
 WIDTH = len(MATERIALS)
 GOLD = "GOLD"  # waterfall pseudo-material: a gold-hex entitlement before its resource is chosen
 HOOKS = ("_resolve_roll", "_produce", "_grant_initial_resources", "_discover_from_ship",
@@ -529,6 +530,17 @@ def _counts(value: Any) -> Counter:
     return Counter(value or [])
 
 
+def preventable_loss(seat: int, contributions: list[int], inactive: int, cities: int, exposed: set[int]) -> bool:
+    """True when ``seat`` (which lost a city) would have kept it with its ``inactive`` knights active: either
+    Catan's total reaches ``cities`` (attack won) or the seat rises above the weakest other exposed seat."""
+    if inactive <= 0:
+        return False
+    if sum(contributions) + inactive >= cities:
+        return True
+    others = [contributions[other] for other in exposed if other != seat]
+    return bool(others) and contributions[seat] + inactive > min(others)
+
+
 @dataclass(slots=True)
 class Transfer:
     """One ledger entry: ``count`` cards of ``material`` moved ``source`` -> ``target``."""
@@ -641,6 +653,10 @@ class _Analysis:
         self.city_loss_exposure = [0] * n
         self.defence = [0] * n
         self.defender_awards = [0] * n
+        # Lost attacks where this seat lost a city although activating its own inactive knights would have
+        # either won the attack or lifted it above the weakest exposed rival (ck-leaks-2026-11-25).
+        self.preventable_city_losses = [0] * n
+        self.inactive_at_attack = [0] * n  # inactive own knight strength summed over attacks
         self.barbarian_attacks: list[dict[str, Any]] = []
         # C&K value roll-ups: knight usage, Inventor swaps, per-card extras and improvement timing
         self.knight_use = [Counter() for _ in range(n)]
@@ -892,16 +908,24 @@ class _Analysis:
                          for seat in range(self.n)]
         cities = sum(b.kind is not BuildingKind.SETTLEMENT for b in g.board.buildings.values())
         exposed = {b.owner for b in g.board.buildings.values() if b.kind is BuildingKind.CITY}
+        inactive = [sum(int(k.level) for k in g.board.knights.values() if k.owner == seat and not k.active)
+                    for seat in range(self.n)]
         defenders = [p.defender_points for p in g.players]
         result = original()
         won = sum(contributions) >= cities
+        losers = sorted(set(g.pending_city_losses)) if not won else []
         for seat in range(self.n):
             self.defence[seat] += contributions[seat]
+            self.inactive_at_attack[seat] += inactive[seat]
             self.defender_awards[seat] += g.players[seat].defender_points - defenders[seat]
             if not won and seat in exposed:
                 self.city_loss_exposure[seat] += 1
+        for seat in losers:
+            if preventable_loss(seat, contributions, inactive[seat], cities, exposed):
+                self.preventable_city_losses[seat] += 1
         self.barbarian_attacks.append({"turn": self.step_turn, "episode": self.episode,
-                                       "strength": sum(contributions), "cities": cities, "catan_won": won})
+                                       "strength": sum(contributions), "cities": cities, "catan_won": won,
+                                       "contributions": contributions, "inactive": inactive, "losers": losers})
         return result
 
     # -- steps --
@@ -1757,6 +1781,8 @@ class _Analysis:
                                                     for token in ("robber", "pirate")})},
                     "barbarian_defence": self.defence[seat], "defender_awards": self.defender_awards[seat],
                     "city_loss_exposure": self.city_loss_exposure[seat], "cities_lost": self.cities_lost[seat],
+                    "preventable_city_losses": self.preventable_city_losses[seat],
+                    "inactive_knight_strength_at_attacks": self.inactive_at_attack[seat],
                     "improvements": dict(p.improvements),
                     "metropolises": owned[BuildingKind.METROPOLIS],
                     "walls": sum(v in g.walls and b.owner == seat for v, b in g.board.buildings.items()),
@@ -2132,6 +2158,11 @@ def _ck_only(seat: dict[str, Any], value: Any) -> Any:
     return value if "progress_value" in seat.get("cards", {}) else None
 
 
+def _commodities(materials: Any) -> int:
+    """Commodity cards in a sparse material -> count block (0 when the block is absent)."""
+    return sum(n for name, n in (materials or {}).items() if name in COMMODITY_NAMES)
+
+
 def _count(seat: dict[str, Any], *names: str) -> int:
     return sum(seat["building"]["counts"].get(name, 0) for name in names)
 
@@ -2206,6 +2237,16 @@ METRICS: dict[str, Any] = {
     "barbarian_defence": lambda s, g: s["cards"].get("barbarian_defence"),
     "cities_lost": lambda s, g: s["cards"].get("cities_lost"),
     "metropolises": lambda s, g: s["cards"].get("metropolises"),
+    # Leak metrics (ck-leaks-2026-11-25): value lost to discards, idle commodities, unplayed cards and barbarians.
+    "discarded_commodities": lambda s, g: _ck_only(s, _commodities(_path(s, "flow", "out", "discard"))),
+    "unspent_commodities": lambda s, g: _ck_only(s, _commodities(_path(s, "flow", "final_hand"))),
+    "progress_discarded": lambda s, g: _total(s["cards"].get("progress_discarded")),
+    "progress_unplayed": lambda s, g: _total(s["cards"].get("progress_unplayed")),
+    "preventable_city_losses": lambda s, g: s["cards"].get("preventable_city_losses"),
+    "inactive_knight_strength_at_attacks": lambda s, g: s["cards"].get("inactive_knight_strength_at_attacks"),
+    "defender_awards": lambda s, g: s["cards"].get("defender_awards"),
+    "defender_tie_draws": lambda s, g: _path(s, "cards", "event_die", "defender_tie_draws"),
+    "aqueduct_cards": lambda s, g: _ck_only(s, _total(_path(s, "flow", "in", "aqueduct")) or 0),
     "knight_moves": lambda s, g: _path(s, "cards", "knights", "moved"),
     "displacements_made": lambda s, g: _path(s, "cards", "knights", "displaced_made"),
     "knight_chases": lambda s, g: _path(s, "cards", "knights", "chases"),

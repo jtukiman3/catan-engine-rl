@@ -73,11 +73,26 @@ FOG_POOLS = {
     ('oceania', 3): (_FOG12, _FOG_NUMBERS_3P), ('oceania', 4): (_FOG12, _FOG_NUMBERS_4P),
 }
 DISCOVERY_CARD = 0.5  # score units of one discovery card: a paid ship (2 cards) is charged 1
+# C&K knight effort (docs/benchmarks/ck-leaks-2026-11-25.md). 'own': knights only chase own cities (active
+# strength < own cities), the behaviour before 2026-11-25. 'threat': also reads the public barbarian outcome.
+# Within THREAT_DISTANCE ship steps, if Catan would lose the attack on the active strength now on the board and
+# this seat (holding a plain city) would be among the weakest exposed seats, every action that adds active
+# strength now (activation, promoting an active knight, a knight it can still activate this turn) is worth the
+# city it saves, and trades collect for it first. Rivals' later activations are not predicted.
+DEFENSE_POLICIES = ('own', 'threat')
+THREAT_DISTANCE = 3
+# Mandatory resource choices (docs/benchmarks/ck-leaks-2026-11-25.md). 'legacy': the Aqueduct resource is a random
+# pick (every template scored alike) and a forced discard drops the largest pile, the behaviour before 2026-11-25.
+# 'need': both follow the purchase targets, valued as in maritime_trade: the best target's utility / (missing
+# cards + 1). The Aqueduct takes the resource that most raises it (then the scarcest in hand); a discard drops,
+# card by card, the one that lowers it least (then the largest pile). 'aqueduct' and 'discard' apply one half.
+CHOICE_POLICIES = ('legacy', 'need', 'aqueduct', 'discard')
 
 
 class ExpansionBuilder:
     def __init__(self, seed=0, weights=None, card_policy='scored', route_policy='greedy', token_policy='legacy',
-                 port_routes=True, gold_multiplier=GOLD_MULTIPLIER, explore_weight=0.0):
+                 port_routes=True, gold_multiplier=GOLD_MULTIPLIER, explore_weight=0.0, defense_policy='own',
+                 threat_distance=THREAT_DISTANCE, choice_policy='legacy'):
         self.rng = random.Random(seed)
         self.weights = dict(DEFAULT_WEIGHTS)
         if weights is not None:
@@ -107,12 +122,21 @@ class ExpansionBuilder:
                 or not math.isfinite(explore_weight) or explore_weight < 0:
             raise ValueError('explore_weight must be a finite number >= 0')
         self.explore_weight = explore_weight
+        if defense_policy not in DEFENSE_POLICIES:
+            raise ValueError(f'defense_policy must be one of {DEFENSE_POLICIES}')
+        if isinstance(threat_distance, bool) or not isinstance(threat_distance, int) or threat_distance < 1:
+            raise ValueError('threat_distance must be an int >= 1')
+        self.defense_policy, self.threat_distance = defense_policy, threat_distance
+        if choice_policy not in CHOICE_POLICIES:
+            raise ValueError(f'choice_policy must be one of {CHOICE_POLICIES}')
+        self.choice_policy = choice_policy
 
     @classmethod
     def load(cls, path, seed=0, **options):
         """Load a checkpoint. ``options`` named in OPTIONAL_WEIGHTS override the
         checkpoint's weights; the rest are constructor options (card_policy,
-        route_policy, token_policy, port_routes, gold_multiplier, explore_weight). The checkpoint's
+        route_policy, token_policy, port_routes, gold_multiplier, explore_weight, defense_policy,
+        threat_distance, choice_policy). The checkpoint's
         ``gold_multiplier`` (if it has one; default 1.4) applies unless passed."""
         data = json.loads(Path(path).read_text())
         if data['version'] != VERSION:
@@ -127,7 +151,10 @@ class ExpansionBuilder:
         if winning is not None:
             return winning
         context = _Context(observation, self.weights, self.card_policy, self.route_policy, self.token_policy,
-                           self.port_routes, self.gold_multiplier, self.explore_weight)
+                           self.port_routes, self.gold_multiplier, self.explore_weight,
+                           self.threat_distance if self.defense_policy == 'threat' else 0)
+        context.need_aqueduct = self.choice_policy in ('need', 'aqueduct')
+        need_discard = self.choice_policy in ('need', 'discard')
         actions = [a for a in observation['action_templates'] if a['type'] not in ('propose_trade', 'accept_trade')]
         if not actions:
             raise ValueError('no supported legal action')
@@ -142,8 +169,12 @@ class ExpansionBuilder:
                 if not options:
                     raise ValueError('insufficient visible supply for mandatory choice')
                 # Keep scarce building ingredients, take scarce ones when receiving.
-                resource = max(options, key=lambda r: context.hand.get(r, 0)) if kind == 'discard' else min(
-                    options, key=lambda r: context.hand.get(r, 0) + chosen.count(r))
+                if kind == 'discard' and need_discard:  # keep what the targets need; source is the hand left
+                    resource = max(options, key=lambda r: (context.target_value({**source, r: source[r] - 1}),
+                                                           source[r]))
+                else:
+                    resource = max(options, key=lambda r: context.hand.get(r, 0)) if kind == 'discard' else min(
+                        options, key=lambda r: context.hand.get(r, 0) + chosen.count(r))
                 source[resource] -= 1
                 chosen.append(resource)
             action['cards' if kind == 'progress_choice' else 'resources'] = chosen if kind == 'choose_gold' else dict(Counter(chosen))
@@ -238,8 +269,9 @@ def _board_derivations(v, gold_multiplier, explore):
 
 class _Context:
     def __init__(self, obs, weights, card_policy='scored', route_policy='greedy', token_policy='legacy',
-                 port_routes=True, gold_multiplier=GOLD_MULTIPLIER, explore=0.0):
+                 port_routes=True, gold_multiplier=GOLD_MULTIPLIER, explore=0.0, threat_distance=0):
         self.view, self.w, self.card_policy = obs['view'], weights, card_policy
+        self.need_aqueduct = False  # ExpansionBuilder sets it for choice_policy 'need' / 'aqueduct'
         self.port_routes = port_routes
         self._site_values = {}
         self.token_policy = token_policy
@@ -298,9 +330,15 @@ class _Context:
         if self.sites and not marginal_trade and sum(r['owner'] == self.seat for r in v['routes'].values()) < 25:
             for kind in ('ROAD', 'SHIP'):
                 self.targets.append((kind, COSTS[kind], weights['route']))
+        # Active strength this seat still needs to keep a city in the coming attack ('threat' policy only).
+        self.threat_need = self._threat_need(threat_distance) if threat_distance else 0
         if 'cities_knights' in v['expansions']:
-            if self.defense < self.cities:
-                kind = 'activate_knight' if any(not k['active'] for k in self.knights) else 'build_knight'
+            inactive = any(not k['active'] for k in self.knights)
+            if self.threat_need:
+                cost = COSTS['activate_knight'] if inactive else dict(WOOL=1, ORE=1, GRAIN=1)
+                self.targets.append(('activate_knight' if inactive else 'build_knight', cost, 2 * weights['city']))
+            elif self.defense < self.cities:
+                kind = 'activate_knight' if inactive else 'build_knight'
                 self.targets.append((kind, COSTS[kind], weights['defense'] * 2))
             if self.cities:
                 for track, material in dict(SCIENCE='PAPER', TRADE='CLOTH', POLITICS='COIN').items():
@@ -316,6 +354,34 @@ class _Context:
                 for x in self.hexes[hid]['vertices']:
                     self.fog_hexes.setdefault(x, set()).add(hid)
             self.p_land, self.fog_pips = self.fog_odds()
+
+    def target_value(self, hand):
+        """Best purchase target's utility / (missing cards + 1) for ``hand`` (maritime_trade's valuation)."""
+        return max((utility / (sum(max(0, n - hand.get(r, 0)) for r, n in cost.items()) + 1)
+                    for _, cost, utility in self.targets), default=0.0)
+
+    def _threat_need(self, distance):
+        """Active strength this seat must add to keep its cities in an attack at most ``distance`` ship steps
+        away: the lesser of what wins the attack and what lifts it above the weakest other exposed seat.
+        0 when no attack is that close, Catan would win, or the seat has no plain city (metropolises are safe)."""
+        v = self.view
+        barbarian = v.get('barbarian')
+        if 'cities_knights' not in v['expansions'] or not barbarian or barbarian['distance'] > distance:
+            return 0
+        exposed = {b['owner'] for b in self.buildings.values() if b['kind'] == 'CITY'}
+        if self.seat not in exposed:
+            return 0
+        strength = Counter()
+        for knight in v.get('knights', {}).values():
+            if knight['active']:
+                strength[knight['owner']] += LEVELS[knight['level']]
+        cities = sum(b['kind'] in ('CITY', 'METROPOLIS') for b in self.buildings.values())
+        lose = cities - sum(strength.values())
+        if lose <= 0:
+            return 0
+        others = [strength[seat] for seat in exposed if seat != self.seat]
+        escape = min(others) + 1 - strength[self.seat] if others else math.inf
+        return max(0, min(lose, escape))
 
     def fog_odds(self):
         """(P(an undiscovered fog hex is productive land), mean pips of its number) from public information only:
@@ -734,6 +800,16 @@ class _Context:
         return (robber_block(self, a['hex']) - robber_block(self, v.get('robber_hex'))
                 + self.steal_value(self.robber_victims(a['hex'])))
 
+    def adds_strength(self, a):
+        """True when ``a`` raises this seat's active strength this turn: an activation, promoting an active
+        knight, or a new knight with a grain left over to activate it."""
+        t = a['type']
+        if t == 'activate_knight':
+            return True
+        if t == 'promote_knight':
+            return self.view.get('knights', {}).get(a.get('vertex'), {}).get('active', False)
+        return t == 'build_knight' and self.hand.get('GRAIN', 0) >= 1
+
     def score(self, a):
         t, w, v = a['type'], self.w, self.view
         if t in ('end_turn', 'roll', 'finish_road_building'):
@@ -772,6 +848,8 @@ class _Context:
                     continue
                 best = max(best, utility / (missing + 1) - 0.25 * (a['ratio'] - 1))
             return best
+        if t in ('build_knight', 'activate_knight', 'promote_knight') and self.threat_need and self.adds_strength(a):
+            return 2 * w['city'] - (0.5 if t == 'build_knight' else 0)
         if t in ('build_knight', 'activate_knight', 'promote_knight'):
             deficit = max(0, self.cities - self.defense)
             urgency = 1 + (6 - v.get('barbarian', {}).get('distance', 6)) / 6
@@ -824,6 +902,12 @@ class _Context:
             return (6 - abs(7 - a['number'])) * (stake(a['destination_hex']) - stake(a['hex']))
         if t in ('reject_trade', 'cancel_trade'):
             return 0
+        if t == 'choose_aqueduct' and self.need_aqueduct:
+            r = a['resource']
+            # Ties go to the resource held least. The tie-break (< 1e-9) stays below any target gain for weights
+            # above 1e-6 (a gain is at least utility / 132 with at most 10 missing cards; Codex review 2026-11-25).
+            return (0.1 + self.target_value({**self.hand, r: self.hand.get(r, 0) + 1})
+                    + 1e-9 / (1 + self.hand.get(r, 0)))
         return 0.1  # Mandatory expansion choices remain engine-authorized templates.
 
 

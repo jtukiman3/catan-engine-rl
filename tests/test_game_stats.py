@@ -1080,6 +1080,8 @@ def test_aqueduct_cards_are_the_science_track_benefit():
     box = assert_exact(gs.analyze_position(game, decisions))
     science = box["seats"][1]["cards"]["improvement_value"]["SCIENCE"]
     assert science["level"] == 3 and science["aqueduct_cards"] == 1 and science["level_turns"] == {}
+    assert gs.seat_metrics(box["seats"][1], box["game"])["aqueduct_cards"] == 1
+    assert gs.seat_metrics(box["seats"][0], box["game"])["aqueduct_cards"] == 0
     assert box["seats"][1]["cards"]["improvement_value"]["TRADE"] == {
         "level": 0, "commodities_spent": 0, "level_turns": {}, "draws": 0, "metropolis": False,
         "trading_house_trades": 0, "trading_house_saved": 0}
@@ -1132,3 +1134,35 @@ def test_diplomat_counts_a_relocation_only_when_the_free_route_is_built():
     assert value["own_routes_removed"] == 1 and value["own_relocations"] == 1 and counts.get("diplomat_road") == 1
     value, counts = play(replace=False)
     assert value["own_routes_removed"] == 1 and value["own_relocations"] == 0 and "diplomat_road" not in counts
+
+
+def test_preventable_loss_counts_a_city_inactive_knights_would_have_saved():
+    # Activation wins the attack outright, or lifts the seat above the weakest other exposed seat.
+    assert gs.preventable_loss(0, [0, 0, 0], 1, 1, {0})
+    assert gs.preventable_loss(0, [0, 1, 0], 2, 5, {0, 1})
+    # Not enough: still tied with (or below) the weakest rival and the attack still lost.
+    assert not gs.preventable_loss(0, [0, 1, 0], 1, 5, {0, 1})
+    assert not gs.preventable_loss(0, [0, 0, 0], 0, 1, {0})
+
+
+def test_a_city_lost_beside_an_inactive_knight_is_a_preventable_loss():
+    game = position(ck=True)
+    fields = land(game, terrain=Terrain.FIELDS)
+    vertex, other = private_vertices(game, fields)[:2]
+    game.board.buildings[vertex] = Building(0, CITY)
+    free = [v for v in sorted(game.board.vertices) if v not in fields.vertices and v not in game.board.buildings]
+    game.board.knights[free[10]] = Knight(0, KnightLevel.BASIC, False)
+    game.players[0].commodities[Commodity.PAPER] = 2
+    game.barbarian_distance = 1
+    box = assert_exact(gs.analyze_position(game, [roll(0, fields.number, "BARBARIAN"),
+                                                  act(0, type="choose_city_loss", vertex=vertex)]))
+    seat = box["seats"][0]
+    assert seat["cards"]["preventable_city_losses"] == 1
+    assert seat["cards"]["inactive_knight_strength_at_attacks"] == 1
+    attack = box["game"]["barbarian_attacks"][0]
+    assert attack["losers"] == [0] and attack["inactive"][0] == 1 and attack["contributions"] == [0, 0, 0]
+    metrics = gs.seat_metrics(seat, box["game"])
+    assert metrics["preventable_city_losses"] == 1 and metrics["cities_lost"] == 1
+    assert metrics["unspent_commodities"] >= 2 and metrics["discarded_commodities"] == 0
+    base = assert_exact(gs.analyze_position(position(), [roll(0, 4)]))
+    assert gs.seat_metrics(base["seats"][0], base["game"])["unspent_commodities"] is None
