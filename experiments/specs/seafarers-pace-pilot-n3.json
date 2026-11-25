@@ -1,0 +1,34 @@
+{
+  "name": "seafarers-pace-pilot-n3",
+  "question": "PILOT (not the result) for the new-land value arm, branch seafarers-pace 2026-11-25: newland_weight=3 (seafarers_newland: seafarers_explore plus, on maps with no island bonus, a new-island settlement scored at w['island'] x newland_weight and the route/site island term scaled by newland_weight) vs control seafarers_explore, 4-player Fog Islands shipped layout (seed shuffles fog), 2 arm seats vs 2 control seats, every rotation, 20 boards x 4 rotations = 80 games. Used only to pick seafarers_newland's default weight among 1/2/3 (highest arm-minus-control win share; ties to the smaller weight); seeds are not reused by the evaluation runs.",
+  "primary_metric": "win_rate_excess",
+  "rules": {
+    "scenario": "fog-islands",
+    "players": 4,
+    "cities_knights": false,
+    "target_vp": null,
+    "domestic_trade": true,
+    "turn_rule": "paired",
+    "max_steps": 5000
+  },
+  "boards": {
+    "mode": "scenario",
+    "count": 20,
+    "seed": 2026112510
+  },
+  "dice_per_board": 1,
+  "lineup": [
+    "catan_engine.expansion_builder:seafarers_newland_3",
+    "catan_engine.expansion_builder:seafarers_newland_3",
+    "catan_engine.expansion_builder:seafarers_explore",
+    "catan_engine.expansion_builder:seafarers_explore"
+  ],
+  "seating": "all_rotations",
+  "backend": "python",
+  "workers": 3,
+  "record": {
+    "replays": true,
+    "decision_timing": false
+  },
+  "artifacts": []
+}

@@ -257,9 +257,11 @@ def test_port_weight_is_optional_and_zero_keeps_behaviour():
     for scenario, ck in (('base', True), ('new-shores', False)):
         mode = 'cities_knights' if ck else 'seafarers'
         expansions = ['cities_knights'] if ck else ['seafarers']
-        options = {} if ck else dict(route_policy='marginal')  # Seafarers rooms use marginal routes
+        # Seafarers rooms use marginal routes (exploration is inert without fog); C&K rooms pick Aqueducts by need.
+        options = dict(choice_policy='aqueduct') if ck else dict(route_policy='marginal')
         factories = [lambda s: playable_builder(scenario, expansions, s, learned_setup=False),
-                     eb.checkpoint_ck if ck else eb.seafarers_marginal,
+                     (lambda s: ExpansionBuilder.load(eb.MODELS / 'builder-cities_knights.json', s, **options))
+                     if ck else eb.seafarers_marginal,
                      lambda s: ExpansionBuilder.load(eb.MODELS / f'builder-{mode}.json', s, port=0.0, **options)]
         traces = []
         for factory in factories:
@@ -400,3 +402,57 @@ def test_explore_prefers_a_fog_ship_when_l0_wants_no_ship(fog_games):
         best = max(ships, key=ctx.score)
         flipped += ctx.score(best) > 0 and ctx.discovery(best['edge']) > 0
     assert checked > 0 and flipped > 0
+
+
+# ---------- new-land value without an island bonus (newland_weight) ----------
+
+from catan_engine.expansion_builder import seafarers_newland
+
+
+def test_newland_weight_zero_is_explore(fog_games):
+    weights = seafarers_marginal(0).weights
+    with pytest.raises(ValueError):
+        ExpansionBuilder(newland_weight=-1)
+    with pytest.raises(ValueError):
+        ExpansionBuilder(newland_weight=float('inf'))
+    for obs in fog_games[::2]:
+        assert seafarers_newland(5, 0.0).choose_action(obs) == seafarers_explore(5).choose_action(obs)
+        a = _Context(obs, weights, route_policy='marginal', explore=2.0)
+        b = _Context(obs, weights, route_policy='marginal', explore=2.0, newland=0.0)
+        assert [a.score(t) for t in obs['action_templates']] == [b.score(t) for t in obs['action_templates']]
+
+
+def test_newland_values_new_island_settlements_on_bonus_free_maps(fog_games):
+    weights = seafarers_marginal(0).weights
+    checked = 0
+    for obs in fog_games[::5]:
+        assert obs['view']['scenario']['bonus_points'] == 0
+        base = _Context(obs, weights, route_policy='marginal', explore=2.0)
+        arm = _Context(obs, weights, route_policy='marginal', explore=2.0, newland=2.0)
+        new_sites = base.sites & base.new_island
+        home_sites = base.sites - base.new_island
+        for x in new_sites:
+            a = {'type': 'build_settlement', 'vertex': x}
+            assert arm.score(a) == pytest.approx(base.score(a) + 2.0 * weights['island'])
+            # route/site island term scaled by the same factor (L0: w['island'] / 3)
+            assert arm.site_value(x) == pytest.approx(base.site_value(x) + weights['island'] / 3)
+            checked += 1
+        for x in home_sites:
+            a = {'type': 'build_settlement', 'vertex': x}
+            assert arm.score(a) == pytest.approx(base.score(a))
+            assert arm.site_value(x) == pytest.approx(base.site_value(x))
+        for x in base.fog_hexes:
+            if x in base.new_island or x not in base.island_of:
+                assert arm.fog_value(x) >= base.fog_value(x)
+    assert checked > 0
+
+
+def test_newland_changes_nothing_where_the_map_pays_a_bonus(new_shores_observations):
+    weights = seafarers_marginal(0).weights
+    for obs in new_shores_observations[::6]:
+        assert obs['view']['scenario']['bonus_points'] > 0
+        assert seafarers_newland(5, 3.0).choose_action(obs) == seafarers_explore(5).choose_action(obs)
+        a = _Context(obs, weights, route_policy='marginal', explore=2.0)
+        b = _Context(obs, weights, route_policy='marginal', explore=2.0, newland=3.0)
+        assert b.newland == 0
+        assert [a.score(t) for t in obs['action_templates']] == [b.score(t) for t in obs['action_templates']]
