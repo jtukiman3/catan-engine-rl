@@ -21,6 +21,7 @@ def hand_built(buildings=()):
     4 edges), x-q-s2 (island 2, 2 edges, own settlement on s2b). Production: s1 6 pips, s3 12, s2 10."""
     c = object.__new__(eb._Context)
     c.seat, c.w = 0, dict(eb.DEFAULT_WEIGHTS)
+    c.island_site = c.w['island'] / 3  # newland 0: L0's site island term
     c.port_routes, c._site_values = True, {}
     c.view = dict(routes={}, scenario=dict(id='new-shores'))
     edges = dict(e0=('y', 'x'), e1=('x', 'm'), e2=('m', 's1'), e3=('x', 'n'), e4=('n', 'o'), e5=('o', 'p'),

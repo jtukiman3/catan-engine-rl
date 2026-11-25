@@ -242,8 +242,11 @@ def test_expansion_factories_match_room_bots_plus_port():
 
 
 @pytest.mark.parametrize('scenario,ck,control,zero', [
-    ('base', True, eb.checkpoint_ck,
-     lambda s: eb.ExpansionBuilder.load(eb.MODELS / 'builder-cities_knights.json', s, port=0.0)),
+    # Base + C&K rooms pick Aqueducts by need (docs/benchmarks/ck-leaks-2026-11-25.md).
+    ('base', True,
+     lambda s: eb.ExpansionBuilder.load(eb.MODELS / 'builder-cities_knights.json', s, choice_policy='aqueduct'),
+     lambda s: eb.ExpansionBuilder.load(eb.MODELS / 'builder-cities_knights.json', s, port=0.0,
+                                        choice_policy='aqueduct')),
     ('four-islands', False, eb.seafarers_marginal,
      lambda s: eb.ExpansionBuilder.load(eb.MODELS / 'builder-seafarers.json', s, port=0.0, route_policy='marginal')),
 ])
