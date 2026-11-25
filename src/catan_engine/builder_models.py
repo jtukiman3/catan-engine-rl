@@ -23,6 +23,10 @@ def playable_builder(scenario, expansions, seed, *, learned_setup=True):
     # without fog (docs/benchmarks/seafarers-explore-2026-11-24.md). C&K modes keep greedy routes until measured.
     from .expansion_builder import EXPLORE_WEIGHT
     options = dict(route_policy='marginal', explore_weight=EXPLORE_WEIGHT) if mode == 'seafarers' else {}
+    if mode == 'cities_knights':
+        # Base + C&K rooms pick the Aqueduct resource that best advances the purchase targets: +4.0 pp
+        # [+1.2, +6.8] over 600 games (docs/benchmarks/ck-leaks-2026-11-25.md). Combined rooms: unmeasured.
+        options = dict(choice_policy='aqueduct')
     builder = ExpansionBuilder.load(Path(__file__).with_name('models') / f'builder-{mode}.json', seed, **options)
     if learned_setup and mode == 'cities_knights':
         # Base + C&K rooms pick setup settlements with the fitted 'ck-builder' weights; every later

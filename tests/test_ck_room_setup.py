@@ -145,3 +145,9 @@ def test_seafarers_room_builder_explores_fog():
     room = playable_builder('fog-islands', ['seafarers'], 7)
     assert (room.route_policy, room.explore_weight) == ('marginal', EXPLORE_WEIGHT)
     assert playable_builder('new-shores', ['seafarers', 'cities_knights'], 7).explore_weight == 0
+
+
+def test_ck_room_builder_picks_aqueduct_by_need():
+    assert playable_builder(*CK, 7).policy.choice_policy == 'aqueduct'
+    assert playable_builder('new-shores', ['seafarers', 'cities_knights'], 7).choice_policy == 'legacy'
+    assert playable_builder('fog-islands', ['seafarers'], 7).choice_policy == 'legacy'
