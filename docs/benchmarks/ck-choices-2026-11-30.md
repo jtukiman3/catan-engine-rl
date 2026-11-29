@@ -120,4 +120,19 @@ above was run on the combined arm without hand_risk and is not repeated.
 
 ### Result
 
-(Filled in after the run.)
+Run `work/ck-choices/runs/official-confirm` (status official: clean src/, committed spec 2f3ecd6). 4000 completed,
+0 excluded. `ck_room_builder_choices_hedge` 25.96% (2077 / 8000 seat-games) vs `ck_room_builder` 24.04%
+(1923 / 8000): **+1.92pp [+0.60, +3.20]**, 1000 boards. **PASS.**
+
+Reading: two independent 4000-game samples now put combined choices + hand_risk 1.0 at +1.35pp and +1.92pp
+(pooled ≈ +1.6pp). The gain is small but replicated. hand_risk alone was −0.5pp [−1.7, +0.7] and the choices
+alone +1.1pp [−0.05, +2.3], so most of the effect appears to come from the choices, with hand_risk at least
+not hurting; this split is not separately established.
+
+Caveats before promotion: the 3-player guard was run on the combined arm *without* hand_risk (−0.75pp
+[−2.83, +1.25]); combined + hand_risk has no 3-player guard. Combined (Seafarers + C&K) rooms and the room MCTS
+are untouched and unmeasured.
+
+**Recommendation:** promoting `ck_room_builder_choices_hedge` options (choice_policy='need',
+city_loss_policy='production', progress_discard_policy='rank', hand_risk=1.0) to the Base + C&K room Builder is
+reasonable; the user decides. A 3-player guard of exactly this arm first would close the remaining gap.
