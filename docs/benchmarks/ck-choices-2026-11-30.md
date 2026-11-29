@@ -136,3 +136,13 @@ are untouched and unmeasured.
 **Recommendation:** promoting `ck_room_builder_choices_hedge` options (choice_policy='need',
 city_loss_policy='production', progress_discard_policy='rank', hand_risk=1.0) to the Base + C&K room Builder is
 reasonable; the user decides. A 3-player guard of exactly this arm first would close the remaining gap.
+
+## 3-player guard of the confirmed arm (pre-registered before running)
+
+Spec `experiments/specs/ck-choices-guard3p-hedge-2026-11-30.json`: `ck_room_builder_choices_hedge` ×1 vs
+`ck_room_builder` ×2, 3 players, 600 random boards × 3 rotations = 1800 games, fresh seed 2026113090. Same
+statistic. **Holds if the CI lower bound > −3pp.**
+
+### Result
+
+(Filled in after the run.)
