@@ -26,6 +26,8 @@ from .seafarers_maps import Port, Scenario
 from .seafarers_snapshot import GAME_TYPES, OPTIONAL_GAME_TYPES
 
 FORMAT = 'catan-room-journal-v1'
+# A fast zlib level: any level decompresses the same, so old and new records stay readable.
+COMPRESS_LEVEL = 1
 RECORDS = {c.__name__: c for c in (Board, Building, Edge, Hex, Knight, Route, SFPlayer, Port, Scenario)}
 ENUMS = {c.__name__: c for c in (BuildingKind, Commodity, EventDie, KnightLevel, Resource, RouteKind, Terrain)}
 ROOM_FIELDS = ('code', 'scenario_id', 'player_count', 'seed', 'options', 'expansions',
@@ -34,23 +36,61 @@ ROOM_FIELDS = ('code', 'scenario_id', 'player_count', 'seed', 'options', 'expans
                'test_enabled', 'test_seat', 'events', '_builder_events')
 
 
+_ATOM_TYPES = frozenset((bool, int, float, str, type(None)))
+_SEQUENCE_TAGS = {list: 'list', tuple: 'tuple', set: 'set', frozenset: 'frozenset'}
+_KINDS: dict = {}
+_RECORD_FIELDS: dict = {}
+
+
+def _kind(cls):
+    """How ``encode`` treats an exact type; mirrors the order of checks in the reference codec."""
+    if issubclass(cls, Enum):
+        return 'enum'
+    if cls in _ATOM_TYPES:
+        return 'atom'
+    if issubclass(cls, random.Random):
+        return 'rng'
+    if is_dataclass(cls) and cls.__name__ in RECORDS:
+        _RECORD_FIELDS[cls] = tuple(f.name for f in fields(cls))
+        return 'record'
+    if issubclass(cls, dict):
+        return 'counter' if issubclass(cls, Counter) else 'dict'
+    if cls in _SEQUENCE_TAGS:
+        return 'sequence'
+    return 'unsupported'
+
+
 def encode(value):
-    if isinstance(value, Enum):
-        return {'t': 'enum', 'c': type(value).__name__, 'v': value.name}
-    if value is None or type(value) in (bool, int, float, str):
+    """Tagged JSON for a saved value. Dispatches on the exact type (cached), so saving a large board is cheap;
+    the output is the same as the original isinstance-chain codec (see tests/test_seafarers_saves.py)."""
+    cls = type(value)
+    if cls in _ATOM_TYPES:
         return value
-    if isinstance(value, random.Random):
+    kind = _KINDS.get(cls)
+    if kind is None:
+        kind = _KINDS[cls] = _kind(cls)
+    if kind == 'sequence':
+        if cls is set or cls is frozenset:
+            value = sorted(value, key=repr)
+        return {'t': _SEQUENCE_TAGS[cls],
+                'v': [v if type(v) in _ATOM_TYPES else encode(v) for v in value]}
+    if kind == 'record':
+        return {'t': 'record', 'c': cls.__name__,
+                'v': {name: encode(getattr(value, name)) for name in _RECORD_FIELDS[cls]}}
+    if kind == 'dict' or kind == 'counter':
+        return {'t': kind, 'v': [[k if type(k) in _ATOM_TYPES else encode(k),
+                                  v if type(v) in _ATOM_TYPES else encode(v)] for k, v in value.items()]}
+    if kind == 'enum':
+        return {'t': 'enum', 'c': cls.__name__, 'v': value.name}
+    if kind == 'atom':
+        return value
+    if kind == 'rng':
         return {'t': 'rng', 'v': encode(value.getstate())}
-    if is_dataclass(value) and type(value).__name__ in RECORDS:
-        return {'t': 'record', 'c': type(value).__name__,
-                'v': {f.name: encode(getattr(value, f.name)) for f in fields(value)}}
-    if isinstance(value, dict):
-        return {'t': 'counter' if isinstance(value, Counter) else 'dict',
-                'v': [[encode(k), encode(v)] for k, v in value.items()]}
-    if type(value) in (list, tuple, set, frozenset):
-        items = sorted(value, key=repr) if isinstance(value, (set, frozenset)) else value
-        return {'t': type(value).__name__, 'v': [encode(v) for v in items]}
-    raise ValueError(f'unsupported saved value: {type(value).__name__}')
+    raise ValueError(f'unsupported saved value: {cls.__name__}')
+
+
+def _dump(value):
+    return json.dumps(value, separators=(',', ':'), allow_nan=False)
 
 
 def decode(value):
@@ -193,6 +233,7 @@ class MatchStore:
         except BlockingIOError:
             self._lock.close()
             raise ValueError('match save directory is already in use by another server') from None
+        self._last_checkpoint = {}  # room code -> JSON of the last checkpoint this store wrote
 
     def close(self):
         self._lock.close()
@@ -222,11 +263,21 @@ class MatchStore:
                 yield json.loads(raw)
                 valid_end = stream.tell()
 
-    def append(self, room, move=None):
-        raw = json.dumps({'checkpoint': room_checkpoint(room), 'move': move},
-                         separators=(',', ':'), allow_nan=False).encode()
+    def append(self, room, move=None, *, prior_moves=()):
+        """Write one checkpoint; return whether a record was written. ``move`` is the action that led to the
+        checkpoint; ``prior_moves`` are earlier actions since the previous record whose positions were not
+        written separately (a coalesced bot turn). A record with no move whose checkpoint equals the last
+        one this store wrote for the room is skipped: the file already ends with that position."""
+        checkpoint = _dump(room_checkpoint(room))
+        if move is None and not prior_moves and self._last_checkpoint.get(room.code) == checkpoint:
+            return False
+        # The same bytes as _dump({'checkpoint': ..., 'move': ...[, 'prior_moves': ...]}).
+        raw = '{"checkpoint":' + checkpoint + ',"move":' + _dump(move)
+        if prior_moves:
+            raw += ',"prior_moves":' + _dump(list(prior_moves))
+        raw = (raw + '}').encode()
         envelope = {'format': FORMAT, 'sha256': hashlib.sha256(raw).hexdigest(),
-                    'data': base64.b64encode(zlib.compress(raw)).decode()}
+                    'data': base64.b64encode(zlib.compress(raw, COMPRESS_LEVEL)).decode()}
         path = self.path(room.code)
         existed = path.exists()
         fd = os.open(path, os.O_CREAT | os.O_APPEND | os.O_WRONLY, 0o600)
@@ -252,6 +303,8 @@ class MatchStore:
                 os.fsync(fd)
             finally:
                 os.close(fd)
+        self._last_checkpoint[room.code] = checkpoint
+        return True
 
     def restore(self, app):
         for path in sorted(self.directory.glob('*.jsonl')):
@@ -306,6 +359,7 @@ def main():
     for record in MatchStore.records(args.save_dir / f'{code}.jsonl'):
         if args.revision is None or record['checkpoint']['room']['revision'] <= args.revision:
             selected = record
+            moves.extend(record.get('prior_moves', ()))
             if record['move']:
                 moves.append(record['move'])
     if selected is None:
