@@ -179,3 +179,15 @@ def test_search_is_deterministic():
         a, b = SearchBuilder(3, determinizations=2), SearchBuilder(3, determinizations=2)
         assert a.choose_action(obs) == b.choose_action(obs)
         assert a.stats == b.stats
+
+
+def test_a_won_rollout_outranks_any_unfinished_one():
+    from types import SimpleNamespace
+    policy = SearchBuilder(0)
+
+    def game(scores, winner):
+        return SimpleNamespace(winner=winner, native=SimpleNamespace(scores=lambda reveal: scores))
+    won = policy._value(game([10, 4, 5, 6], 0), 0)
+    lost = policy._value(game([9, 10, 5, 6], 1), 0)
+    assert won > 9 + policy.hand_weight * 7 + policy.prod_weight * 80
+    assert lost < 9

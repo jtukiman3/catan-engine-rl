@@ -20,8 +20,10 @@ what is public:
   fog stack minus what has been discovered (``expansion_builder.FOG_POOLS``);
 - dice: a fresh random stream per determinization.
 
-The real game object is never read. Candidates share determinizations and
-dice (common random numbers), so their differences are less noisy.
+The real game object is never read. Candidates share each determinization and
+start from the same native RNG state and rollout-policy seed (common random
+numbers), so their differences are less noisy; the dice stay aligned only until
+candidates consume chance differently (a steal, for example).
 """
 from __future__ import annotations
 
@@ -276,7 +278,8 @@ class SearchBuilder(ExpansionBuilder):
 
     Leaf value of a rollout (VP units): own VP (VP cards included) - ``rival_weight`` x the best rival's,
     plus ``hand_weight`` per card held (at most 7) and ``prod_weight`` per pip of own production
-    (cities count twice); a finished game is +-``win_bonus``. The candidate with the best mean replaces the
+    (cities count twice); a finished game adds +-``win_bonus`` to its final VP instead of the hand and
+    production terms. The candidate with the best mean replaces the
     Builder's choice only if it beats it by more than ``margin`` per determinization.
     """
     def __init__(self, seed=0, top_k=4, determinizations=4, horizon=2, margin=0.3, win_bonus=5.0,
@@ -398,11 +401,12 @@ class SearchBuilder(ExpansionBuilder):
 
     def _value(self, game, seat):
         scores = game.native.scores(True)
-        if game.winner is not None:
-            return (self.win_bonus if game.winner == seat else -self.win_bonus)
         value = scores[seat]
         if self.rival_weight:
             value -= self.rival_weight * max(s for p, s in enumerate(scores) if p != seat)
+        if game.winner is not None:
+            # Added to the final score, so a win always outranks an unfinished rollout (Codex review 2026-11-30).
+            return value + (self.win_bonus if game.winner == seat else -self.win_bonus)
         if self.hand_weight or self.prod_weight:
             view = game.agent_view(seat)
             value += self.hand_weight * min(7, sum(view['you']['resources'].values()))

@@ -42,7 +42,11 @@ def main():
             seconds += bot.decision_seconds
             stats.update(bot.stats)
     seconds.sort()
-    q = statistics.quantiles(seconds, n=20)
+    if not seconds:
+        print(json.dumps(dict(scenario=args.scenario, games=args.games, options=options, searched=0,
+                              search_seat_decisions=decisions, stats=dict(stats))))
+        return
+    q = statistics.quantiles(seconds, n=20) if len(seconds) > 1 else seconds * 19
     print(json.dumps(dict(scenario=args.scenario, games=args.games, options=options,
                           searched=len(seconds), search_seat_decisions=decisions,
                           median_s=round(statistics.median(seconds), 3), p95_s=round(q[18], 3),

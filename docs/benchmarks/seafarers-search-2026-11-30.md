@@ -40,10 +40,11 @@ of its own turn, so it cannot see what an action leads to.
    legality depends on which ships were built this turn, which the view does not carry); a mismatch raises
    `Unsupported` and the Builder's choice is played.
 4. **Rollouts.** For each of 4 determinizations, every candidate is applied to a copy of the same native game
-   (same dice and same rollout-policy seed: common random numbers), then the room Builder plays every seat for
+   (same native RNG state and rollout-policy seed: common random numbers; the dice stay aligned only until
+   candidates consume chance differently, e.g. a steal), then the room Builder plays every seat for
    2 full rounds (8 turns at 4 players) or to the end of the game.
 5. **Leaf value** (VP units): own VP (VP cards included) + 0.03 per pip of own production (cities twice)
-   + 0.05 per card in hand (at most 7); a finished game is +5 (won) or -5 (lost). Rival VP is left out: in a
+   + 0.05 per card in hand (at most 7); a finished game is its final own VP +5 (won) or -5 (lost). Rival VP is left out: in a
    first diagnostic with own VP - best rival VP, rivals' 2-round VP swings dominated and the search overturned
    71% of the Builder's choices, including settlements for `end_turn`.
 6. **Decision.** The candidate with the best mean value replaces the Builder's choice only if it beats it by
@@ -78,6 +79,12 @@ The room bots are unchanged; `seafarers_search` is an experiment factory only.
   The official arm therefore never searches when the Builder would build a settlement or city.
 - Across the pilots search seats won 10 of 33 New Shores games (fair share 16.5). Too few games to conclude,
   but a warning that the arm may be worse.
+
+**All pilots above ran with a terminal-value bug** found by the Codex review before the official run: a
+rollout that ended in a win was valued at +5 instead of final VP + 5, i.e. below an unfinished rollout at 8 VP,
+so late in the game the search steered away from winning lines. Fixed (and tested) before the official runs;
+the pilot win counts say nothing about the fixed arm. A first official New Shores launch (14 games) was
+aborted and discarded for the same reason.
 
 ## Pre-registered official runs and rule
 
