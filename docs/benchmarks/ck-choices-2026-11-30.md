@@ -170,3 +170,13 @@ Run `work/ck-stack/runs/official-stack` (official: clean src/, spec commit 3934a
 Recommendation: the stacked options (choice_policy='need', city_loss_policy='production',
 progress_discard_policy='rank', hand_risk=1.0, knight_policy='chase') are the strongest Base + C&K room Builder
 candidate measured; promotion is the user's call, ideally after a 3-player guard of exactly this arm.
+
+## 3-player guard of the stacked arm (pre-registered before running)
+
+Spec `experiments/specs/ck-stack-guard3p-2026-11-30.json`: `ck_room_builder_stack` ×1 vs `ck_room_builder` ×2,
+3 players, 600 random boards × 3 rotations = 1800 games, fresh seed 2026113097. Same statistic. **Holds if the CI
+lower bound > −3pp.**
+
+### Result
+
+(Filled in after the run.)
