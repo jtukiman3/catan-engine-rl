@@ -152,3 +152,9 @@ def ck_room_builder_chase_any(seed):
     """Experiment arm: knights chase the robber wherever it stands when the gain beats the cost
     (knight_policy='chase_any'). Not the room default."""
     return _ck_room_builder_options(seed, choice_policy='aqueduct', knight_policy='chase_any')
+
+
+def ck_room_builder_chase_safe2(seed):
+    """Experiment arm: ck_room_builder_chase_safe that reactivates the chasing knight first when an attack is
+    near (knight_policy='chase_safe2', the grain is reserved). Not the room default."""
+    return _ck_room_builder_options(seed, choice_policy='aqueduct', knight_policy='chase_safe2')

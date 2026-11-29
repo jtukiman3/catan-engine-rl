@@ -155,6 +155,28 @@ default or on `chase`; two P2s on the variants.
   Not changed, so the official numbers describe the code that ran; it is a known limitation and the obvious
   next refinement (reactivate right after the chase near an attack).
 
+## Round 2: `chase_safe2` (pre-registered before its runs)
+
+The coordinator asked for the Codex `chase_safe` P2 to be fixed in a new arm and tested head to head.
+`knight_policy='chase_safe2'` (factory `ck_room_builder_chase_safe2`): `chase_safe`'s gate, plus the
+Builder remembers the knight that chased this turn and, when an attack is at most `SAFE_DISTANCE` (4) steps
+away, activating that knight scores `REACTIVATE_SCORE` = 100, above every purchase. So the grain is spent on
+it first, in the same turn, before a later purchase can take it. The other arms are unchanged: whole-game
+traces of `ck_room_builder`, `chase`, `chase_safe` and `chase_any` on 3 seeds hash the same at 81d5d68 and
+after the change. Test: `test_chase_safe2_reactivates_the_chasing_knight_before_an_attack`. Smoke check:
+30 games, 1.0 chases per seat-game. No pilot vs `chase` was run.
+
+- **Primary.** `experiments/specs/ck-knights-safe2-vs-chase-4p-2026-11-30.json`: `chase_safe2` × 2 vs
+  `chase` × 2, 1000 random boards × 4 rotations = 4000 games, fresh seed 2026113050. Statistic: arm −
+  control win share per seat-game, board bootstrap (`scripts/ck_knights_compare.py`). **PASS if the CI
+  lower bound is above 0; otherwise `chase` stays the promotion candidate.**
+- **Secondary.** `experiments/specs/ck-knights-safe2-vs-room-4p-2026-11-30.json`: `chase_safe2` × 2 vs
+  `ck_room_builder` × 2, 750 boards × 4 = 3000 games, seed 2026113060. Reported: win share with CI and
+  the defence guards (cities lost ≤ +0.05, Defender awards ≥ −0.05 per seat-game, point estimates).
+- Nothing is promoted.
+
+Round 2 results: pending.
+
 ## Next
 
 - Head to head `chase_safe` vs `chase`, or straight to a promotion run of `chase_safe` vs the room Builder,

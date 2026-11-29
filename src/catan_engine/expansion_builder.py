@@ -97,7 +97,10 @@ CHOICE_POLICIES = ('legacy', 'need', 'aqueduct', 'discard')
 # most SAFE_DISTANCE steps away, the seat holds no grain and the chase leaves its active strength below its cities.
 # 'chase_any': 'chase' wherever the robber stands (after the first attack), whenever the gain beats the cost, e.g.
 # off a hex that blocks nobody onto a rival's production. The pirate is never chased.
-KNIGHT_POLICIES = ('none', 'chase', 'chase_activate', 'chase_safe', 'chase_any')
+# 'chase_safe2': 'chase_safe', and when an attack is at most SAFE_DISTANCE steps away the knight that chased this
+# turn is reactivated before anything else (its grain is reserved: activating it outscores every purchase).
+KNIGHT_POLICIES = ('none', 'chase', 'chase_activate', 'chase_safe', 'chase_any', 'chase_safe2')
+REACTIVATE_SCORE = 100.0  # 'chase_safe2': above any purchase score, so the reserved grain is spent on it first
 CHASE_COST = 1.0  # one grain to reactivate the chasing knight
 CHASE_DEFENSE_COST = 3.0  # extra when the chase would leave the seat's cities undefended in a close attack
 CHASE_GUARD_DISTANCE = 2  # 'chase' / 'chase_activate': CHASE_DEFENSE_COST applies this close to an attack
@@ -155,6 +158,7 @@ class ExpansionBuilder:
         if knight_policy not in KNIGHT_POLICIES:
             raise ValueError(f'knight_policy must be one of {KNIGHT_POLICIES}')
         self.knight_policy = knight_policy
+        self._chased = None  # 'chase_safe2': (turn, knight vertex) of this seat's last chase
 
     @classmethod
     def load(cls, path, seed=0, **options):
@@ -181,6 +185,8 @@ class ExpansionBuilder:
                            newland=self.newland_weight)
         context.need_aqueduct = self.choice_policy in ('need', 'aqueduct')
         context.knight_policy = self.knight_policy
+        if self.knight_policy == 'chase_safe2' and self._chased and self._chased[0] == observation['view'].get('turn'):
+            context.chased_vertex = self._chased[1]
         need_discard = self.choice_policy in ('need', 'discard')
         actions = [a for a in observation['action_templates'] if a['type'] not in ('propose_trade', 'accept_trade')]
         if not actions:
@@ -205,6 +211,8 @@ class ExpansionBuilder:
                 source[resource] -= 1
                 chosen.append(resource)
             action['cards' if kind == 'progress_choice' else 'resources'] = chosen if kind == 'choose_gold' else dict(Counter(chosen))
+        if kind == 'chase_token' and self.knight_policy == 'chase_safe2':
+            self._chased = (observation['view'].get('turn'), action['knight_vertex'])
         return action
 
 
@@ -301,6 +309,7 @@ class _Context:
         self.need_aqueduct = False  # ExpansionBuilder sets it for choice_policy 'need' / 'aqueduct'
         self.knight_policy = 'none'  # ExpansionBuilder sets it (KNIGHT_POLICIES)
         self._chase = None
+        self.chased_vertex = None  # 'chase_safe2': the knight that chased this turn (set by ExpansionBuilder)
         # newland > 0 on a map whose scenario pays no island bonus (bonus_points == 0): a settlement on an island
         # with no own building scores w['island'] * newland, as if the map paid ``newland`` bonus points, and the
         # route/site island term (w['island'] / 3, which L0 counts even at bonus 0) is scaled by the same factor,
@@ -882,7 +891,7 @@ class _Context:
         CHASE_GUARD_DISTANCE (SAFE_DISTANCE) steps away, the seat holds no grain and losing this knight's strength
         leaves its active strength below its cities."""
         v = self.view
-        safe = self.knight_policy == 'chase_safe'
+        safe = self.knight_policy in ('chase_safe', 'chase_safe2')
         knight = v.get('knights', {}).get(knight_vertex, {})
         level = LEVELS[knight['level']] if knight.get('active') else 0
         exposed = (v.get('barbarian', {}).get('distance', 99) <= (SAFE_DISTANCE if safe else CHASE_GUARD_DISTANCE)
@@ -956,6 +965,9 @@ class _Context:
             if t == 'build_knight' and len(self.knights) >= max(1, self.cities):
                 return -1
             score = w['defense'] * deficit * urgency - (0.5 if t != 'activate_knight' else 0)
+            if (t == 'activate_knight' and self.chased_vertex is not None and a['vertex'] == self.chased_vertex
+                    and v.get('barbarian', {}).get('distance', 99) <= SAFE_DISTANCE):
+                return REACTIVATE_SCORE
             if t == 'activate_knight' and self.knight_policy == 'chase_activate':
                 chase = self.chase_activation(a['vertex'])
                 if chase > 0:  # the knight next to the robber goes first among activations (Codex review)

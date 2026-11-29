@@ -96,3 +96,29 @@ def test_chase_scores_below_end_turn_when_the_robber_is_elsewhere():
     assert context.robber_release() == 0  # before the first attack the robber cannot be chased
     assert context.chase_score({'type': 'chase_token', 'token': 'robber', 'hex': next(iter(context.hexes)),
                                 'knight_vertex': 'x'}) == -0.5
+
+
+def test_chase_safe2_reactivates_the_chasing_knight_before_an_attack():
+    from catan_engine.builder_models import ck_room_builder_chase_safe2
+    checked = 0
+    for seed in range(11, 21):
+        game = SeafarersGame('base', 4, seed=seed, cities_knights=True, domestic_trade=False)
+        policies = [ck_room_builder_chase_safe2(p) for p in range(4)]
+        pending = None  # (seat, turn, vertex) of a chase near an attack made while holding a grain
+        for _ in range(4000):
+            if game.winner is not None:
+                break
+            seat = min(game.acting_players)
+            obs = bot_observation(game, seat)
+            action = policies[seat].choose_action(obs)
+            v = obs['view']
+            if pending and pending[0] == seat and action['type'] == 'end_turn':
+                assert game.board.knights[pending[2]].active
+                checked += 1
+                pending = None
+            if (action['type'] == 'chase_token' and v['barbarian']['distance'] <= eb.SAFE_DISTANCE
+                    and v['you']['resources'].get('GRAIN', 0) >= 1):
+                pending = (seat, v['turn'], action['knight_vertex'])
+            game.act(seat, action)
+    assert checked > 0
+
