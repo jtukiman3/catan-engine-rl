@@ -280,7 +280,8 @@ class SearchBuilder(ExpansionBuilder):
     Builder's choice only if it beats it by more than ``margin`` per determinization.
     """
     def __init__(self, seed=0, top_k=4, determinizations=4, horizon=2, margin=0.3, win_bonus=5.0,
-                 hand_weight=0.05, prod_weight=0.03, rival_weight=0.0, max_rollout_steps=400, **builder_options):
+                 hand_weight=0.05, prod_weight=0.03, rival_weight=0.0, max_rollout_steps=400, once_per_turn=False,
+                 search_end_turn=True, search_vp_builds=True, **builder_options):
         options = dict(route_policy='marginal', explore_weight=EXPLORE_WEIGHT)
         options.update(builder_options)
         data = json.loads(SEAFARERS_MODEL.read_text())
@@ -292,6 +293,14 @@ class SearchBuilder(ExpansionBuilder):
         self.margin, self.win_bonus, self.hand_weight, self.prod_weight = margin, win_bonus, hand_weight, prod_weight
         self.rival_weight = rival_weight
         self.max_rollout_steps = max_rollout_steps
+        # once_per_turn: search only the first searchable decision of each own turn; the rest of the turn is
+        # the Builder's, which is also what every rollout assumes after its candidate.
+        self.once_per_turn, self._searched_turn = once_per_turn, None
+        # search_end_turn=False: when the Builder would end the turn, it does (no search).
+        self.search_end_turn = search_end_turn
+        # search_vp_builds=False: a settlement or city the Builder would build now is built (no search). Within a
+        # 2-round horizon "build it now" and "build it next turn" score alike, so overturning one is mostly noise.
+        self.search_vp_builds = search_vp_builds
         self.rollout_policy = ExpansionBuilder(seed + 1, data['weights'], **options)
         self.stats = Counter()
         self.decision_seconds = []
@@ -308,9 +317,16 @@ class SearchBuilder(ExpansionBuilder):
         if (self.top_k <= 1 or v['phase'] != 'action' or v['current_player'] != seat
                 or immediate_win(obs) is not None):
             return baseline
+        if self.once_per_turn and self._searched_turn == (seat, v['turn']):
+            return baseline
+        if not self.search_end_turn and baseline['type'] == 'end_turn':
+            return baseline
+        if not self.search_vp_builds and baseline['type'] in ('build_settlement', 'build_city'):
+            return baseline
         candidates = self._candidates(obs, baseline)
         if len(candidates) < 2:
             return baseline
+        self._searched_turn = (seat, v['turn'])
         start = time.perf_counter()
         self.stats['decisions'] += 1
         try:
@@ -412,5 +428,11 @@ def _production(view, seat):
 
 
 def seafarers_search(seed):
-    """Experiment factory: room Builder + top-4 rollout search, 4 determinizations, 2-round horizon."""
+    """Experiment factory: room Builder + top-4 rollout search at the first decision of each own action phase
+    where the Builder would act (not end the turn, not build a settlement or city), 4 determinizations, 2-round horizon, margin 0.3 VP."""
+    return SearchBuilder(seed, once_per_turn=True, search_end_turn=False, search_vp_builds=False)
+
+
+def seafarers_search_every(seed):
+    """Pilot setting: search every own action-phase decision."""
     return SearchBuilder(seed)
