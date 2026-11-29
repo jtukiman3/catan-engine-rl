@@ -127,3 +127,39 @@ def ck_room_mcts_aqueduct(seed):
     policy = playable_mcts('base', ['cities_knights'], seed)
     policy.policy.choice_policy = 'aqueduct'
     return policy
+
+
+# Mandatory-choice arms (docs/benchmarks/ck-choices-2026-11-30.md). Each is the C&K room Builder
+# (learned setup, choice_policy='aqueduct') plus the named options; none is the room default.
+def ck_room_builder_discardneed(seed):
+    """Room Builder + need-aware 7-discards (choice_policy='need' = Aqueduct + discard)."""
+    return _ck_room_builder_options(seed, choice_policy='need')
+
+
+def ck_room_builder_cityloss(seed):
+    """Room Builder + barbarian city loss takes the lowest-production city (city_loss_policy='production')."""
+    return _ck_room_builder_options(seed, choice_policy='aqueduct', city_loss_policy='production')
+
+
+def ck_room_builder_progdiscard(seed):
+    """Room Builder + progress-card limit drops the lowest-ranked card (progress_discard_policy='rank')."""
+    return _ck_room_builder_options(seed, choice_policy='aqueduct', progress_discard_policy='rank')
+
+
+def ck_room_builder_hedge05(seed):
+    """Room Builder + discard-risk credit for spending, hand_risk 0.5."""
+    return _ck_room_builder_options(seed, choice_policy='aqueduct', hand_risk=0.5)
+
+
+def ck_room_builder_hedge1(seed):
+    """Room Builder + discard-risk credit for spending, hand_risk 1.0."""
+    return _ck_room_builder_options(seed, choice_policy='aqueduct', hand_risk=1.0)
+
+
+def ck_room_builder_choices(seed, **overrides):
+    """The combined arm: every mandatory-choice option piloted in (see the benchmark note); ``overrides`` give the
+    leave-one-out arms."""
+    options = dict(choice_policy='need', city_loss_policy='production', progress_discard_policy='rank',
+                   hand_risk=1.0)
+    options.update(overrides)
+    return _ck_room_builder_options(seed, **options)
