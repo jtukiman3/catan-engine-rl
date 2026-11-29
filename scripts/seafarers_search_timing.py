@@ -23,7 +23,7 @@ def main():
     parser.add_argument('--games', type=int, default=4)
     parser.add_argument('--seed', type=int, default=2026113090)
     parser.add_argument('--options', default='{}', help='JSON SearchBuilder options')
-    parser.add_argument('--players', type=int, default=4)
+    parser.add_argument('--players', type=int, default=4, choices=(3, 4))  # the search supports 3-4 players
     parser.add_argument('--search-seats', type=int, default=2, help='seats 0..N-1 search, the rest are room Builders')
     args = parser.parse_args()
     options = json.loads(args.options)
