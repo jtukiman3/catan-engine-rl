@@ -1,6 +1,7 @@
 # C&K knights: chasing the robber (2026-11-30)
 
-Status: pre-registered; official runs pending. Branch `overnight-ck-knights` (from main 6a9ac97).
+Status: **official runs complete, primary PASS** (30 November 2026). Branch `overnight-ck-knights` (from main
+6a9ac97); the runs used commit 3003aed. Nothing is promoted.
 
 ## Question
 
@@ -104,4 +105,62 @@ defence trade-off (it closes the cities-lost gap but chases less).
 
 ## Results
 
-Pending.
+Run directories `work/overnight-ck-knights/runs/ck-knights-*-2026-11-30` (not committed), all three
+**official** (clean `src/`, committed specs, commit 3003aed). Integrity: 4000 + 1500 + 4000 completed, 0
+truncated, 0 errored, every box score ok, 0 unattributed cards. Comparisons: `scripts/ck_knights_compare.py`
+(board bootstrap, 10,000 draws), JSON next to the runs (`cmp-*.json`).
+
+**Primary: PASS.** `ck_room_builder_chase` 25.75% vs `ck_room_builder` 24.25% (4000 games, 1000 boards):
+**+1.5pp [+0.35, +2.6]**. Defence guard holds: cities lost +0.041 (≤ +0.05), Defender awards −0.022
+(≥ −0.05). **Mode guard holds:** 3 players, 35.4% vs 32.3%, +3.1pp [+0.5, +5.7] (1500 games).
+
+Per seat-game, arm − control [95% board bootstrap]:
+
+| | `chase` 4p | `chase` 3p | `chase_safe` 4p (secondary) |
+|---|---|---|---|
+| Win share | **+1.5pp [+0.35, +2.6]** | +3.1pp [+0.5, +5.7] | +2.0pp [+0.9, +3.1] |
+| Final VP | +0.08 [+0.01, +0.14] | +0.31 [+0.17, +0.45] | +0.12 [+0.05, +0.18] |
+| Chases per seat-game | 0.98 | 1.45 | 0.78 |
+| Rolls with the robber on own production | 32.6 vs 37.4: −4.7 [−5.1, −4.4] | −9.2 [−9.9, −8.5] | −3.7 [−4.1, −3.4] |
+| Cards blocked | −1.21 [−1.34, −1.08] | −2.22 | −0.96 |
+| Robber steals made | +1.00 | +1.49 | +0.79 |
+| Knight activations | +0.77 | +1.24 | +0.66 |
+| Cities lost | 0.776 vs 0.735: +0.041 [+0.029, +0.052] | +0.028 [+0.006, +0.049] | +0.010 [−0.001, +0.020] |
+| Strength contributed at attacks | −0.21 [−0.29, −0.13] | −0.10 [−0.25, +0.04] | −0.13 [−0.20, −0.05] |
+| Inactive strength at attacks | +0.35 [+0.29, +0.40] | +0.45 | +0.17 |
+| Defender awards | −0.022 [−0.044, +0.001] | +0.019 | −0.026 [−0.048, −0.004] |
+
+Reading:
+- Chasing is a real but small gain: about one chase per seat-game takes the robber off our production for
+  ~4.7 fewer rolls, saves ~1.2 blocked cards and adds one steal. It is the first time the bots use knights
+  for anything but barbarian defence.
+- Defence pays a small, measurable price: chasing knights are sometimes not reactivated before the next
+  attack (+0.35 inactive strength), so cities lost rise by 0.04 per seat-game (within the pre-registered
+  margin). `chase_safe` cuts that to +0.01 (CI touches 0) and still chases 0.78 times; on the same boards
+  and dice it scored +2.0pp [+0.9, +3.1]. It was a secondary arm with no PASS claim and the two arms were
+  not compared head to head, so treat "`chase_safe` ≥ `chase`" as a lead, not a result.
+- The ad hoc fingerprint bank has no chase positions, so the arms share the room Builder's behaviour hash
+  `d9d362345d20`; their chases are visible in the box scores (`knights.chases`) and the replays.
+
+## Review
+
+Codex review (`--base 6a9ac97`, gpt-5.6-sol), run while the official games played: no finding on the
+default or on `chase`; two P2s on the variants.
+- `chase_activate`: when several knights are inactive and the normal activation score beats the chase
+  value, every activation scored alike and the RNG could activate a knight away from the robber. Fixed after
+  the official runs (the adjacent knight gets +1e-6 when its chase value is positive); the arm was only
+  piloted, so no official number changes. `none` and `chase` are untouched by the fix.
+- `chase_safe` (and `chase`): the chase is allowed when the seat holds a grain, but that grain is not
+  reserved; a later purchase in the same turn can spend it and leave the knight inactive before an attack.
+  Not changed, so the official numbers describe the code that ran; it is a known limitation and the obvious
+  next refinement (reactivate right after the chase near an attack).
+
+## Next
+
+- Head to head `chase_safe` vs `chase`, or straight to a promotion run of `chase_safe` vs the room Builder,
+  with the grain reserved after a chase near an attack (the Codex P2).
+- Transfer to the room MCTS (its Builder base gets the option, as `ck_room_mcts_aqueduct` did) and to combined
+  Seafarers + C&K rooms (pirate chases are not scored yet).
+- Knight movement (brief part b) was not built: displacement is legal on 0.05 turns per seat-game, and a move
+  makes the knight inactive (a grain plus a turn) before it can chase, so a move-then-chase plan is unlikely
+  to pay; blocking rival expansion with knights would need a contested-site model.

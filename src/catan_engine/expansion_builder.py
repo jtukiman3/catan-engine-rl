@@ -957,7 +957,9 @@ class _Context:
                 return -1
             score = w['defense'] * deficit * urgency - (0.5 if t != 'activate_knight' else 0)
             if t == 'activate_knight' and self.knight_policy == 'chase_activate':
-                score = max(score, self.chase_activation(a['vertex']))
+                chase = self.chase_activation(a['vertex'])
+                if chase > 0:  # the knight next to the robber goes first among activations (Codex review)
+                    score = max(score, chase) + 1e-6
             return score
         if t == 'improve_city':
             level = v['you']['improvements'][a['track']]
