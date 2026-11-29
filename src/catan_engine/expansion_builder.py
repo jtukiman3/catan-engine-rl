@@ -938,9 +938,12 @@ class _Context:
                 return -0.5
         elif self.robber_release() <= 0:
             return -0.5
-        _, _, gain = self.chase_plan()
+        destination, _, gain = self.chase_plan()
         normal = self.score({'type': 'move_token', 'token': 'robber', 'hex': a['hex']})
-        return gain - self.chase_cost(a['knight_vertex']) + 1e-6 * math.atan(normal)
+        # The gain is valued at chase_plan's destination; when other hexes tie on the normal-7 score they rank just
+        # below it, so the executed chase is the one valued (Codex review 2026-11-30).
+        return (gain - self.chase_cost(a['knight_vertex']) + 1e-6 * math.atan(normal)
+                - (0.0 if a['hex'] == destination else 1e-9))
 
     def chase_activation(self, vertex):
         """'chase_activate': activating a knight on the robber's hex while the robber blocks our production is
