@@ -1,0 +1,70 @@
+# C&K mandatory choices: 7-discards, city loss, progress discard, discard-risk spending
+
+Status: pre-registered 30 November 2026 (this section committed before any official run). Branch
+`overnight-ck-choices`; **nothing is promoted**; the room bots are unchanged.
+Reference: `ck-leaks-2026-11-25.md` (leak sizes; Aqueduct need-pick, now the room default).
+
+## Question
+
+The C&K leak diagnosis left four untried fixes on the room Builder (`ck_room_builder`: learned setup + checkpoint
+Builder, `choice_policy='aqueduct'`). Does fixing them win more games?
+
+1. **7-discards by need** (`choice_policy='need'` = Aqueduct pick + discard). Existed since 2026-11-25; piloted
+   once at 80 games (−1.3pp for the discard half alone), never run officially.
+2. **Which city to lose to the barbarians** (`city_loss_policy='production'`, new). Legacy scores every
+   `choose_city_loss` template 0.1, so the pick is random. New: lose the city with the fewest pips; a walled
+   city counts `WALL_PIPS` = 1.5 pips more (its wall is lost with it). Metropolises are never candidates.
+3. **Which progress card to discard at the limit** (`progress_discard_policy='rank'`, new). Legacy: random.
+   New: drop the card ranked lowest by measured benefit per play (`expansion_cards.CARD_RANK`, the Spy's ranking).
+4. **Pre-emptive spending against 7-discards** (`hand_risk`, new, float). In the action phase each build that spends
+   cards (settlement, city, paid route, knight build/promotion/activation, wall, improvement) also scores
+   `hand_risk ×` the cards it saves from the expected 7-discard before this seat's next action phase. The model:
+   one roll per seat, each a 7 with probability 1/6; before the first 7 the hand grows by the seat's expected income
+   per roll; over the limit (7 + 2 per own wall) a 7 takes half the hand. Maritime trades get no credit.
+
+All are `ExpansionBuilder` options, default off; `tests/test_ck_choices.py` checks a whole 4-player C&K game is
+action-identical with the options explicitly off.
+
+## Pilots (not evaluations)
+
+Each arm ×2 vs `ck_room_builder` ×2, 100 random boards × 4 rotations = 400 games, seed 2026113010
+(specs `experiments/specs/ck-choices-pilot-*-2026-11-30.json`). Leak metrics per seat-game, arm / control
+(`scripts/ck_leaks.py`).
+
+| Arm | Win diff [95% CI] | Resources discarded to 7 | Commodities discarded | Cities lost | Progress discarded | Defender VP | Turns ending over limit |
+|---|---|---|---|---|---|---|---|
+| discard by need | +2.25 [−1.5, +6.0] | 8.05 / 8.14 | 1.14 / 0.74 | 0.77 / 0.77 | 0.13 / 0.16 | 0.66 / 0.64 | 0.97 / 1.05 |
+| city loss | −1.25 [−3.0, +0.25] | 8.29 / 8.31 | 0.60 / 0.62 | 0.73 / 0.73 | 0.24 / 0.22 | 0.68 / 0.65 | 1.01 / 1.04 |
+| progress discard | 0.0 [−1.75, +1.75] | 8.38 / 8.35 | 0.64 / 0.63 | 0.72 / 0.72 | 0.21 / 0.24 | 0.68 / 0.67 | 1.02 / 1.01 |
+| hand_risk 0.5 | −0.25 [−4.0, +3.75] | 6.99 / 7.99 | 0.59 / 0.60 | 0.62 / 0.62 | 0.20 / 0.20 | 0.77 / 0.60 | 0.62 / 0.94 |
+| hand_risk 1.0 | −0.25 [−4.5, +4.0] | **5.69 / 8.27** | 0.58 / 0.66 | 0.58 / 0.56 | 0.23 / 0.20 | 0.93 / 0.51 | 0.40 / 0.99 |
+
+Reading: the discard rule keeps resources and drops commodities instead (it does not reduce the count; the count is
+set by hand size). City loss and progress discard are rare decisions (≈0.7 and ≈0.2 per seat-game, and a choice
+only exists with two or more plain cities / distinct cards), so their counts cannot move; only the choice changes.
+`hand_risk` 1.0 closes 31% of the 7-discard leak and nearly doubles Defender VP (spending goes into knights), but
+the win rate does not move in the pilot.
+
+## Pre-registered evaluation (written before the official runs)
+
+Control everywhere: `ck_room_builder` (the current Base + C&K room Builder). Random boards, 13 VP, paired turns,
+domestic trade on. Statistic: arm − control win share per seat-game, 95% board-clustered bootstrap (10,000 draws,
+`scripts/ck_leaks_compare.py`). Fresh seeds, not the pilot's.
+
+- **Primary.** `ck_room_builder_choices` = need-aware 7-discards (with the Aqueduct need-pick) + lowest-production
+  city loss + lowest-ranked progress discard, ×2 vs control ×2, 1000 boards × 4 rotations = 4000 games, seed
+  2026113030 (`ck-choices-primary-2026-11-30.json`). **PASS if the CI lower bound > 0.** `hand_risk` is not in
+  the primary: its pilot moved the leak but not the win rate, and it changes spending, not a mandatory choice.
+- **Guard.** 3 players: `ck_room_builder_choices` ×1 vs control ×2, 600 boards × 3 rotations = 1800 games, seed
+  2026113060. **Holds if the CI lower bound > −3pp.** Promotion needs PASS and the guard holding.
+- **Secondary (reported, no pass rule).** `ck_room_builder_hedge1` (hand_risk 1.0 alone) and
+  `ck_room_builder_choices_hedge` (combined + hand_risk 1.0), each ×2 vs control ×2, 1000 boards × 4, seeds
+  2026113040 / 2026113050. Leak metrics for every run: cards discarded to 7s, cities lost, progress cards discarded,
+  Defender VP, turns ending over the limit.
+- **Leave-one-out, only if the primary passes.** Combined-minus-one ×2 vs combined ×2, 600 boards × 4, seeds
+  2026113070-72. A piece is credited if removing it loses (CI upper bound < 0).
+- Nothing is promoted by this branch; promotion is the user's call.
+
+## Results
+
+(Filled in after the runs.)

@@ -157,9 +157,29 @@ def ck_room_builder_hedge1(seed):
 
 
 def ck_room_builder_choices(seed, **overrides):
-    """The combined arm: every mandatory-choice option piloted in (see the benchmark note); ``overrides`` give the
-    leave-one-out arms."""
-    options = dict(choice_policy='need', city_loss_policy='production', progress_discard_policy='rank',
-                   hand_risk=1.0)
+    """The pre-registered combined arm (docs/benchmarks/ck-choices-2026-11-30.md): need-aware 7-discards (with the
+    room's Aqueduct need-pick), lowest-production city loss, lowest-ranked progress discard. ``overrides`` give the
+    leave-one-out and hedge arms."""
+    options = dict(choice_policy='need', city_loss_policy='production', progress_discard_policy='rank')
     options.update(overrides)
     return _ck_room_builder_options(seed, **options)
+
+
+def ck_room_builder_choices_hedge(seed):
+    """Secondary arm: the combined arm plus the discard-risk spending credit (hand_risk 1.0)."""
+    return ck_room_builder_choices(seed, hand_risk=1.0)
+
+
+def ck_room_builder_choices_no_discard(seed):
+    """Leave-one-out: the combined arm with legacy 7-discards (Aqueduct need-pick kept)."""
+    return ck_room_builder_choices(seed, choice_policy='aqueduct')
+
+
+def ck_room_builder_choices_no_cityloss(seed):
+    """Leave-one-out: the combined arm with the legacy (random) city loss."""
+    return ck_room_builder_choices(seed, city_loss_policy='legacy')
+
+
+def ck_room_builder_choices_no_progdiscard(seed):
+    """Leave-one-out: the combined arm with the legacy (random) progress discard."""
+    return ck_room_builder_choices(seed, progress_discard_policy='legacy')
