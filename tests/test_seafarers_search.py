@@ -191,3 +191,51 @@ def test_a_won_rollout_outranks_any_unfinished_one():
     lost = policy._value(game([9, 10, 5, 6], 1), 0)
     assert won > 9 + policy.hand_weight * 7 + policy.prod_weight * 80
     assert lost < 9
+
+
+def _searched_positions(limit=2):
+    """Positions where the capped factory's settings actually search (at least 2 candidates)."""
+    found = 0
+    for _, obs in _positions('new-shores', 6, 13, min_turn=20):
+        probe = SearchBuilder(3, determinizations=1, top_k=4, search_end_turn=False, search_vp_builds=False)
+        probe.choose_action(obs)
+        if probe.stats['decisions']:
+            yield deepcopy(obs)
+            found += 1
+            if found >= limit:
+                return
+
+
+def test_time_budget_large_is_unchanged():
+    """A budget that never runs out decides exactly as no budget."""
+    for obs in _searched_positions():
+        a = SearchBuilder(3, determinizations=2)
+        b = SearchBuilder(3, determinizations=2, time_budget_s=1e9)
+        assert a.choose_action(obs) == b.choose_action(obs)
+        assert a.stats == b.stats and 'timeouts' not in b.stats
+
+
+def test_time_budget_zero_plays_the_builder():
+    for obs in _searched_positions():
+        capped = SearchBuilder(3, time_budget_s=0.0)
+        assert capped.choose_action(obs) == seafarers_explore(3).choose_action(obs)
+        assert capped.stats['timeouts'] == capped.stats['decisions'] == 1
+        assert capped.stats['rollouts'] == 0 and capped.stats['changed'] == 0
+
+
+def test_time_budget_uses_completed_determinizations_only(monkeypatch):
+    """A fake clock that advances 1 s per rollout: a budget of (candidates + 0.5) s completes the first
+    determinization and stops inside the second, so the decision equals a 1-determinization search."""
+    from types import SimpleNamespace
+    from catan_engine import seafarers_search as module
+    for obs in _searched_positions():
+        reference = SearchBuilder(3, determinizations=1)
+        expected = reference.choose_action(obs)
+        k = reference.stats['rollouts']
+        capped = SearchBuilder(3, determinizations=4, time_budget_s=k + 0.5)
+        monkeypatch.setattr(module, 'time', SimpleNamespace(perf_counter=lambda: float(capped.stats['rollouts'])))
+        assert capped.choose_action(obs) == expected
+        monkeypatch.undo()
+        assert capped.stats['timeouts'] == 1 and capped.stats['timeout_determinizations'] == 1
+        assert capped.stats['rollouts'] == k + 1
+        assert capped.stats['changed'] == reference.stats['changed']

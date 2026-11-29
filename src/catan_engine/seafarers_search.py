@@ -49,6 +49,10 @@ class Unsupported(ValueError):
     """The observation is outside what determinize can rebuild exactly."""
 
 
+class _OutOfTime(Exception):
+    """The decision's wall-clock budget ran out (``SearchBuilder.time_budget_s``)."""
+
+
 def room_builder(seed):
     """The Seafarers-only room Builder (marginal routes + fog exploration)."""
     return ExpansionBuilder.load(SEAFARERS_MODEL, seed, route_policy='marginal', explore_weight=EXPLORE_WEIGHT)
@@ -281,10 +285,17 @@ class SearchBuilder(ExpansionBuilder):
     (cities count twice); a finished game adds +-``win_bonus`` to its final VP instead of the hand and
     production terms. The candidate with the best mean replaces the
     Builder's choice only if it beats it by more than ``margin`` per determinization.
+
+    ``time_budget_s`` (default None: no cap) caps one searched decision's wall time, counted from the start of
+    the search. Determinizations are evaluated one at a time (every candidate on the same one), and the clock is
+    checked before each determinization, each rollout and each rollout step. When it runs out, the unfinished
+    determinization is dropped and the decision uses only the completed ones (same rule, margin per completed
+    determinization); with none completed the Builder's choice is played. A capped decision depends on machine
+    speed, so capped play is not reproducible from seeds alone; uncapped play is unchanged.
     """
     def __init__(self, seed=0, top_k=4, determinizations=4, horizon=2, margin=0.3, win_bonus=5.0,
                  hand_weight=0.05, prod_weight=0.03, rival_weight=0.0, max_rollout_steps=400, once_per_turn=False,
-                 search_end_turn=True, search_vp_builds=True, **builder_options):
+                 search_end_turn=True, search_vp_builds=True, time_budget_s=None, **builder_options):
         options = dict(route_policy='marginal', explore_weight=EXPLORE_WEIGHT)
         options.update(builder_options)
         data = json.loads(SEAFARERS_MODEL.read_text())
@@ -296,6 +307,8 @@ class SearchBuilder(ExpansionBuilder):
         self.margin, self.win_bonus, self.hand_weight, self.prod_weight = margin, win_bonus, hand_weight, prod_weight
         self.rival_weight = rival_weight
         self.max_rollout_steps = max_rollout_steps
+        self.time_budget_s = time_budget_s
+        self._deadline = None
         # once_per_turn: search only the first searchable decision of each own turn; the rest of the turn is
         # the Builder's, which is also what every rollout assumes after its candidate.
         self.once_per_turn, self._searched_turn = once_per_turn, None
@@ -331,6 +344,7 @@ class SearchBuilder(ExpansionBuilder):
             return baseline
         self._searched_turn = (seat, v['turn'])
         start = time.perf_counter()
+        self._deadline = None if self.time_budget_s is None else start + self.time_budget_s
         self.stats['decisions'] += 1
         try:
             chosen = self._search(obs, candidates, baseline)
@@ -362,20 +376,37 @@ class SearchBuilder(ExpansionBuilder):
                 out.append(end)
         return out
 
+    def _check_time(self):
+        if self._deadline is not None and time.perf_counter() > self._deadline:
+            raise _OutOfTime
+
     def _search(self, obs, candidates, baseline):
         rng = self._rng(obs)
         seat = obs['view']['you']['id']
         totals = [0.0] * len(candidates)
-        for _ in range(self.determinizations):
-            root = determinize(obs, rng)
-            policy_seed = rng.randrange(2 ** 31)
-            for i, action in enumerate(candidates):
-                game = object.__new__(RustGame)
-                game.native = root.native.duplicate(); game._status = game.native.status()
-                totals[i] += self._rollout(game, seat, action, policy_seed)
-                self.stats['rollouts'] += 1
+        completed = 0
+        try:
+            for _ in range(self.determinizations):
+                self._check_time()
+                root = determinize(obs, rng)
+                policy_seed = rng.randrange(2 ** 31)
+                values = []
+                for action in candidates:
+                    self._check_time()
+                    game = object.__new__(RustGame)
+                    game.native = root.native.duplicate(); game._status = game.native.status()
+                    values.append(self._rollout(game, seat, action, policy_seed))
+                    self.stats['rollouts'] += 1
+                for i, value in enumerate(values):
+                    totals[i] += value
+                completed += 1
+        except _OutOfTime:
+            self.stats['timeouts'] += 1
+            self.stats['timeout_determinizations'] += completed
+            if not completed:
+                return baseline
         best = max(range(len(candidates)), key=lambda i: (totals[i], -i))
-        if totals[best] - totals[0] > self.margin * self.determinizations:
+        if totals[best] - totals[0] > self.margin * completed:
             return candidates[best]
         return baseline
 
@@ -388,6 +419,7 @@ class SearchBuilder(ExpansionBuilder):
         while game.winner is None and steps < self.max_rollout_steps:
             if game.turn >= start_turn + self.horizon * n and game.phase == 'roll':
                 break
+            self._check_time()
             actor = game.acting_players[0]
             legal = game._legal_actions(actor)
             if len(legal) == 1 and legal[0]['type'] in ('roll', 'end_turn'):
@@ -435,6 +467,11 @@ def seafarers_search(seed):
     """Experiment factory: room Builder + top-4 rollout search at the first decision of each own action phase
     where the Builder would act (not end the turn, not build a settlement or city), 4 determinizations, 2-round horizon, margin 0.3 VP."""
     return SearchBuilder(seed, once_per_turn=True, search_end_turn=False, search_vp_builds=False)
+
+
+def seafarers_search_capped(seed):
+    """seafarers_search with a 2.0 s wall-clock cap per searched decision (time_budget_s=2.0)."""
+    return SearchBuilder(seed, once_per_turn=True, search_end_turn=False, search_vp_builds=False, time_budget_s=2.0)
 
 
 def seafarers_search_every(seed):
