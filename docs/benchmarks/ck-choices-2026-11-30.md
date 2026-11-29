@@ -145,7 +145,8 @@ statistic. **Holds if the CI lower bound > −3pp.**
 
 ### Result
 
-(Filled in after the run.)
+(Filled in on `overnight-ck-choices`, d33460b.) Arm 33.56% vs control 33.22%: **+0.33pp [−2.08, +2.75]**.
+**Guard holds.**
 
 ## Stacking test: choices + hand_risk + knight chase (pre-registered before running; branch overnight-ck-stack)
 
@@ -179,4 +180,23 @@ lower bound > −3pp.**
 
 ### Result
 
-(Filled in after the run.)
+Run `work/ck-stack/runs/official-guard3p` (official: clean src/, spec commit 32fd286), 1800 completed, 0 excluded.
+`ck_room_builder_stack` 37.89% (682 / 1800) vs `ck_room_builder` 31.06% (1118 / 3600): **+6.83pp
+[+4.25, +9.42]**. **Guard holds** (and the arm wins at 3 players too).
+
+## Review of the stack branch (Codex, `--base 6a9ac97`)
+
+Two P2 findings, both in the knight-chase code from `overnight-ck-knights`; none in the choices/hand_risk code or
+the merge.
+
+1. **Chase destination ties (real, fixed after measurement in ae05951).** `chase_plan` values the chase at the
+   first hex with the best normal-7 score, but when several hexes tie the RNG could execute another one, whose own
+   gain differs. Fix: tied non-planned hexes rank 1e-9 lower, so the valued destination is the one executed. Size,
+   60 stack-vs-room games replayed before/after: 16 of 173 chase-eligible decisions had a tie; 3 of 108 chases
+   went to a non-planned hex before the fix, 0 after; 3 of 60 game traces differ (1 winner changes); the
+   take-or-skip decision never changes. The official results above were measured *before* this fix.
+2. **`chase_activate` + `defense_policy='threat'` (real, not fixed).** The threat branch returns before the
+   chase-activation preference. No measured arm combines them (stack uses `chase` with `defense_policy='own'`);
+   left for the knights branch.
+
+Tests after the fix: `test_ck_knights`, `test_ck_choices`, `test_ck_room_setup`, `test_expansion_builder` pass.
