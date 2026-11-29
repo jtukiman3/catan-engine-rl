@@ -957,6 +957,11 @@ class _Context:
                     continue
                 best = max(best, utility / (missing + 1) - 0.25 * (a['ratio'] - 1))
             return best
+        # 'chase_safe2': the knight that chased this turn is reactivated first near an attack, also ahead of
+        # defense_policy 'threat' scoring (Codex review round 2).
+        if (t == 'activate_knight' and self.chased_vertex is not None and a['vertex'] == self.chased_vertex
+                and v.get('barbarian', {}).get('distance', 99) <= SAFE_DISTANCE):
+            return REACTIVATE_SCORE
         if t in ('build_knight', 'activate_knight', 'promote_knight') and self.threat_need and self.adds_strength(a):
             return 2 * w['city'] - (0.5 if t == 'build_knight' else 0)
         if t in ('build_knight', 'activate_knight', 'promote_knight'):
@@ -965,9 +970,6 @@ class _Context:
             if t == 'build_knight' and len(self.knights) >= max(1, self.cities):
                 return -1
             score = w['defense'] * deficit * urgency - (0.5 if t != 'activate_knight' else 0)
-            if (t == 'activate_knight' and self.chased_vertex is not None and a['vertex'] == self.chased_vertex
-                    and v.get('barbarian', {}).get('distance', 99) <= SAFE_DISTANCE):
-                return REACTIVATE_SCORE
             if t == 'activate_knight' and self.knight_policy == 'chase_activate':
                 chase = self.chase_activation(a['vertex'])
                 if chase > 0:  # the knight next to the robber goes first among activations (Codex review)

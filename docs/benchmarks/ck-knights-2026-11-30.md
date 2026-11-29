@@ -1,6 +1,7 @@
 # C&K knights: chasing the robber (2026-11-30)
 
-Status: **official runs complete, primary PASS** (30 November 2026). Branch `overnight-ck-knights` (from main
+Status: **official runs complete**. Round 1 primary PASS (`chase` vs room); round 2 primary null
+(`chase_safe2` vs `chase`). 30 November 2026. Branch `overnight-ck-knights` (from main
 6a9ac97); the runs used commit 3003aed. Nothing is promoted.
 
 ## Question
@@ -175,7 +176,56 @@ after the change. Test: `test_chase_safe2_reactivates_the_chasing_knight_before_
   the defence guards (cities lost ≤ +0.05, Defender awards ≥ −0.05 per seat-game, point estimates).
 - Nothing is promoted.
 
-Round 2 results: pending.
+### Round 2 results
+
+Both runs **official** (commit 1625313). Integrity: 4000 + 3000 completed, 0 truncated, 0 errored, every box
+score ok. Comparisons in `runs/cmp-safe2-vs-{chase,room}.json`.
+
+**Primary: FAIL (null).** `chase_safe2` 24.86% vs `chase` 25.14% (4000 games, 1000 boards):
+**−0.3pp [−1.3, +0.7]**. The CI's lower bound is below 0, so by the pre-registered rule `chase` stays the
+candidate.
+
+**Secondary, `chase_safe2` vs the room Builder** (3000 games, 750 boards): 25.28% vs 24.72%, **+0.6pp
+[−0.7, +1.9]**. The defence guards hold: cities lost −0.001 [−0.013, +0.010] (≤ +0.05) and Defender awards
+−0.017 [−0.042, +0.007] (≥ −0.05).
+
+Per seat-game, arm − control [95% board bootstrap]:
+
+| | `chase_safe2` vs `chase` | `chase_safe2` vs room |
+|---|---|---|
+| Win share | −0.3pp [−1.3, +0.7] | +0.6pp [−0.7, +1.9] |
+| Final VP | +0.02 [−0.04, +0.07] | +0.07 [−0.00, +0.14] |
+| Chases | 0.84 vs 1.04 | 0.73 |
+| Rolls with the robber on own production | +0.9 [+0.7, +1.2] | −3.6 [−3.9, −3.2] |
+| Cards blocked | +0.22 | −0.93 |
+| Steals made | −0.23 | +0.74 |
+| Cities lost | −0.031 [−0.040, −0.022] | −0.001 [−0.013, +0.010] |
+| Strength contributed at attacks | +0.15 [+0.09, +0.21] | −0.08 [−0.16, −0.00] |
+| Inactive strength at attacks | −0.29 [−0.34, −0.24] | +0.10 [+0.05, +0.15] |
+| Defender awards | +0.014 [−0.004, +0.032] | −0.017 [−0.042, +0.007] |
+
+Reading:
+- The fix works on defence. Against `chase`, `chase_safe2` loses 0.031 fewer cities per seat-game, and its
+  knights stand inactive at attacks 0.29 strength less often. Against the room Builder, the cities-lost
+  difference is ~0.
+- It buys that by chasing about 20% less, so the robber blocks it more often. In win share the two effects
+  cancel: there is no difference from `chase`.
+- Against the room Builder, `chase_safe2` (+0.6pp, CI includes 0) looks weaker than `chase` did in round 1
+  (+1.5pp [+0.35, +2.6]) and than `chase_safe` (+2.0pp [+0.9, +3.1]). These are different board sets,
+  though, and the head-to-head result says `chase` and `chase_safe2` are equal within ±1pp. The round-1
+  `chase_safe` estimate looks optimistic.
+
+**Recommendation.** Promote `chase`, if anything: it is the only arm that passed a pre-registered test
+against the room bot (+1.5pp [+0.35, +2.6]). Its cities-lost cost of +0.04 per seat-game is inside the
+guard. Choose `chase_safe2` instead if losing cities matters more in the room than a small win-share
+difference that is not measurable here. The user decides.
+
+Codex review, round 2 (`--commit 1625313`): one P2. Under `defense_policy='threat'` the threat-scoring
+return came before the reactivation override, so with several inactive knights a different knight could
+take the reserved grain. No factory combines the two (the evaluated arm uses `'own'`). Fixed after the
+runs: the override now comes first. Whole-game traces of `ck_room_builder`, `chase`, `chase_safe`,
+`chase_any` and `chase_safe2` on 3 seeds are identical before and after the fix, so the official results
+stand.
 
 ## Next
 
