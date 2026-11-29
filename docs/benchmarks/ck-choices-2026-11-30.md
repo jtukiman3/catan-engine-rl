@@ -159,4 +159,14 @@ lower bound > 0.** Also reported: whether the point estimate is ≥ +2pp (rough 
 
 ### Result
 
-(Filled in after the run.)
+Run `work/ck-stack/runs/official-stack` (official: clean src/, spec commit 3934a2b), 4000 completed, 0 excluded.
+`ck_room_builder_stack` 26.81% (2145 / 8000) vs `ck_room_builder` 23.19% (1855 / 8000): **+3.63pp
+[+2.35, +4.93]**, 1000 boards. **PASS**, and the estimate is **≥ +2pp** (roughly the sum of the two parts,
++1.6 and +1.5pp: they stack about additively).
+
+(The 3-player guard of choices_hedge above was filled in on `overnight-ck-choices`, d33460b: +0.33pp
+[−2.08, +2.75], holds. The stacked arm has no 3-player guard of its own; chase alone had +3.1pp at 3 players.)
+
+Recommendation: the stacked options (choice_policy='need', city_loss_policy='production',
+progress_discard_policy='rank', hand_risk=1.0, knight_policy='chase') are the strongest Base + C&K room Builder
+candidate measured; promotion is the user's call, ideally after a 3-player guard of exactly this arm.
