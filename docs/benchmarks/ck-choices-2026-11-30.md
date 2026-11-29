@@ -146,3 +146,17 @@ statistic. **Holds if the CI lower bound > −3pp.**
 ### Result
 
 (Filled in after the run.)
+
+## Stacking test: choices + hand_risk + knight chase (pre-registered before running; branch overnight-ck-stack)
+
+Branch `overnight-ck-stack` = `overnight-ck-choices` merged with `overnight-ck-knights` (7de55b2, adds
+`knight_policy`; conflicts resolved keeping both option sets). Factory `ck_room_builder_stack` =
+`ck_room_builder_choices_hedge` + `knight_policy='chase'` (chase alone: +1.5pp PASS,
+`ck-knights-2026-11-30.md`). Spec `experiments/specs/ck-stack-2026-11-30.json`: stack ×2 vs `ck_room_builder` ×2,
+4 players, 1000 random boards × 4 rotations = 4000 games, fresh seed 2026113095. Same statistic. **PASS if the CI
+lower bound > 0.** Also reported: whether the point estimate is ≥ +2pp (rough additivity check: choices_hedge
+≈ +1.6pp pooled, chase +1.5pp).
+
+### Result
+
+(Filled in after the run.)

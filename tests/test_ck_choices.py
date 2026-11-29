@@ -123,7 +123,8 @@ def test_off_options_keep_whole_game_traces_identical():
                                   'ck_room_builder_progdiscard', 'ck_room_builder_hedge05',
                                   'ck_room_builder_hedge1', 'ck_room_builder_choices',
                                   'ck_room_builder_choices_hedge', 'ck_room_builder_choices_no_discard',
-                                  'ck_room_builder_choices_no_cityloss', 'ck_room_builder_choices_no_progdiscard'])
+                                  'ck_room_builder_choices_no_cityloss', 'ck_room_builder_choices_no_progdiscard',
+                                  'ck_room_builder_stack'])
 def test_arm_factories_play_a_game(name):
     game = SeafarersGame('base', 4, seed=11, cities_knights=True)
     policies = [getattr(bm, name)(p) if p % 2 == 0 else bm.ck_room_builder(p) for p in range(4)]

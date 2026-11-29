@@ -1,0 +1,34 @@
+{
+  "name": "ck-knights-safe2-vs-room-4p-2026-11-30",
+  "question": "OFFICIAL secondary, pre-registered in docs/benchmarks/ck-knights-2026-11-30.md (round 2): ck_room_builder_chase_safe2 x2 vs ck_room_builder x2, 750 random boards x 4 rotations = 3000 games, fresh seed. Reported: win share with CI, and the defence guards (cities lost arm - control <= +0.05, Defender awards >= -0.05 per seat-game, point estimates).",
+  "primary_metric": "win_rate",
+  "rules": {
+    "scenario": "base",
+    "players": 4,
+    "cities_knights": true,
+    "target_vp": null,
+    "domestic_trade": true,
+    "turn_rule": "paired",
+    "max_steps": 5000
+  },
+  "boards": {
+    "mode": "random",
+    "count": 750,
+    "seed": 2026113060
+  },
+  "dice_per_board": 1,
+  "lineup": [
+    "catan_engine.builder_models:ck_room_builder_chase_safe2",
+    "catan_engine.builder_models:ck_room_builder_chase_safe2",
+    "catan_engine.builder_models:ck_room_builder",
+    "catan_engine.builder_models:ck_room_builder"
+  ],
+  "seating": "all_rotations",
+  "backend": "python",
+  "workers": 2,
+  "record": {
+    "replays": true,
+    "decision_timing": true
+  },
+  "artifacts": []
+}

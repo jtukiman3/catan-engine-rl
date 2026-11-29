@@ -183,3 +183,40 @@ def ck_room_builder_choices_no_cityloss(seed):
 def ck_room_builder_choices_no_progdiscard(seed):
     """Leave-one-out: the combined arm with the legacy (random) progress discard."""
     return ck_room_builder_choices(seed, progress_discard_policy='legacy')
+
+
+def ck_room_builder_chase(seed):
+    """Experiment arm (docs/benchmarks/ck-knights-2026-11-30.md): the room Builder (learned setup, Aqueduct
+    need-pick) whose active knights chase the robber off its production (knight_policy='chase'). Not the room
+    default."""
+    return _ck_room_builder_options(seed, choice_policy='aqueduct', knight_policy='chase')
+
+
+def ck_room_builder_chase_activate(seed):
+    """Experiment arm: ck_room_builder_chase plus activating a knight next to a blocking robber
+    (knight_policy='chase_activate'). Not the room default."""
+    return _ck_room_builder_options(seed, choice_policy='aqueduct', knight_policy='chase_activate')
+
+
+def ck_room_builder_chase_safe(seed):
+    """Experiment arm: ck_room_builder_chase that never chases when the knight's strength cannot be restored
+    near an attack (knight_policy='chase_safe'). Not the room default."""
+    return _ck_room_builder_options(seed, choice_policy='aqueduct', knight_policy='chase_safe')
+
+
+def ck_room_builder_chase_any(seed):
+    """Experiment arm: knights chase the robber wherever it stands when the gain beats the cost
+    (knight_policy='chase_any'). Not the room default."""
+    return _ck_room_builder_options(seed, choice_policy='aqueduct', knight_policy='chase_any')
+
+
+def ck_room_builder_chase_safe2(seed):
+    """Experiment arm: ck_room_builder_chase_safe that reactivates the chasing knight first when an attack is
+    near (knight_policy='chase_safe2', the grain is reserved). Not the room default."""
+    return _ck_room_builder_options(seed, choice_policy='aqueduct', knight_policy='chase_safe2')
+
+
+def ck_room_builder_stack(seed):
+    """Stacking arm (docs/benchmarks/ck-choices-2026-11-30.md): ck_room_builder_choices_hedge plus knights that chase
+    the robber (knight_policy='chase', docs/benchmarks/ck-knights-2026-11-30.md). Not the room default."""
+    return ck_room_builder_choices(seed, hand_risk=1.0, knight_policy='chase')
