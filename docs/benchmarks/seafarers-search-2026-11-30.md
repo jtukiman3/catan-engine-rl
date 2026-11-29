@@ -171,3 +171,42 @@ fallback). Not promoted, not merged.
 4. Value tuning: production and hand weights were set by hand (0.03/pip, 0.05/card); a sweep may add more.
 5. Search more decision types (VP builds were excluded as noise at a 2-round horizon; the robber/pirate and
    ship moves are never searched).
+
+## Confirmation runs with a 2.0 s decision cap (pre-registered before running)
+
+**Cap.** `SearchBuilder(time_budget_s=...)` (default None = the measured arm above, unchanged) caps one searched
+decision's wall time, counted from the start of the search. Determinizations are evaluated one at a time, every
+candidate on the same one; the clock is checked before each determinization, each rollout and each rollout step.
+When the budget runs out the unfinished determinization is dropped and the decision uses only the completed ones
+(same rule, margin 0.3 VP per completed determinization); with none completed the Builder's choice is played.
+Overshoot is at most one Builder decision (~1 ms) plus one determinization rebuild. Capped play depends on
+machine speed, so it is not reproducible from seeds alone (`experiments verify` replays the recorded actions,
+so it still checks box scores). Factory: `catan_engine.seafarers_search:seafarers_search_capped`
+(= `seafarers_search` with `time_budget_s=2.0`). Tests: a budget that never runs out decides exactly as no budget;
+budget 0 plays the Builder; a fake clock that stops inside the 2nd determinization gives the 1-determinization
+decision.
+
+**Pilot (timing only, not evidence):** `scripts/seafarers_search_timing.py`, 2 games per map, cap 2.0 s,
+3 processes at machine load ~5: searched-decision median / p95 / max = Oceania 0.68 / 1.46 / 1.48 s,
+Four Islands 0.52 / 0.98 / 1.27 s, New Shores 3p 0.42 / 0.83 / 0.84 s; no timeouts; 22 / 15 / 8 s per game.
+
+**Runs** (specs committed with this section; 1 worker each, 3 in parallel, fresh seeds):
+
+| spec | map | players | lineup | boards | games |
+|---|---|---|---|---|---|
+| `seafarers-search-cap-oc4p` | Oceania (printed layout; no random-board mode, fog shuffles by seed) | 4 | 2 capped search vs 2 room Builder, every rotation | 100 | 400 |
+| `seafarers-search-cap-fi4p` | Four Islands, random boards | 4 | same | 120 | 480 |
+| `seafarers-search-cap-ns3p` | New Shores, random boards | 3 | 1 capped search vs 2 room Builder, every rotation | 200 | 600 |
+
+**Rule.**
+- **Primary (PASS/FAIL):** arm-minus-control per-seat win rate pooled over Oceania 4p and Four Islands 4p
+  (`scripts/seafarers_explore_pooled.py`, board-clustered bootstrap, clusters = (run, board), 10000 draws,
+  seed 20261006). PASS if the 95% CI lower bound is above 0.
+- **Guard:** New Shores 3p arm-minus-control per-seat win rate (experiment report's board-clustered 95% CI);
+  holds if the CI lower bound is above -3 pp. Overall PASS needs both.
+- Per-map 4p results are reported but are not the test.
+- **Time stop (fixed in advance, independent of results):** everything must be committed by 08:30. Any run not
+  finished at 08:05 is stopped, and only boards whose every rotation completed are analysed; the doc then states
+  the actual sample.
+- **Timing (reported):** searched-decision p50 / p95 / max and timeout counts with the cap on, from the runs'
+  decision timing and a `seafarers_search_timing.py` check.
