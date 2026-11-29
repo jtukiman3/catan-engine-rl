@@ -105,8 +105,69 @@ Islands, printed layout, 25 x 4 = 100 games, SECONDARY/GUARD; cut from 200 befor
 
 ## Result
 
-RESULTS
+Both runs are **official** (clean `src/`, committed specs): `work/ss/runs/official-ns4p` (git e24731a, spec identity
+`daf1b568d6c31a2d`) and `work/ss/runs/official-fog4p` (git 28dcf49, same `src/`; spec identity `73cbd56dcab1b079`), copied to `work/overnight-seafarers-search/runs/` in the main checkout (timing JSON too). `experiments verify`: 400/400 and 100/100 ok.
+Integrity: 400/400 and 100/100 completed, 0 truncated or errored, every box score `ok`.
+Arm `seafarers_search@c0eca1f410d8`, control `seafarers_explore@d9e99bf21328` (behaviour `cca9bae10ad6` on New
+Shores and `a0a9c08c1d28` on Fog Islands, identical to the room Builder's recorded hashes).
+
+| Map | games | search seat win rate | room Builder seat win rate | search - Builder (board bootstrap 95%) |
+|---|---|---|---|---|
+| New Shores (PRIMARY, 100 random boards) | 400 | 30.4% (243/800) | 19.6% (157/800) | **+10.8 pp [+7.0, +14.8]** |
+| Fog Islands (GUARD, printed layout) | 100 | 27.5% (55/200) | 22.5% (45/200) | +5.0 pp [-3.0, +13.0] |
+
+Fair share is 25%. Fog Islands is a single fixed layout (fog varies by seed) and only 25 seeds, so its CI is wide.
+
+How it plays differently (New Shores box score, per seat-game, search vs Builder): more cities (1.8 vs 1.4),
+fewer development cards (4.0 vs 4.8), slightly more settlements (3.2 vs 2.9) and island bonus (0.58 vs 0.48),
+higher expected income (1.23 vs 1.15 cards per roll at round 20), VP after round 20 7.55 vs 7.09, more bank
+trades followed by a build in the same turn (68% vs 62%). Games last as long as before (104 turns). Fog Islands
+shows the same direction, smaller (cities 1.5 vs 1.3, dev cards 4.1 vs 5.1).
+
+**Time per decision.** `scripts/seafarers_search_timing.py` (4 games per map, 2 search seats vs 2 room
+Builders, one process each, run while other agents kept the 8-core machine at load ~8):
+
+| Map | searched decisions | share of the search seat's decisions | median | p95 | max | overturned the Builder |
+|---|---|---|---|---|---|---|
+| New Shores | 110 | 15% | 0.74 s | 1.35 s | 1.85 s | 31% |
+| Fog Islands | 128 | 15% | 0.80 s | 1.77 s | 2.32 s | 34% |
+
+Each searched decision runs ~16-18 rollouts of ~33 Builder decisions each. All other decisions take the
+Builder's ~1 ms. In the official runs (2 workers, machine load 8-14) the per-decision mean over all of a search
+seat's decisions was 258 ms (New Shores) and 149 ms (Fog Islands), p95 in the median game 1.67 s / 0.99 s,
+and the single slowest decision 11.3 s (New Shores, at peak load). No position fell outside the determinizer's
+scope (`unsupported` = 0).
 
 ## Verdict
 
-VERDICT
+**PASS.** New Shores: the CI lower bound (+7.0 pp) is above 0; Fog Islands guard holds (point +5.0 pp, CI
+upper bound +13.0 pp). The rollout search beats the room Builder by about 11 pp of per-seat win rate on New
+Shores, on par with the largest recorded Seafarers gain (marginal routes +10.6 pp vs the greedy Builder;
+fog exploration +7.0 pp pooled).
+
+Caveats:
+- Measured only against the room Builder, which is also the rollout policy and the model of every opponent
+  in the rollouts, so the search's opponent model is exact here. Against humans (who trade and play
+  differently) the gain may be smaller.
+- Fog Islands: 100 games on one layout; the direction agrees but it is not significant on its own.
+- Oceania, Four Islands and the other maps were not run (`determinize` supports Four Islands and Oceania,
+  untested in games); 3 players untested; Seafarers + C&K is out of scope (`Unsupported`, Builder plays).
+- Decision time: median ~0.75 s and p95 ~1.4-1.8 s per searched decision on a loaded machine, within the
+  1-2 s web-room target, but tails reach several seconds under heavy load. It needs the native backend
+  (`python scripts/build_native.py`).
+
+Recommendation: offer it as an opt-in room bot (a "strong"/"search" Seafarers bot kind) rather than replacing
+the room default yet; promote to the Seafarers room default after (1) an Oceania and Four Islands check and
+(2) a decision on the latency tail (e.g. a 3-determinization setting or a time cap with a deterministic
+fallback). Not promoted, not merged.
+
+## What to try next
+
+1. Room integration as an opt-in bot kind (`playable_bot`), with a per-decision rollout cap for latency.
+2. Oceania + Four Islands + 3-player guard runs (same specs, other maps).
+3. Cheaper/better rollouts: the native view (layout + log JSON per step) is over half of rollout time; a compact
+   rollout view in the native module would roughly double the budget. Then try 3 rounds of horizon or more
+   determinizations.
+4. Value tuning: production and hand weights were set by hand (0.03/pip, 0.05/card); a sweep may add more.
+5. Search more decision types (VP builds were excluded as noise at a 2-round horizon; the robber/pirate and
+   ship moves are never searched).
