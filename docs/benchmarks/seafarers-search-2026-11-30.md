@@ -90,7 +90,7 @@ aborted and discarded for the same reason.
 
 Specs (committed before running): `experiments/specs/seafarers-search-ns4p.json` (New Shores, random boards,
 100 boards x 4 rotations = 400 games, PRIMARY) and `experiments/specs/seafarers-search-fog4p.json` (Fog
-Islands, printed layout, 50 x 4 = 200 games, SECONDARY/GUARD). 4 players, 2 `seafarers_search` seats vs 2
+Islands, printed layout, 25 x 4 = 100 games, SECONDARY/GUARD; cut from 200 before it started because New Shores ran at ~1.6 games/min under machine load). 4 players, 2 `seafarers_search` seats vs 2
 `seafarers_explore` seats, every rotation, domestic trade on, paired turns.
 
 - **Primary:** arm-minus-control per-seat win rate on New Shores, with the experiment report's board-clustered

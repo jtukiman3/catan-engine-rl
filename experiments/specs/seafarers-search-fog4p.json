@@ -1,6 +1,6 @@
 {
   "name": "seafarers-search-fog4p",
-  "question": "Pre-registered in docs/benchmarks/seafarers-search-2026-11-30.md before running. Arm = seafarers_search; control = seafarers_explore (room Builder). Fog Islands SECONDARY/GUARD, 4 players, 2v2, every rotation, printed layout (fog shuffles by seed), 50 x 4 = 200 games. Guard fails if the arm-minus-control per-seat win rate point estimate is below -5pp or its board-clustered 95% CI upper bound is below 0.",
+  "question": "Pre-registered in docs/benchmarks/seafarers-search-2026-11-30.md before running. Arm = seafarers_search; control = seafarers_explore (room Builder). Fog Islands SECONDARY/GUARD, 4 players, 2v2, every rotation, printed layout (fog shuffles by seed), 25 x 4 = 100 games (cut from 200 before it ran, for time). Guard fails if the arm-minus-control per-seat win rate point estimate is below -5pp or its board-clustered 95% CI upper bound is below 0.",
   "primary_metric": "win_rate_excess",
   "rules": {
     "scenario": "fog-islands",
@@ -13,7 +13,7 @@
   },
   "boards": {
     "mode": "scenario",
-    "count": 50,
+    "count": 25,
     "seed": 2026113012
   },
   "dice_per_board": 1,
