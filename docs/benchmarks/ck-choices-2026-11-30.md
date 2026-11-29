@@ -110,3 +110,14 @@ Review: Codex (`--base 6a9ac97`) reported no findings. Tests: `tests/test_ck_cho
 
 Next, if any: a confirmatory run of combined + hand_risk with a fresh seed would settle whether the +1pp is real;
 otherwise C&K Builder gains are more likely in build/plan choices than in these mandatory picks.
+
+## Confirmatory run (pre-registered before running)
+
+Spec `experiments/specs/ck-choices-confirm-2026-11-30.json`: `ck_room_builder_choices_hedge` (combined choices +
+hand_risk 1.0) ×2 vs `ck_room_builder` ×2, 4 players, 1000 random boards × 4 rotations = 4000 games, fresh seed
+2026113080 (unused by any earlier run). Same statistic. **PASS if the CI lower bound > 0.** The 3-player guard
+above was run on the combined arm without hand_risk and is not repeated.
+
+### Result
+
+(Filled in after the run.)
