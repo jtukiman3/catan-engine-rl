@@ -67,4 +67,46 @@ domestic trade on. Statistic: arm − control win share per seat-game, 95% board
 
 ## Results
 
-(Filled in after the runs.)
+Run directories `work/ck-choices/runs/official-{primary,guard3p,hedge,choices-hedge}` (not committed), spec
+commit 316803c, clean tree. Every game completed (0 excluded); leak re-analysis had 0 failures.
+
+| Run | Games (boards) | Arm | Control | Difference [95% CI] | Rule |
+|---|---|---|---|---|---|
+| **Primary** combined choices | 4000 (1000) | 25.6% | 24.4% | **+1.12pp [−0.05, +2.30]** | **FAIL** (lower bound ≤ 0) |
+| Guard, 3 players (1 arm vs 2 control) | 1800 (600) | 32.8% | 33.6% | −0.75pp [−2.83, +1.25] | holds (> −3pp) |
+| Secondary: hand_risk 1.0 alone | 4000 (1000) | 24.8% | 25.2% | −0.48pp [−1.65, +0.70] | no rule |
+| Secondary: combined + hand_risk 1.0 | 4000 (1000) | 25.7% | 24.3% | +1.35pp [+0.08, +2.62] | no rule |
+
+Leak metrics per seat-game, arm / control:
+
+| | Primary (combined) | hand_risk 1.0 alone |
+|---|---|---|
+| Resources discarded to 7s | 8.05 / 8.60 | **5.83 / 8.65** |
+| Commodities discarded to 7s | 1.14 / 0.71 | 0.64 / 0.80 |
+| Cities lost | 0.76 / 0.75 | 0.57 / 0.56 |
+| Progress cards discarded | 0.17 / 0.20 | 0.20 / 0.18 |
+| Defender VP | 0.64 / 0.62 | **1.00 / 0.50** |
+| Turns ending over the limit | 1.00 / 1.05 | 0.39 / 1.02 |
+| Bank cards given | 31.7 / 31.6 | 29.7 / 32.3 |
+| Mean final VP | 8.43 / 8.30 | 8.42 / 8.51 |
+
+The city-loss and progress-discard counts cannot move (the decisions change *which* city or card, not how many).
+The need-aware discard trades resource discards for commodity discards (total 9.19 vs 9.31).
+
+## Verdict
+
+- **Primary FAIL.** The three mandatory-choice fixes together are at most a small gain (+1.1pp, CI touching 0).
+  Leave-one-out was conditional on a pass and was not run. The 3-player guard holds.
+- **hand_risk** closes about a third of the 7-discard leak (8.65 → 5.83 cards) and doubles Defender VP, but wins
+  nothing (−0.5pp [−1.7, +0.7]): the cards saved are spent on low-value knights, so the leak is mostly cosmetic.
+- The combined + hand_risk secondary has a CI just above 0 (+1.35pp [+0.08, +2.62]), but it had no pre-registered
+  rule and is one of several comparisons, so it is not evidence for promotion. At best it says hand_risk does no
+  harm on top of the choices.
+- **Not recommended for promotion.** The 7-discard and choice leaks are real in card counts but are not where the
+  room Builder loses games.
+
+Review: Codex (`--base 6a9ac97`) reported no findings. Tests: `tests/test_ck_choices.py`, `test_ck_leaks_arms.py`,
+`test_ck_room_setup.py`, `test_expansion_builder.py`, `test_expansion_cards.py` pass.
+
+Next, if any: a confirmatory run of combined + hand_risk with a fresh seed would settle whether the +1pp is real;
+otherwise C&K Builder gains are more likely in build/plan choices than in these mandatory picks.
