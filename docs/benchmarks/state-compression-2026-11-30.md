@@ -4,8 +4,8 @@ Spec: `docs/superpowers/specs/2026-11-30-state-compression-design.md` (with the 
 Branch `state-compression`. Run outputs live under `work/state-compression-20261130/` (not in git):
 `m1a/`, `m1c/`, `m2b/`, `m1d/`, `bank/`, `data/`.
 
-**Status:** Base milestone 1 is done. The decision test (M2b) is partial, at 30 of 100 positions. The expansion runs (M1d) are
-paused: the C&K fit hit a memory limit and was stopped, and its rerun with smaller samples is ready.
+**Status:** Base milestone 1 is done, and so is the decision test (M2b) on the full 100-position bank. The expansion runs (M1d) are
+paused: the C&K fit hit a memory limit and was stopped. Its rerun with ≤ 800 games is ready but waits for approval.
 All numbers are on **development data**: Base Builder self-play (A38 bbb boards, already examined in A38), so
 they are exploratory, not confirmatory.
 
@@ -48,34 +48,42 @@ What does shift by stage is *which* features carry the information. Early on it 
 expansion sites. Late it is VP margin, development cards and route margin. A fixed model that
 sees all of them handles that shift by itself.
 
-## Decisions, not predictions (M2b, partial)
+## Decisions, not predictions (M2b, 100 positions)
 
-The decision bank holds Base positions on fresh boards. At each position the mover has at least 3 options. Every option is valued by 64 paired
-continuations, with opponents' hidden cards re-dealt each time. Each model picks the option it values highest, and is scored
-by the win difference between its pick and Builder's pick.
+The decision bank holds 100 Base positions on fresh boards (board seeds 900000+). At each position the mover has at least 3
+options (7.2 on average). Every option is valued by 64 paired continuations, with opponents' hidden cards re-dealt each time.
+Each model picks the option it values highest, and is scored by the win difference between its pick and
+Builder's pick. CIs are optimistic, because positions come two per game. Report: `work/.../m2b-full/REPORT.md`.
 
-Partial results, 30 positions. CIs are optimistic, because positions come two per game.
+| model | Δ win vs Builder [95% CI] | tie-avg Δ win | ties |
+|---|---|---|---|
+| PLS d=2 on Builder-56 | **+0.029 [+0.006, +0.057]** | +0.029 | 4 |
+| logistic on Builder-56 (projected) | **+0.027 [+0.005, +0.053]** | +0.027 | 4 |
+| PLS d=8 on Builder-56 (projected) | +0.025 [+0.003, +0.052] | +0.025 | 3 |
+| boosted trees on Builder-56 | +0.020 [−0.001, +0.046] | +0.021 | 14 |
+| static k=8 of Builder-56 | +0.017 [−0.005, +0.044] | +0.019 | 25 |
+| 4 greedy token slots, logistic | +0.003 [−0.020, +0.031] | +0.012 | 66 |
+| set transformer (raw tokens) | +0.002 [−0.022, +0.029] | +0.011 | 66 |
+| random option (expected) | −0.010 | | |
+| always end turn | −0.022 [−0.036, −0.010] | | |
+| raw L1 k=8 / VP margin | −0.024 [−0.042, −0.007] | −0.010 | 74–76 |
 
-| model | Δ win vs Builder's pick |
-|---|---|
-| PLS d=2 on Builder-56 | +0.058 [+0.008, +0.128] |
-| logistic on Builder-56 | +0.048 [+0.001, +0.117] |
-| boosted trees on Builder-56 | +0.042 [−0.006, +0.113] |
-| set transformer (raw tokens) | +0.019 [−0.040, +0.094] |
-| raw L1 k=8 / VP margin | −0.018 |
-
-- The gain comes almost entirely from roads. Builder ends its turn in 43% of these positions, and a road is
-  the best option in 25 of 30.
-- **Lesson:** the raw-token encoder has no per-edge (road) tokens, only per-player route summaries. Raw models
-  therefore cannot tell one road from another: they tie in 21–25 of 30 positions. A representation can predict the
-  winner as well as anything else and still be blind to the differences a decision needs. Compression for
-  decisions has to keep *what differs between the options*, not only what predicts the outcome.
+- At n=30 the best gain was +0.058. At n=100 it is about +0.03, but the CIs for PLS-d2 and logistic-56 still exclude 0.
+- **The gain is roads.** Builder ends its turn in 44% of positions. A road is the best option in 83 of 100 (that oracle figure
+  is biased upward). PLS-d2 picks a road in 84 positions, at +0.034 each. Builder's other picks (settlements, cities) are matched or
+  slightly improved. Takeaway: Builder undervalues building a road over ending its turn. Two numbers built from its own features
+  are enough to see that.
+- **Prediction ≠ decision.** The set transformer predicts best (val .455), but at decisions it is no better than random.
+  It ties in 66 of 100 positions, because the encoder has no per-edge road tokens. A representation can predict the
+  winner as well as anything else and still be blind to what differs between the options. Compression for decisions has to keep
+  *what differs between the options*, not only what predicts the outcome.
+- Caveats: the models were trained on turn-start rows and are scored on afterstates (out of distribution). The continuations are
+  Builder's own. This is development data.
 
 ## Next steps
 
-1. Rerun M2b on the full bank (100 positions) once it finishes.
-2. Rerun M1d on C&K, Seafarers and combined with ≤ 800 games each, to see what matters per mode.
-3. If the road effect holds at n = 100, it suggests a Builder tweak: value road afterstates with PLS-d2 / logistic-56.
-   Test it in play, head to head, through the experiments framework.
-4. If attention is revisited, add edge tokens and train on afterstate pairs (option A vs option B), not on
+1. Rerun M1d on C&K, Seafarers and combined with ≤ 800 games each, to see what matters per mode.
+2. The road effect held at n = 100, so it suggests a Builder tweak: value road-vs-end-turn afterstates with PLS-d2 / logistic-56,
+   and test it in play, head to head, through the experiments framework. Needs approval.
+3. If attention is revisited, add edge tokens and train on afterstate pairs (option A vs option B), not on
    turn-start rows.
