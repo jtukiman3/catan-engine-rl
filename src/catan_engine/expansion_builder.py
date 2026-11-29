@@ -87,12 +87,29 @@ THREAT_DISTANCE = 3
 # cards + 1). The Aqueduct takes the resource that most raises it (then the scarcest in hand); a discard drops,
 # card by card, the one that lowers it least (then the largest pile). 'aqueduct' and 'discard' apply one half.
 CHOICE_POLICIES = ('legacy', 'need', 'aqueduct', 'discard')
+# C&K knight actions (docs/benchmarks/ck-knights-2026-11-30.md). 'none': every knight move, displacement and chase
+# scores a flat -0.5, so none is ever taken (the behaviour before 2026-11-30). 'chase': when the robber blocks
+# this seat's production (robber_block < 0 on its hex) an active knight next to it chases it, to the hex a normal 7
+# would pick, if the gain (the block released plus the new hex's block and steal, robber_block units ~ cards)
+# beats CHASE_COST (the grain to reactivate the knight); more when an attack is close, the seat has no grain and
+# the chase leaves its active strength below its cities. 'chase_activate': 'chase' plus activating an inactive
+# knight next to such a robber, so it can chase next turn. 'chase_safe': 'chase', but never when an attack is at
+# most SAFE_DISTANCE steps away, the seat holds no grain and the chase leaves its active strength below its cities.
+# 'chase_any': 'chase' wherever the robber stands (after the first attack), whenever the gain beats the cost, e.g.
+# off a hex that blocks nobody onto a rival's production. The pirate is never chased.
+KNIGHT_POLICIES = ('none', 'chase', 'chase_activate', 'chase_safe', 'chase_any')
+CHASE_COST = 1.0  # one grain to reactivate the chasing knight
+CHASE_DEFENSE_COST = 3.0  # extra when the chase would leave the seat's cities undefended in a close attack
+CHASE_GUARD_DISTANCE = 2  # 'chase' / 'chase_activate': CHASE_DEFENSE_COST applies this close to an attack
+SAFE_DISTANCE = 4  # 'chase_safe': no unrestorable chase this close to an attack
+CHASE_NEXT_TURN = 0.5  # 'chase_activate': the robber may be moved before the knight can act
 
 
 class ExpansionBuilder:
     def __init__(self, seed=0, weights=None, card_policy='scored', route_policy='greedy', token_policy='legacy',
                  port_routes=True, gold_multiplier=GOLD_MULTIPLIER, explore_weight=0.0, defense_policy='own',
-                 threat_distance=THREAT_DISTANCE, choice_policy='legacy', newland_weight=0.0):
+                 threat_distance=THREAT_DISTANCE, choice_policy='legacy', newland_weight=0.0,
+                 knight_policy='none'):
         self.rng = random.Random(seed)
         self.weights = dict(DEFAULT_WEIGHTS)
         if weights is not None:
@@ -135,13 +152,16 @@ class ExpansionBuilder:
                 or not math.isfinite(newland_weight) or newland_weight < 0:
             raise ValueError('newland_weight must be a finite number >= 0')
         self.newland_weight = newland_weight
+        if knight_policy not in KNIGHT_POLICIES:
+            raise ValueError(f'knight_policy must be one of {KNIGHT_POLICIES}')
+        self.knight_policy = knight_policy
 
     @classmethod
     def load(cls, path, seed=0, **options):
         """Load a checkpoint. ``options`` named in OPTIONAL_WEIGHTS override the
         checkpoint's weights; the rest are constructor options (card_policy,
         route_policy, token_policy, port_routes, gold_multiplier, explore_weight, defense_policy,
-        threat_distance, choice_policy, newland_weight). The checkpoint's
+        threat_distance, choice_policy, newland_weight, knight_policy). The checkpoint's
         ``gold_multiplier`` (if it has one; default 1.4) applies unless passed."""
         data = json.loads(Path(path).read_text())
         if data['version'] != VERSION:
@@ -160,6 +180,7 @@ class ExpansionBuilder:
                            threat_distance=self.threat_distance if self.defense_policy == 'threat' else 0,
                            newland=self.newland_weight)
         context.need_aqueduct = self.choice_policy in ('need', 'aqueduct')
+        context.knight_policy = self.knight_policy
         need_discard = self.choice_policy in ('need', 'discard')
         actions = [a for a in observation['action_templates'] if a['type'] not in ('propose_trade', 'accept_trade')]
         if not actions:
@@ -278,6 +299,8 @@ class _Context:
                  port_routes=True, gold_multiplier=GOLD_MULTIPLIER, explore=0.0, threat_distance=0, newland=0.0):
         self.view, self.w, self.card_policy = obs['view'], weights, card_policy
         self.need_aqueduct = False  # ExpansionBuilder sets it for choice_policy 'need' / 'aqueduct'
+        self.knight_policy = 'none'  # ExpansionBuilder sets it (KNIGHT_POLICIES)
+        self._chase = None
         # newland > 0 on a map whose scenario pays no island bonus (bonus_points == 0): a settlement on an island
         # with no own building scores w['island'] * newland, as if the map paid ``newland`` bonus points, and the
         # route/site island term (w['island'] / 3, which L0 counts even at bonus 0) is scaled by the same factor,
@@ -824,6 +847,69 @@ class _Context:
             return self.view.get('knights', {}).get(a.get('vertex'), {}).get('active', False)
         return t == 'build_knight' and self.hand.get('GRAIN', 0) >= 1
 
+    # --- knight_policy 'chase' / 'chase_activate' ---------------------------------------------------
+
+    def robber_release(self):
+        """What the robber's current hex costs this seat in robber_block units (> 0 when it blocks more of our
+        production, own cards counted twice, than of rivals'); 0 before the first attack or with no robber."""
+        v = self.view
+        if not v.get('barbarian', {}).get('attacked') or not v.get('robber_hex'):
+            return 0.0
+        return max(0.0, -robber_block(self, v['robber_hex']))
+
+    def chase_plan(self):
+        """(destination hex, its normal-7 score, gain of chasing there) for the robber, cached per decision. The
+        destination is the hex the bot's move_token scoring would pick; the gain is the block released plus the
+        destination's block and steal (token_policy 'pirate2' units)."""
+        if self._chase is None:
+            best = None
+            for template in self.templates:
+                if template['type'] == 'chase_token' and template.get('token') == 'robber':
+                    normal = self.score({'type': 'move_token', 'token': 'robber', 'hex': template['hex']})
+                    if best is None or normal > best[1]:
+                        best = (template['hex'], normal)
+            if best is None:
+                self._chase = (None, 0.0, -math.inf)
+            else:
+                hex_id = best[0]
+                gain = (robber_block(self, hex_id) - robber_block(self, self.view.get('robber_hex'))
+                        + self.steal_value(self.robber_victims(hex_id)))
+                self._chase = (hex_id, best[1], gain)
+        return self._chase
+
+    def chase_cost(self, knight_vertex):
+        """CHASE_COST, plus CHASE_DEFENSE_COST ('chase_safe': infinite) when an attack is at most
+        CHASE_GUARD_DISTANCE (SAFE_DISTANCE) steps away, the seat holds no grain and losing this knight's strength
+        leaves its active strength below its cities."""
+        v = self.view
+        safe = self.knight_policy == 'chase_safe'
+        knight = v.get('knights', {}).get(knight_vertex, {})
+        level = LEVELS[knight['level']] if knight.get('active') else 0
+        exposed = (v.get('barbarian', {}).get('distance', 99) <= (SAFE_DISTANCE if safe else CHASE_GUARD_DISTANCE)
+                   and self.hand.get('GRAIN', 0) < 1 and self.defense - level < self.cities)
+        return CHASE_COST + ((math.inf if safe else CHASE_DEFENSE_COST) if exposed else 0.0)
+
+    def chase_score(self, a):
+        """A chase scores its gain minus its cost when the robber blocks our production, else -0.5 (never taken).
+        Among chase templates the normal-7 destination ranks first (tie-break below 1e-6)."""
+        if self.knight_policy == 'chase_any':
+            if not self.view.get('barbarian', {}).get('attacked'):
+                return -0.5
+        elif self.robber_release() <= 0:
+            return -0.5
+        _, _, gain = self.chase_plan()
+        normal = self.score({'type': 'move_token', 'token': 'robber', 'hex': a['hex']})
+        return gain - self.chase_cost(a['knight_vertex']) + 1e-6 * math.atan(normal)
+
+    def chase_activation(self, vertex):
+        """'chase_activate': activating a knight on the robber's hex while the robber blocks our production is
+        worth the chase it enables next turn, discounted by CHASE_NEXT_TURN, minus the grain."""
+        release = self.robber_release()
+        v = self.view
+        if release <= 0 or vertex not in self.hexes[v['robber_hex']]['vertices']:
+            return -math.inf
+        return CHASE_NEXT_TURN * release - CHASE_COST
+
     def score(self, a):
         t, w, v = a['type'], self.w, self.view
         if t in ('end_turn', 'roll', 'finish_road_building'):
@@ -869,7 +955,10 @@ class _Context:
             urgency = 1 + (6 - v.get('barbarian', {}).get('distance', 6)) / 6
             if t == 'build_knight' and len(self.knights) >= max(1, self.cities):
                 return -1
-            return w['defense'] * deficit * urgency - (0.5 if t != 'activate_knight' else 0)
+            score = w['defense'] * deficit * urgency - (0.5 if t != 'activate_knight' else 0)
+            if t == 'activate_knight' and self.knight_policy == 'chase_activate':
+                score = max(score, self.chase_activation(a['vertex']))
+            return score
         if t == 'improve_city':
             level = v['you']['improvements'][a['track']]
             return w['improvement'] * (1 + (level in (2, 3))) / (1 + level / 3)
@@ -887,6 +976,8 @@ class _Context:
             return card_score(self, a)
         if t == 'progress_choice':
             return followup_score(self, a) if self.card_policy != 'flat' else 0.1
+        if t == 'chase_token' and self.knight_policy != 'none' and a.get('token') == 'robber':
+            return self.chase_score(a)
         if t in ('move_knight', 'displace_knight', 'chase_token'):
             return -0.5
         if t == 'move_token':

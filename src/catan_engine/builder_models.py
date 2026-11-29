@@ -127,3 +127,28 @@ def ck_room_mcts_aqueduct(seed):
     policy = playable_mcts('base', ['cities_knights'], seed)
     policy.policy.choice_policy = 'aqueduct'
     return policy
+
+
+def ck_room_builder_chase(seed):
+    """Experiment arm (docs/benchmarks/ck-knights-2026-11-30.md): the room Builder (learned setup, Aqueduct
+    need-pick) whose active knights chase the robber off its production (knight_policy='chase'). Not the room
+    default."""
+    return _ck_room_builder_options(seed, choice_policy='aqueduct', knight_policy='chase')
+
+
+def ck_room_builder_chase_activate(seed):
+    """Experiment arm: ck_room_builder_chase plus activating a knight next to a blocking robber
+    (knight_policy='chase_activate'). Not the room default."""
+    return _ck_room_builder_options(seed, choice_policy='aqueduct', knight_policy='chase_activate')
+
+
+def ck_room_builder_chase_safe(seed):
+    """Experiment arm: ck_room_builder_chase that never chases when the knight's strength cannot be restored
+    near an attack (knight_policy='chase_safe'). Not the room default."""
+    return _ck_room_builder_options(seed, choice_policy='aqueduct', knight_policy='chase_safe')
+
+
+def ck_room_builder_chase_any(seed):
+    """Experiment arm: knights chase the robber wherever it stands when the gain beats the cost
+    (knight_policy='chase_any'). Not the room default."""
+    return _ck_room_builder_options(seed, choice_policy='aqueduct', knight_policy='chase_any')
