@@ -216,7 +216,7 @@ Four Islands 0.52 / 0.98 / 1.27 s, New Shores 3p 0.42 / 0.83 / 0.84 s; no timeou
 All three runs finished in full before the time stop (no board dropped): `work/ss/runs/cap-{oc4p,fi4p,ns3p}`
 (git a0f17c4, clean `src/`, committed specs, status **official**; spec identities `47ede1d99e2c5746`,
 `80f0e42d7a7be74d`, `8adca99e50c2773e`), copied to `work/overnight-seafarers-search/runs/` in the main checkout.
-Integrity: 400/400, 480/480, 600/600 completed, 0 truncated or errored, every box score `ok`.
+Integrity: 400/400, 480/480, 600/600 completed, 0 truncated or errored, every box score `ok`; `experiments verify` ok for all 1,480 games.
 Arm `seafarers_search_capped@af9f530cb0c1`, control `seafarers_explore@d9e99bf21328`.
 
 | Map | games | search seat win rate | room Builder seat win rate | search - Builder (board bootstrap 95%) |
