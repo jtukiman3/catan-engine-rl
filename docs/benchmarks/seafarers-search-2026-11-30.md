@@ -210,3 +210,54 @@ Four Islands 0.52 / 0.98 / 1.27 s, New Shores 3p 0.42 / 0.83 / 0.84 s; no timeou
   the actual sample.
 - **Timing (reported):** searched-decision p50 / p95 / max and timeout counts with the cap on, from the runs'
   decision timing and a `seafarers_search_timing.py` check.
+
+### Confirmation result (2.0 s cap)
+
+All three runs finished in full before the time stop (no board dropped): `work/ss/runs/cap-{oc4p,fi4p,ns3p}`
+(git a0f17c4, clean `src/`, committed specs, status **official**; spec identities `47ede1d99e2c5746`,
+`80f0e42d7a7be74d`, `8adca99e50c2773e`), copied to `work/overnight-seafarers-search/runs/` in the main checkout.
+Integrity: 400/400, 480/480, 600/600 completed, 0 truncated or errored, every box score `ok`.
+Arm `seafarers_search_capped@af9f530cb0c1`, control `seafarers_explore@d9e99bf21328`.
+
+| Map | games | search seat win rate | room Builder seat win rate | search - Builder (board bootstrap 95%) |
+|---|---|---|---|---|
+| **Pooled 4p (PRIMARY, 220 boards)** | 880 | 28.2% (497/1760) | 21.8% (383/1760) | **+6.5 pp [+4.1, +8.9]** |
+| Oceania 4p (printed layout, 100 seeds) | 400 | 28.6% | 21.4% | +7.2 pp [+4.0, +10.5] |
+| Four Islands 4p (120 random boards) | 480 | 27.9% | 22.1% | +5.8 pp [+2.3, +9.2] |
+| New Shores 3p (GUARD, 200 random boards; 1 search seat) | 600 | 40.2% (241/600) | 29.9% (359/1200) | +10.2 pp [+6.2, +14.5] |
+
+Fair share 25% at 4p, 33.3% at 3p. Pooled CI from `scripts/seafarers_explore_pooled.py`; per-map CIs from
+the experiment reports (Oceania is one layout, so its "boards" are fog/dice seeds).
+
+**Verdict: PASS.** Pooled 4p lower bound +4.1 pp > 0; New Shores 3p lower bound +6.2 pp > -3 pp. Each map is
+positive on its own. With the first runs, the search seat beats the room Builder on all four maps tested
+(New Shores 4p and 3p, Four Islands, Oceania; Fog Islands +5.0 pp, not significant).
+
+**Decision time with the 2.0 s cap.**
+
+`scripts/seafarers_search_timing.py`, searched decisions only, cap 2.0 s, while the 4p runs used 2 cores (load ~3):
+
+| Map | games | searched decisions | median | p95 | max | overturned the Builder | timeouts |
+|---|---|---|---|---|---|---|---|
+| Oceania 4p | 4 | 106 | 0.61 s | 1.46 s | 1.71 s | 21% | 0 |
+| Four Islands 4p | 4 | 114 | 0.57 s | 1.18 s | 1.43 s | 22% | 0 |
+| New Shores 3p | 6 | 94 | 0.39 s | 0.85 s | 1.29 s | 26% | 0 |
+
+From the official runs (load 3-8; all of the search seat's decisions; p95 is that of the median game):
+
+| Map | decisions | mean | p95 | max over the run | seat-games with a decision > 2.0 s |
+|---|---|---|---|---|---|
+| Oceania 4p | 75,766 | 99 ms | 0.68 s | 2.08 s | 57 / 800 |
+| Four Islands 4p | 94,068 | 77 ms | 0.55 s | 2.09 s | 9 / 960 |
+| New Shores 3p | 78,496 | 65 ms | 0.46 s | 2.01 s | 3 / 600 |
+
+The cap holds: the slowest decision across 2,360 search seat-games is 2.09 s (overshoot under 0.1 s, against an
+11.3 s max uncapped). The cap fired in at least 69 seat-games (a decision above 2.0 s means it ran out); the
+runs do not record per-decision timeouts, so this is a lower bound, and the result above already includes any
+decisions the cap cut short. Oceania, the slowest map, hits it most.
+
+Caveats: as above, the opponents are the rollout policy itself; Oceania is one printed layout; the cap makes
+play depend on machine speed (a slower machine cuts more decisions to 1-3 determinizations).
+
+Recommendation: `seafarers_search_capped` is ready to offer as an opt-in Seafarers room bot ("strong"), and
+it is a candidate for the Seafarers-only room default, which the user decides. Needs the native backend.
