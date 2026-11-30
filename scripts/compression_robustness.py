@@ -736,8 +736,10 @@ def unit_metrics(D: np.ndarray, agree: np.ndarray, regret: np.ndarray, m: np.nda
 METRICS = ("mean", "sd", "p5", "agreement", "regret", "cvar10", "frac_regret_gt")
 
 
-def analyse_group(units: list[dict], arms: list[str], bank_arm: str, W: np.ndarray, *, precomputed: dict) -> dict:
-    """Per arm: point metrics + board CIs; paired differences for PAIRS. ``units`` share one condition."""
+def analyse_group(units: list[dict], arms: list[str], bank_arm: str, W: np.ndarray, *, precomputed: dict,
+                  pairs=None) -> dict:
+    """Per arm: point metrics + board CIs; paired differences for ``pairs`` (default PAIRS). ``units`` share one
+    condition."""
     evalb = State.banks["eval"]
     per = {}
     for a in arms:
@@ -756,7 +758,7 @@ def analyse_group(units: list[dict], arms: list[str], bank_arm: str, W: np.ndarr
     for a, v in per.items():
         out["arms"][a] = {"units": v["units"], **{k: v["point"][k] for k in METRICS},
                           "ci": {k: _q([b[k] for b in v["boots"]]) for k in METRICS}}
-    for a, b in PAIRS:
+    for a, b in (PAIRS if pairs is None else pairs):
         if a in per and b in per:
             out["paired"][f"{a} - {b}"] = {
                 k: {"diff": per[a]["point"][k] - per[b]["point"][k],
@@ -768,7 +770,7 @@ def _q(xs) -> list[float]:
     return [float(np.quantile(xs, 0.025)), float(np.quantile(xs, 0.975))]
 
 
-def test_loss_summary(units: list[dict], arms: list[str], draws: int) -> dict:
+def test_loss_summary(units: list[dict], arms: list[str], draws: int, pairs=None) -> dict:
     """Turn-start test log loss (game-weighted): mean +- sd over resamples; paired diffs over test boards."""
     boards = State.bbb["board_test"]
     out = {"arms": {}, "paired": {}}
@@ -779,13 +781,13 @@ def test_loss_summary(units: list[dict], arms: list[str], draws: int) -> dict:
         per_game[a] = np.nanmean(L, 0)
         means = np.nanmean(L, 1)
         out["arms"][a] = {"mean": float(means.mean()), "sd": float(means.std(ddof=1)) if len(means) > 1 else 0.0}
-    for a, b in PAIRS:
+    for a, b in (PAIRS if pairs is None else pairs):
         if a in per_game and b in per_game:
             out["paired"][f"{a} - {b}"] = cb.board_bootstrap(per_game[a] - per_game[b], boards, draws=draws, seed=0)
     return out
 
 
-def analyse(results: dict, rounds: int, log) -> dict:
+def analyse(results: dict, rounds: int, log, pairs=None) -> dict:
     evalb = State.banks["eval"]
     boards = np.asarray([p["board"] for p in evalb["positions"]])
     W = resample_weights(boards, rounds, seed=0)
@@ -809,10 +811,10 @@ def analyse(results: dict, rounds: int, log) -> dict:
             bank_arms = BANK_ARMS if regime == "turn_start" else (train_arm,)
             for ba in bank_arms:
                 label = f"{regime}|{ba}|{key}"
-                rep[label] = analyse_group(us, arms, ba, W, precomputed=pre)
+                rep[label] = analyse_group(us, arms, ba, W, precomputed=pre, pairs=pairs)
                 rep[label]["regime"], rep[label]["bank_arm"], rep[label]["key"] = regime, ba, key
             if test == "r1":
-                rep[f"{regime}|test_loss|{key}"] = test_loss_summary(us, arms, rounds)
+                rep[f"{regime}|test_loss|{key}"] = test_loss_summary(us, arms, rounds, pairs)
             info = {a: [u["arms"][a]["info"] for u in us] for a in arms}
             rep.setdefault("_fit_info", {})[f"{regime}|{train_arm}|{key}"] = _summarise_info(info)
         report[test] = rep
@@ -854,19 +856,30 @@ STABILITY = {"r1": (("sd", False),), "r2": (("sd", False), ("mean", True)),
              "r4": (("cvar10", False), ("frac_regret_gt", False), ("regret", False))}
 
 
-def verdicts(analysis: dict) -> dict:
+def verdict_of(tally: dict) -> str:
+    """supported / refuted / inconclusive from a stability tally (see ``verdicts``)."""
+    checks = tally["better"] + tally["worse"] + tally["equal"]
+    if tally["better"] > tally["worse"] and tally["better"] >= 0.25 * checks and tally["mean_worse"] == 0:
+        return "supported"
+    if tally["worse"] > tally["better"] and tally["worse"] >= 0.25 * checks:
+        return "refuted"
+    return "inconclusive"
+
+
+def verdicts(analysis: dict, pairs=None, r1_keys=("25", "50", "100", "200")) -> dict:
     """Per test and pair: tallies of conditions where the first arm is more stable (CI excl. 0), less
-    stable, or not distinguishable, and whether its mean Δwin is equal (CI incl. 0), better or worse."""
+    stable, or not distinguishable, and whether its mean Δwin is equal (CI incl. 0), better or worse.
+    R1 uses the small-sample keys ``r1_keys`` only."""
     out = {}
     for test, metrics in STABILITY.items():
         src = analysis.get("r3" if test == "r4" else test, {})
-        for pair in (f"{a} - {b}" for a, b in PAIRS):
+        for pair in (f"{a} - {b}" for a, b in (PAIRS if pairs is None else pairs)):
             tally = {"better": 0, "worse": 0, "equal": 0, "mean_equal": 0, "mean_better": 0, "mean_worse": 0,
                      "conditions": 0}
             for label, g in src.items():
                 if label.startswith("_") or "|test_loss|" in label or pair not in g.get("paired", {}):
                     continue
-                if test == "r1" and g["key"] not in ("25", "50", "100", "200"):
+                if test == "r1" and g["key"] not in r1_keys:
                     continue  # small-sample regime; all-data has one fit (no sd)
                 if min(g["arms"][a]["units"] for a in pair.split(" - ")) < 2:
                     continue  # one fit: no spread across retrains
@@ -879,14 +892,7 @@ def verdicts(analysis: dict) -> dict:
                 tally["mean_better" if f > 0 else "mean_worse" if f < 0 else "mean_equal"] += 1
             if not tally["conditions"]:
                 continue
-            checks = tally["better"] + tally["worse"] + tally["equal"]
-            if tally["better"] > tally["worse"] and tally["better"] >= 0.25 * checks and tally["mean_worse"] == 0:
-                v = "supported"
-            elif tally["worse"] > tally["better"] and tally["worse"] >= 0.25 * checks:
-                v = "refuted"
-            else:
-                v = "inconclusive"
-            out.setdefault(test, {})[pair] = {**tally, "verdict": v}
+            out.setdefault(test, {})[pair] = {**tally, "verdict": verdict_of(tally)}
     return out
 
 
