@@ -144,6 +144,26 @@ Report: `work/.../r/REPORT.md` (commit 8b566b7, 11 min, peak 2 GB). Δwin vs Bui
 - Codex's review of the older files flagged a sklearn L1 configuration issue and Monopoly afterstates in the bank. Neither affects these
   results: sklearn 1.9 takes the L1 branch, and no bank position involves Monopoly.
 
+## Robustness of graph compression (R part 2, provisional)
+
+Graph variants through the same harness (commit 2f99092, report `work/.../r-graph/REPORT.md`). R3/R4 used 10 bootstrap retrains
+on 800 games, with pls_d2/logit_56 rerun on the same games. Projected arm:
+
+| arm | mean Δwin | pick agreement | CVaR10 |
+|---|---|---|---|
+| g_full (3 layers) | +0.000 | .250 | .256 |
+| g_bneck2 (2-number readout) | −0.008 | .216 | .302 |
+| g_depth1 (1 layer) | −0.008 | .281 | .302 |
+| g_b56 (Builder-56 into the global node) | +0.023 | .711 | .183 |
+| g_b56_bneck2 | +0.022 | .728 | .195 |
+| pls_d2 | +0.026 | .946 | .170 |
+| logit_56 | +0.022 | .677 | .182 |
+
+- Structural compression (bottleneck, depth 1) did **not** add stability, and its tails got heavier. Builder-56 inside the
+  graph did; PLS-d2 is still the most stable at equal mean (agreement +.22 over g_b56_bneck2).
+- **Caveat: under-trained.** Each graph fit got 450 steps × 64, about 4% of G1's training. Treat this as provisional until the
+  converged rerun (overnight 2026-11-30 → 12-01, `work/.../r5/`).
+
 ## Next steps
 
 1. Rerun M1d on C&K, Seafarers and combined with ≤ 800 games each, to see what matters per mode.
