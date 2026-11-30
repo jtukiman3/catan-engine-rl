@@ -80,10 +80,29 @@ Builder's pick. CIs are optimistic, because positions come two per game. Report:
 - Caveats: the models were trained on turn-start rows and are scored on afterstates (out of distribution). The continuations are
   Builder's own. This is development data.
 
+## Graph representation (G1, G2)
+
+The board as a graph: 19 hexes, 54 intersections and **72 road places as nodes**, plus player and global nodes
+(`state_graph.py`). A 3-layer attention GNN reads it (`compression_graph.py`). The board layout is stored once per game and
+only changes per turn, as small ints: the Base store is 24 MB, against 5.5 GB for the token/flat cache.
+Training peaks at about 3 GB. Reports: `work/.../g1/REPORT.md`, `work/.../g2/REPORT.md`.
+
+- **Prediction (G1):** test log loss .4607, against the set transformer's .4624 and HGB-56's .4646. That is a tie overall;
+  the graph model is better than HGB-56 late in the game (−0.021 [−0.039, −0.004]). Readout attention is concentrated, unlike the
+  token model's: 26–35 effective nodes of 149, with 0.3–0.5 of the mass on the observer's own player node. But the two seeds
+  disagree on where the board attention goes, so there is no stable "what matters" map yet.
+- **Decisions (G2):** the graph model separates every road (0 tied maxima, against 66 for the set transformer), yet
+  **Δwin vs Builder is +0.002 [−0.013, +0.017]**. Paired against PLS-d2 it is **−0.027 [−0.052, −0.009]**.
+- **Reading:** being able to *see* the difference between options is necessary but not sufficient. A model trained
+  on turn-start outcomes learns which positions win, not which of two nearly identical afterstates is better.
+  Road-to-road differences are tiny next to the noise in its labels. PLS-d2 wins because Builder's features already encode
+  the useful direction (expansion and route potential). The fix this points to: train on afterstate
+  pairs/differences (option A vs option B from the same position, labelled by paired continuations), not on turn-start rows.
+
 ## Next steps
 
 1. Rerun M1d on C&K, Seafarers and combined with ≤ 800 games each, to see what matters per mode.
 2. The road effect held at n = 100, so it suggests a Builder tweak: value road-vs-end-turn afterstates with PLS-d2 / logistic-56,
    and test it in play, head to head, through the experiments framework. Needs approval.
-3. If attention is revisited, add edge tokens and train on afterstate pairs (option A vs option B), not on
-   turn-start rows.
+3. Edge-aware representation done (graph, G1/G2): it fixes ties but not ranking. The next test of attention-for-decisions is
+   to train the graph model on afterstate pairs from a larger decision bank.
