@@ -118,19 +118,19 @@ def seed_of(*parts: Any) -> int:
     return int(hashlib.sha256(text.encode()).hexdigest()[:12], 16)
 
 
-def board_seed(game_index: int) -> int:
-    return BOARD_SEED_BASE + game_index
+def board_seed(game_index: int, base: int = BOARD_SEED_BASE) -> int:
+    return base + game_index
 
 
-def game_seed(game_index: int) -> int:
-    return GAME_SEED_BASE + game_index
+def game_seed(game_index: int, base: int = GAME_SEED_BASE) -> int:
+    return base + game_index
 
 
-def new_env(game_index: int) -> SeafarersEnv:
+def new_env(game_index: int, board_base: int = BOARD_SEED_BASE, game_base: int = GAME_SEED_BASE) -> SeafarersEnv:
     env = make_env(RULES["scenario"], RULES["players"], domestic_trade=RULES["domestic_trade"],
                    max_steps=RULES["max_steps"], fast=True, turn_rule=RULES["turn_rule"],
-                   board_seed=board_seed(game_index))
-    env.reset(seed=game_seed(game_index))
+                   board_seed=board_seed(game_index, board_base))
+    env.reset(seed=game_seed(game_index, game_base))
     return env
 
 
@@ -178,11 +178,16 @@ def qualifies(observation: dict) -> bool:
 
 # ---------- self-play games (phase 1) ----------
 
-def play_game(game_index: int) -> dict:
-    """Builder self-play on a fresh random board; logs own-turn main-phase decisions and samples ≤ 2."""
-    env = new_env(game_index)
+def play_game(game_index: int, board_base: int = BOARD_SEED_BASE, game_base: int = GAME_SEED_BASE) -> dict:
+    """Builder self-play on a fresh random board; logs own-turn main-phase decisions and samples ≤ 2.
+
+    Non-default seed bases (a separate training bank) prefix the position ids with
+    ``b<board_base>-`` so their pick/road-cap/continuation seeds differ from the default bank's.
+    """
+    env = new_env(game_index, board_base, game_base)
     observation = env.observe()
-    agents = [builder_factory(game_seed(game_index) * 1009 + seat) for seat in range(RULES["players"])]
+    seed = game_seed(game_index, game_base)
+    agents = [builder_factory(seed * 1009 + seat) for seat in range(RULES["players"])]
     encountered, points = 0, []
     while env.actor is not None:
         actor = env.actor
@@ -193,13 +198,16 @@ def play_game(game_index: int) -> dict:
             if qualifies(observation):
                 points.append({"step": env.steps, "mover": actor, "turn": env.game.turn, "builder_action": action})
         observation = env.step(actor, action)["observation"]
-    chosen = sorted(random.Random(seed_of("pick", game_index)).sample(
+    default = (board_base, game_base) == (BOARD_SEED_BASE, GAME_SEED_BASE)
+    prefix = "" if default else f"b{board_base}-"
+    pick_seed = seed_of("pick", game_index) if default else seed_of("pick", board_base, game_base, game_index)
+    chosen = sorted(random.Random(pick_seed).sample(
         range(len(points)), min(POSITIONS_PER_GAME, len(points))))
-    return {"game_index": game_index, "board_seed": board_seed(game_index), "seed": game_seed(game_index),
+    return {"game_index": game_index, "board_seed": board_seed(game_index, board_base), "seed": seed,
             "outcome": "completed" if env.terminated else "truncated", "winner": env.game.winner,
             "steps": env.steps, "turns": env.game.turn, "own_main_decisions": encountered,
             "qualifying": len(points),
-            "positions": [{**points[i], "position_id": f"g{game_index:05d}-s{points[i]['step']:04d}",
+            "positions": [{**points[i], "position_id": f"{prefix}g{game_index:05d}-s{points[i]['step']:04d}",
                            "game_index": game_index} for i in chosen],
             "replay": env.replay_record(), "qualifying_builder_types": dict(Counter(
                 p["builder_action"]["type"] for p in points))}

@@ -60,8 +60,8 @@ def afterstate_views(position: dict, replay: dict) -> tuple[list[dict], Counter]
     """Per stored afterstate row of an OFFERED candidate: its as_is and projected mover views.
 
     Mirrors ``cd.project_position``: same env, same determinization seeds, same projection rules.
-    Returns entries {row, candidate, as_is, projected, projected_flat} (projected_flat = the
-    token-encoder flat of the projected env, for cross-checking against ``project_position``).
+    Returns entries {row, candidate, as_is, projected, projected_flat, projected_b56} (the token-encoder
+    flat / Builder-56 of the projected env; flat is cross-checked against ``project_position``).
     """
     meta, arrays = position["meta"], position["arrays"]
     env = db.env_at(replay, meta["step"])
@@ -94,7 +94,7 @@ def afterstate_views(position: dict, replay: dict) -> tuple[list[dict], Counter]
                 raise AssertionError(f"{meta['position_id']} candidate {c}: re-derived afterstate differs from the bank")
             as_is = copy.deepcopy(e.observe(mover)["view"])
             entry = {"row": int(r), "candidate": c, "as_is": as_is, "projected": as_is,
-                     "projected_flat": again["flat"]}
+                     "projected_flat": again["flat"], "projected_b56": again["b56"]}
             if action["type"] == "end_turn":
                 counts["end_turn (already a turn start)"] += 1
             elif e.actor is None:
@@ -104,7 +104,8 @@ def afterstate_views(position: dict, replay: dict) -> tuple[list[dict], Counter]
             else:
                 e.step(mover, {"type": "end_turn"})
                 entry["projected"] = copy.deepcopy(e.observe(mover)["view"])
-                entry["projected_flat"] = db.encode_mover(e, mover, layout)["flat"]
+                projected = db.encode_mover(e, mover, layout)
+                entry["projected_flat"], entry["projected_b56"] = projected["flat"], projected["b56"]
                 counts["projected"] += 1
             out.append(entry)
     return out, counts
@@ -414,7 +415,7 @@ def main(argv=None) -> int:
             projected.append(q)
             gscores.append(graph_scores(p, entries, score))
             for e in entries:  # views are only needed for scoring and the end_turn check (recomputed)
-                e.pop("as_is"), e.pop("projected"), e.pop("projected_flat")
+                e.pop("as_is"), e.pop("projected"), e.pop("projected_flat"), e.pop("projected_b56")
             all_entries.append(entries)
         log(f"{directory}: {len(bank)} positions scored by the graph model in {time.time() - t0:.0f}s; {dict(projection)}")
         scores = {f"graph|{a}": [s[a] for s in gscores] for a in ARMS}

@@ -5,6 +5,10 @@ Definitions, determinization and pairing are documented in ``catan_engine.decisi
     python scripts/decision_bank.py build --out DIR --positions 100 --continuations 64 --workers 2
     python scripts/decision_bank.py summary --bank DIR
 
+``--board-seed-base`` / ``--game-seed-base`` (defaults 900000 / 1900000, the eval bank's) move
+the boards and dice of game i to base + i, for a training bank on disjoint boards; they are
+recorded in ``bank.json`` definitions and a resume with other bases stops.
+
 ``build`` is resumable: self-play games are appended to ``DIR/games.jsonl``, each finished
 position is ``DIR/positions/<id>.npz``, and a rerun only does what is missing (with the
 same ``--continuations`` / ``--draws``; a mismatch stops). Workers are spawned with
@@ -73,8 +77,17 @@ def build(args: argparse.Namespace) -> int:
         old = json.loads(manifest_path.read_text())
         if (old["continuations"], old["draws"]) != (args.continuations, args.draws):
             sys.exit(f"{out} was built with continuations={old['continuations']} draws={old['draws']}")
+        bases = (old["definitions"]["board_seed_base"], old["definitions"]["game_seed_base"])
+        if bases != (args.board_seed_base, args.game_seed_base):
+            sys.exit(f"{out} was built with board/game seed bases {bases}")
     games_path = out / "games.jsonl"
     games = _read_games(games_path)
+    for game in games.values():
+        expected = (db.board_seed(game["game_index"], args.board_seed_base),
+                    db.game_seed(game["game_index"], args.game_seed_base))
+        if (game["board_seed"], game["seed"]) != expected:
+            sys.exit(f"{games_path}: game {game['game_index']} has board/game seeds "
+                     f"{(game['board_seed'], game['seed'])}, not {expected} from the given seed bases")
     started = time.perf_counter()
     while (selected := _select(games, args.positions)) is None:
         # Lowest missing game indices first: an interrupted parallel run can leave gaps.
@@ -91,7 +104,7 @@ def build(args: argparse.Namespace) -> int:
             with games_path.open("a") as handle:
                 handle.write(json.dumps(game) + "\n")
 
-        ex._parallel(db.play_game, batch, args.workers, done=done)
+        ex._parallel(db.play_game, batch, args.workers, args.board_seed_base, args.game_seed_base, done=done)
     positions, used = selected
     games_seconds = time.perf_counter() - started
     print(f"{len(positions)} positions from games 0..{used[-1]} ({games_seconds:.0f}s of self-play)", flush=True)
@@ -123,7 +136,7 @@ def build(args: argparse.Namespace) -> int:
         "bank_version": db.BANK_VERSION, "rules": db.RULES, "lineup": ["builder"] * 3,
         "definitions": {"candidate_types": db.CANDIDATE_TYPES, "min_candidates": db.MIN_CANDIDATES,
                         "road_cap": db.ROAD_CAP, "positions_per_game": db.POSITIONS_PER_GAME,
-                        "board_seed_base": db.BOARD_SEED_BASE, "game_seed_base": db.GAME_SEED_BASE},
+                        "board_seed_base": args.board_seed_base, "game_seed_base": args.game_seed_base},
         "continuations": args.continuations, "draws": args.draws, "positions": [m["position_id"] for m in metas],
         "coverage": _coverage([games[i] for i in used]),
         "candidates": {"mean": round(float(np.mean([len(m["candidates"]) for m in metas])), 3),
@@ -163,6 +176,9 @@ def main(argv: list[str] | None = None) -> int:
     b.add_argument("--continuations", type=int, default=64)
     b.add_argument("--draws", type=int, default=db.DRAWS, help="afterstates per development purchase")
     b.add_argument("--workers", type=int, default=2)
+    b.add_argument("--board-seed-base", type=int, default=db.BOARD_SEED_BASE,
+                   help="board seed of game 0 (default: the eval bank's; use another for a disjoint training bank)")
+    b.add_argument("--game-seed-base", type=int, default=db.GAME_SEED_BASE, help="game (dice) seed of game 0")
     s = commands.add_parser("summary", help="reference pickers through evaluate_picks")
     s.add_argument("--bank", required=True)
     args = parser.parse_args(argv)

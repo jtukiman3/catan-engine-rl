@@ -180,3 +180,33 @@ def test_tiny_bank_end_to_end(game, tmp_path):
     again = db.build_position(game["positions"][0], game["replay"], continuations=2, draws=2)
     assert np.array_equal(again["arrays"]["won"], bank[0]["arrays"]["won"])
     assert np.array_equal(again["arrays"]["margin"], bank[0]["arrays"]["margin"])
+
+
+def test_seed_bases_default_unchanged_and_recorded(tmp_path):
+    import importlib.util
+    from pathlib import Path
+    spec = importlib.util.spec_from_file_location(
+        "decision_bank_script", Path(__file__).resolve().parents[1] / "scripts" / "decision_bank.py")
+    script = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(script)
+    assert (db.BOARD_SEED_BASE, db.GAME_SEED_BASE) == (900_000, 1_900_000)
+    assert db.board_seed(7) == 900_007 and db.game_seed(7) == 1_900_007
+    default = db.play_game(0)  # the module fixture's game, through the explicit defaults
+    assert default["board_seed"] == 900_000 and default["seed"] == 1_900_000
+    assert all(p["position_id"].startswith("g00000-") for p in default["positions"])
+    out = tmp_path / "bank"
+    assert script.main(["build", "--out", str(out), "--positions", "1", "--continuations", "1", "--draws", "1",
+                        "--workers", "1", "--board-seed-base", "920000", "--game-seed-base", "1920000"]) == 0
+    manifest = json.loads((out / "bank.json").read_text())
+    assert manifest["definitions"]["board_seed_base"] == 920_000
+    assert manifest["definitions"]["game_seed_base"] == 1_920_000
+    meta = db.load_bank(out)[0]["meta"]
+    assert meta["board_seed"] == 920_000 + meta["game_index"] and meta["seed"] == 1_920_000 + meta["game_index"]
+    assert meta["position_id"].startswith("b920000-g")
+    with pytest.raises(SystemExit):  # resuming with other bases refuses
+        script.main(["build", "--out", str(out), "--positions", "1", "--continuations", "1", "--draws", "1",
+                     "--workers", "1"])
+    (out / "bank.json").unlink()  # an interrupted build (no manifest yet) checks the games themselves
+    with pytest.raises(SystemExit, match="board/game seeds"):
+        script.main(["build", "--out", str(out), "--positions", "1", "--continuations", "1", "--draws", "1",
+                     "--workers", "1", "--board-seed-base", "920000", "--game-seed-base", "1900000"])
