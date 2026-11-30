@@ -4,7 +4,7 @@ Spec: `docs/superpowers/specs/2026-11-30-state-compression-design.md` (with the 
 Branch `state-compression`. Run outputs live under `work/state-compression-20261130/` (not in git):
 `m1a/`, `m1c/`, `m2b/`, `m1d/`, `bank/`, `data/`.
 
-**Status:** Base milestone 1 is done, and so is the decision test (M2b) on the full 100-position bank. The expansion runs (M1d) are
+**Status:** Base milestone 1 is done, and so is the decision test (M2b) on the full 100-position bank, plus the graph line (G1–G3). The expansion runs (M1d) are
 paused: the C&K fit hit a memory limit and was stopped. Its rerun with ≤ 800 games is ready but waits for approval.
 All numbers are on **development data**: Base Builder self-play (A38 bbb boards, already examined in A38), so
 they are exploratory, not confirmatory.
@@ -99,10 +99,33 @@ Training peaks at about 3 GB. Reports: `work/.../g1/REPORT.md`, `work/.../g2/REP
   the useful direction (expansion and route potential). The fix this points to: train on afterstate
   pairs/differences (option A vs option B from the same position, labelled by paired continuations), not on turn-start rows.
 
+## Pairwise afterstate training (G3)
+
+A fresh training bank of 300 positions (board seeds 920000+, none shared with the eval bank) with 16 paired continuations per option.
+Models were trained to rank the options inside each position with a Bradley–Terry loss on discordant continuations
+(one option won, the other lost, same random numbers), then evaluated on the same 100-position bank. Report: `work/.../g3/REPORT.md`.
+
+| model (as_is arm) | Δwin vs Builder [board CI] |
+|---|---|
+| graph, turn-start training (G2) | +0.001 [−0.014, +0.016] |
+| graph, fine-tuned on pairs (G3) | +0.011 [−0.009, +0.036] |
+| linear Builder-56, trained on pairs | **+0.028 [+0.006, +0.053]** |
+| PLS d=2 on Builder-56 (M2b) | **+0.029 [+0.007, +0.054]** |
+
+- Pairwise training moves the graph the right way (+0.010 vs G2, CI includes 0), but it stays **below the Builder-56 models**:
+  −0.017 [−0.030, −0.006] against linear-56 trained the same way, and −0.018 against PLS-d2. The projected arm agrees.
+- Linear-56 trained on pairs equals PLS-d2 (−0.001, same pick in 86% of positions): pairwise labels add nothing on top of
+  Builder's features. Both find the same road effect.
+- Reading: with ~240 training positions, a 144k-parameter graph model cannot learn what Builder's hand features already
+  encode. The graph's attention is not the limit here; the data is. The graph also over-buys development cards (12–16
+  picks at about −0.004 to −0.021 each).
+- **For decisions, the best compression found is still two PLS numbers built from Builder's 56 features.**
+
 ## Next steps
 
 1. Rerun M1d on C&K, Seafarers and combined with ≤ 800 games each, to see what matters per mode.
 2. The road effect held at n = 100, so it suggests a Builder tweak: value road-vs-end-turn afterstates with PLS-d2 / logistic-56,
    and test it in play, head to head, through the experiments framework. Needs approval.
-3. Edge-aware representation done (graph, G1/G2): it fixes ties but not ranking. The next test of attention-for-decisions is
-   to train the graph model on afterstate pairs from a larger decision bank.
+3. Graph line (G1–G3) parked: it fixes ties and pairwise training helps a little, but it loses to Builder-56. Reopening it
+   would need about 10x more pairwise positions (≥ 3,000, ~15 h on 3 cores) or Builder-56 features added to the graph's
+   player/global nodes. Neither is worth it before the road tweak (2) is tested in play.
