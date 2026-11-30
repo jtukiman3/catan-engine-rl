@@ -451,3 +451,98 @@ root. `workers` (spec or `--workers`) is not part of the experiment's identity.
   are always covered.
 - `verify` needs `record.replays` (the default); without replays it reports
   every game as skipped.
+
+## Luck and counterfactual dice
+
+Added 2026-11-30 (branch `luck-eval`; results in
+[benchmarks/luck-eval-2026-11-30.md](benchmarks/luck-eval-2026-11-30.md)). Two report tools that use the fact
+that a simulated game can be replayed: one measures each seat's dice luck in a finished game and subtracts it
+from the comparison, the other re-plays games from mid-game snapshots with fresh dice. Neither changes how games
+are played.
+
+### Per-seat luck (`catan_engine.luck`)
+
+Every chance event adds, per seat, `f(S, outcome) - E[f(S, ·)]`, where `S` is the full state just before the
+event and the expectation is over the event's true law given `S`. Summed over a game this is a martingale, so
+its expectation is **exactly zero whatever the policies do**: where a policy built, whom it robbed and when it
+bought are all part of `S`. "Income versus the board average" is *not* such a term (it depends on where the
+policy built) and is not used. `f` need not match the engine (bank shortages, a barbarian attack before
+production): the same `f` gives the outcome and its expectation, so the term stays zero-mean. Fidelity only
+affects how much noise the term removes.
+
+| term | event | unit |
+|---|---|---|
+| `prod` | dice total: cards the seat's buildings produce (cities 2, gold, C&K commodities, aqueduct +1), robber hex excluded | cards |
+| `block` | dice total: minus the cards the robber hex withholds | cards |
+| `seven_discard` | a 7: minus half the hand when over the limit (C&K walls included) | cards |
+| `seven_rob` | a 7 with a live robber: +1 roller, -1 shared by the others holding cards | cards |
+| `steal` | stolen card: its value minus the victim's mean card value (thief +, victim -), fixed values in `STEAL_VALUE` | value |
+| `dev_vp`, `dev_knight` | development draw: drew a VP / Knight minus the share left in the deck | VP, cards |
+| `progress_draw` | C&K event die + red die: progress cards drawn minus their chance (Alchemist: only the event die is random) | cards |
+| `progress_vp` | progress draw: Constitution/Printer minus their share of the still-shuffled block (returned cards sit at the bottom in known order) | VP |
+| `fog_cards`, `fog_pips` | fog reveal: immediate card and number pips minus their expectation over the unrevealed bag | cards, pips |
+| `barbarian` | event die when the next ship attacks: (ship - 1/2) x the attack's VP effect on the seat now | VP |
+
+Only rolls the engine draws are charged; chosen dice (Alchemist) charge only the event die. `luck.replay_luck`
+computes the terms by re-executing a stored replay with instance-level hooks (like `game_stats`) and checks the
+final fingerprint; each game also stores card-unit and VP-unit luck per round (`rounds`, `rounds_vp`).
+
+**Adjusted strength.** For each decided seat-game, features are every term for the seat and the mean of its
+opponents. `beta` comes from OLS of the outcome (win, or final VP) on the features plus intercept, seat dummies
+and the arm dummy (nuisance, not subtracted), fitted on the *other* board folds (5 folds by board hash:
+cross-fitting). The adjusted outcome is `Y - beta · X`; since `E[X] = 0` for every policy and `beta` is
+independent of the fold's games, the adjusted arm - control difference is unbiased. CIs use the board-clustered
+bootstrap (clusters `run|board`, 10000 draws, seed 20261006, the same draws for raw and adjusted). Reported:
+raw and adjusted differences, `ess_multiplier` = (raw SE / adjusted SE)², the adjusted-minus-raw gap with its
+own CI, R² of the luck fit, corr(net card luck, win) and exchange rates (VP and win probability per card of net
+luck, by regression).
+
+```
+PYTHONPATH=src python -m catan_engine.experiments luck DIR [DIR ...] --arm NAME --control NAME \
+    --cache-dir work/luck --json out.json [--workers 4]
+# A-vs-A inside one run: --arm-positions 0 --control-positions 1 (lineup indices)
+```
+
+Pooled directories must share a lineup. Policy names may be the full lineup entry or the factory name. Per-game
+luck is cached per directory (`<dir name>.luck.jsonl.gz`) and resumes. The replay runs in *this* checkout's
+engine; for a run made on another branch use a code tree of that commit (the fingerprint check fails loudly
+otherwise).
+
+### Counterfactual dice (`catan_engine.counterfactual`)
+
+For each sampled task (the first `--boards` boards, all rotations) the game is played live again with the same
+seeds and policies (checked against the stored replay fingerprint). At each snapshot round (0 = the first roll
+after setup; r = before the first roll after r complete rounds) the env and the policies are pickled. Each of
+`k` continuations restores it, re-seeds only what is still random, and plays to the end:
+
+- engine RNG (dice, event die, stolen cards): fresh seed;
+- development deck: reshuffled;
+- C&K progress decks: only the still-shuffled original block;
+- unrevealed fog: terrains re-dealt over hidden hexes, numbers over the hidden numbered ones (the generator's
+  law); a Greater Catan number supply is reshuffled.
+
+Policies keep their state and RNG. With the check on, a continuation that keeps the original RNG and decks must
+end with the live game's exact fingerprint (`exact_replay`). Time-capped policies (`seafarers_search_capped`)
+are not reproducible from seeds, so the check is skipped for them; their continuations are still valid draws.
+
+```
+PYTHONPATH=src python -m catan_engine.experiments counterfactual DIR --output cf.jsonl \
+    --boards 25 --k 16 --rounds 0,5,10,15 [--workers 4]
+```
+
+`counterfactual.summarize(read_results([...]), arm=..., control=..., luck_by_task=...)` reports:
+
+- **(a) Rao-Blackwellised strength**: the mean of `P(win | snapshot)` (continuations only, so independent of
+  the real result) instead of the 0/1 win, arm - control with the board bootstrap and the ESS multiplier
+  against the raw wins *of the same games*. Same estimand: `E[P(win | snapshot)] = E[win]`. It is not free:
+  each continuation costs most of a game, so compare the multiplier with `k` before using it for precision.
+- **(b) Decomposition**: `Var(W) = Var(V_t) + E[V_t (1 - V_t)]` with `V_t = P(win | round t)` (a game that
+  already ended has `V_t = W`); `share_decided` is the Monte Carlo-corrected `Var(V_t) / Var(W)`, the part of
+  the outcome already fixed by the state at round t, and `share_open` the part still decided by later dice
+  (and play under them). Mean `V_t` of eventual winners says how much of a typical win was locked in. Per
+  interval, the change in `V` is regressed on that interval's measured luck (`luck_r2`).
+- **(c) Per board**: `P(an arm seat wins) - P(a control seat wins)` over fresh dice after setup, averaged over
+  the board's rotations, with its spread across boards corrected for Monte Carlo noise.
+
+Cost: from round 0 each continuation is a whole game; budget `k` x (1 + later snapshots' remaining share) games
+per sampled task.

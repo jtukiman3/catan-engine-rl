@@ -1756,6 +1756,24 @@ def main(argv: list[str] | None = None) -> int:
     bank_parser.add_argument("rules", help="e.g. base3p")
     bank_parser.add_argument("--output", type=Path, help="default experiments/banks/<rules>.json")
     bank_parser.add_argument("--workers", type=int)
+    luck_parser = commands.add_parser("luck", help="luck-adjusted arm - control comparison (docs/EXPERIMENTS.md)")
+    luck_parser.add_argument("directories", type=Path, nargs="+", help="run directories (pooled; same lineup)")
+    luck_parser.add_argument("--arm", help="arm policy (lineup entry or factory name)")
+    luck_parser.add_argument("--control", help="control policy")
+    luck_parser.add_argument("--arm-positions", help="arm = these lineup indices, e.g. 0,1 (A-vs-A checks)")
+    luck_parser.add_argument("--control-positions", help="control = these lineup indices")
+    luck_parser.add_argument("--cache-dir", type=Path, required=True, help="where per-game luck is cached")
+    luck_parser.add_argument("--json", type=Path, help="also write the result as JSON here")
+    luck_parser.add_argument("--workers", type=int)
+    luck_parser.add_argument("--limit", type=int, help="only the first N games per run")
+    cf_parser = commands.add_parser("counterfactual", help="re-play sampled games from snapshots with fresh dice")
+    cf_parser.add_argument("directory", type=Path)
+    cf_parser.add_argument("--output", type=Path, required=True, help="JSON lines, one per sampled game (resumable)")
+    cf_parser.add_argument("--boards", type=int, default=25, help="first N boards (all their rotations)")
+    cf_parser.add_argument("--k", type=int, default=16, help="continuations per snapshot")
+    cf_parser.add_argument("--rounds", default="0,5,10,15,20", help="snapshot rounds (0 = after setup)")
+    cf_parser.add_argument("--workers", type=int)
+    cf_parser.add_argument("--no-check", action="store_true", help="skip the exact-replay check")
     index_parser = commands.add_parser("index", help="list finished runs from the run index")
     index_parser.add_argument("--policy", help="only runs with this policy name")
     index_parser.add_argument("--rules", help="only runs with these rules, e.g. base3p")
@@ -1804,6 +1822,22 @@ def main(argv: list[str] | None = None) -> int:
             output.parent.mkdir(parents=True, exist_ok=True)
             output.write_text(json.dumps(bank, indent=1) + "\n")
             print(f"bank {bank['id']}: {len(bank['positions'])} positions -> {output}")
+            return 0
+        if args.command == "luck":
+            from . import luck
+            result = luck.luck_command(args.directories, arm=luck._group_spec(args.arm, args.arm_positions),
+                                       control=luck._group_spec(args.control, args.control_positions),
+                                       cache_dir=args.cache_dir, workers=args.workers or 1, limit=args.limit)
+            if args.json:
+                _write_json(args.json, {k: v for k, v in result.items()})
+            print(luck.format_luck(result), end="")
+            return 0
+        if args.command == "counterfactual":
+            from . import counterfactual
+            summary = counterfactual.run_directory(args.directory, args.output, boards=args.boards, k=args.k,
+                                                   rounds=[int(r) for r in args.rounds.split(",")],
+                                                   workers=args.workers or 1, check=not args.no_check)
+            print(json.dumps(summary, indent=1))
             return 0
         print(format_index(read_index(), policy=args.policy, rules=args.rules))
         return 0

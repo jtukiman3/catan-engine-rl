@@ -1,0 +1,15 @@
+{
+  "name": "luck-aa-base4p",
+  "question": "A-vs-A validation of the luck tools (docs/EXPERIMENTS.md, Luck and counterfactual dice): Builder x2 vs the same Builder under its module name x2, 4 players, 500 random boards x 4 rotations. Raw, luck-adjusted and counterfactual arm - control differences should all be about 0.",
+  "primary_metric": "win_rate",
+  "rules": {"scenario": "base", "players": 4, "cities_knights": false, "target_vp": null,
+            "domestic_trade": true, "turn_rule": "paired", "max_steps": 5000},
+  "boards": {"mode": "random", "count": 500, "seed": 2026113099},
+  "dice_per_board": 1,
+  "lineup": ["builder", "builder", "catan_engine.builder:builder_factory", "catan_engine.builder:builder_factory"],
+  "seating": "all_rotations",
+  "backend": "python",
+  "workers": 4,
+  "record": {"replays": true, "decision_timing": false},
+  "artifacts": []
+}
