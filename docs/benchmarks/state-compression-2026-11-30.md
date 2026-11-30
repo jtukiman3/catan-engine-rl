@@ -121,6 +121,29 @@ Models were trained to rank the options inside each position with a Bradley–Te
   picks at about −0.004 to −0.021 each).
 - **For decisions, the best compression found is still two PLS numbers built from Builder's 56 features.**
 
+## Robustness of compression (R1–R4, flat models)
+
+Theory under test: compression barely changes *mean* decision quality but makes decisions more robust: less variance,
+lighter tails. Arms: PLS d ∈ {2,4,8,16}, logistic-56, ridge-56 (λ tuned on val), L1 k ∈ {2,8}, raw 743-field logistic.
+Report: `work/.../r/REPORT.md` (commit 8b566b7, 11 min, peak 2 GB). Δwin vs Builder on the 100-position bank, projected arm.
+
+| test | finding | verdict |
+|---|---|---|
+| R1 sample size (25 → all games, 5 resamples) | PLS-d2 is the best mean at every n (+.019 at 25 games, +.029 at all); logistic-56 +.009 → +.026; raw −.022 → +.001. Ridge = PLS at n ≤ 100, worse at 200–800 | mean gain, not a variance gain (sd differences not detectable with 5 resamples) |
+| R2 label noise (4/8/16 continuations, pairwise training) | PLS, logistic-56 and ridge flat at ≈ +.022–.028; raw ≈ +.007 | Builder-56 vs raw robust; 2 vs 56 dims no difference |
+| R3 pick stability (50 bootstrap retrains) | turn-start training: PLS-d2 agreement .961 vs .820 (+.14 [+.09, +.19]), p5 +.026 vs +.016; raw .679. Pairwise training: no difference (≈ .80) | **supported** for turn-start training only |
+| R4 tail risk (split-half oracle) | worst-10% regret: PLS-d2 .160, logistic-56 .197, raw .301. 56 vs raw CI excludes 0; 2 vs 56 leans PLS but CI includes 0 | supported for 56 vs raw; leaning for 2 vs 56 |
+
+- **Reading:** the big robustness gain is **raw state → Builder-56**: better mean, lighter tails, and less sensitivity to small data.
+  Going further to **2 PLS dimensions** buys **pick stability** (the same move across retrains) and a slightly better mean, under
+  noisy turn-start labels. When the labels are pairwise and on-target, every Builder-56 model is equally stable.
+  Ridge does not reproduce PLS's stability (val chose almost no penalty), so in this data the stability comes from
+  compression itself, not from a generic penalty.
+- So the theory's two halves split: "compression doesn't change the mean" is **false** here, since PLS-d2 is better at small n.
+  "Compression adds robustness" is **true for stability**, and only when labels are noisy and off-target.
+- Codex's review of the older files flagged a sklearn L1 configuration issue and Monopoly afterstates in the bank. Neither affects these
+  results: sklearn 1.9 takes the L1 branch, and no bank position involves Monopoly.
+
 ## Next steps
 
 1. Rerun M1d on C&K, Seafarers and combined with ≤ 800 games each, to see what matters per mode.
