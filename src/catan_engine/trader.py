@@ -592,13 +592,16 @@ class TradeWrapper:
             offer = self.negotiator.propose(observation, exclude=frozenset(self._offered))
             if offer is not None:
                 _validate_offer(offer, view["you"]["resources"])
-                key = offer_key(offer["give"], offer["receive"])
+                to = offer.get("to", "all")   # optional single recipient; the no-repeat key then includes it
+                if to != "all" and {"type": "propose_trade", "to": to} not in templates:
+                    raise ValueError(f"negotiator addressed an offer to an invalid seat: {offer!r}")
+                key = offer_key(offer["give"], offer["receive"]) + (() if to == "all" else (to,))
                 if key in self._offered:  # defensive: a negotiator must honour ``exclude``
                     raise RuntimeError("negotiator repeated an offer within the same turn")
                 self._offered.add(key)
                 self._offers += 1
                 self.stats["offers"] += 1
-                return {"type": "propose_trade", "to": "all",
+                return {"type": "propose_trade", "to": to,
                         "give": dict(offer["give"]), "receive": dict(offer["receive"])}
             self._closed = True
         if view["phase"] == "action" and view["current_player"] == me and observation.get("actor") == me:
