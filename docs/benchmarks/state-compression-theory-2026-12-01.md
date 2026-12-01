@@ -107,8 +107,41 @@ The number of distinct L-hop patterns grows with L, so a shallower network leave
 > (Prop. 4), and with plentiful source data it usually loses. The robust step in this data is removing high-variance,
 > low-information raw fields (raw → Builder-56), not compressing a good summary further.
 
-Measured in Catan Base (Builder self-play): all five propositions' within-distribution predictions hold. The shift predictions hold for
+Measured in Catan Base (Builder self-play): all five propositions' within-distribution predictions hold, and Props. 1–2 are confirmed directly on the scores (next section). The shift predictions hold for
 flat models; graph-model shift differences are within seed noise.
+
+## Direct check of Props. 1–2 (flat models)
+
+Fifty board-bootstrap retrains per arm, refit with every option's score kept (commit 656dc15, report `work/.../theory-check/REPORT.md`, 6 min).
+The refits reproduce the stored R3 picks exactly (10,000/10,000 per arm). There are 2,148 within-position option pairs.
+
+**Prop. 1 (variance of score differences):**
+
+| pair | share of pairs with Var(first) ≤ Var(second) | median variance ratio |
+|---|---|---|
+| PLS-d2, P held fixed (the theorem's assumption) vs logistic-56 | 1.000 | 0.013 |
+| PLS-d2, P re-fitted per bootstrap vs logistic-56 | 1.000 [.999, 1] | 0.10 |
+| PLS-d8 vs logistic-56 | 0.64 | 0.89 |
+
+Confirmed. Re-fitting P adds about 8× variance (the selection variance A1 ignores) but stays well inside the bound. Most of the gain comes from going
+down to 2 dimensions, not 8. Raw-743 is not a projection of Builder-56, so the proposition does not cover it.
+
+**Prop. 2 (agreement law):** predicted agreement 1 − 2Φ(|μ|/σ)Φ(−|μ|/σ) against observed, per position:
+
+| arm | predicted | observed | correlation | out-of-sample MAE |
+|---|---|---|---|---|
+| PLS-d2 | .964 | .962 | .997 | .009 |
+| PLS-d8 | .888 | .885 | .992 | .026 |
+| logistic-56 | .867 | .870 | .992 | .032 |
+| raw-743 | .710 | .703 | .998 | .026 |
+
+Out of sample means μ, σ and the top-2 pair are estimated on 25 retrains and agreement is measured on the other 25. Confirmed and calibrated,
+with one exception: raw at 800 games, where the top-2 pair itself is unstable.
+
+**Where PLS-d2's stability comes from:** median |μ| is .076 for PLS-d2 vs .088 for logistic-56, so the gaps are no larger. Median σ is .0096 vs .039, 4× smaller.
+σ_PLS ≤ σ_logit at 98% of positions. Swap test: logistic-56's gaps with PLS-d2's σ predict .966 agreement (PLS-d2 actually gets .964).
+PLS-d2's gaps with logistic-56's σ predict .866 (logistic-56 actually gets .867). **The stability gain is entirely the variance reduction of Prop. 1,**
+as the theory says, and not larger gaps.
 
 ## Limits
 
@@ -116,4 +149,4 @@ flat models; graph-model shift differences are within seed noise.
   final layers. P chosen on the same data adds selection variance that A1 ignores.
 - Development data (A38 boards), Builder-generated labels, one decision bank of 100 positions; CIs condition on the fitted models.
 - Prop. 5 is a heuristic with one seed of evidence.
-- Open empirical check of Prop. 2: per position, measure μ/σ across the R3 retrains and test agreement ≈ 1 − 2Φ(|μ|/σ)Φ(−|μ|/σ).
+- Props. 1–2 are checked directly only for the flat models (below). For the graph they rest on pick agreement alone.
