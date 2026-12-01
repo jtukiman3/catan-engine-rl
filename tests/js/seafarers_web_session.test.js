@@ -190,6 +190,30 @@ function developmentCardPlayUsesOnlyCurrentLegalActionsAndConfirms() {
   assert.ok(!c.actionChoiceArt({type:"play_development",card:"ROAD_BUILDING"}).includes("progress artwork"),"base Road Building keeps its own artwork");
 }
 
+function yearOfPlentyUsesAResourcePickerInsteadOfEveryCombination() {
+  const h=developmentCardHarness(),c=h.context,g=c.view.game,R=["BRICK","LUMBER","WOOL","GRAIN","ORE"];
+  g.legal_actions=R.flatMap(a=>R.map(b=>({type:"play_development",card:"YEAR_OF_PLENTY",resources:[a,b]}))).filter(a=>a.resources.join()!=="ORE,ORE");
+  const buttons=(attr)=>R.map(r=>{const b={dataset:{[attr]:r},disabled:false};return b});
+  const adds=buttons("add"),removes=buttons("remove");
+  h.inputs.set("[data-add]",adds);h.inputs.set("[data-remove]",removes);h.inputs.set("[data-add],[data-remove]",[...adds,...removes]);
+  c.document.querySelector=()=>null;
+  c.showDevelopmentCard("YEAR_OF_PLENTY");h.elements.get("playHeldDevelopment").onclick();
+  assert.equal(h.result().dialog.title,"Year of Plenty");
+  assert.equal((h.result().dialog.html.match(/class="picker-card"/g)||[]).length,5,"one tile per resource, not one button per combination");
+  assert.ok(!h.result().dialog.html.includes("Card: "));
+  assert.equal(h.result().confirmed,null);
+  const add=r=>adds.find(b=>b.dataset.add===r),rm=r=>removes.find(b=>b.dataset.remove===r);
+  add("ORE").onclick();
+  assert.equal(add("ORE").disabled,true,"only one Ore is available, so a second cannot be added");
+  assert.equal(h.elements.get("resourceConfirm").disabled,true);
+  rm("ORE").onclick();add("GRAIN").onclick();add("GRAIN").onclick();
+  assert.equal(add("BRICK").disabled,true,"two cards already chosen");
+  assert.equal(h.elements.get("resourceConfirm").disabled,false);
+  assert.equal(h.elements.get("resourceConfirm").textContent,"Take Grain + Grain");
+  h.elements.get("resourceConfirm").onclick();
+  assert.equal(JSON.stringify(h.result().submitted.resources),'["GRAIN","GRAIN"]');
+}
+
 function developmentCardUnavailableReasonsAndStaleClicksAreSafe() {
   const h=developmentCardHarness(),c=h.context,g=c.view.game;
   for(const [key,value] of [["revision",5],["seat",1]]){
@@ -907,6 +931,7 @@ async function privateSeatLinkRestoresAndRemovesCredential() {
   topPlayerCardsShowOwnPrivateTotalAndPublicOpponentTotals();
   developmentCardsExplainEveryCardAndKeepFreshCopiesUnplayable();
   developmentCardPlayUsesOnlyCurrentLegalActionsAndConfirms();
+  yearOfPlentyUsesAResourcePickerInsteadOfEveryCombination();
   regularTurnTrayKeepsFixedSlots();
   developmentCardUnavailableReasonsAndStaleClicksAreSafe();
   process.stdout.write("seafarers web session regression checks passed\n");

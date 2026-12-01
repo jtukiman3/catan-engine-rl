@@ -945,8 +945,35 @@ function showDevelopmentCard(card,fresh=false){
     const current=developmentCardState(card,fresh).actions;
     if(!current.length)return showDevelopmentCard(card,fresh);
     closeDialog();selectedType="play_development";selectedProgressCard=null;selectedSource=null;selectedActionTrack=null;selectedInventorHex=null;selectedInventorSecond=null;
+    if(card==="YEAR_OF_PLENTY"&&current.length>1&&current.every(a=>Array.isArray(a.resources)))return yearOfPlentyPicker(current);
     choose(current);
   };
+}
+function yearOfPlentyPicker(actions){
+  const key=list=>[...list].sort().join("+"),legal=new Map(actions.map(a=>[key(a.resources),a]));
+  const count=Math.max(...actions.map(a=>a.resources.length)),names=["BRICK","LUMBER","WOOL","GRAIN","ORE"].filter(r=>actions.some(a=>a.resources.includes(r)));
+  const limit=r=>Math.max(...actions.map(a=>a.resources.filter(x=>x===r).length)),bank=view.game?.bank||{};
+  const picked=Object.fromEntries(names.map(r=>[r,0]));
+  openDialog("Year of Plenty",`<section class="resource-picker"><p class="picker-intro">Take ${count===1?"the last resource card":"any 2 resource cards"} from the bank${count>1?" — two of the same kind is fine":""}.</p><div class="resource-picker-grid">${names.map(r=>`<div class="picker-card" data-choice="${r}"><button class="picker-art" data-add="${r}" aria-label="Add one ${pretty(r)}"><svg viewBox="0 0 52 52" aria-hidden="true">${materialSymbols[r]||""}</svg><strong>${pretty(r)}</strong></button><small>${bank[r]??"?"} in bank</small><div class="picker-stepper"><button data-remove="${r}" aria-label="Remove one ${pretty(r)}" disabled>−</button><output id="yop-${r}">0</output><button data-add="${r}" aria-label="Add one ${pretty(r)}">+</button></div></div>`).join("")}</div><div class="picker-footer"><p id="resourceSummary" aria-live="polite"></p><div class="picker-buttons"><button id="resourceReset" disabled>Clear</button><button id="resourceConfirm" class="primary" disabled>Take resources</button></div></div></section>`);
+  $("dialogBody").className="resource-choice-dialog";
+  const expected=actionDialog={room,token,revision:view.revision,seat:view.seat};
+  const chosen=()=>names.flatMap(r=>Array(picked[r]).fill(r)),total=()=>chosen().length;
+  const update=()=>{
+    const list=chosen(),match=list.length===count?legal.get(key(list)):null;
+    for(const r of names){$("yop-"+r).textContent=String(picked[r]);document.querySelector(`[data-choice="${r}"]`)?.classList.toggle("picked",picked[r]>0)}
+    for(const b of document.querySelectorAll("[data-add]"))b.disabled=total()>=count||picked[b.dataset.add]>=limit(b.dataset.add);
+    for(const b of document.querySelectorAll("[data-remove]"))b.disabled=picked[b.dataset.remove]<=0;
+    $("resourceConfirm").disabled=!match;$("resourceReset").disabled=!list.length;
+    $("resourceConfirm").textContent=match?`Take ${list.map(pretty).join(" + ")}`:"Take resources";
+    $("resourceSummary").textContent=list.length<count?`Choose ${count-list.length} more.`:match?"Ready.":"The bank cannot supply that combination.";
+  };
+  for(const b of document.querySelectorAll("[data-add],[data-remove]"))b.onclick=()=>{const r=b.dataset.add||b.dataset.remove;picked[r]=Math.max(0,picked[r]+(b.dataset.add?1:-1));update()};
+  $("resourceReset").onclick=()=>{for(const r of names)picked[r]=0;update()};
+  $("resourceConfirm").onclick=()=>{
+    if(actionDialog!==expected||room!==expected.room||token!==expected.token||view.revision!==expected.revision||view.seat!==expected.seat){closeDialog();return toast("Game changed — play the card again")}
+    const a=legal.get(key(chosen()));if(!a)return;closeDialog();submit(a);
+  };
+  update();
 }
 const progressIcons={
  flask:'<path d="M32 9h16m-12 0v19L21 50q-2 6 5 6h28q7 0 5-6L44 28V9" fill="#c6e3ce" stroke="#426d60" stroke-width="3"/><path d="m30 40-7 12h34l-7-12Z" fill="#78ad85"/><circle cx="38" cy="42" r="3" fill="#f1de87"/>',
@@ -1827,27 +1854,42 @@ function bindTradeTabs(g){
 }
 function bankTradeDialog(actions,g){
   const hand={...g.you.resources,...(g.barbarian?g.you.commodities:{})},bank={...g.bank,...g.commodity_bank},names=Object.keys(hand),bulk=g.bank_trade_bulk===true;
-  let give=actions[0]?.give,get=actions[0]?.get,count=1;
-  if(!give)return toast("No bank trades are available");
-  const cards=side=>names.map(resource=>`<button type="button" class="bank-material material-${resource.toLowerCase()}" data-bank-side="${side}" data-bank-material="${resource}" aria-pressed="false"><svg viewBox="0 0 52 52" aria-hidden="true">${materialSymbols[resource]||""}</svg><strong>${pretty(resource)}</strong><small></small></button>`).join("");
-  openDialog("Trade",`${tradeTabs("bank",g)}<div class="bank-trade-columns"><section><h3>↑ You give</h3><div class="bank-material-grid">${cards("give")}</div></section><section><h3>↓ You receive</h3><div class="bank-material-grid">${cards("get")}</div></section></div><div id="bankTradePreview" class="bank-trade-preview" aria-live="polite"></div><div class="bank-quantity"><label for="bankTradeCount">Cards to receive</label><div class="trade-stepper"><button id="bankTradeMinus" type="button" aria-label="Receive one fewer card">−</button><input id="bankTradeCount" type="number" inputmode="numeric" min="1" step="1" value="1"><button id="bankTradePlus" type="button" aria-label="Receive one more card">+</button></div><button id="bankTradeMax" type="button">Max</button></div><p id="bankTradeLimit" class="bank-trade-help"></p>${bulk?"":'<p class="bank-trade-help">This server trades one card at a time. Restart the server to enable bulk trades.</p>'}<div class="bank-trade-footer"><button id="bankTradeCancel" type="button">Cancel</button><button id="bankTradeConfirm" type="button" class="primary"></button></div>`);
+  if(!actions.length)return toast("No bank trades are available");
+  const rate=r=>Math.min(...actions.filter(a=>a.give===r).map(a=>a.ratio)),canGive=r=>actions.some(a=>a.give===r),canGet=r=>actions.some(a=>a.get===r);
+  const lots=Object.fromEntries(names.map(r=>[r,0])),gets=Object.fromEntries(names.map(r=>[r,0]));
+  const card=(side,r)=>`<button type="button" class="bank-material material-${r.toLowerCase()}" data-bank-side="${side}" data-bank-material="${r}" aria-pressed="false"><svg viewBox="0 0 52 52" aria-hidden="true">${materialSymbols[r]||""}</svg><strong>${pretty(r)}</strong><small></small></button>`;
+  openDialog("Trade",`${tradeTabs("bank",g)}<p class="bank-trade-help">Tap your cards to give a set at your rate, then tap what you want from the bank. Mix freely, e.g. 4 Grain at 2:1 → Brick + Wool.</p><div class="bank-trade-columns"><section><h3>↑ You give · tap adds one set</h3><div class="bank-material-grid">${names.map(r=>card("give",r)).join("")}</div></section><section><h3>↓ You receive · tap adds one card</h3><div class="bank-material-grid">${names.map(r=>card("get",r)).join("")}</div></section></div><div id="bankTradePreview" class="bank-trade-preview bank-trade-basket" aria-live="polite"></div><p id="bankTradeLimit" class="bank-trade-help"></p><div class="bank-trade-footer"><button id="bankTradeCancel" type="button">Clear</button><button id="bankTradeConfirm" type="button" class="primary"></button></div>`);
   $("dialogBody").className="bank-trade-dialog compact-trade";bindTradeTabs(g);
-  const expected=actionDialog={kind:"bank_trade",room,token,revision:view.revision,seat:view.seat},choice=()=>actions.find(a=>a.give===give&&a.get===get);
-  const maximum=()=>{const a=choice();return a?Math.min(bulk?Infinity:1,Math.floor((hand[give]||0)/a.ratio),bank[get]||0):0};
+  const expected=actionDialog={kind:"bank_trade",room,token,revision:view.revision,seat:view.seat};
+  const sets=()=>names.reduce((n,r)=>n+lots[r],0),wanted=()=>names.reduce((n,r)=>n+gets[r],0);
+  const pairs=()=>{const give=names.flatMap(r=>Array(lots[r]).fill(r)),get=names.flatMap(r=>Array(gets[r]).fill(r)),grouped=new Map();give.forEach((r,i)=>{const k=r+">"+get[i];grouped.set(k,(grouped.get(k)||0)+1)});return [...grouped].map(([k,count])=>{const [give,get]=k.split(">");return {...actions.find(a=>a.give===give&&a.get===get),count}})};
+  const ready=()=>sets()>0&&sets()===wanted()&&pairs().every(a=>a.type);
+  const chip=(side,r,n)=>`<button type="button" class="bank-chip" data-bank-remove="${side}" data-bank-material="${r}" aria-label="Remove one ${side==="give"?"set of ":""}${pretty(r)}"><svg viewBox="0 0 52 52" aria-hidden="true">${materialSymbols[r]||""}</svg>${n}</button>`;
   const update=()=>{
-    const a=choice(),max=maximum(),valid=Number.isInteger(count)&&count>=1&&count<=max,cost=valid?count*a.ratio:0;
-    $("dialogBody").querySelectorAll("[data-bank-material]").forEach(button=>{const r=button.dataset.bankMaterial,side=button.dataset.bankSide,option=actions.find(a=>side==="give"?a.give===r:a.give===give&&a.get===r),selected=r===(side==="give"?give:get);button.disabled=!option;button.setAttribute("aria-pressed",String(selected));button.classList.toggle("picked",selected);button.querySelector("small").innerHTML=side==="give"?`<span>${esc(hand[r])}</span>${option?`<span>${esc(option.ratio)}:1</span>`:""}`:`${esc(bank[r]||0)} in bank`;});
-    $("bankTradeCount").max=String(max);$("bankTradeCount").setAttribute("aria-invalid",String(!valid));
-    $("bankTradeMinus").disabled=!valid||count<=1;$("bankTradePlus").disabled=!valid||count>=max;$("bankTradeMax").disabled=max<1||(valid&&count===max);
-    $("bankTradeLimit").textContent=valid?`${a.ratio}:1 rate · up to ${max} ${pretty(get)} available for this trade`:`Enter a whole number from 1 to ${max}.`;
-    $("bankTradePreview").innerHTML=valid?`<div><small>You give</small><svg viewBox="0 0 52 52" aria-hidden="true">${materialSymbols[give]}</svg><strong>${cost} ${pretty(give)}</strong><small>${hand[give]-cost} left in hand</small></div><span aria-hidden="true">→</span><div><small>You receive</small><svg viewBox="0 0 52 52" aria-hidden="true">${materialSymbols[get]}</svg><strong>${count} ${pretty(get)}</strong><small>${(hand[get]||0)+count} in hand afterward</small></div>`:"";
-    $("bankTradeConfirm").disabled=!valid;$("bankTradeConfirm").textContent=valid?`Trade ${cost} for ${count}`:"Choose a valid quantity";
+    $("dialogBody").querySelectorAll("[data-bank-side]").forEach(button=>{
+      const r=button.dataset.bankMaterial,give=button.dataset.bankSide==="give",n=give?lots[r]:gets[r],ok=give?canGive(r)&&!gets[r]&&(lots[r]+1)*rate(r)<=(hand[r]||0):canGet(r)&&!lots[r]&&gets[r]<(bank[r]||0)&&(sets()>wanted()||sets()===0||wanted()<sets());
+      button.disabled=!ok&&!n;button.classList.toggle("picked",n>0);button.setAttribute("aria-pressed",String(n>0));if(!ok)button.dataset.full="1";else delete button.dataset.full;
+      button.querySelector("small").innerHTML=give?`<span>${esc(hand[r]||0)}</span>${canGive(r)?`<span>${rate(r)}:1</span>`:""}${n?`<span>−${n*rate(r)}</span>`:""}`:`${n?`<span>+${n}</span>`:""}${esc(bank[r]||0)} in bank`;
+    });
+    const giving=names.filter(r=>lots[r]).map(r=>chip("give",r,lots[r]*rate(r))).join(""),getting=names.filter(r=>gets[r]).map(r=>chip("get",r,gets[r])).join("");
+    $("bankTradePreview").innerHTML=sets()||wanted()?`<div>${giving||"<small>Give…</small>"}</div><span aria-hidden="true">→</span><div>${getting||"<small>Receive…</small>"}</div>`:"";
+    $("dialogBody").querySelectorAll("[data-bank-remove]").forEach(b=>b.onclick=()=>{const r=b.dataset.bankMaterial;if(b.dataset.bankRemove==="give")lots[r]--;else gets[r]--;update()});
+    const s=sets(),w=wanted();
+    $("bankTradeLimit").textContent=!s&&!w?"Ports and rates are shown on your cards.":s>w?`Choose ${s-w} more card${s-w===1?"":"s"} from the bank.`:w>s?`Add ${w-s} more set${w-s===1?"":"s"} to give.`:"Ready to trade.";
+    $("bankTradeConfirm").disabled=!ready();$("bankTradeConfirm").textContent=ready()?`Trade ${names.filter(r=>lots[r]).map(r=>`${lots[r]*rate(r)} ${pretty(r)}`).join(" + ")} → ${names.filter(r=>gets[r]).map(r=>`${gets[r]} ${pretty(r)}`).join(" + ")}`:"Choose cards to trade";
+    $("bankTradeCancel").disabled=!s&&!w;
   };
-  const setCount=n=>{count=n;$("bankTradeCount").value=String(n);update()};
-  $("dialogBody").querySelectorAll("[data-bank-material]").forEach(button=>button.onclick=()=>{const r=button.dataset.bankMaterial;if(button.dataset.bankSide==="give"){give=r;if(!choice())get=actions.find(a=>a.give===give).get}else get=r;setCount(Math.min(Number.isInteger(count)&&count>0?count:1,maximum()))});
-  $("bankTradeCount").oninput=()=>{count=Number($("bankTradeCount").value);update()};
-  $("bankTradeMinus").onclick=()=>setCount(count-1);$("bankTradePlus").onclick=()=>setCount(count+1);$("bankTradeMax").onclick=()=>setCount(maximum());$("bankTradeCancel").onclick=closeDialog;
-  $("bankTradeConfirm").onclick=()=>{if(actionDialog!==expected||room!==expected.room||token!==expected.token||view.revision!==expected.revision||view.seat!==expected.seat){closeDialog();return toast("Game changed — choose the trade again")}if(!Number.isInteger(count)||count<1||count>maximum())return;const a={...choice(),...(bulk?{count}:{})};$("bankTradeConfirm").disabled=true;closeDialog();submit(a)};
+  $("dialogBody").querySelectorAll("[data-bank-side]").forEach(button=>button.onclick=()=>{
+    const r=button.dataset.bankMaterial;if(button.dataset.full)return toast(button.dataset.bankSide==="give"?`Not enough ${pretty(r)} for another set`:sets()&&wanted()>=sets()?"Add another set to give first":`Can't take more ${pretty(r)}`);
+    if(button.dataset.bankSide==="give")lots[r]++;else gets[r]++;update();
+  });
+  $("bankTradeCancel").onclick=()=>{for(const r of names){lots[r]=0;gets[r]=0}update()};
+  $("bankTradeConfirm").onclick=async()=>{
+    if(actionDialog!==expected||room!==expected.room||token!==expected.token||view.revision!==expected.revision||view.seat!==expected.seat){closeDialog();return toast("Game changed — choose the trade again")}
+    if(!ready())return;const steps=pairs().flatMap(({count,...a})=>bulk?[{...a,count}]:Array(count).fill(a));
+    $("bankTradeConfirm").disabled=true;closeDialog();
+    for(const a of steps)if(!await submit(a))return;
+  };
   update();
 }
 function parameterize(type,a,g){let resources=g.you?.resources||{},materials={...resources,...(g.expansions?.includes("cities_knights")||g.barbarian?g.you?.commodities||{}:{})},names=Object.keys(type==="choose_gold"?resources:materials),hand=type==="choose_gold"?resources:materials;
@@ -2004,7 +2046,7 @@ function inventorPreview(a){
 }
 function numberTokenEffect(g=view.game){const relaxed=g?.greater_catan?.rules_relaxed;return `The home tile loses this token for the rest of the game.${relaxed?` No move keeps every rule, so ${relaxed===1?"rule 1 (no adjacent 6/8 on the new islands) is":`rules 1–${relaxed} are`} relaxed.`:""}`}
 function confirmAction(a){const title=actionTitle(a),locations=actionLocationLines(a),cost=actionCost(a),effect=({build_settlement:"Adds a settlement worth 1 VP.",build_city:"Replaces your settlement with a city, gaining 1 VP.",move_ship:"Moves your existing ship; it does not build another one.",activate_knight:"This knight will contribute to Catan’s defense.",move_number_token:numberTokenEffect()})[a.type];openDialog(title,`<div class="action-confirmation">${actionChoiceArt(a)}${inventorPreview(a)}${locations.length?`<p>${locations.map(esc).join("<br>")}</p>`:`<p>${esc(actionDetail(a))}</p>`}${effect?`<p>${esc(effect)}</p>`:""}${cost?`<p class="confirmation-cost">${esc(cost)}</p>`:""}<div class="confirmation-buttons"><button id="cancelConfirm">Cancel</button><button id="confirm" class="primary">${esc(title)}</button></div></div>`);$("cancelConfirm").onclick=closeDialog;let expected=actionDialog={room,token,revision:view?.revision,seat:view?.seat};$("confirm").onclick=()=>{if(actionDialog!==expected||room!==expected.room||token!==expected.token||view?.revision!==expected.revision||view?.seat!==expected.seat){closeDialog();return toast("Game changed — choose the action again")}closeDialog();submit(a)}}
-async function submit(a){selectedType=null;selectedSource=null;selectedProgressCard=null;selectedActionTrack=null;selectedInventorHex=null;selectedInventorSecond=null;await post("actions",{action:a})}
+async function submit(a){selectedType=null;selectedSource=null;selectedProgressCard=null;selectedActionTrack=null;selectedInventorHex=null;selectedInventorSecond=null;return await post("actions",{action:a})}
 let dialogReturnFocus=null;
 function openDialog(title,html){$("toast").classList.remove("show");if($("dialog").hidden)dialogReturnFocus=document.activeElement;actionDialog=null;$("dialog").onkeydown=null;$("dialogTitle").textContent=title;$("dialogBody").className="";$("dialogBody").innerHTML=html;$("dialog").hidden=false;$("closeDialog").focus()}function closeDialog(){selectedInventorSecond=null;updateInventorSelection();const choice=actionDialog;actionDialog=null;$("dialog").hidden=true;if(choice?.kind==="improvement"){selectedType=null;selectedProgressCard=null;selectedActionTrack=null;selectedSource=null;if(view?.game)renderGame()}if(choice?.kind==="resource")document.querySelector(`#actionTray [data-type="${choice.type}"]`)?.focus();else if(dialogReturnFocus?.isConnected)dialogReturnFocus.focus()}$("closeDialog").onclick=closeDialog;
 $("zoomIn").onclick=()=>{zoom=Math.min(2.5,zoom*1.25);updateBoardViewport(view?.game)};$("zoomOut").onclick=()=>{zoom=Math.max(.65,zoom/1.25);updateBoardViewport(view?.game)};$("resetView").onclick=fitBoard;

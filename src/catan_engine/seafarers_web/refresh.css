@@ -34,6 +34,7 @@
 .picker-stepper {display:grid;grid-template-columns:32px minmax(0,1fr) 32px;gap:4px}
 .picker-stepper button {padding:0;height:34px;font-size:1rem}
 .picker-stepper input {width:100%;padding:4px 0;text-align:center;font-weight:750;font-size:.95rem;appearance:textfield;-moz-appearance:textfield}
+.picker-stepper output {display:grid;place-items:center;font-weight:750;font-size:.95rem}
 .picker-stepper input::-webkit-inner-spin-button,.picker-stepper input::-webkit-outer-spin-button {-webkit-appearance:none;margin:0}
 .picker-stepper input[aria-invalid="true"] {border-color:#b54e37;background:#fff1e8}
 .picker-footer {position:sticky;bottom:-24px;padding:12px 0 4px;margin-top:12px;background:var(--paper);border-top:1px solid var(--line)}
@@ -908,3 +909,9 @@ button.pchip:focus-visible {outline:2px solid #e3a93a;outline-offset:1px}
 .choice-art.victim-swatch {display:grid;place-items:center;width:34px;height:34px;flex:none;border-radius:9px;background:var(--seat-color);border:2px solid #17323a33;color:#17323a;font-weight:900;font-size:1rem}
 .map-legend[hidden] {display:none}
 .map-legend .knight-legend:first-child {border-left:0;padding-left:0}
+.bank-trade-basket{min-height:52px}
+.bank-trade-basket>div{display:flex;flex-wrap:wrap;gap:5px;justify-content:center}
+.bank-chip{display:inline-flex;align-items:center;gap:3px;padding:3px 7px 3px 3px;min-height:36px;border-radius:999px;font-weight:800;font-size:.8rem}
+.bank-chip svg{width:26px;height:26px}
+.bank-chip::after{content:"✕";margin-left:3px;opacity:.5;font-weight:400}
+.compact-trade .bank-material small span:nth-child(3){color:#b54e37;font-weight:800}
