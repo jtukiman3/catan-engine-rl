@@ -157,7 +157,7 @@ def test_old_base_builder_save_restores_with_the_new_default(tmp_path):
     assert type(restored._builder_policies[2]) is BuildPolicy
 
 
-def test_lookahead_builder_is_offered_for_seafarers_only_and_searches():
+def test_lookahead_builder_is_offered_for_seafarers_only_and_searches(tmp_path):
     from catan_engine.seafarers_search import SearchBuilder
     from catan_engine.seafarers_bots import bot_observation
     from catan_engine.expansion_builder import ExpansionBuilder
@@ -165,7 +165,9 @@ def test_lookahead_builder_is_offered_for_seafarers_only_and_searches():
     assert 'lookahead' not in base.view(host0)['bot_policies']
     with pytest.raises(ValueError, match='Look-ahead'):
         base.fill_bots(host0, base.revision, policy='lookahead')
-    room, host = room_for('new-shores')
+    app = RoomApplication(jev_available=False, save_dir=tmp_path)
+    room, host = app.create({'scenario_id': 'new-shores', 'player_count': 4, 'seed': 42,
+                             'options': {'domestic_trade': False}})
     assert 'lookahead' in room.view(host)['bot_policies']
     room.fill_bots(host, room.revision, policy='lookahead')
     assert [s['name'] for s in room.view(host)['seats'][1:]] == [f'Look-ahead Builder {i}' for i in (2, 3, 4)]
@@ -180,3 +182,12 @@ def test_lookahead_builder_is_offered_for_seafarers_only_and_searches():
     assert not room.bot_error
     assert isinstance(room._builder_policies[1], SearchBuilder)
     assert sum(p.stats['decisions'] for p in room._builder_policies.values()) > 0
+    # Autosave works with search bots (the first room test hit 'Match saving failed') and restores them.
+    code, stats = room.code, dict(room._builder_policies[1].stats)
+    app.close()
+    again = RoomApplication(jev_available=False, save_dir=tmp_path)
+    restored = again.rooms[code]
+    assert isinstance(restored._builder_policies[1], SearchBuilder)
+    assert dict(restored._builder_policies[1].stats) == stats
+    assert restored._builder_policies[1].time_budget_s == 2.0
+    again.close()

@@ -471,10 +471,7 @@ class Room:
                 observation["view"]["visible_events"] = self._builder_events
                 try:
                     if policy is None:
-                        if policy_name == "lookahead":
-                            from .seafarers_search import seafarers_search_capped
-                            policy = seafarers_search_capped(self.seed + player)
-                        elif policy_name == "mcts":
+                        if policy_name == "mcts":
                             policy = playable_mcts(self.scenario_id, self.expansions, self.seed + player)
                         else:
                             policy = playable_bot(policy_name, self.scenario_id, self.expansions, self.seed + player)
