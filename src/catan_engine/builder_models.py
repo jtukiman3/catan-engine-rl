@@ -127,3 +127,29 @@ def ck_room_mcts_aqueduct(seed):
     policy = playable_mcts('base', ['cities_knights'], seed)
     policy.policy.choice_policy = 'aqueduct'
     return policy
+
+
+# ----- combined (Seafarers + C&K) room arms: docs/benchmarks/combined-room-2026-12-02.md -----
+
+def _combined_builder(seed, **options):
+    return ExpansionBuilder.load(Path(__file__).with_name('models') / 'builder-combined.json', seed, **options)
+
+
+def combined_room_control(seed):
+    """Experiment control: the current combined room Builder (checkpoint, no options, no learned setup)."""
+    return playable_builder('new-shores', ['seafarers', 'cities_knights'], seed)
+
+
+def combined_seafarers_fixes(seed):
+    """Experiment arm: the combined checkpoint with the Seafarers room fixes (marginal routes + fog exploration)."""
+    from .expansion_builder import EXPLORE_WEIGHT
+    return _combined_builder(seed, route_policy='marginal', explore_weight=EXPLORE_WEIGHT)
+
+
+def combined_all_fixes(seed):
+    """Experiment arm: combined_seafarers_fixes plus the C&K Aqueduct need-pick and the learned setup fitted on
+    random New Shores combined boards (weights 'combined-builder-random')."""
+    from .expansion_builder import EXPLORE_WEIGHT
+    from .initial_placement_learned import LearnedSetup
+    builder = _combined_builder(seed, route_policy='marginal', explore_weight=EXPLORE_WEIGHT, choice_policy='aqueduct')
+    return LearnedSetup(builder, seed, 'combined-builder-random', mode='combined')

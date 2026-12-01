@@ -1,0 +1,34 @@
+{
+  "name": "combined-room-ns4p-allfixes",
+  "question": "Pre-registered in docs/benchmarks/combined-room-2026-12-02.md before running. Arm = combined_all_fixes (combined_seafarers_fixes + choice_policy aqueduct + LearnedSetup combined-builder-random); control = combined_room_control (the current combined room Builder). New Shores with Cities & Knights, 4 players, random boards, 2 arm seats vs 2 control seats, every rotation, 100 boards x 4 = 400 games; both arms use the same board seeds. Primary: arm-minus-control per-seat win rate pooled over the three maps (scripts/seafarers_explore_pooled.py, board-clustered bootstrap); PASS if the pooled 95% CI lower bound is above 0.",
+  "primary_metric": "win_rate_excess",
+  "rules": {
+    "scenario": "new-shores",
+    "players": 4,
+    "cities_knights": true,
+    "target_vp": null,
+    "domestic_trade": true,
+    "turn_rule": "paired",
+    "max_steps": 5000
+  },
+  "boards": {
+    "mode": "random",
+    "count": 100,
+    "seed": 2026120201
+  },
+  "dice_per_board": 1,
+  "lineup": [
+    "catan_engine.builder_models:combined_all_fixes",
+    "catan_engine.builder_models:combined_all_fixes",
+    "catan_engine.builder_models:combined_room_control",
+    "catan_engine.builder_models:combined_room_control"
+  ],
+  "seating": "all_rotations",
+  "backend": "python",
+  "workers": 2,
+  "record": {
+    "replays": true,
+    "decision_timing": false
+  },
+  "artifacts": []
+}
