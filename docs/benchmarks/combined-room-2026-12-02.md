@@ -63,4 +63,62 @@ No option was dropped.
 
 ## Results
 
-_Pending._
+All six runs are **official**: committed specs and a clean `src/` (af6bfcf for `ns4p-seafixes`; fb4a49d,
+which changed only a test, for the other five). Every game completed (2400 of 2400): none was truncated
+or errored, and every box score was ok. The six runs took 25 minutes in total with 2 workers. Run
+directories (not committed): `work/combined-room/runs/<map>4p-<arm>`.
+
+### Primary: both arms PASS
+
+The table gives per-seat win rates, pooled over New Shores, Four Islands and Fog Islands: 300 boards and
+1200 games per arm. Each arm has 2400 seat-games and the control has 2400.
+
+| arm | arm win rate | control win rate | arm − control | 95% CI (board bootstrap) | verdict |
+|---|---|---|---|---|---|
+| `combined_seafarers_fixes` | 26.3% | 23.7% | **+2.7pp** | **[+0.4, +4.9]** | PASS (barely) |
+| `combined_all_fixes` | 33.9% | 16.1% | **+17.8pp** | **[+14.6, +20.8]** | PASS |
+
+### Secondary: per map (400 games each; not tests)
+
+| arm | map | arm | control | arm − control | 95% CI |
+|---|---|---|---|---|---|
+| seafarers fixes | New Shores | 26.6% | 23.4% | +3.3pp | [−0.8, +7.3] |
+| seafarers fixes | Four Islands | 24.3% | 25.8% | −1.5pp | [−5.0, +2.3] |
+| seafarers fixes | Fog Islands | 28.1% | 21.9% | +6.3pp | [+2.3, +10.0] |
+| all fixes | New Shores | 31.4% | 18.6% | +12.8pp | [+7.3, +18.0] |
+| all fixes | Four Islands | 32.6% | 17.4% | +15.3pp | [+9.5, +20.8] |
+| all fixes | Fog Islands | 37.6% | 12.4% | +25.3pp | [+20.3, +30.0] |
+
+The table below gives mean final VP per seat (true VP) and the median game length. Length is the
+engine's turn counter, which counts player turns.
+
+| arm | map | arm VP | control VP | median turns |
+|---|---|---|---|---|
+| seafarers fixes | New Shores | 10.86 | 10.45 | 104 |
+| seafarers fixes | Four Islands | 9.85 | 9.59 | 101 |
+| seafarers fixes | Fog Islands | 9.30 | 8.64 | 103 |
+| all fixes | New Shores | 11.29 | 9.64 | 95 |
+| all fixes | Four Islands | 10.46 | 8.82 | 98 |
+| all fixes | Fog Islands | 9.91 | 7.57 | 98 |
+
+### Reading
+
+- The Seafarers fixes alone are a small gain, and the pooled CI only just clears 0. Most of the gain is
+  on Fog Islands (+6.3pp). That matches Seafarers-only, where exploration was the larger lever on fog
+  maps. On Four Islands the difference is flat to slightly negative (CI includes 0).
+- Adding the Aqueduct need-pick and the combined learned setup brings a much larger gain (+17.8pp
+  pooled), with every per-map CI above 0. This was not ablated, so the extra ~15pp cannot be split between
+  the Aqueduct pick and the learned setup. The setup is the likely main source: in Base + C&K the learned
+  setup gave +8.7pp and the Aqueduct pick +4.0pp.
+- The setup weights were fitted only on random New Shores boards, yet the gain is largest on Fog Islands
+  (+25.3pp) and also holds on Four Islands. The weights transfer to the other combined maps rather than
+  overfitting New Shores.
+- Games with `all_fixes` seats are shorter (about 95–98 turns against 101–104), so all-fixes seats speed up the game.
+
+## Not measured / caveats
+
+- There is no ablation of the Aqueduct pick against the learned setup inside `all_fixes`.
+- Only 4 players were tested. The 3-player and 5–6-player tables, and Oceania and the other combined
+  maps, were not run.
+- The comparison is 2v2 against the current room bot only, with no MCTS or human opponents.
+- **Not promoted.** The combined room Builder is unchanged; that is the user's decision.
