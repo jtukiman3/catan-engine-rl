@@ -312,6 +312,19 @@ in the resolved `spec.json`. `boards.mode` defaults to `random` for `base` and
 `scenario` otherwise. Relative `artifacts` paths are relative to the repository
 root. `workers` (spec or `--workers`) is not part of the experiment's identity.
 
+### Compression analysis (optional)
+
+`python -m catan_engine.compression analyze DIR [--out OUT] [--max-games N]` reads
+any run directory with replays and writes `COMPRESSION.md` + `compression.json`:
+which state fields and field groups predict the winner, per game stage, with a
+bootstrap stability score for every claim (`compare DIR_A DIR_B` shows which
+fields shift between two runs). A spec can ask for it after the report with
+`"analysis": {"compression": {}}` (options `max_games`, `rows_per_game`,
+`boots`, `sets`, `seed`; `true` means defaults). The block is validated but is
+not part of the experiment identity or any policy hash, and the package is
+imported only when the block is present. Design:
+docs/superpowers/specs/2026-12-01-compression-module-design.md.
+
 ### Output details
 
 - `spec.json`: the resolved spec plus `identity` (sha256 over everything except

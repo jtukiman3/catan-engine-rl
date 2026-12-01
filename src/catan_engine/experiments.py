@@ -49,7 +49,10 @@ SCHEMA_VERSION = 1
 ROOT = Path(__file__).resolve().parents[2]
 HOME_ENV, INDEX_ENV = "CATAN_EXPERIMENTS_DIR", "CATAN_EXPERIMENTS_INDEX"
 SPEC_KEYS = {"name", "question", "primary_metric", "rules", "boards", "dice_per_board", "lineup", "seating",
-             "backend", "workers", "record", "artifacts"}
+             "backend", "workers", "record", "artifacts", "analysis"}
+# Optional post-run analyses: not part of the identity (they never change a game), off unless present.
+ANALYSIS_KEYS = {"compression"}
+COMPRESSION_KEYS = {"max_games", "rows_per_game", "boots", "sets", "seed"}
 RULE_KEYS = {"scenario", "players", "cities_knights", "target_vp", "domestic_trade", "turn_rule", "max_steps"}
 BOARD_KEYS = {"mode", "count", "seed"}
 RECORD_KEYS = {"replays", "decision_timing"}
@@ -176,6 +179,10 @@ def validate(spec: Any) -> list[str]:
         errors += [f"unknown record key {key!r}" for key in sorted(set(record) - RECORD_KEYS)]
         errors += [f"record.{key} must be true or false" for key in RECORD_KEYS
                    if key in record and type(record[key]) is not bool]
+    errors += _analysis_errors(spec.get("analysis"))
+    compression = (spec.get("analysis") or {}).get("compression") if isinstance(spec.get("analysis"), dict) else None
+    if compression not in (None, False) and isinstance(record, dict) and record.get("replays") is False:
+        errors.append("analysis.compression needs record.replays (it re-walks the stored replays)")
     artifacts = spec.get("artifacts", [])
     if not isinstance(artifacts, list) or not all(isinstance(path, str) for path in artifacts):
         errors.append("artifacts must be a list of file paths")
@@ -409,6 +416,45 @@ def _code_fingerprints(backend: str) -> dict[str, str]:
     for module in (headless, game_stats):
         fingerprints[Path(module.__file__).name] = _sha256(Path(module.__file__))
     return dict(sorted(fingerprints.items()))
+
+
+def _analysis_errors(analysis: Any) -> list[str]:
+    """Problems with the optional ``analysis`` block (``{"compression": {...}}``)."""
+    if analysis is None:
+        return []
+    if not isinstance(analysis, dict):
+        return ["analysis must be an object, e.g. {\"compression\": {}}"]
+    errors = [f"unknown analysis key {key!r}" for key in sorted(set(analysis) - ANALYSIS_KEYS)]
+    options = analysis.get("compression")
+    if options is None or options is False:
+        return errors
+    if options is True:
+        options = {}
+    if not isinstance(options, dict):
+        return errors + ["analysis.compression must be an object of options (or true)"]
+    errors += [f"unknown analysis.compression key {key!r}" for key in sorted(set(options) - COMPRESSION_KEYS)]
+    for key in ("max_games", "rows_per_game", "boots"):
+        if key in options and options[key] is not None and (not _is_int(options[key]) or options[key] < 1):
+            errors.append(f"analysis.compression.{key} must be a positive integer")
+    if "seed" in options and not _is_int(options["seed"]):
+        errors.append("analysis.compression.seed must be an integer")
+    sets = options.get("sets")
+    if sets is not None and (not isinstance(sets, list) or not set(sets) <= {"b56", "pooled", "flat"} or not sets):
+        errors.append("analysis.compression.sets must be a non-empty list of b56, pooled, flat")
+    return errors
+
+
+def run_analyses(spec: dict[str, Any], directory: Path) -> dict[str, Any]:
+    """Run the spec's optional analyses on a finished directory (lazy import: never part of a policy hash)."""
+    options = (spec.get("analysis") or {}).get("compression")
+    if options is None or options is False:
+        return {}
+    from .compression import analyze
+    try:
+        return {"compression": analyze(directory, **({} if options is True else options))}
+    except Exception as error:  # noqa: BLE001 - the games and report are already stored; say so, do not fail
+        print(f"[analysis] compression failed: {type(error).__name__}: {error}", file=sys.stderr)
+        return {"compression": {"error": f"{type(error).__name__}: {error}"}}
 
 
 def resolve(spec: dict[str, Any]) -> dict[str, Any]:
@@ -772,8 +818,9 @@ def run(spec: dict[str, Any], output: str | Path | None = None, *, workers: int 
     report = write_report(directory)
     if pending:  # a rerun that found everything finished adds no line
         append_index(index_entry(stored, report, directory))
+    analyses = run_analyses(spec, directory)  # after the report; writes COMPRESSION.md etc. into the directory
     return {"directory": str(directory), "tasks": len(tasks), "run": len(pending),
-            "skipped": len(tasks) - len(pending), "spec": stored, "report": report}
+            "skipped": len(tasks) - len(pending), "spec": stored, "report": report, "analyses": analyses}
 
 
 # ---------- the run index ----------
