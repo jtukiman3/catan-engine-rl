@@ -123,3 +123,23 @@ engine's turn counter, which counts player turns.
   maps, were not run.
 - The comparison is 2v2 against the current room bot only, with no MCTS or human opponents.
 - **Not promoted.** The combined room Builder is unchanged; that is the user's decision.
+
+## Appendix: ablation of `combined_all_fixes` (pre-registered 2026-12-02, before the runs)
+
+Which part of the +17.8pp comes from the learned setup and which from the post-setup options? Two new
+arms are run with the same design as above: 2 arm seats against 2 `combined_room_control` seats, every
+rotation, New Shores, Four Islands and Fog Islands, the same three board seeds with 100 boards each,
+400 games per map and 1200 per arm, 2 workers.
+
+| factory | what it is | specs |
+|---|---|---|
+| `combined_setup_only` | control checkpoint, no options, + `LearnedSetup('combined-builder-random', mode='combined')` | `combined-room-{ns,fi,fog}4p-setuponly` |
+| `combined_seafixes_aqueduct` | `route_policy='marginal'` + `explore_weight=EXPLORE_WEIGHT` + `choice_policy='aqueduct'`, no learned setup | `combined-room-{ns,fi,fog}4p-seaaqueduct` |
+
+- **Primary (per arm).** The arm's win rate minus the control's, pooled over the three maps
+  (`scripts/seafarers_explore_pooled.py`, board-clustered bootstrap, 10000 draws, seed 20261006).
+  **PASS if the lower bound of the 95% CI is above 0.**
+- **Secondary.** The per-map differences with CIs. Attribution is read descriptively: the gain of
+  `setup_only` against that of `seafixes_aqueduct`, set beside `all_fixes` (+17.8pp) and
+  `seafarers_fixes` (+2.7pp). Every arm is measured against the same control, so the gains are not
+  strictly additive, and no interaction test is made.

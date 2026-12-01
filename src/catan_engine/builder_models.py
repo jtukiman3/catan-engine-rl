@@ -153,3 +153,15 @@ def combined_all_fixes(seed):
     from .initial_placement_learned import LearnedSetup
     builder = _combined_builder(seed, route_policy='marginal', explore_weight=EXPLORE_WEIGHT, choice_policy='aqueduct')
     return LearnedSetup(builder, seed, 'combined-builder-random', mode='combined')
+
+
+def combined_setup_only(seed):
+    """Ablation arm: the combined room checkpoint (no options) with the 'combined-builder-random' learned setup."""
+    from .initial_placement_learned import LearnedSetup
+    return LearnedSetup(_combined_builder(seed), seed, 'combined-builder-random', mode='combined')
+
+
+def combined_seafixes_aqueduct(seed):
+    """Ablation arm: combined_all_fixes without the learned setup (marginal routes + exploration + Aqueduct pick)."""
+    from .expansion_builder import EXPLORE_WEIGHT
+    return _combined_builder(seed, route_policy='marginal', explore_weight=EXPLORE_WEIGHT, choice_policy='aqueduct')

@@ -36,3 +36,13 @@ def test_combined_arms_play_a_fog_islands_ck_game():
         observation = env.step(actor, seats[actor].choose_action(observation))['observation']
     assert env.failed is None and env.terminated and not env.truncated
     assert [e['type'] for e in seats[0].log] == ['setup_settlement'] * 2
+
+
+def test_combined_ablation_arms():
+    from catan_engine.builder_models import combined_seafixes_aqueduct, combined_setup_only
+    setup = combined_setup_only(7)
+    assert type(setup) is LearnedSetup and setup.mode == 'combined'
+    assert setup.weights == learned_combined_builder_random(7).weights
+    assert _options(setup.policy) == ('greedy', 0, 'legacy') and setup.policy.weights == combined_room_control(7).weights
+    rest = combined_seafixes_aqueduct(7)
+    assert type(rest) is ExpansionBuilder and _options(rest) == ('marginal', EXPLORE_WEIGHT, 'aqueduct')
