@@ -8,7 +8,7 @@ import pytest
 from catan_engine.builder_models import playable_builder
 from catan_engine.engine import IllegalAction
 from catan_engine.model import Building, BuildingKind, Resource, Route, RouteKind, Terrain
-from catan_engine.rl import RandomPolicy
+from catan_engine.rl import RandomPolicy, SeafarersEnv
 from catan_engine.rust_backend import check_native_scenario
 from catan_engine.seafarers import TREASURE_PICK, SeafarersGame
 from catan_engine.seafarers_bots import bot_observation
@@ -603,6 +603,29 @@ def test_builder_and_random_bots_finish_games(players):
         assert g.winner is not None
         assert Counter(g.treasure_chests.values()) + Counter(g.treasure_stack) <= Counter(TREASURE_TOKEN_MIX)
         assert not g.treasure_queue and g.treasure_active is None
+
+
+def test_rl_replay_is_deterministic():
+    env = SeafarersEnv(TI, 3, max_steps=900)
+    observation = env.reset(seed=21)
+    policies = [RandomPolicy(i, favor_building=True) for i in range(3)]
+    while env.actor is not None:
+        observation = env.step(env.actor, policies[env.actor].choose_action(observation))["observation"]
+    record = env.replay_record()
+    assert SeafarersEnv.replay(record).fingerprint() == record["fingerprint"]
+    assert SeafarersEnv.replay(record, fast=True).fingerprint() == record["fingerprint"]
+
+
+def test_room_flow_with_builder_bots():
+    room = Room("TREASR", TI, 3, "Host", seed=9)
+    assert room.target_score == 15 and "builder" in room.available_bot_policies
+    room.fill_bots(room.host_token, room.revision, policy="builder")
+    room.configure(room.host_token, {"revision": room.revision, "ready": True})
+    room.start(room.host_token, room.revision)
+    view = room.view(room.host_token)
+    assert view["game"]["scenario"]["id"] == TI and view["game"]["treasure_islands"]["stack_count"] == 5
+    assert view["game"]["phase"] == "setup_settlement"
+    room.close() if hasattr(room, "close") else None
 
 
 def test_local_bot_step_plays_a_game():
