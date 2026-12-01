@@ -1,6 +1,6 @@
 # C&K progress cards: from rollout headroom to a Builder rule
 
-Status: **pre-registered**, 2 December 2026. The diagnosis and the
+Status: **official runs complete: PASS** (4p +3.3pp [+2.2, +4.4]; 3p guard +3.9pp [+2.2, +5.7]), 2 December 2026, pre-registered (dd2e5c5). The diagnosis and the
 pre-registration below were committed before the official runs. Branch
 `ck-progress-rule` (from `ck-headroom`). Nothing is promoted.
 
@@ -105,4 +105,41 @@ that the same factory without the option plays a full game exactly like
 
 ## Results
 
-(Pending.)
+Official runs 2 December 2026, 06:04–06:22 (4 workers). Run directories
+`work/ck-progress-rule/runs/` (not committed). Integrity: 4000 + 1800 games,
+all completed, 0 truncated, 0 errored, all box scores ok.
+
+**Primary (4 players): PASS.** `ck_room_builder_monopoly` 26.7% (2133 / 8000
+seat-games) vs `ck_room_builder` 23.3% (1867 / 8000): **+3.3pp [+2.2, +4.4]**
+(board bootstrap, 1000 boards).
+
+**Guard (3 players): holds, and is positive.** Arm 35.9% (647 / 1800) vs
+control 32.0% (1153 / 3600): **+3.9pp [+2.2, +5.7]** (600 boards).
+
+Secondary, per seat-game (arm / control):
+
+| | 4p arm | 4p control | 3p arm | 3p control |
+|---|---|---|---|---|
+| Mean final VP | 8.52 | 8.26 | 9.22 | 8.93 |
+| Resource Monopoly drawn / share played | 1.15 / 96% | 1.13 / 96% | 1.11 / 97% | 1.09 / 98% |
+| Trade Monopoly drawn / share played | 0.57 / 95% | 0.56 / 96% | 0.54 / 95% | 0.56 / 96% |
+
+Mean game length 86.7 turns (4p), 80.6 (3p). The arm plays its monopolies just
+as often. The "hold when nothing to take" branch changes timing only slightly;
+the gain comes from *what* the cards take. The box score does not record cards
+taken per play, so that is inferred, not measured.
+
+**Reading.** One public-information fix to two cards recovers +3.3pp, more than
+half of the rollout hybrid's +5.9pp, at Builder speed. That is larger than the
+7–10% share of overrules suggested. Monopolies are decisive when they hit, and
+the legacy rule often named a resource nobody held.
+
+## Recommendation
+
+Promote `monopoly_policy='holdings'` into the Base + C&K room Builder
+(`builder_models.playable_builder`, C&K mode). That is the user's decision;
+nothing is changed here. It is also worth checking the same option on the
+combined (Seafarers + C&K) room, which is unmeasured. The remaining progress
+headroom (about 2.6pp) sits in timing overrules that showed no simple
+regularity. A value model, or the hybrid's logs as training data, would be
+the next step there, not another hand rule.
