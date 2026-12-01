@@ -274,7 +274,7 @@ def test_rooms_authenticate_every_seat_and_support_humans_and_bots(count):
 
 def test_seafarers_does_not_silently_reuse_four_player_boards():
     for item in SCENARIO_METADATA:
-        if item["id"] not in ("oceania", "greater-catan"):
+        if item["id"] not in ("oceania", "greater-catan", "treasure-islands"):
             assert item["player_counts"] == (3, 4, 5, 6)
             assert len(build_scenario(item["id"], 6).board.hexes) > len(build_scenario(item["id"], 4).board.hexes)
         else:
