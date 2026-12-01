@@ -486,3 +486,13 @@ def seafarers_search_capped_islands(seed):
 def seafarers_search_every(seed):
     """Pilot setting: search every own action-phase decision."""
     return SearchBuilder(seed)
+
+
+def seafarers_search_learned_setup(seed):
+    """seafarers_search_capped_islands with setup settlements chosen by the learned Seafarers setup model
+    (``initial_placement_learned.LearnedSetup``, weights ``seafarers-builder-random``, fitted on random New Shores
+    boards with Builder post-setup play). Setup routes and every later decision are the look-ahead's. The wrapper
+    only intercepts setup_settlement decisions and forwards everything else to the inner SearchBuilder, whose
+    search, determinization and rollouts use its own state (``self``), never the wrapper."""
+    from .initial_placement_learned import LearnedSetup
+    return LearnedSetup(seafarers_search_capped_islands(seed), seed, 'seafarers-builder-random', mode='seafarers')

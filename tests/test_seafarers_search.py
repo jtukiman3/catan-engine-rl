@@ -240,3 +240,31 @@ def test_time_budget_uses_completed_determinizations_only(monkeypatch):
         assert capped.stats['timeouts'] == 1 and capped.stats['timeout_determinizations'] == 1
         assert capped.stats['rollouts'] == k + 1
         assert capped.stats['changed'] == reference.stats['changed']
+
+
+def test_learned_setup_lookahead_plays_and_changes_setup():
+    """The learned-setup wrapper around the look-ahead completes a game, still searches in the action phase,
+    and picks a different setup settlement than the plain look-ahead on at least one position."""
+    from catan_engine.initial_placement_learned import LearnedSetup
+    from catan_engine.seafarers_search import seafarers_search_capped_islands, seafarers_search_learned_setup
+    env = make_env('new-shores', 4, board_seed=11)
+    env.reset(seed=5)
+    bots = [seafarers_search_learned_setup(i) for i in range(4)]
+    plain = [seafarers_search_capped_islands(i) for i in range(4)]
+    assert isinstance(bots[0], LearnedSetup) and isinstance(bots[0].policy, SearchBuilder)
+    assert bots[0].time_budget_s == 2.0 and bots[0].island_regions == 'scenario'  # attribute passthrough
+    differs = setups = 0
+    while not env.terminated and not env.truncated:
+        actor = env.actor
+        obs = env.observe(actor)
+        if obs['action_templates'] and all(a['type'] == 'setup_settlement' for a in obs['action_templates']):
+            setups += 1
+            action = bots[actor].choose_action(obs)
+            differs += plain[actor].choose_action(obs)['vertex'] != action['vertex']
+        else:
+            action = bots[actor].choose_action(obs)
+        env.step(actor, action)
+    assert setups == 8 and differs >= 1
+    assert env.terminated and env.game.winner is not None
+    assert sum(b.stats['decisions'] for b in bots) > 0  # the inner look-ahead searched
+    assert all(len(b.log) == 2 for b in bots)
