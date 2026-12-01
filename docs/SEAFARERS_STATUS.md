@@ -11,6 +11,23 @@ Cities & Knights; the research/RL/JEV boundary now supports it as a follow-up.
 The requested initial testing, RL foundation, and JEV integration milestone is
 complete. The human checks below are explicit limitations to verify during use.
 
+## The Treasure Islands, 1 December 2026
+
+- New map `treasure-islands` (TD&A scenario 1), 3–4 players, Seafarers only
+  (C&K refused), Python rules only. Layout transcribed from the p. 3 diagram;
+  rules, decisions and uncertain spots in `docs/SEAFARERS_MAPS.md`. Roads and
+  ships discover face-down spaces and take chest treasures when built (not when
+  moved); treasures queue and resume the interrupted phase; 1 VP chit per
+  treasure island per player; 15/14 VP.
+- Browser: listed on Python servers (not in the combined mode); the target
+  follows the player count. Face-down spaces are fog, chests are drawn in 2D and
+  HD-2D, the status line names the resolving treasure, the grain/wool/brick pick
+  uses the resource choice dialog. Verified headless (Chromium): lobby, start,
+  mid-game render and a treasure pick.
+- Bots: room Builder, local and RandomPolicy finish games (smoke: 50 games each
+  at 3 and 4 players, 0 errors). Room journals save the treasure state;
+  test-case snapshots refuse the map. Not yet checked by a human playtest.
+
 ## Greater Catan, 19 October 2026
 
 - New map `greater-catan` (TD&A scenario 3), 3–4 players, Seafarers with
