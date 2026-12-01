@@ -274,3 +274,122 @@ def test_adjusted_estimate_recovers_a_planted_effect():
     raw, adjusted = result["win"]["raw"], result["win"]["adjusted"]
     assert adjusted["diff"] > 0 and adjusted["ci"][0] > 0
     assert abs(adjusted["diff"] - raw["diff"]) < 2 * raw["se"]
+
+
+# ---------------------------------------------------------------------------
+# Review fixes: unverified replays, divergent re-plays, pooled names, zero-width CIs, resume identity
+# ---------------------------------------------------------------------------
+
+def _fake_luck(rng, verified=True):
+    return {"terms": {t: rng.normal(0, 1, size=4).tolist() for t in luck.TERMS}, "cards": [0.0] * 4,
+            "vp": [0.0] * 4, "verified": verified}
+
+
+def _fake_run(directory, *, unverified=0, boards=6, cache_dir=None):
+    """An experiment directory with stored rows and a pre-filled luck cache (no replays needed)."""
+    import gzip
+    import json
+    rng = np.random.default_rng(3)
+    directory.mkdir(parents=True)
+    (directory / "spec.json").write_text(json.dumps({"lineup": ["a", "a", "b", "b"]}))
+    rows, items = [], []
+    for board in range(boards):
+        for rotation in range(4):
+            task = f"b{board}-r{rotation}"
+            rows.append({"task_id": task, "board_index": board, "rotation": rotation,
+                         "seats": [["a", "a", "b", "b"][(s - rotation) % 4] for s in range(4)],
+                         "outcome": "completed", "winner": int(rng.integers(4)),
+                         "true_scores": rng.integers(2, 11, size=4).tolist(), "replay_file": f"{task}.json.gz"})
+            items.append({"task_id": task, "luck": _fake_luck(rng, verified=len(items) >= unverified)})
+    with gzip.open(directory / "games.jsonl.gz", "wt") as handle:
+        handle.writelines(json.dumps(r) + "\n" for r in rows)
+    if cache_dir is not None:
+        cache_dir.mkdir(parents=True, exist_ok=True)
+        with gzip.open(cache_dir / f"{directory.name}.luck.jsonl.gz", "wt") as handle:
+            handle.writelines(json.dumps(i) + "\n" for i in items)
+        (cache_dir / f"{directory.name}.luck.jsonl.gz.source").write_text(str(directory.resolve()) + "\n")
+    return directory
+
+
+def test_unverified_luck_replays_are_never_fitted(tmp_path, monkeypatch):
+    run = _fake_run(tmp_path / "run", unverified=2, cache_dir=tmp_path / "cache")
+    retried = []
+    def still_unverified(task):  # cached unverified entries are retried; here they fail to reproduce again
+        retried.append(task[0])
+        return task[0], _fake_luck(np.random.default_rng(0), verified=False)
+    monkeypatch.setattr(luck, "_luck_task", still_unverified)
+    with pytest.raises(ValueError, match="did not reproduce"):
+        luck.luck_command([run], arm={"policy": "a"}, control={"policy": "b"}, cache_dir=tmp_path / "cache")
+    rows = luck.read_slim_rows(run)
+    lucks = luck.run_luck(run, tmp_path / "cache" / "run.luck.jsonl.gz")
+    records = luck.seat_games([("run", rows, lucks, ["a", "a", "b", "b"])], {"policy": "a"}, {"policy": "b"})
+    assert {r["task_id"] for r in records} == {t for t, v in lucks.items() if v["verified"]}
+    assert len({r["task_id"] for r in records}) == len(rows) - 2
+    assert len(retried) == 4 and len(set(retried)) == 2  # once per call, only the two unverified games
+
+
+def test_legacy_cache_without_source_is_refused(tmp_path):
+    run = _fake_run(tmp_path / "run", cache_dir=tmp_path / "cache")
+    (tmp_path / "cache" / "run.luck.jsonl.gz.source").unlink()
+    with pytest.raises(ValueError, match="no .* record"):
+        luck.run_luck(run, tmp_path / "cache" / "run.luck.jsonl.gz")
+
+
+def test_pooled_runs_with_the_same_name_are_refused(tmp_path):
+    first = _fake_run(tmp_path / "a" / "run", cache_dir=tmp_path / "cache")
+    second = _fake_run(tmp_path / "b" / "run")
+    with pytest.raises(ValueError, match="distinct names"):
+        luck.luck_command([first, second], arm={"policy": "a"}, control={"policy": "b"}, cache_dir=tmp_path / "cache")
+    luck.run_luck(first, tmp_path / "cache" / "run.luck.jsonl.gz")  # claims the cache for the first directory
+    with pytest.raises(ValueError, match="belongs to"):  # a later call must not reuse its luck for another run
+        luck.run_luck(second, tmp_path / "cache" / "run.luck.jsonl.gz")
+
+
+def test_one_board_analysis_has_no_ci_width_ratio(tmp_path):
+    run = _fake_run(tmp_path / "run", boards=1, cache_dir=tmp_path / "cache")
+    result = luck.luck_command([run], arm={"policy": "a"}, control={"policy": "b"}, cache_dir=tmp_path / "cache")
+    assert result["meta"]["boards"] == 1 and result["win"]["ci_width_ratio"] is None
+    assert "CI width xn/a" in luck.format_luck(result)
+
+
+def _cf_spec_and_row():
+    spec = {"rules": {"scenario": "base", "players": 3, "cities_knights": False, "target_vp": None,
+                      "domestic_trade": True, "turn_rule": "paired", "max_steps": 5000}}
+    row = {"task_id": "t", "seed": 33, "seats": ["weighted"] * 3, "board_seed": 4, "rotation": 0, "board_index": 0}
+    return spec, row
+
+
+def test_counterfactual_stops_on_a_divergent_replay():
+    spec, row = _cf_spec_and_row()
+    with pytest.raises(counterfactual.Diverged):
+        counterfactual.counterfactual_game(spec, row, rounds=[0], k=2, check=False, expected_fingerprint="other")
+    kept = counterfactual.counterfactual_game(spec, row, rounds=[0], k=2, check=False, expected_fingerprint="other",
+                                              allow_divergence=True)
+    assert kept["live"]["reproduced"] is False and kept["snapshots"][0]["continuations"]
+    kept["run"] = "r"
+    summary = counterfactual.summarize([kept], arm="weighted", control="weighted")
+    assert summary["games"] == 0 and summary["excluded_unreproduced"] == 1
+
+
+def test_counterfactual_resume_checks_the_run_settings(tmp_path):
+    output = tmp_path / "cf.jsonl"
+    config = {"source": "/runs/x", "spec_identity": "abc", "rounds": [0, 5], "k": 8, "allow_divergence": False}
+    counterfactual._resume_config(output, config)
+    output.write_text('{"task_id": "t"}\n')
+    counterfactual._resume_config(output, dict(config))  # same settings resume
+    with pytest.raises(ValueError, match="k"):
+        counterfactual._resume_config(output, {**config, "k": 16})
+    with pytest.raises(ValueError, match="source"):
+        counterfactual._resume_config(output, {**config, "source": "/runs/y"})
+    legacy = tmp_path / "legacy.jsonl"
+    legacy.write_text('{"task_id": "t"}\n')
+    with pytest.raises(ValueError, match="no legacy.jsonl.config.json"):
+        counterfactual._resume_config(legacy, config)
+
+
+def test_pooled_counterfactual_files_with_the_same_name_are_refused(tmp_path):
+    for d in ("a", "b"):
+        (tmp_path / d).mkdir()
+        (tmp_path / d / "run.jsonl").write_text("")
+    with pytest.raises(ValueError, match="distinct names"):
+        counterfactual.read_results([tmp_path / "a" / "run.jsonl", tmp_path / "b" / "run.jsonl"])

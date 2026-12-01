@@ -1774,6 +1774,9 @@ def main(argv: list[str] | None = None) -> int:
     cf_parser.add_argument("--rounds", default="0,5,10,15,20", help="snapshot rounds (0 = after setup)")
     cf_parser.add_argument("--workers", type=int)
     cf_parser.add_argument("--no-check", action="store_true", help="skip the exact-replay check")
+    cf_parser.add_argument("--allow-divergence", action="store_true",
+                           help="keep games whose re-play does not reproduce the stored game (wall-clock "
+                                "policies); otherwise they are errors")
     index_parser = commands.add_parser("index", help="list finished runs from the run index")
     index_parser.add_argument("--policy", help="only runs with this policy name")
     index_parser.add_argument("--rules", help="only runs with these rules, e.g. base3p")
@@ -1836,7 +1839,8 @@ def main(argv: list[str] | None = None) -> int:
             from . import counterfactual
             summary = counterfactual.run_directory(args.directory, args.output, boards=args.boards, k=args.k,
                                                    rounds=[int(r) for r in args.rounds.split(",")],
-                                                   workers=args.workers or 1, check=not args.no_check)
+                                                   workers=args.workers or 1, check=not args.no_check,
+                                                   allow_divergence=args.allow_divergence)
             print(json.dumps(summary, indent=1))
             return 0
         print(format_index(read_index(), policy=args.policy, rules=args.rules))

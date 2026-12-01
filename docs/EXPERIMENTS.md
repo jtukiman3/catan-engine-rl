@@ -503,10 +503,13 @@ PYTHONPATH=src python -m catan_engine.experiments luck DIR [DIR ...] --arm NAME 
 # A-vs-A inside one run: --arm-positions 0 --control-positions 1 (lineup indices)
 ```
 
-Pooled directories must share a lineup. Policy names may be the full lineup entry or the factory name. Per-game
-luck is cached per directory (`<dir name>.luck.jsonl.gz`) and resumes. The replay runs in *this* checkout's
-engine; for a run made on another branch use a code tree of that commit (the fingerprint check fails loudly
-otherwise).
+Pooled directories must share a lineup and have distinct directory names (the name labels the bootstrap
+clusters and the cache). Policy names may be the full lineup entry or the factory name. Per-game luck is cached
+per directory (`<dir name>.luck.jsonl.gz`, owned by one source directory through `<cache>.source`; another
+directory with the same name is refused) and resumes. The replay runs in *this* checkout's engine; for a run
+made on another branch use a code tree of that commit. A replay that does not reproduce its stored fingerprint
+describes another game than the stored winner and VP, so the command refuses to fit if any cached game is
+unverified. With one board the bootstrap interval has zero width and the CI-width ratio is reported as n/a.
 
 ### Counterfactual dice (`catan_engine.counterfactual`)
 
@@ -522,8 +525,14 @@ after setup; r = before the first roll after r complete rounds) the env and the 
   law); a Greater Catan number supply is reshuffled.
 
 Policies keep their state and RNG. With the check on, a continuation that keeps the original RNG and decks must
-end with the live game's exact fingerprint (`exact_replay`). Time-capped policies (`seafarers_search_capped`)
-are not reproducible from seeds, so the check is skipped for them; their continuations are still valid draws.
+end with the live game's exact fingerprint (`exact_replay`). If the live re-play does not reproduce the stored
+fingerprint, the snapshots belong to another game: the task is written as an error (`"diverged": true`, retried
+on resume) before any continuation is played. Time-capped policies (`seafarers_search_capped`) are not
+reproducible from seeds (12 of 32 sampled games diverged in `luck-eval`); `--allow-divergence` keeps such
+games as fresh games of the same policies (`live.reproduced` false). `summarize` leaves unreproduced games out
+unless `include_unreproduced=True`, and never joins them to stored luck. An output file resumes only with the
+same source directory, spec identity, rounds, `k` and divergence setting (stored in `<output>.config.json`; an
+output without it is refused). Pooled result files must have distinct names.
 
 ```
 PYTHONPATH=src python -m catan_engine.experiments counterfactual DIR --output cf.jsonl \
@@ -540,7 +549,10 @@ PYTHONPATH=src python -m catan_engine.experiments counterfactual DIR --output cf
   already ended has `V_t = W`); `share_decided` is the Monte Carlo-corrected `Var(V_t) / Var(W)`, the part of
   the outcome already fixed by the state at round t, and `share_open` the part still decided by later dice
   (and play under them). Mean `V_t` of eventual winners says how much of a typical win was locked in. Per
-  interval, the change in `V` is regressed on that interval's measured luck (`luck_r2`).
+  interval, the change in `V` is regressed on that interval's measured luck (`luck_r2`). Both ends carry
+  continuation noise `V(1 - V)/(k - 1)`, which inflates `Var(dV)` (by roughly 5 points of `Var(W)` per end at
+  `k = 16`); `share_of_outcome_var_corrected` and `luck_r2_corrected` subtract it (the noise is independent of
+  the realised luck, so only the denominator changes).
 - **(c) Per board**: `P(an arm seat wins) - P(a control seat wins)` over fresh dice after setup, averaged over
   the board's rotations, with its spread across boards corrected for Monte Carlo noise.
 

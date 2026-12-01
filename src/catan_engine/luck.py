@@ -388,10 +388,27 @@ def _luck_task(args: tuple[str, str]) -> tuple[str, dict[str, Any]]:
         return task_id, {"error": f"{type(error).__name__}: {str(error)[:200]}"}
 
 
+def _claim_cache(cache: Path, directory: Path) -> None:
+    """A cache belongs to one source directory (``<cache>.source``); another directory is refused."""
+    source = cache.with_name(cache.name + ".source")
+    identity = str(Path(directory).resolve())
+    if source.exists():
+        owner = source.read_text().strip()
+        if owner != identity:
+            raise ValueError(f"luck cache {cache} belongs to {owner}, not {identity}: use another --cache-dir")
+    else:
+        if cache.exists() and cache.stat().st_size > 0:
+            raise ValueError(f"luck cache {cache} has no {source.name} record of its source directory; "
+                             "delete it or use another --cache-dir")
+        cache.parent.mkdir(parents=True, exist_ok=True)
+        source.write_text(identity + "\n")
+
+
 def run_luck(directory: Path, cache: Path, *, workers: int = 1, limit: int | None = None,
              progress: bool = False) -> dict[str, dict[str, Any]]:
     """Luck for every completed game of ``directory``; cached as JSON lines in ``cache`` (resumable)."""
     import multiprocessing
+    _claim_cache(cache, directory)
     rows = read_slim_rows(directory)
     done: dict[str, dict[str, Any]] = {}
     if cache.exists():
@@ -402,6 +419,8 @@ def run_luck(directory: Path, cache: Path, *, workers: int = 1, limit: int | Non
                 except json.JSONDecodeError:
                     break
                 done[item["task_id"]] = item["luck"]
+    # Unverified replays are retried (e.g. after switching to the recording code tree); errors stay cached.
+    done = {k: v for k, v in done.items() if "error" in v or v.get("verified")}
     todo = [(row["task_id"], str(directory / row["replay_file"])) for row in rows
             if row["outcome"] in ("completed", "truncated") and row.get("replay_file")
             and row["task_id"] not in done]
@@ -455,8 +474,8 @@ def seat_games(runs: list[tuple[str, list[dict[str, Any]], dict[str, dict[str, A
             if row["outcome"] != "completed" or row["winner"] is None:
                 continue
             luck = lucks.get(row["task_id"])
-            if not luck or "error" in luck:
-                continue
+            if not luck or "error" in luck or not luck.get("verified"):
+                continue  # an unverified replay describes another game than the stored winner and VP
             for seat in range(n):
                 position = _position(seat, row["rotation"], n)
                 policy = row["seats"][seat]
@@ -564,7 +583,8 @@ def luck_adjusted(records: list[dict[str, Any]]) -> dict[str, Any]:
         result[outcome] = {
             "raw": raw, "adjusted": adj,
             "ess_multiplier": (raw["se"] / adj["se"]) ** 2 if adj["se"] else None,
-            "ci_width_ratio": (adj["ci"][1] - adj["ci"][0]) / (raw["ci"][1] - raw["ci"][0]),
+            "ci_width_ratio": ((adj["ci"][1] - adj["ci"][0]) / (raw["ci"][1] - raw["ci"][0])
+                               if raw["ci"][1] > raw["ci"][0] else None),  # one board: zero-width interval
             "adjusted_minus_raw": {"diff": adj["diff"] - raw["diff"],
                                    "ci": [float(np.percentile(gap, 2.5)), float(np.percentile(gap, 97.5))]},
             "variance_explained": float(1 - np.var(a) / np.var(y)),
@@ -611,6 +631,10 @@ def _resolve_policy_name(name: str, lineup: list[str]) -> str:
 
 def luck_command(directories: list[Path], *, arm: dict[str, Any], control: dict[str, Any], cache_dir: Path,
                  workers: int = 1, limit: int | None = None) -> dict[str, Any]:
+    names = [Path(d).name for d in directories]
+    if len(set(names)) != len(names):
+        # The run name labels bootstrap clusters and the cache file; task ids repeat across runs.
+        raise ValueError(f"pooled run directories must have distinct names, got {names}")
     runs = []
     for directory in directories:
         spec = json.loads((directory / "spec.json").read_text())
@@ -623,11 +647,15 @@ def luck_command(directories: list[Path], *, arm: dict[str, Any], control: dict[
     for spec_ in (a, c):
         if "policy" in spec_:
             spec_["policy"] = _resolve_policy_name(spec_["policy"], runs[0][3])
+    unverified = sum(1 for _, rows, lucks, _ in runs for row in rows
+                     if row["task_id"] in lucks and "error" not in lucks[row["task_id"]]
+                     and not lucks[row["task_id"]].get("verified"))
+    if unverified:
+        raise ValueError(f"{unverified} replay(s) did not reproduce their stored game under this code; "
+                         "run the luck command from the code tree that recorded the games")
+    errors = sum(1 for _, _, lucks, _ in runs for v in lucks.values() if "error" in v)
     records = seat_games(runs, a, c)
     result = luck_adjusted(records)
-    unverified = sum(1 for _, rows, lucks, _ in runs for row in rows
-                     if row["task_id"] in lucks and not lucks[row["task_id"]].get("verified"))
-    errors = sum(1 for _, _, lucks, _ in runs for v in lucks.values() if "error" in v)
     result["integrity"] = {"games": sum(len(rows) for _, rows, _, _ in runs), "luck_errors": errors,
                            "unverified_replays": unverified}
     result["runs"] = [str(d) for d in directories]
@@ -646,11 +674,13 @@ def format_luck(result: dict[str, Any]) -> str:
         block = result[outcome]
         raw, adj = block["raw"], block["adjusted"]
         fmt = (lambda v: pp(v)) if outcome == "win" else (lambda v: f"{v:+.3f} VP")
+        ratio = lambda v: "n/a" if v is None else f"{v:.2f}"
         lines.append(f"{outcome}: raw {fmt(raw['diff'])} {ci(raw['ci'], scale)}  adjusted {fmt(adj['diff'])} "
-                     f"{ci(adj['ci'], scale)}  ESS x{block['ess_multiplier']:.2f}  CI width x{block['ci_width_ratio']:.2f}"
+                     f"{ci(adj['ci'], scale)}  ESS x{ratio(block['ess_multiplier'])}  CI width x{ratio(block['ci_width_ratio'])}"
                      f"  R2 {block['variance_explained']:.3f}  adj-raw {ci(block['adjusted_minus_raw']['ci'], scale)}")
     corr, ex = result["correlation"], result["exchange"]
-    lines.append(f"corr(net card luck, win) {corr['luck_cards_vs_win']:.3f}; corr(net VP luck, win) "
-                 f"{corr['luck_vp_vs_win']:.3f}; 1 card of net luck = {ex['vp_per_card']:.3f} VP, "
+    num = lambda v: "n/a" if v is None else f"{v:.3f}"
+    lines.append(f"corr(net card luck, win) {num(corr['luck_cards_vs_win'])}; corr(net VP luck, win) "
+                 f"{num(corr['luck_vp_vs_win'])}; 1 card of net luck = {ex['vp_per_card']:.3f} VP, "
                  f"{100 * ex['win_per_card']:.2f}pp win; sd net card luck {ex['luck_cards_sd']:.2f}")
     return "\n".join(lines) + "\n"

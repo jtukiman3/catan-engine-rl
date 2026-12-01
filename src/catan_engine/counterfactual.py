@@ -101,8 +101,21 @@ def _rolls(game: SeafarersGame) -> int:
     return sum(game.roll_counts.values())
 
 
+class Diverged(RuntimeError):
+    """The live re-play did not reproduce the stored game (changed code, or a wall-clock policy)."""
+
+
 def counterfactual_game(spec: dict[str, Any], row: dict[str, Any], *, rounds: list[int], k: int,
-                        check: bool, expected_fingerprint: str | None) -> dict[str, Any]:
+                        check: bool, expected_fingerprint: str | None,
+                        allow_divergence: bool = False) -> dict[str, Any]:
+    """Continuations from the snapshots of one re-played game.
+
+    If the re-play does not reproduce ``expected_fingerprint`` the snapshots belong to another game than
+    the stored one, so this raises ``Diverged`` before any continuation is played. ``allow_divergence``
+    keeps the re-played game instead (``live.reproduced`` false): it is then a fresh game of the same
+    policies, usable for policies that cannot reproduce (a wall-clock search cap), but its stored luck
+    and result do not describe it; ``summarize`` leaves such games out unless asked.
+    """
     global _ACTIVE_DRAWS
     _install_draw_counter()
     env, agents, observation = _setup(spec, row)
@@ -132,6 +145,9 @@ def counterfactual_game(spec: dict[str, Any], row: dict[str, Any], *, rounds: li
             "rounds_played": _rolls(game) // n}
     fingerprint = env.fingerprint()
     live["reproduced"] = expected_fingerprint is not None and fingerprint == expected_fingerprint
+    if not live["reproduced"] and not allow_divergence:
+        raise Diverged(f"re-play of {row['task_id']} did not reproduce the stored game "
+                       f"({'no stored fingerprint' if expected_fingerprint is None else 'fingerprint differs'})")
     out = {"task_id": row["task_id"], "board_index": row["board_index"], "rotation": row["rotation"],
            "seats": row["seats"], "live": live, "snapshots": []}
     for snap in snapshots:
@@ -150,9 +166,12 @@ def counterfactual_game(spec: dict[str, Any], row: dict[str, Any], *, rounds: li
 
 
 def _worker(args):
-    spec, row, rounds, k, check, fingerprint = args
+    spec, row, rounds, k, check, fingerprint, allow_divergence = args
     try:
-        return counterfactual_game(spec, row, rounds=rounds, k=k, check=check, expected_fingerprint=fingerprint)
+        return counterfactual_game(spec, row, rounds=rounds, k=k, check=check, expected_fingerprint=fingerprint,
+                                   allow_divergence=allow_divergence)
+    except Diverged as error:
+        return {"task_id": row["task_id"], "error": str(error), "diverged": True}
     except Exception as error:
         return {"task_id": row["task_id"], "error": f"{type(error).__name__}: {str(error)[:300]}"}
 
@@ -164,12 +183,36 @@ def sample_rows(directory: Path, boards: int) -> list[dict[str, Any]]:
     return [r for r in rows if r["board_index"] in set(chosen)]
 
 
+def _resume_config(output: Path, config: dict[str, Any]) -> None:
+    """Results in ``output`` may be resumed only with the same source and continuation settings
+    (stored beside it as ``<output>.config.json``)."""
+    path = output.with_name(output.name + ".config.json")
+    has_results = output.exists() and output.stat().st_size > 0
+    if path.exists():
+        stored = json.loads(path.read_text())
+        if stored != config:
+            changed = sorted(key for key in set(stored) | set(config) if stored.get(key) != config.get(key))
+            raise ValueError(f"{output} was made with other settings ({', '.join(changed)}); use a new --output")
+    elif has_results:
+        raise ValueError(f"{output} has results but no {path.name}: cannot check it is the same run; "
+                         "use a new --output")
+    else:
+        output.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(json.dumps(config, indent=1) + "\n")
+
+
 def run_directory(directory: Path, output: Path, *, boards: int, k: int, rounds: list[int], workers: int = 1,
-                  check: bool = True, check_games: int = 8) -> dict[str, Any]:
-    """Counterfactual continuations for the first ``boards`` boards (all rotations); JSON lines, resumable."""
+                  check: bool = True, check_games: int = 8, allow_divergence: bool = False) -> dict[str, Any]:
+    """Counterfactual continuations for the first ``boards`` boards (all rotations); JSON lines, resumable.
+
+    A game whose re-play diverges from its stored replay is written as an error (and retried on resume)
+    unless ``allow_divergence``; see ``counterfactual_game``.
+    """
     import multiprocessing
     os.environ["PYTHONHASHSEED"] = "0"  # spawned workers replay the Builder exactly, as experiments.run does
     spec = json.loads((directory / "spec.json").read_text())
+    _resume_config(output, {"source": str(Path(directory).resolve()), "spec_identity": spec.get("identity"),
+                            "rounds": sorted(set(rounds)), "k": k, "allow_divergence": allow_divergence})
     rows = sample_rows(directory, boards)
     done = set()
     if output.exists():
@@ -187,17 +230,19 @@ def run_directory(directory: Path, output: Path, *, boards: int, k: int, rounds:
             continue
         with gzip.open(directory / row["replay_file"], "rt") as handle:
             fingerprint = json.load(handle).get("fingerprint")
-        tasks.append((spec, row, rounds, k, check and index < check_games, fingerprint))
+        tasks.append((spec, row, rounds, k, check and index < check_games, fingerprint, allow_divergence))
     output.parent.mkdir(parents=True, exist_ok=True)
-    errors = 0
+    errors = diverged = unreproduced = 0
     with output.open("a") as handle:
         # Always spawned workers: they start with PYTHONHASHSEED=0 whatever the caller's hash seed is.
         with multiprocessing.get_context("spawn").Pool(workers) as pool:
             for result in pool.imap_unordered(_worker, tasks):
                 errors += "error" in result
+                diverged += bool(result.get("diverged"))
+                unreproduced += "live" in result and not result["live"]["reproduced"]
                 handle.write(json.dumps(result) + "\n"); handle.flush()
     return {"directory": str(directory), "output": str(output), "games": len(rows), "ran": len(tasks),
-            "errors": errors}
+            "errors": errors, "diverged": diverged, "kept_unreproduced": unreproduced}
 
 
 # ---------------------------------------------------------------------------
@@ -205,6 +250,9 @@ def run_directory(directory: Path, output: Path, *, boards: int, k: int, rounds:
 # ---------------------------------------------------------------------------
 
 def read_results(paths: list[Path]) -> list[dict[str, Any]]:
+    stems = [Path(p).stem for p in paths]
+    if len(set(stems)) != len(stems):  # the stem labels the run: board clusters and luck keys
+        raise ValueError(f"pooled result files must have distinct names, got {stems}")
     out = []
     for path in paths:
         with Path(path).open() as handle:
@@ -237,12 +285,18 @@ def _snapshot_values(game: dict[str, Any], seat: int, rounds: list[int]) -> dict
 
 
 def summarize(results: list[dict[str, Any]], *, arm: str, control: str,
-              luck_by_task: dict[str, dict[str, Any]] | None = None) -> dict[str, Any]:
+              luck_by_task: dict[str, dict[str, Any]] | None = None,
+              include_unreproduced: bool = False) -> dict[str, Any]:
     """Counterfactual summary of ``read_results`` output; ``luck_by_task`` is keyed ``"<run>|<task_id>"``
-    (run = the results file's stem)."""
+    (run = the results file's stem).
+
+    Games whose re-play did not reproduce the stored game are left out unless ``include_unreproduced``;
+    when included they count as fresh games of the same policies, and are never joined to stored luck.
+    """
     import numpy as np
     from .luck import board_bootstrap
-    games = [g for g in results if "error" not in g and g["live"]["winner"] is not None]
+    finished = [g for g in results if "error" not in g and g["live"]["winner"] is not None]
+    games = [g for g in finished if include_unreproduced or g["live"].get("reproduced", False)]
     rounds = sorted({s["round"] for g in games for s in g["snapshots"]})
     match = lambda name, wanted: name == wanted or name.split(":")[-1] == wanted
     records = []
@@ -253,14 +307,18 @@ def summarize(results: list[dict[str, Any]], *, arm: str, control: str,
             values = _snapshot_values(g, seat, rounds)
             records.append({"board": f"{g['run']}|{g['board_index']}", "group": group, "seat": seat, "n": n,
                             "task_id": g["task_id"], "key": f"{g['run']}|{g['task_id']}", "win": float(g["live"]["winner"] == seat), "values": values,
-                            "rounds_played": g["live"]["rounds_played"]})
+                            "rounds_played": g["live"]["rounds_played"],
+                            "reproduced": bool(g["live"].get("reproduced", False))})
     grouped = [r for r in records if r["group"] is not None]
     out: dict[str, Any] = {"games": len(games), "errors": sum("error" in g for g in results), "rounds": rounds,
+                           "excluded_unreproduced": len(finished) - len(games),
                            "reproduced": sum(g["live"].get("reproduced", False) for g in games),
                            "exact_replay_checks": [s["exact_replay"] for g in games for s in g["snapshots"]
                                                    if "exact_replay" in s],
                            "continuations_truncated": sum(c["truncated"] for g in games for s in g["snapshots"]
                                                           for c in s["continuations"])}
+    if not grouped:
+        return out  # nothing left to analyse (e.g. every game excluded as unreproduced)
     # (a) Rao-Blackwellised win rate: P(win | after setup) instead of the 0/1 result, same games.
     values = {"raw": [r["win"] for r in grouped]}
     for t in rounds:
@@ -294,9 +352,9 @@ def summarize(results: list[dict[str, Any]], *, arm: str, control: str,
         steps = list(zip(rounds, rounds[1:] + [None]))
         intervals = []
         for t1, t2 in steps:
-            dv, xs = [], []
+            dv, xs, noise = [], [], []
             for r in records:
-                luck = luck_by_task.get(r["key"])
+                luck = luck_by_task.get(r["key"]) if r["reproduced"] else None
                 if not luck or "error" in luck:
                     continue
                 n, s = r["n"], r["seat"]
@@ -309,14 +367,22 @@ def summarize(results: list[dict[str, Any]], *, arm: str, control: str,
                     feats.append(tot[s] - (sum(tot) - tot[s]) / (n - 1))
                 dv.append(end - start)
                 xs.append(feats)
+                noise.append(r["values"][t1]["noise"] + (0.0 if t2 is None else r["values"][t2]["noise"]))
             dv, xs = np.array(dv), np.array(xs)
             if len(dv) < 10 or dv.var() == 0:
                 continue
             design = np.column_stack([np.ones(len(dv)), xs])
             coef = np.linalg.lstsq(design, dv, rcond=None)[0]
             r2 = 1 - (dv - design @ coef).var() / dv.var()
+            # Continuation noise of both ends inflates Var(dV); it is independent of the realised luck,
+            # so the luck-explained part is unbiased and only the denominator needs the correction.
+            # No positive variance left after the noise correction: the corrected R² is undefined.
+            true_var = dv.var() - float(np.mean(noise))
             intervals.append({"from": t1, "to": "end" if t2 is None else t2, "var_change": float(dv.var()),
                               "share_of_outcome_var": float(dv.var() / total), "luck_r2": float(r2),
+                              "share_of_outcome_var_corrected": float(max(true_var, 0.0) / total),
+                              "luck_r2_corrected": (float(min(1.0, r2 * dv.var() / true_var))
+                                                    if true_var > 0 else None),
                               "per_card": float(coef[1])})
         out["intervals"] = intervals
     # (c) Per board: P(an arm seat wins | board, seating, after setup) over dice, rotations averaged.
