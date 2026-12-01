@@ -295,3 +295,64 @@ def test_audit_specs_are_valid_fresh_holdouts():
     assert {"map:four-islands", "map:fog-islands", "map:oceania", "map:through-the-desert"} <= set(found)
     assert found["map:four-islands"]["boards"]["mode"] == "random"
     assert found["map:fog-islands"]["boards"]["mode"] == "scenario"
+
+
+# ---------------------------------------------------------------------------
+# Review fixes
+# ---------------------------------------------------------------------------
+
+def test_raw_differences_keep_games_whose_luck_replay_failed(tmp_path):
+    from pathlib import Path
+    from catan_engine import luck
+    dev = _fake_run(tmp_path / "dev", [3, 2] * 5, seed_base=100)
+    holdout = _fake_run(tmp_path / "holdout", [3, 2] * 5, seed_base=10_000)
+    cache = tmp_path / "cache"
+    cache.mkdir()
+    rng = np.random.default_rng(1)
+    for run in (Path(dev), Path(holdout)):
+        rows = [json.loads(line) for line in gzip.open(run / "games.jsonl.gz", "rt")]
+        items = [{"task_id": r["task_id"],
+                  "luck": {"error": "boom"} if k < 3 else
+                  {"terms": {t: rng.normal(0, 1, size=4).tolist() for t in luck.TERMS},
+                   "cards": [0.0] * 4, "vp": [0.0] * 4, "verified": True}} for k, r in enumerate(rows)]
+        with gzip.open(cache / f"{run.name}.luck.jsonl.gz", "wt") as handle:
+            handle.writelines(json.dumps(i) + "\n" for i in items)
+        (cache / f"{run.name}.luck.jsonl.gz.source").write_text(str(run.resolve()) + "\n")
+    config = _config([("dev", "dev", dev), ("holdout", "holdout_boards", holdout)])
+    config.update(luck=True, cache_dir=str(cache))
+    cell = overfit.generalization(config)["cells"][0]
+    assert cell["games"] == 40 and cell["luck_games"] == 37 and cell["luck_errors"] == 3
+    assert cell["win_raw"]["diff"] == pytest.approx(0.125)  # every game, as with luck off
+    assert cell["win_adj"] is not None
+
+
+def test_fixed_layout_dice_seeds_are_separate_clusters(tmp_path):
+    run = tmp_path / "fog"
+    _fake_run(run, [2, 3], seed_base=0, scenario="fog-islands")
+    rows = [json.loads(line) for line in gzip.open(run / "games.jsonl.gz", "rt")]
+    for k, row in enumerate(rows):  # one board index, two dice seeds, no board seed (scenario layout)
+        row.update(board_index=0, dice_index=k // 4, board_seed=None, seed=1000 + k // 4,
+                   task_id=f"b0-d{k // 4}-r{k % 4}")
+    with gzip.open(run / "games.jsonl.gz", "wt") as handle:
+        handle.writelines(json.dumps(r) + "\n" for r in rows)
+    result = overfit.generalization(_config([("dev", "dev", str(run)), ("holdout", "holdout_boards", str(run))]))
+    assert result["cells"][0]["boards"] == 2
+    spec = _spec("f", 5, scenario="fog-islands", count=3)
+    spec["boards"]["mode"], spec["dice_per_board"] = "scenario", 2
+    assert len(overfit.board_units(spec)) == 6
+    group = overfit.ledger_groups([overfit._entry(spec, "spec", "f.json")])[0]
+    assert group["boards"] == 6 and group["specs"][0]["count"] == 6
+
+
+def test_audit_specs_reject_a_baseline_outside_the_lineup():
+    with pytest.raises(ValueError, match="baseline"):
+        overfit.audit_specs(_spec("d", 1), candidate=CAND, baseline="weighted", used_seeds=set())
+    with pytest.raises(ValueError, match="baseline"):
+        overfit.audit_specs(_spec("d", 1), candidate=CAND, baseline=CAND, used_seeds=set())
+
+
+def test_candidate_with_a_malformed_lineup_is_a_validation_error():
+    spec = _spec("d", 1, candidate=CAND)
+    spec["lineup"] = 7
+    errors = experiments.validate(spec)
+    assert any("lineup must be" in e for e in errors) and any("candidate must be" in e for e in errors)

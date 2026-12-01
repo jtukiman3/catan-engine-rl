@@ -51,8 +51,8 @@ def validate_purpose(spec: dict[str, Any]) -> list[str]:
             errors.append(f"a holdout spec takes boards.seed from the reserved range "
                           f"[{HOLDOUT_SEED_MIN}, {HOLDOUT_SEED_MAX}) (experiments audit-specs picks one)")
     else:
-        if "candidate" in spec and (not isinstance(spec["candidate"], str)
-                                    or spec["candidate"] not in (spec.get("lineup") or [])):
+        lineup = spec.get("lineup") if isinstance(spec.get("lineup"), list) else []
+        if "candidate" in spec and (not isinstance(spec["candidate"], str) or spec["candidate"] not in lineup):
             errors.append("candidate must be one of the lineup entries")
         if is_holdout_seed(seed):
             errors.append(f"boards.seed {seed} is in the reserved holdout range [{HOLDOUT_SEED_MIN}, "
@@ -250,19 +250,21 @@ def record_holdout(stored: dict[str, Any], directory: Path, *, ledger: Path | No
 
 def ledger_groups(entries: list[dict[str, Any]]) -> list[dict[str, Any]]:
     """Entries grouped by (scenario, board mode, boards.seed): within a group board i is the same board,
-    across groups no board is shared (seeds are sha256 of boards.seed)."""
+    across groups no board is shared (seeds are sha256 of boards.seed). Counts are board keys: boards, or
+    boards x dice seeds for a fixed scenario layout."""
     groups: dict[tuple, dict[str, Any]] = {}
     for entry in entries:
         key = (entry["scenario"], entry["mode"], entry["seed"])
         group = groups.setdefault(key, {"scenario": key[0], "mode": key[1], "seed": key[2], "boards": 0,
                                         "holdout": is_holdout_seed(key[2]), "specs": {}, "policies": set(),
                                         "players": set()})
-        group["boards"] = max(group["boards"], entry["count"])
+        units = entry["count"] * (entry["dice_per_board"] if entry["mode"] == "scenario" else 1)
+        group["boards"] = max(group["boards"], units)
         group["players"].add(entry["players"])
         group["policies"].update(entry["lineup"])
-        spec = group["specs"].setdefault(entry["name"], {"name": entry["name"], "count": entry["count"],
+        spec = group["specs"].setdefault(entry["name"], {"name": entry["name"], "count": units,
                                                          "purpose": entry.get("purpose"), "sources": []})
-        spec["count"] = max(spec["count"], entry["count"])
+        spec["count"] = max(spec["count"], units)
         spec["sources"].append(entry["source"])
     out = []
     for group in groups.values():
@@ -421,10 +423,23 @@ NOBODY = {"positions": []}
 
 
 def cell_records(cell: dict[str, Any], config: dict[str, Any], *, base: Path, use_luck: bool,
-                 cache_dir: Path | None, workers: int = 1) -> tuple[list[dict[str, Any]], dict[str, Any]]:
-    """Seat-game records of one cell (all its runs), clustered by board so runs on the same boards pair."""
+                 cache_dir: Path | None, workers: int = 1
+                 ) -> tuple[list[dict[str, Any]], list[dict[str, Any]] | None, dict[str, Any]]:
+    """Seat-game records of one cell (all its runs), clustered by board key so runs on the same boards pair.
+
+    Returns (raw records: every decided game, luck records: the games whose luck replay verified, or None
+    without luck, info). Raw differences never depend on whether a replay could be re-run.
+    """
     from . import luck
-    records, units, info = [], set(), {"runs": [], "unverified": 0, "luck_errors": 0, "games": 0}
+    raw, lucky, units = [], [], set()
+    info = {"runs": [], "luck_errors": 0, "games": 0, "luck_games": 0}
+
+    def relabel(found, unit_of, run_name):
+        for record in found:
+            record["board"] = unit_of[record["task_id"]]
+            record["task_id"] = f"{run_name}|{record['task_id']}"
+        return found
+
     for run in cell["runs"]:
         directory = Path(run) if Path(run).is_absolute() else base / run
         spec = json.loads((directory / "spec.json").read_text())
@@ -433,6 +448,15 @@ def cell_records(cell: dict[str, Any], config: dict[str, Any], *, base: Path, us
         arm, control = _selector(cell, config, "arm", lineup), _selector(cell, config, "control", lineup)
         if arm and control and arm == control:
             raise ValueError(f"cell {cell['name']}: arm and control are the same policy in {directory}")
+        # Cluster = the board key of the task (board seed; game seed for a fixed layout, one per dice index),
+        # the same unit as board_units().
+        unit_of = {row["task_id"]: _row_unit(scenario, row) for row in rows}
+        units.update(unit_of.values())
+        groups = (arm or NOBODY, control or NOBODY)
+        zero = {row["task_id"]: _zero_luck(len(lineup)) for row in rows}
+        found = relabel(luck.seat_games([(directory.name, rows, zero, lineup)], *groups), unit_of, directory.name)
+        raw += found
+        info["games"] += len({r["task_id"] for r in found})
         if use_luck:
             lucks = luck.run_luck(directory, Path(cache_dir) / f"{directory.name}.luck.jsonl.gz", workers=workers)
             bad = [row["task_id"] for row in rows if row["task_id"] in lucks
@@ -441,23 +465,15 @@ def cell_records(cell: dict[str, Any], config: dict[str, Any], *, base: Path, us
                 raise ValueError(f"cell {cell['name']}: {len(bad)} replay(s) in {directory} did not reproduce "
                                  "under this code; use the recording code tree or luck: false")
             info["luck_errors"] += sum(1 for v in lucks.values() if "error" in v)
-        else:
-            lucks = {row["task_id"]: _zero_luck(len(lineup)) for row in rows}
-        board_key = {}
-        for row in sorted(rows, key=lambda r: (r["board_index"], r.get("dice_index") or 0)):
-            board_key.setdefault(row["board_index"], _row_unit(scenario, row))
-            units.add(_row_unit(scenario, row))
-        found = luck.seat_games([(directory.name, rows, lucks, lineup)], arm or NOBODY, control or NOBODY)
-        for record in found:
-            record["board"] = board_key[int(record["board"].rsplit("|", 1)[1])]
-            record["task_id"] = f"{directory.name}|{record['task_id']}"
-        records += found
-        info["games"] += len({r["task_id"] for r in found})
+            adjusted = relabel(luck.seat_games([(directory.name, rows, lucks, lineup)], *groups), unit_of,
+                               directory.name)
+            lucky += adjusted
+            info["luck_games"] += len({r["task_id"] for r in adjusted})
         info["runs"].append({"directory": str(directory), "name": spec.get("name"), "lineup": lineup,
                              "scenario": scenario, "players": spec["rules"]["players"],
                              "arm": arm, "control": control, "seat_games": len(found)})
     info["units"] = units
-    return records, info
+    return raw, (lucky if use_luck else None), info
 
 
 def _stat(block: dict[str, Any]) -> dict[str, Any]:
@@ -465,25 +481,31 @@ def _stat(block: dict[str, Any]) -> dict[str, Any]:
             "se": block["se"]}
 
 
-def cell_stats(records: list[dict[str, Any]], *, use_luck: bool, seed: int) -> tuple[dict[str, Any], dict]:
-    """Raw (and adjusted) arm - control win rate and final VP with board-bootstrap CIs, plus the draws."""
-    from . import luck
-    import numpy as np
+def _both_groups(records: list[dict[str, Any]], what: str) -> None:
     groups = {r["group"] for r in records}
     if groups != {"arm", "control"}:
-        raise ValueError(f"a cell needs both arm and control seat-games, found {sorted(groups) or 'none'}")
-    if use_luck:
-        result = luck.luck_adjusted(records, seed=seed, keep_draws=True)
-        draws = result.pop("_draws")
-        stats = {"win_raw": _stat(result["win"]["raw"]), "win_adj": _stat(result["win"]["adjusted"]),
-                 "vp_raw": _stat(result["vp"]["raw"]), "vp_adj": _stat(result["vp"]["adjusted"]),
-                 "ess_multiplier_win": result["win"]["ess_multiplier"], "meta": result["meta"]}
-    else:
-        boot = luck.board_bootstrap(records, {"win_raw": np.array([r["win"] for r in records]),
-                                              "vp_raw": np.array([r["vp"] for r in records])}, seed=seed)
-        draws = boot["_boot"]
-        stats = {"win_raw": _stat(boot["win_raw"]), "win_adj": None, "vp_raw": _stat(boot["vp_raw"]),
-                 "vp_adj": None, "ess_multiplier_win": None, "meta": boot["_meta"]}
+        raise ValueError(f"{what} needs both arm and control seat-games, found {sorted(groups) or 'none'}")
+
+
+def cell_stats(raw: list[dict[str, Any]], lucky: list[dict[str, Any]] | None, *, seed: int
+               ) -> tuple[dict[str, Any], dict]:
+    """Raw arm - control win rate and final VP over every decided game, adjusted ones over the games with
+    verified luck; board-bootstrap CIs (same seed, so the same board draws where the boards agree)."""
+    from . import luck
+    import numpy as np
+    _both_groups(raw, "a cell")
+    boot = luck.board_bootstrap(raw, {"win_raw": np.array([r["win"] for r in raw]),
+                                      "vp_raw": np.array([r["vp"] for r in raw])}, seed=seed)
+    draws = dict(boot["_boot"])
+    stats = {"win_raw": _stat(boot["win_raw"]), "win_adj": None, "vp_raw": _stat(boot["vp_raw"]),
+             "vp_adj": None, "ess_multiplier_win": None, "meta": boot["_meta"]}
+    if lucky is not None:
+        _both_groups(lucky, "the luck-adjusted fit")
+        result = luck.luck_adjusted(lucky, seed=seed, keep_draws=True)
+        adjusted = result.pop("_draws")
+        draws.update(win_adj=adjusted["win_adj"], vp_adj=adjusted["vp_adj"])
+        stats.update(win_adj=_stat(result["win"]["adjusted"]), vp_adj=_stat(result["vp"]["adjusted"]),
+                     ess_multiplier_win=result["win"]["ess_multiplier"])
     return stats, draws
 
 
@@ -549,15 +571,16 @@ def generalization(config: dict[str, Any], *, base: Path | None = None, workers:
     metric = rule["metric"]
     cells, draws, units = [], {}, {}
     for i, cell in enumerate(config["cells"]):
-        records, info = cell_records(cell, config, base=base, use_luck=use_luck, cache_dir=cache_dir,
-                                     workers=workers)
+        raw, lucky, info = cell_records(cell, config, base=base, use_luck=use_luck, cache_dir=cache_dir,
+                                        workers=workers)
         try:
-            stats, cell_draws = cell_stats(records, use_luck=use_luck, seed=experiments.BOOTSTRAP_SEED + i)
+            stats, cell_draws = cell_stats(raw, lucky, seed=experiments.BOOTSTRAP_SEED + i)
         except ValueError as error:
             raise ValueError(f"cell {cell['name']}: {error}") from None
         units[cell["name"]] = info.pop("units")
         draws[cell["name"]] = cell_draws
         cells.append({"name": cell["name"], "axis": cell["axis"], **stats, "games": info["games"],
+                      "luck_games": info["luck_games"] if use_luck else None,
                       "boards": stats["meta"]["boards"], "runs": info["runs"],
                       "luck_errors": info["luck_errors"], "status": None, "overlap_with_dev": None})
     dev = next(c for c in cells if c["axis"] == "dev")
@@ -634,7 +657,8 @@ def format_generalization(result: dict[str, Any]) -> str:
               f"- worst cell: {worst['name']} ({worst['axis']}) {_pp(worst['diff'], metric)} {_ci(worst['ci'], metric)}"]
     errors = sum(c["luck_errors"] for c in result["cells"])
     if errors:
-        lines.append(f"- luck replay errors (games left out of the adjusted fit): {errors}")
+        lines.append(f"- luck replay errors: {errors} games left out of the luck-adjusted fit only "
+                     "(raw differences use every game)")
     return "\n".join(lines) + "\n"
 
 
@@ -706,6 +730,8 @@ def audit_specs(spec: dict[str, Any], *, candidate: str, baseline: str | None = 
         if len(others) != 1:
             raise ValueError(f"give --baseline: the lineup has {len(others)} other policies {others}")
         baseline = others[0]
+    if baseline not in others:
+        raise ValueError(f"baseline {baseline!r} must be another lineup entry than the candidate: {others}")
     rules = dict(spec["rules"])
     scenario, n = rules["scenario"], rules["players"]
     count = boards or spec["boards"]["count"]
