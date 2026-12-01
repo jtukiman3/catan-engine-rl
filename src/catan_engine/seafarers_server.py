@@ -1007,7 +1007,7 @@ def make_handler(app: RoomApplication) -> type[BaseHTTPRequestHandler]:
                         mime = "text/html; charset=utf-8" if name.endswith("html") else "text/css; charset=utf-8" if name.endswith("css") else "text/javascript; charset=utf-8"
                         return self._file_path(path, mime)
                     return self._json(404, {"error": "HD-2D visual study is unavailable"})
-                if len(parts) == 2 and parts[0] == "assets" and parts[1] in {"app.js", "style.css", "fixes.css", "art.js", "board3d.js", "studio.js", "studio.css", "refresh.css", "study.js", "study.css"}:
+                if len(parts) == 2 and parts[0] == "assets" and parts[1] in {"app.js", "style.css", "fixes.css", "art.js", "board3d.js", "studio.js", "studio.css", "refresh.css", "study.js", "study.css", "lab.js"}:
                     return self._file(parts[1], "text/javascript; charset=utf-8" if parts[1].endswith("js") else "text/css; charset=utf-8")
                 if parts == ["api", "scenarios"]:
                     # A native server omits maps its engine does not implement.

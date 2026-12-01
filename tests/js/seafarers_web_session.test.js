@@ -434,10 +434,15 @@ function resourceDialogsRejectInvalidCountsWithoutClosing() {
 
   h.reset();
   const progressGame = {you:{resources:{GRAIN:1},commodities:{}},progress_choice:{cards:{GRAIN:1}}};
+  const add={dataset:{add:"GRAIN"}},remove={dataset:{remove:"GRAIN"}};
+  h.inputs.set("[data-add]",[add]);h.inputs.set("[data-remove]",[remove]);h.inputs.set("[data-add],[data-remove]",[add,remove]);
   h.actions.parameterizeProgressChoice({type:"progress_choice",choice:"give",count:2}, progressGame);
-  h.inputs.set(".progress-count", [input({material:"GRAIN"},"2")]);
-  h.elements.get("progressConfirm").onclick();
-  assert.match(h.result().toastText, /Grain: choose at most 1/);
+  assert.equal(h.result().dialog.title,"Give 2 cards");
+  add.onclick();
+  assert.equal(add.disabled,true,"cannot add more Grain than the hand holds");
+  assert.equal(h.elements.get("resourceConfirm").disabled,true,"one short of the required count");
+  h.elements.get("resourceConfirm").onclick();
+  assert.equal(h.result().submitted,null);
   assert.equal(h.result().closeCount, 0);
 }
 

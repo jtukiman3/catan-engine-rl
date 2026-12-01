@@ -1952,7 +1952,9 @@ function parameterize(type,a,g){let resources=g.you?.resources||{},materials={..
 }
 function resourceChoiceKey(state,type){const g=state?.game||{},a=g.legal_actions?.find(a=>a.type===type);return JSON.stringify([state?.seat,g.you?.id,g.phase,a?.count,g.you?.resources,g.you?.commodities,type==="choose_gold"?g.bank:null])}
 function readCounts(selector,limitFor){let entries=[];for(let input of document.querySelectorAll(selector)){let n=Number(input.value),name=input.dataset.resource||input.dataset.material;if(!Number.isInteger(n)||n<0){toast(`${pretty(name)} must be a non-negative whole number`);input.focus?.();return null}let limit=limitFor(input);if(n>limit){toast(`${pretty(name)}: choose at most ${limit}`);input.focus?.();return null}entries.push([input,n])}return entries}
-function parameterizeProgressChoice(a,g){let available=g.progress_choice?.cards||{...(g.you?.resources||{}),...(g.you?.commodities||{})},names=Object.keys(available),count=a.count||0,verb={discard:"Discard",give:"Give",take:"Take"}[a.choice]||"Choose";openDialog(`${verb} ${count} card${count===1?"":"s"}`,`<p>Select exactly ${count} total. Resources and commodities are counted together.</p>${names.map(name=>`<label>${pretty(name)} <input class="progress-count" data-material="${name}" type="number" min="0" max="${available[name]??0}" step="1" value="0"></label>`).join("")}<button id="progressConfirm" class="primary">Confirm</button>`);$("progressConfirm").onclick=()=>{let entries=readCounts(".progress-count",input=>available[input.dataset.material]??0);if(!entries)return;let counts=entries.map(([input,n])=>[input.dataset.material,n]),total=counts.reduce((sum,item)=>sum+item[1],0);if(total!==count)return toast(`Choose exactly ${count}`);closeDialog();submit({...a,cards:Object.fromEntries(counts.filter(item=>item[1]))})}}
+function parameterizeProgressChoice(a,g){const available=g.progress_choice?.cards||{...(g.you?.resources||{}),...(g.you?.commodities||{})},count=a.count||0,verb={discard:"Discard",give:"Give",take:"Take"}[a.choice]||"Choose";
+  const intro={discard:"Saboteur: discard half of your resource and commodity cards.",give:"Wedding: give cards from your hand to the player who played it.",take:"Master Merchant: take cards from this player's hand."}[a.choice]||"Choose cards.";
+  countPicker({title:`${verb} ${count} card${count===1?"":"s"}`,intro,count,available,confirmLabel:`${verb} ${count} card${count===1?"":"s"}`,onConfirm:cards=>submit({...a,cards})})}
 function hasTarget(a){return["vertex","vertices","edge","hex","hex_a","hex_b","to_edge","from_edge","destination_hex","from_vertex","to_vertex","knight_vertex"].some(k=>a[k]!=null)}
 function actionChoiceArt(a){
   if(a.type==="steal")return `<span class="choice-art victim-swatch" style="--seat-color:${colors[a.victim]}" aria-hidden="true">${a.victim+1}</span>`;
@@ -1975,7 +1977,78 @@ function routeChoices(actions){
     return `<button class="route-choice" data-i="${encodeURIComponent(JSON.stringify(a))}">${actionChoiceArt(a)}<strong>${pretty(a.kind)}</strong><span class="route-choice-terrain">${a.kind==="SHIP"?"Sea & coast":"Land & coast"}</span>${free?"":`<span class="route-choice-cost" aria-label="${esc(actionCost(a))}">${materials.map(r=>`<span><svg viewBox="0 0 52 52" aria-hidden="true">${materialSymbols[r]}</svg>1 ${pretty(r)}</span>`).join("")}</span>`}</button>`;
   }).join("")}</div></div>`;
 }
-function choose(actions){if(actions.length&&actions.every(a=>a.card==="INVENTOR")){selectedType="play_progress";selectedProgressCard="INVENTOR";selectedActionTrack=null;selectedInventorHex=null;selectedInventorSecond=null;renderGame();return toast("Inventor: choose the first tile")}if(!actions.length)return toast("That location is not available");if(actions.length===1)return confirmAction(actions[0]);const types=new Set(actions.map(a=>a.type)),routes=routeChoices(actions);openDialog(types.size>1?"Choose an action":labels[actions[0].type]||pretty(actions[0].type),routes||actions.map(a=>`<button data-i="${encodeURIComponent(JSON.stringify(a))}">${actionChoiceArt(a)}<span>${esc(actionDetail(a))}</span></button>`).join(""));$("dialogBody").className=routes?"":"choice-grid";$("dialogBody").querySelectorAll("[data-i]").forEach(b=>b.onclick=()=>{const a=JSON.parse(decodeURIComponent(b.dataset.i));closeDialog();if(a.card==="INVENTOR")return showProgressCard(a.card);confirmAction(a)})}
+const PICK_KEYS=["resource","material","commodity","player","card","dice"];
+function pickKey(actions){
+  if(actions.length<2)return null;const t=actions[0].type;
+  if(!actions.every(a=>a.type===t&&!hasTarget(a)))return null;
+  const keys=[...new Set(actions.flatMap(Object.keys))],same=k=>new Set(actions.map(a=>JSON.stringify(a[k]))).size===1;
+  const varying=keys.filter(k=>!same(k));
+  return varying.length===1&&PICK_KEYS.includes(varying[0])?varying[0]:null;
+}
+function pickChoice(actions){const key=pickKey(actions);if(!key)return false;if(key==="dice")alchemistPicker(actions);else optionPicker(actions,key);return true}
+function pickerGuard(){const expected=actionDialog={room,token,revision:view?.revision,seat:view?.seat};return()=>actionDialog===expected&&room===expected.room&&token===expected.token&&view?.revision===expected.revision&&view?.seat===expected.seat}
+function cardBlurb(a){const info=typeof progressCards!=="undefined"?progressCards[a.card]:null,dev=typeof developmentCards!=="undefined"&&a.type==="play_development"?developmentCards[a.card]:null;return dev||info?.[2]||""}
+function optionTile(a,key,i){
+  const g=view?.game||{},v=a[key],you=g.you||{};
+  if(key==="player"){
+    const p=(g.players||[]).find(p=>p.id===v)||{},knights=Object.values(g.knights||{}).filter(k=>k.owner===v).length;
+    const sub=a.card==="SPY"?`${p.progress_count??"?"} progress cards`:a.card==="DESERTER"?`${knights} knight${knights===1?"":"s"}`:a.card==="MASTER_MERCHANT"?`${p.public_hand_count??"?"} cards · ${p.score??"?"} VP`:`${p.public_hand_count??"?"} cards`;
+    return `<button type="button" class="option-tile" data-option="${i}" aria-pressed="false"><span class="choice-art victim-swatch" style="--seat-color:${colors[v]}" aria-hidden="true">${Number(v)+1}</span><strong>${esc(view?.seats?.[v]?.name||`Player ${Number(v)+1}`)}</strong><small>${esc(sub)}</small></button>`;
+  }
+  if(key==="card"){const art=progressArt(v);return `<button type="button" class="option-tile" data-option="${i}" aria-pressed="false">${art?`<svg viewBox="0 0 80 64" aria-hidden="true">${art.art}</svg>`:""}<strong>${esc(pretty(v))}</strong><small>${esc(typeof progressCards!=="undefined"?progressCards[v]?.[0]||"":"")}</small></button>`}
+  const held=v==null?null:(you.resources?.[v]??you.commodities?.[v]);
+  return `<button type="button" class="option-tile material-${String(v).toLowerCase()}" data-option="${i}" aria-pressed="false">${v==null?'<span class="option-none" aria-hidden="true">∅</span>':`<svg viewBox="0 0 52 52" aria-hidden="true">${materialSymbols[v]||""}</svg>`}<strong>${v==null?"None":esc(pretty(v))}</strong><small>${held==null?"":`you hold ${held}`}</small></button>`;
+}
+function optionPicker(actions,key){
+  const a0=actions[0],card=key!=="card"&&a0.card?a0.card:null;
+  const title=card?pretty(card):a0.type==="choose_aqueduct"?"Aqueduct":a0.type==="progress_choice"&&key==="card"?"Spy: take a card":a0.type==="progress_choice"&&key==="commodity"?"Return a commodity":labels[a0.type]||pretty(a0.type);
+  const intro=card?cardBlurb(a0):a0.type==="choose_aqueduct"?"Your Aqueduct pays out: nothing was produced for you this roll, so take one resource of your choice.":key==="card"?"Take one progress card from this player's hand.":key==="commodity"?"Give back one commodity of your choice.":"Choose one.";
+  const name=a=>key==="player"?(view?.seats?.[a.player]?.name||`Player ${a.player+1}`):a[key]==null?"None":pretty(a[key]);
+  openDialog(title,`<section class="option-picker"><p class="picker-intro">${esc(intro)}</p><div class="option-grid${key==="player"?" option-grid-players":""}">${actions.map((a,i)=>optionTile(a,key,i)).join("")}</div><div class="picker-footer"><p class="picker-hint">Tap to select · double-tap to confirm</p><div class="picker-buttons"><button id="optionCancel" type="button">Cancel</button><button id="optionConfirm" class="primary" type="button" disabled>Choose one</button></div></div></section>`);
+  $("dialogBody").className="option-choice-dialog";
+  const fresh=pickerGuard();let picked=null;
+  const go=()=>{if(picked==null)return;if(!fresh()){closeDialog();return toast("Game changed — choose again")}const a=actions[picked];closeDialog();submit(a)};
+  const tiles=[...$("dialogBody").querySelectorAll("[data-option]")];
+  const pick=i=>{picked=i;for(const t of tiles){const on=Number(t.dataset.option)===i;t.classList.toggle("picked",on);t.setAttribute("aria-pressed",String(on))}$("optionConfirm").disabled=false;$("optionConfirm").textContent=card?`Play ${pretty(card)}: ${name(actions[i])}`:`Choose ${name(actions[i])}`};
+  for(const t of tiles){t.onclick=()=>pick(Number(t.dataset.option));t.ondblclick=()=>{pick(Number(t.dataset.option));go()}}
+  $("optionCancel").onclick=closeDialog;$("optionConfirm").onclick=go;
+}
+function alchemistPicker(actions){
+  const legal=new Set(actions.map(a=>a.dice.join(","))),row=(die,cls,label)=>`<div class="dice-row" role="group" aria-label="${label} die"><span class="dice-label">${label}</span>${[1,2,3,4,5,6].map(n=>`<button type="button" class="die-button" data-die="${die}" data-face="${n}" aria-label="${label} ${n}" aria-pressed="false">${dieFace(n,cls)}</button>`).join("")}</div>`;
+  openDialog("Alchemist",`<section class="option-picker"><p class="picker-intro">${esc(cardBlurb(actions[0])||"Choose both production dice.")}</p>${row(0,"red","Red")}${row(1,"yellow","Yellow")}<p id="diceTotal" class="dice-total" aria-live="polite">Pick a face on each die.</p><div class="picker-footer"><p class="picker-hint">The event die is still rolled.</p><div class="picker-buttons"><button id="optionCancel" type="button">Cancel</button><button id="optionConfirm" class="primary" type="button" disabled>Set the dice</button></div></div></section>`);
+  $("dialogBody").className="option-choice-dialog";
+  const fresh=pickerGuard(),dice=[null,null];
+  const update=()=>{
+    for(const b of $("dialogBody").querySelectorAll("[data-die]")){const on=dice[b.dataset.die]===Number(b.dataset.face);b.classList.toggle("picked",on);b.setAttribute("aria-pressed",String(on))}
+    const ok=dice.every(Boolean)&&legal.has(dice.join(",")),total=ok?dice[0]+dice[1]:null;
+    $("diceTotal").textContent=!dice.every(Boolean)?"Pick a face on each die.":total===7?"Total 7: no production; seven-roll rules apply.":`Total ${total}: every hex numbered ${total} produces.`;
+    $("diceTotal").classList.toggle("warn",total===7);
+    $("optionConfirm").disabled=!ok;$("optionConfirm").textContent=ok?`Roll ${dice[0]} + ${dice[1]} = ${total}`:"Set the dice";
+  };
+  for(const b of $("dialogBody").querySelectorAll("[data-die]"))b.onclick=()=>{dice[b.dataset.die]=Number(b.dataset.face);update()};
+  $("optionCancel").onclick=closeDialog;
+  $("optionConfirm").onclick=()=>{if(!dice.every(Boolean))return;if(!fresh()){closeDialog();return toast("Game changed — choose again")}const a=actions.find(a=>a.dice.join(",")===dice.join(","));if(!a)return;closeDialog();submit(a)};
+  update();
+}
+function countPicker({title,intro,count,available,confirmLabel,onConfirm}){
+  const names=Object.keys(available),picked=Object.fromEntries(names.map(r=>[r,0])),total=()=>names.reduce((n,r)=>n+picked[r],0);
+  openDialog(title,`<section class="resource-picker"><p class="picker-intro">${esc(intro)}</p><div class="resource-picker-grid">${names.map(r=>`<div class="picker-card${available[r]?"":" unavailable"}" data-choice="${r}"><button class="picker-art" data-add="${r}" aria-label="Add one ${pretty(r)}" ${available[r]?"":"disabled"}><svg viewBox="0 0 52 52" aria-hidden="true">${materialSymbols[r]||""}</svg><strong>${pretty(r)}</strong></button><small>${available[r]} available</small><div class="picker-stepper"><button data-remove="${r}" aria-label="Remove one ${pretty(r)}" disabled>−</button><output id="count-${r}">0</output><button data-add="${r}" aria-label="Add one ${pretty(r)}" ${available[r]?"":"disabled"}>+</button></div></div>`).join("")}</div><div class="picker-footer"><p id="resourceSummary" aria-live="polite"></p><div class="picker-buttons"><button id="resourceReset" disabled>Clear</button><button id="resourceConfirm" class="primary" disabled>${esc(confirmLabel)}</button></div></div></section>`);
+  $("dialogBody").className="resource-choice-dialog";
+  const fresh=pickerGuard();
+  const update=()=>{
+    const t=total();
+    for(const r of names){$("count-"+r).textContent=String(picked[r]);document.querySelector?.(`[data-choice="${r}"]`)?.classList.toggle("picked",picked[r]>0)}
+    for(const b of document.querySelectorAll("[data-add]"))b.disabled=t>=count||picked[b.dataset.add]>=available[b.dataset.add];
+    for(const b of document.querySelectorAll("[data-remove]"))b.disabled=picked[b.dataset.remove]<=0;
+    $("resourceConfirm").disabled=t!==count;$("resourceReset").disabled=!t;
+    $("resourceSummary").textContent=t<count?`${t} of ${count} chosen · choose ${count-t} more.`:`${t} of ${count} chosen · ready.`;
+  };
+  for(const b of document.querySelectorAll("[data-add],[data-remove]"))b.onclick=()=>{const r=b.dataset.add||b.dataset.remove;picked[r]=Math.max(0,picked[r]+(b.dataset.add?1:-1));update()};
+  $("resourceReset").onclick=()=>{for(const r of names)picked[r]=0;update()};
+  $("resourceConfirm").onclick=()=>{if(total()!==count)return;if(!fresh()){closeDialog();return toast("Game changed — choose again")}closeDialog();onConfirm(Object.fromEntries(names.filter(r=>picked[r]).map(r=>[r,picked[r]])))};
+  update();
+}
+function choose(actions){if(actions.length&&actions.every(a=>a.card==="INVENTOR")){selectedType="play_progress";selectedProgressCard="INVENTOR";selectedActionTrack=null;selectedInventorHex=null;selectedInventorSecond=null;renderGame();return toast("Inventor: choose the first tile")}if(!actions.length)return toast("That location is not available");if(actions.length===1)return confirmAction(actions[0]);if(pickChoice(actions))return;const types=new Set(actions.map(a=>a.type)),routes=routeChoices(actions);openDialog(types.size>1?"Choose an action":labels[actions[0].type]||pretty(actions[0].type),routes||actions.map(a=>`<button data-i="${encodeURIComponent(JSON.stringify(a))}">${actionChoiceArt(a)}<span>${esc(actionDetail(a))}</span></button>`).join(""));$("dialogBody").className=routes?"":"choice-grid";$("dialogBody").querySelectorAll("[data-i]").forEach(b=>b.onclick=()=>{const a=JSON.parse(decodeURIComponent(b.dataset.i));closeDialog();if(a.card==="INVENTOR")return showProgressCard(a.card);confirmAction(a)})}
 
 function detailValue(key,value){if(key==="player"||key==="victim")return view.seats[value]?.name||`Player ${Number(value)+1}`;if(Array.isArray(value))return value.map(pretty).join(" + ");if(value&&typeof value==="object")return bundle(value);return pretty(value)}
 function gainsMetropolis(a,g=view.game){
@@ -2294,5 +2367,5 @@ async function restoreSeatLink(){
   }
   if(code)await restoreSavedSession(code);
 }
-(async()=>{await restoreSeatLink()})();
+(async()=>{if(location.hash==="#lab"){const s=document.createElement("script");s.src=(document.querySelector('script[src$="app.js"]')?.getAttribute("src")||"/assets/app.js").replace(/app\.js$/,"lab.js");document.body.appendChild(s);return}await restoreSeatLink()})();
 
