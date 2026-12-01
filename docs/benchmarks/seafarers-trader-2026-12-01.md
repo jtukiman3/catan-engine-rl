@@ -89,4 +89,80 @@ offers to a trader are a different question (see M2 below).
 
 ## Results
 
-(Filled in after the run.)
+Code `4f9979a` (branch `seafarers-trader`), `PYTHONHASHSEED=0`, Python 3.14.8, 3 workers. All six
+reports are **official** (clean `src/`, committed specs). 3000 games in 21 min wall (control 86 + 122 s,
+4T 136 + 132 s, 2T 420 + 388 s); every game completed with an `ok` box score, 0 truncated, 0 errors,
+0 unattributed cards, 250 distinct layouts per map. Outputs: `work/seafarers-trader-20261201/`
+(not tracked); the paired analysis is `docs/benchmarks/seafarers-trader-2026-12-01.json`, from
+`python scripts/analyze_seafarers_trader.py work/seafarers-trader-20261201 --json ...`.
+
+### (a) 2 traders + 2 room Builders vs the all-Builder control
+
+Win-rate change against the same seats in control (25.0% by construction, confirmed); brackets are
+board-clustered bootstrap 95% intervals.
+
+| Map | Seat-games per role | Trader win rate | Trader change | Non-trader win rate | Non-trader change |
+|---|---|---|---|---|---|
+| New Shores | 2000 | 29.0% | +4.0 pp [+2.7, +5.3] | 21.0% | −4.0 pp [−5.3, −2.7] |
+| Four Islands | 2000 | 28.0% | +3.0 pp [+1.7, +4.4] | 22.0% | −3.0 pp [−4.4, −1.7] |
+| **Pooled (primary)** | 4000 | 28.5% | **+3.5 pp [+2.6, +4.5]** | 21.5% | −3.5 pp [−4.5, −2.6] |
+
+The framework's own report agrees (trader `win_rate_excess` +4.0% [+2.7, +5.3] on New Shores, +3.0%
+[+1.6, +4.3] on Four Islands). Mean final VP: traders 10.18 vs Builders 9.27 (New Shores), 9.48 vs
+8.69 (Four Islands).
+
+**Verdict (pre-registered rule): trading pays in Seafarers, bot vs bot.** The pooled CI excludes 0
+on the positive side, and both maps agree. The size matches Base on random boards (+3.9 pp for 2
+traders, docs/TRADER.md). As in Base, the gain comes entirely from trader↔trader swaps the
+non-traders cannot join.
+
+### Trades actually happen
+
+| Config | Games | Proposals / game | Trades / game | Acceptance (trades / proposals) | Cards moved / game | Games with ≥1 trade | Trader↔non-trader trades | Most offers in one turn |
+|---|---|---|---|---|---|---|---|---|
+| NS 2T | 1000 | 46.0 | 4.91 | 10.7% | 10.2 | 987 | 0 | 2 |
+| FI 2T | 1000 | 49.4 | 5.01 | 10.1% | 10.4 | 991 | 0 | 2 |
+| NS 4T | 250 | 81.5 | 20.0 | 24.6% | 41.5 | 250 | — | 2 |
+| FI 4T | 250 | 85.6 | 20.2 | 23.6% | 41.9 | 250 | — | 2 |
+
+Base had 4.0 trades per 2T game at 10.1% acceptance and 16.5 per 4T game at 22.7%; Seafarers games
+are longer (about 105 turns against 88) and trade slightly more. Most offers are 1-for-1 or 2-for-1,
+so about 2 cards move per trade.
+
+### (b) 4 traders: stable
+
+| Map | Config | Mean turns | Mean decisions | Truncated | Errors | Within-game VP SD | First − last VP |
+|---|---|---|---|---|---|---|---|
+| New Shores | control | 105.5 | 429 | 0 | 0 | 3.29 [3.20, 3.38] | 8.54 |
+| New Shores | 2T | 102.5 | 600 | 0 | 0 | 3.12 [3.07, 3.18] | 8.09 |
+| New Shores | 4T | 95.2 | 706 | 0 | 0 | 2.90 [2.80, 3.00] | 7.50 |
+| Four Islands | control | 105.6 | 409 | 0 | 0 | 2.92 [2.82, 3.01] | 7.51 |
+| Four Islands | 2T | 101.3 | 589 | 0 | 0 | 2.84 [2.78, 2.89] | 7.36 |
+| Four Islands | 4T | 94.3 | 700 | 0 | 0 | 2.57 [2.48, 2.65] | 6.67 |
+
+No loop or stall: every 4T game finished, no turn had more than 2 offers, and decisions per game rose
+by about 65% (offers and their 3 responses) while the cap of 5000 was never approached. Against the
+pre-registered wording, length did **not** stay "within a few turns": 4T games are about **10 turns
+shorter** than control (Base: 4.6 shorter). That criterion was there to catch stalls, which would
+make games longer; shorter games are the expected effect of everyone building faster. VP spread
+tightens as more seats trade, as in Base.
+
+## Caveats
+
+- **Bot vs bot only measures trades between traders.** Non-traders refuse everything, so the
+  +3.5 pp is the value of a trading partner who uses the same rule; it says nothing yet about how the
+  negotiator does against a human's offers.
+- **Two maps.** New Shores and Four Islands are the only Seafarers maps with random boards. Fog
+  Islands, Oceania and Through the Desert are supported and covered by the target tests, but not
+  measured.
+- **Cyclic rotations only:** the trader pair always sits adjacent. TRADER.md's opposite-seat
+  seatings were not run.
+- **The negotiator ignores Seafarers specifics beyond targets and gold:** no value for discovery,
+  island bonuses or the pirate; bank stock is not modelled (gold included).
+- The run finished in 21 min of the ~3 h budget; it was not extended beyond the pre-registered size.
+
+## Next (M2, not done here)
+
+Room integration: offer `seafarers_trader` as the Seafarers room bot (or a toggle), so a human's
+offers get a real answer and bots offer to the human. See the final report for what a human would
+see.

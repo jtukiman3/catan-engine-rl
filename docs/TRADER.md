@@ -34,6 +34,10 @@ object for every other decision.
   `UnsupportedGame` by default. `unsupported="passthrough"` delegates
   everything instead. Failing loudly is the default so a "trader" can never
   silently become a non-trader.
+  `TurnsToBuildNegotiator(seafarers=True)` (factory `trader:seafarers_trader`)
+  opts into Seafarers-only 3–4 player games; see
+  `benchmarks/seafarers-trader-2026-12-01.md` (2 traders +3.5 pp pooled on
+  New Shores + Four Islands).
 
 ### Base-policy memory: what was checked
 
