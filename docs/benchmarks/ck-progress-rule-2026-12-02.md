@@ -154,6 +154,14 @@ probability proportional to *i*'s public hand count, and the take is
   correct model. Otherwise keep `'holdings'`. The two runs use different boards,
   so this compares point estimates, not a head-to-head test.
 
+**Result: PASS.** 4000 games, all completed, 0 errored.
+`ck_room_builder_monopoly_expected` 26.6% (2124 / 8000) vs `ck_room_builder`
+23.5% (1876 / 8000): **+3.1pp [+2.0, +4.2]** (1000 boards). Its point estimate
+is below `'holdings'`' +3.3pp, so by the rule above **`'holdings'` stays the
+recommended variant**. The two are statistically indistinguishable, and the
+gain does not depend on modelling the per-rival split. What matters is
+naming a material rivals actually hold.
+
 ## Recommendation
 
 Promote `monopoly_policy='holdings'` into the Base + C&K room Builder
