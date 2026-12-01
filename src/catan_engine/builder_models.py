@@ -127,3 +127,15 @@ def ck_room_mcts_aqueduct(seed):
     policy = playable_mcts('base', ['cities_knights'], seed)
     policy.policy.choice_policy = 'aqueduct'
     return policy
+
+
+def ck_room_builder_monopoly(seed):
+    """Experiment arm (docs/benchmarks/ck-progress-rule-2026-12-02.md): the room Builder (learned setup, Aqueduct
+    need-picks) whose Resource/Trade Monopoly targets value what the card can take from rivals' known holdings
+    (monopoly_policy='holdings'). Not the room default."""
+    return _ck_room_builder_options(seed, choice_policy='aqueduct', monopoly_policy='holdings')
+
+
+def ck_room_builder_aqueduct_only(seed):
+    """Control check: _ck_room_builder_options with the room's options only; plays exactly as ck_room_builder."""
+    return _ck_room_builder_options(seed, choice_policy='aqueduct')

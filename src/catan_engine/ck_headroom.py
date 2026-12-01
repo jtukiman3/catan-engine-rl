@@ -98,6 +98,7 @@ def _context(builder, obs):
                        threat_distance=builder.threat_distance if builder.defense_policy == 'threat' else 0,
                        newland=builder.newland_weight)
     context.need_aqueduct = builder.choice_policy in ('need', 'aqueduct')
+    context.monopoly_holdings = getattr(builder, 'monopoly_policy', 'legacy') == 'holdings'
     return context
 
 
@@ -226,7 +227,7 @@ class HybridPolicy:
     x the best rival's true score, plus +-``win_bonus`` for a finished game."""
 
     def __init__(self, seed, category, top_k=4, determinizations=4, horizon=2, margin=2.0, win_bonus=50.0,
-                 rival_weight=0.5, max_rollout_steps=600, base=None):
+                 rival_weight=0.5, max_rollout_steps=600, base=None, log_decisions=False):
         if category not in CATEGORIES:
             raise ValueError(f'category must be one of {CATEGORIES}')
         from .builder_models import ck_room_builder
@@ -244,6 +245,8 @@ class HybridPolicy:
         self.by_type = Counter()       # decisions searched, by the Builder's action type
         self.changed_by_type = Counter()  # overrules, by the Builder's action type
         self.seconds = 0.0
+        # log_decisions: keep every searched decision (candidates, mean leaf values, chosen) for diagnosis.
+        self.log_decisions, self.decision_log, self._last_means = log_decisions, [], None
 
     def bind_env(self, env):
         """Give the oracle the live env (``headless.play_game`` calls this once per game)."""
@@ -252,7 +255,8 @@ class HybridPolicy:
     def game_report(self):
         return dict(version=VERSION, category=self.category, stats=dict(self.stats),
                     searched_by_type=dict(self.by_type), changed_by_type=dict(self.changed_by_type),
-                    search_seconds=round(self.seconds, 3))
+                    search_seconds=round(self.seconds, 3),
+                    **({'decision_log': self.decision_log} if self.log_decisions else {}))
 
     # ----- decision -----
 
@@ -280,6 +284,14 @@ class HybridPolicy:
         self.seconds += time.perf_counter() - start
         self.stats['searched'] += 1
         self.by_type[baseline['type']] += 1
+        if self.log_decisions:
+            you = v['you']
+            self.decision_log.append(dict(
+                turn=v['turn'], phase=phase, baseline=baseline, chosen=chosen, candidates=candidates,
+                means=self._last_means, progress_cards=list(you.get('progress_cards', [])),
+                hand=sum(you['resources'].values()) + sum(you.get('commodities', {}).values()),
+                score=v['players'][you['id']]['score'],
+                barbarian=(v.get('barbarian') or {}).get('distance')))
         if chosen is not candidates[0]:
             self.stats['changed'] += 1
             self.changed_by_type[baseline['type']] += 1
@@ -328,6 +340,7 @@ class HybridPolicy:
 
     def _search(self, obs, candidates):
         v = obs['view']; seat = v['you']['id']
+        self._last_means = None
         game = self.env.game
         live = _native(live_state(game))
         if {signature(a) for a in live._legal_actions(seat)} != {signature(a) for a in obs['action_templates']} \
@@ -358,6 +371,7 @@ class HybridPolicy:
             for i, value in enumerate(values):
                 totals[i] += value
             completed += 1
+        self._last_means = [round(t / completed, 2) for t in totals] if completed else None
         if not completed:
             return candidates[0]
         best = max(range(len(candidates)), key=lambda i: (totals[i], -i))
@@ -417,6 +431,11 @@ def hybrid_knight(seed):
 def hybrid_progress(seed):
     """Experiment arm: rollouts overrule the room Builder only on progress-card play."""
     return HybridPolicy(seed, 'progress')
+
+
+def hybrid_progress_logged(seed):
+    """Diagnosis run: hybrid_progress with every searched decision logged in its game report."""
+    return HybridPolicy(seed, 'progress', log_decisions=True)
 
 
 def hybrid_forced(seed):

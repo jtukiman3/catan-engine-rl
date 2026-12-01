@@ -11,7 +11,7 @@ from pathlib import Path
 import random
 from types import SimpleNamespace
 
-from .expansion_cards import CARD_POLICIES, LEVELS, card_score, followup_score, held, robber_block, robber_hex_score
+from .expansion_cards import CARD_POLICIES, LEVELS, MONOPOLY_POLICIES, card_score, followup_score, held, robber_block, robber_hex_score
 from .expansion_tactics import immediate_win
 from .model import Building, BuildingKind, Edge, Route, RouteKind
 from .seafarers import SeafarersGame
@@ -92,7 +92,8 @@ CHOICE_POLICIES = ('legacy', 'need', 'aqueduct', 'discard')
 class ExpansionBuilder:
     def __init__(self, seed=0, weights=None, card_policy='scored', route_policy='greedy', token_policy='legacy',
                  port_routes=True, gold_multiplier=GOLD_MULTIPLIER, explore_weight=0.0, defense_policy='own',
-                 threat_distance=THREAT_DISTANCE, choice_policy='legacy', newland_weight=0.0):
+                 threat_distance=THREAT_DISTANCE, choice_policy='legacy', newland_weight=0.0,
+                 monopoly_policy='legacy'):
         self.rng = random.Random(seed)
         self.weights = dict(DEFAULT_WEIGHTS)
         if weights is not None:
@@ -135,13 +136,18 @@ class ExpansionBuilder:
                 or not math.isfinite(newland_weight) or newland_weight < 0:
             raise ValueError('newland_weight must be a finite number >= 0')
         self.newland_weight = newland_weight
+        # Resource/Trade Monopoly targets (expansion_cards.monopoly_bonus). 'legacy' keeps the behaviour before
+        # 2026-12-02 exactly; 'holdings' values what the card can actually take (docs/benchmarks/ck-progress-rule-2026-12-02.md).
+        if monopoly_policy not in MONOPOLY_POLICIES:
+            raise ValueError(f'monopoly_policy must be one of {MONOPOLY_POLICIES}')
+        self.monopoly_policy = monopoly_policy
 
     @classmethod
     def load(cls, path, seed=0, **options):
         """Load a checkpoint. ``options`` named in OPTIONAL_WEIGHTS override the
         checkpoint's weights; the rest are constructor options (card_policy,
         route_policy, token_policy, port_routes, gold_multiplier, explore_weight, defense_policy,
-        threat_distance, choice_policy, newland_weight). The checkpoint's
+        threat_distance, choice_policy, newland_weight, monopoly_policy). The checkpoint's
         ``gold_multiplier`` (if it has one; default 1.4) applies unless passed."""
         data = json.loads(Path(path).read_text())
         if data['version'] != VERSION:
@@ -160,6 +166,7 @@ class ExpansionBuilder:
                            threat_distance=self.threat_distance if self.defense_policy == 'threat' else 0,
                            newland=self.newland_weight)
         context.need_aqueduct = self.choice_policy in ('need', 'aqueduct')
+        context.monopoly_holdings = self.monopoly_policy == 'holdings'
         need_discard = self.choice_policy in ('need', 'discard')
         actions = [a for a in observation['action_templates'] if a['type'] not in ('propose_trade', 'accept_trade')]
         if not actions:
@@ -278,6 +285,7 @@ class _Context:
                  port_routes=True, gold_multiplier=GOLD_MULTIPLIER, explore=0.0, threat_distance=0, newland=0.0):
         self.view, self.w, self.card_policy = obs['view'], weights, card_policy
         self.need_aqueduct = False  # ExpansionBuilder sets it for choice_policy 'need' / 'aqueduct'
+        self.monopoly_holdings = False  # ExpansionBuilder sets it for monopoly_policy 'holdings'
         # newland > 0 on a map whose scenario pays no island bonus (bonus_points == 0): a settlement on an island
         # with no own building scores w['island'] * newland, as if the map paid ``newland`` bonus points, and the
         # route/site island term (w['island'] / 3, which L0 counts even at bonus 0) is scaled by the same factor,
