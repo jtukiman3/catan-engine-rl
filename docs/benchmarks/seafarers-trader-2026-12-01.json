@@ -28,6 +28,7 @@
       ],
       "seat_games": 2000
     },
+    "incomplete_2t_pairs_excluded": 0,
     "2t": {
       "games": 1000,
       "truncated": 0,
@@ -104,6 +105,7 @@
       ],
       "seat_games": 2000
     },
+    "incomplete_2t_pairs_excluded": 0,
     "2t": {
       "games": 1000,
       "truncated": 0,

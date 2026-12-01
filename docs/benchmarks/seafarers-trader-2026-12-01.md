@@ -166,3 +166,9 @@ tightens as more seats trade, as in Base.
 Room integration: offer `seafarers_trader` as the Seafarers room bot (or a toggle), so a human's
 offers get a real answer and bots offer to the human. See the final report for what a human would
 see.
+
+## Codex review
+
+`codex exec review` of 4f9979a:
+- The trader implementation was judged sound.
+- One P2 in `scripts/analyze_seafarers_trader.py`: errored or truncated games were counted as losses, and error rows could crash the trade counts. Fixed: incomplete pairs are now excluded from the primary metric and reported as `incomplete_2t_pairs_excluded`. This run had none, and re-running the analysis reproduces every reported number.

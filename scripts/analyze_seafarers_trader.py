@@ -74,8 +74,14 @@ def analyze(root: Path, maps):
         ctl = {(r["board_index"], r["dice_index"]): r for r in data["ctl"]}
         entry = {}
         role_board = {"trader": defaultdict(lambda: [0, 0, 0]), "nontrader": defaultdict(lambda: [0, 0, 0])}
+        def complete(r):
+            return r is not None and not r["truncated"] and not r["error"] and r["winner"] is not None
+        incomplete = 0
         for r in data["2t"]:
-            control = ctl[(r["board_index"], r["dice_index"])]
+            control = ctl.get((r["board_index"], r["dice_index"]))
+            if not (complete(r) and complete(control)):  # censored pairs are excluded, not counted as losses
+                incomplete += 1
+                continue
             for seat, policy in enumerate(r["seats"]):
                 role = "trader" if policy.startswith(TRADER) else "nontrader"
                 cell = role_board[role][(short, r["board_index"])]
@@ -88,15 +94,18 @@ def analyze(root: Path, maps):
             entry[role] = {"win_rate": rate, "control_same_seats": sum(c for _, c, _ in boards.values()) / sum(n for *_, n in boards.values()),
                            "change": change, "seat_games": sum(n for *_, n in boards.values())}
             pooled[role] += [(a - c, n) for a, c, n in boards.values()]
+        entry["incomplete_2t_pairs_excluded"] = incomplete
         for config, games in data.items():
             totals, maxima = Counter(), 0
+            entry_games = games
+            games = [r for r in games if complete(r)]  # error rows may lack a replay or turns
             for r in games:
                 t = trades(dirs[config], r)
                 maxima = max(maxima, t.pop("max_offers_one_turn"))
                 totals.update(t)
             n = len(games)
             entry[config] = {
-                "games": n, "truncated": sum(r["truncated"] for r in games), "errors": sum(bool(r["error"]) for r in games),
+                "games": n, "truncated": sum(r["truncated"] for r in entry_games), "errors": sum(bool(r["error"]) for r in entry_games),
                 "mean_turns": sum(r["turns"] for r in games) / n, "mean_steps": sum(r["steps"] for r in games) / n,
                 "proposals_per_game": totals["proposals"] / n, "trades_per_game": totals["accepted"] / n,
                 "acceptance_rate": totals["accepted"] / totals["proposals"] if totals["proposals"] else None,
