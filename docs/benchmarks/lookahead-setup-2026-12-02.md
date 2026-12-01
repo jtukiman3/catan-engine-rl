@@ -52,4 +52,37 @@ Specs, committed before running: `experiments/specs/lookahead-setup-{ns,fi,td,oc
 
 ## Results
 
-(Pending.)
+All 1,100 games completed (none truncated or errored); every map ran its full 55 boards x 4 rotations
+(wall time NS 62 min, FI 40, TD 54, OC 62, Fog 67; 4.8 h in all). Raw rows: `work/experiments/lookahead-setup-*4p/`
+(not committed). Analysis: `PYTHONPATH=src python scripts/seafarers_explore_pooled.py
+catan_engine.seafarers_search:seafarers_search_learned_setup catan_engine.seafarers_search:seafarers_search_capped_islands
+DIR...` (pooled: all five directories; per map: one).
+
+**Primary: PASS.** Pooled over the five maps (275 boards, 2,200 seat-games per arm): arm win rate 32.5%,
+control 17.5%, **arm - control = +15.0 pp [+11.8, +18.1]** (board-clustered 95% CI). Lower bound > 0.
+
+| map | boards | arm win | control win | arm - control [95% CI] |
+|---|---|---|---|---|
+| New Shores (random boards) | 55 | 32.3% | 17.7% | +14.5 pp [+6.8, +21.8] |
+| Four Islands (random boards) | 55 | 33.2% | 16.8% | +16.4 pp [+9.5, +22.7] |
+| Through the Desert (printed) | 55 | 32.0% | 18.0% | +14.1 pp [+6.8, +21.4] |
+| Oceania (printed) | 55 | 39.3% | 10.7% | +28.6 pp [+23.6, +33.6] |
+| Fog Islands (printed) | 55 | 25.7% | 24.3% | +1.4 pp [-5.0, +7.3] |
+
+Reading (secondary, no decision):
+
+- The setup gain carries over to the look-ahead almost unchanged: on New Shores and Four Islands it matches
+  what the same weights gave the plain Builder (+14.5 / +15.8 pp). The action-phase search does not make up
+  for a weaker opening, and the learned opening does not interfere with the search.
+- **Transfer beyond New Shores is good on four of five maps**, including Through the Desert (gold on the map,
+  no gold weight) and Oceania, where the gain is largest (+28.6 pp).
+- **Fog Islands is the exception: null.** It is not that the wrapper agrees with the Builder there. In an
+  offline check (15 room-Builder setups per map, the learned choice asked at every setup settlement), the
+  learned vertex differed from the Builder's at 90/120 Fog positions (NS 94, FI 94, TD 67, OC 75 of 120),
+  and when it differed it gave up about 1.5 total pips (NS -1.8, FI -1.5, TD -1.7, OC -0.6, Fog -1.5).
+  The learned weights trade raw pips for resource spread, ports and a short distance to another island; on
+  Fog Islands, where the other land is hidden and the map pays no island bonus, that trade seems not to pay.
+  Not tested further.
+
+Not tested: 3-player games; the learned setup in the Seafarers room (not promoted; the user decides);
+whether Fog-specific weights would help.
