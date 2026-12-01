@@ -167,6 +167,8 @@ class Board3D{
   const names={BRICK:'Brick',LUMBER:'Lumber',WOOL:'Wool',GRAIN:'Grain',ORE:'Ore',ANY:'Any'};
   for(const [resource,name] of Object.entries(names))item('port'+resource,c=>{if(this.hd){c.drawImage(CatanHDArt.harborArt(resource),0,0);return;}c.fillStyle='#fff1cd';c.strokeStyle='#29424b';c.lineWidth=5;c.beginPath();c.roundRect(3,20,122,87,12);c.fill();c.stroke();c.fillStyle=CatanArt.harborColor(resource);c.fillRect(12,21,104,7);c.fillStyle='#29494b';c.textAlign='center';c.font='bold 30px sans-serif';c.fillText(resource==='ANY'?'3:1':'2:1',64,58);c.font='bold 22px sans-serif';c.fillText(name,64,88);},this.hd?48:47,this.hd?54:47);
   for(const text of ['?','1','2','3','S','T','P'])item('badge'+text,c=>{c.fillStyle='#fff5d9';c.strokeStyle='#4a6768';c.lineWidth=5;c.beginPath();c.arc(64,64,46,0,TAU);c.fill();c.stroke();c.fillStyle='#234349';c.font='bold 62px sans-serif';c.textAlign='center';c.fillText(text,64,86);},22,22);
+  // The Treasure Islands: a face-down treasure chest (its type stays hidden).
+  item('chest',c=>{c.fillStyle='#9a6430';c.strokeStyle='#4a2c12';c.lineWidth=7;c.beginPath();c.roundRect(14,52,100,58,8);c.fill();c.stroke();c.fillStyle='#b57a3c';c.beginPath();c.moveTo(14,56);c.quadraticCurveTo(64,4,114,56);c.closePath();c.fill();c.stroke();c.fillStyle='#f2c94c';c.fillRect(56,58,16,24);},24,24);
   for(const kind of ['robber','pirate'])item('token'+kind,c=>{c.fillStyle='#fff4d5';c.strokeStyle='#a54735';c.lineWidth=6;c.beginPath();c.roundRect(3,39,122,50,14);c.fill();c.stroke();c.fillStyle='#713524';c.font='bold 25px sans-serif';c.textAlign='center';c.fillText(kind.toUpperCase(),64,74);},46,46);
   for(let owner=0;owner<(this.knightColors||[]).length;owner++)for(const active of [false,true])for(let level=1;level<=3;level++)item(`knight-${owner}-${active}-${level}`,c=>{c.translate(17,9);c.scale(2,2);CatanArt.paintKnightBadge(c,this.knightColors[owner],active,level)},48,48);
   if(this.hd){
@@ -231,6 +233,7 @@ class Board3D{
    this.upload('ground',groundData);this.upload('terrain',mesh.data);this.metrics.terrainUploads++;
   }
   const mesh=new Mesh(),labels=this.staticLabels.slice();this.pieceSprites=[];
+  for(const id of g.treasure_islands?.chests||[]){const v=vertices[id];if(v)labels.push({key:'chest',x:v.x,y:v.y,z:12});}
   const occupied=Object.keys({...g.buildings,...g.knights}).map(id=>vertices[id]).filter(Boolean);
   this.activeScenery=this.scenery.filter(p=>!occupied.some(v=>Math.hypot(v.x-p.x,v.y-p.y)<28));
   for(const [id,e] of Object.entries(l.edges)){

@@ -15,8 +15,8 @@ from typing import Any
 from urllib.parse import parse_qs, urlparse
 
 from .seafarers import SeafarersGame
-from .seafarers_maps import (NATIVE_UNSUPPORTED_SCENARIOS, SCENARIO_METADATA, supports_random_board,
-                             supports_random_desert)
+from .seafarers_maps import (NATIVE_UNSUPPORTED_SCENARIOS, SCENARIO_METADATA, SEAFARERS_ONLY_SCENARIOS,
+                             supports_random_board, supports_random_desert)
 from .seafarers_logging import action_description
 from .seafarers_testing import edit_position, prepare_play, integer
 from .seafarers_snapshot import export_snapshot, import_snapshot
@@ -29,7 +29,12 @@ from .seafarers_room_stats import INVALIDATED, RoomStats
 
 WEB_DIR = Path(__file__).with_name("seafarers_web")
 SCENARIOS = {item["id"]: {"title": item["title"], "players": list(item["player_counts"]),
-                          "target_score": item["target_score"]} for item in SCENARIO_METADATA}
+                          "target_score": item["target_score"],
+                          # Per player count where the rules differ (The Treasure Islands: 15 VP at 3, 14 at 4).
+                          **({"target_scores": {str(n): v for n, v in item["target_scores"].items()}}
+                             if "target_scores" in item else {}),
+                          **({"seafarers_only": True} if item["id"] in SEAFARERS_ONLY_SCENARIOS else {})}
+             for item in SCENARIO_METADATA}
 
 
 class StaleRevision(ValueError):
@@ -75,7 +80,7 @@ class Room:
         if player_count not in SCENARIOS[scenario_id]["players"]:
             raise ValueError("unsupported player count for this map")
         if backend == "rust" and scenario_id in NATIVE_UNSUPPORTED_SCENARIOS:
-            raise ValueError("Greater Catan is only available on the Python rules engine; "
+            raise ValueError(f"{SCENARIOS[scenario_id]['title']} is only available on the Python rules engine; "
                              "restart the server with --backend python to play it")
         self.code = code
         self.scenario_id = scenario_id
@@ -107,10 +112,13 @@ class Room:
         unknown = requested - {"cities_knights"}
         if unknown:
             raise ValueError(f"unknown expansion {sorted(unknown)[0]}")
+        if "cities_knights" in requested and scenario_id in SEAFARERS_ONLY_SCENARIOS:
+            raise ValueError(f"{SCENARIOS[scenario_id]['title']} is not yet available with Cities & Knights")
         self.expansions = (["seafarers"] if scenario_id != "base" else []) + (
             ["cities_knights"] if "cities_knights" in requested else []
         )
-        default_target = SCENARIOS[scenario_id]["target_score"] + (
+        default_target = SCENARIOS[scenario_id].get("target_scores", {}).get(
+            str(player_count), SCENARIOS[scenario_id]["target_score"]) + (
             (3 if scenario_id == "base" else 2) if "cities_knights" in requested else 0)
         self.target_score = default_target if target_score is None else integer(target_score, 5, 30, "VP to win")
         self.seats: list[dict[str, Any] | None] = [None] * player_count

@@ -61,7 +61,12 @@ GAME_TYPES = {
 # the number-token fields only (and always) on Greater Catan.
 GREATER_CATAN_TYPES = {"number_supply": list[int], "pending_numbering": list[str],
                        "numbering_resume_phase": str, "numbering_resume_actors": list[int]}
-OPTIONAL_GAME_TYPES = {"board_seed": int, **GREATER_CATAN_TYPES}
+# The Treasure Islands' treasure state: saved in room journals (seafarers_saves), but test-case
+# snapshots refuse the map (export and import) until its hidden treasures are validated here.
+TREASURE_ISLANDS_TYPES = {"treasure_chests": dict[str, str], "treasure_stack": list[str],
+                          "treasure_queue": list[tuple[int, str]], "treasure_active": str | None,
+                          "treasure_resume": dict[str, Any] | None}
+OPTIONAL_GAME_TYPES = {"board_seed": int, **GREATER_CATAN_TYPES, **TREASURE_ISLANDS_TYPES}
 
 
 def _require(condition, message):
@@ -487,6 +492,7 @@ def _greater_catan_baseline(state, players):
 
 def export_snapshot(game):
     _require(not game.cities_knights, "Cities & Knights snapshots are not supported")
+    _require(game.scenario.scenario_id in SCENARIOS, "test-case snapshots do not support this map yet")
     _require(set(GAME_TYPES) <= set(game.__dict__) <= set(GAME_TYPES) | set(OPTIONAL_GAME_TYPES),
              "engine fields differ from snapshot schema")
     document = {"format": FORMAT, "version": VERSION, "scenario": game.scenario.scenario_id,

@@ -19,11 +19,14 @@ ENGINE = "rust-catan-v1"
 
 
 def check_native_scenario(scenario_id: str) -> None:
-    """Greater Catan's number-token depletion, home-token choice and 8-city limit exist
-    only in Python; refuse it rather than silently play the wrong rules natively."""
+    """Greater Catan's number-token depletion, home-token choice and 8-city limit, and The
+    Treasure Islands' treasures and road discovery, exist only in Python; refuse them rather
+    than silently play the wrong rules natively."""
     if scenario_id in NATIVE_UNSUPPORTED_SCENARIOS:
-        raise ValueError("Greater Catan is only available on the Python rules engine; "
-                         "the native backend does not implement its number-token rules")
+        name = "The Treasure Islands" if scenario_id == "treasure-islands" else "Greater Catan"
+        rules = "treasure" if scenario_id == "treasure-islands" else "number-token"
+        raise ValueError(f"{name} is only available on the Python rules engine; "
+                         f"the native backend does not implement its {rules} rules")
 
 
 def _initial_state(game: SeafarersGame):
