@@ -29,8 +29,9 @@ Rollouts start from the live game, reached through ``bind_env`` (``headless.play
 oracle in one respect only: the position's structure is exact. Hidden information is re-sampled per
 determinization from what the seat could know: opponents' resources + commodities are pooled and re-dealt by
 their public hand counts; every progress deck is reshuffled together with opponents' cards of that track
-(opponents keep their public per-track card counts); the dice/chance stream is re-seeded. Cards the acting seat
-is shown by a pending progress choice (Spy, Master Merchant) stay as they are. Without a bound env, or when the
+(opponents keep their public per-track card counts); the dice/chance stream is re-seeded. Only what a pending
+progress choice shows the acting seat stays as it is: the Master Merchant target's materials, the Spy target's
+progress cards. Without a bound env, or when the
 live game does not match the observation, the hybrid plays the Builder's choice.
 """
 from __future__ import annotations
@@ -55,7 +56,7 @@ _TYPES = {
     'build': frozenset({'build_city', 'build_settlement', 'build_route', 'build_wall', 'improve_city'}),
     'trade': frozenset({'maritime_trade'}),
     'knight': frozenset({'move_token', 'steal', 'build_knight', 'activate_knight', 'promote_knight',
-                         'move_knight', 'chase_token', 'retreat_knight'}),
+                         'move_knight', 'displace_knight', 'chase_token', 'retreat_knight'}),
     'progress': frozenset({'play_progress', 'commercial_harbor_offer'}),
     'forced': frozenset({'discard', 'choose_city_loss', 'choose_aqueduct', 'progress_choice',
                          'discard_progress', 'choose_progress'}),
@@ -139,15 +140,15 @@ def count_options(obs, template, context):
 
 # ---------- determinization from the live game ----------
 
-def determinized_state(state, seat, rng, keep=()):
+def determinized_state(state, seat, rng, keep_hand=(), keep_progress=()):
     """``state`` (native JSON dict) with hidden information re-sampled for ``seat``'s point of view.
 
-    Opponents (except seats in ``keep``) have their resources + commodities pooled and re-dealt keeping each
-    one's hand size, and their progress cards pooled per track with that track's deck and re-dealt keeping each
-    one's per-track count; every deck is reshuffled; the chance stream is re-seeded. Returns a new dict."""
+    Opponents (except seats in ``keep_hand``) have their resources + commodities pooled and re-dealt keeping
+    each one's hand size, and (except seats in ``keep_progress``) their progress cards pooled per track with that
+    track's deck and re-dealt keeping each one's per-track count; every deck is reshuffled; the chance stream is re-seeded. Returns a new dict."""
     s = json.loads(json.dumps(state)) if not isinstance(state, str) else json.loads(state)
     players = s['players']
-    others = [p for p in range(len(players)) if p != seat and p not in keep]
+    others = [p for p in range(len(players)) if p != seat and p not in keep_hand]
     # Hands.
     pool = []
     sizes = {}
@@ -164,6 +165,7 @@ def determinized_state(state, seat, rng, keep=()):
         players[p]['commodities'] = [c[i] for i in range(5, 8)]
     # Progress cards and decks.
     tracks = ('SCIENCE', 'TRADE', 'POLITICS')
+    others = [p for p in range(len(players)) if p != seat and p not in keep_progress]
     if s['ck']['enabled']:
         for t, track in enumerate(tracks):
             pool = list(s['ck']['decks'][t])
@@ -183,6 +185,20 @@ def determinized_state(state, seat, rng, keep=()):
     words = random.Random(rng.randrange(2 ** 63)).getstate()[1]
     s['rng'] = {'words': list(words[:624]), 'index': words[624]}
     return s
+
+
+def choice_reveals(state, seat):
+    """(seats whose materials, seats whose progress cards) a pending progress choice shows ``seat``: the
+    Master Merchant target's hand, the Spy target's progress cards; nothing else."""
+    pending = state['ck'].get('choice') if state['phase'] == 'progress_choice' else None
+    if not pending or pending.get('actor') != seat or not pending.get('queue'):
+        return (), ()
+    target = pending['queue'][0]
+    if pending['kind'] == 'master_merchant':
+        return (target,), ()
+    if pending['kind'] == 'spy':
+        return (), (target,)
+    return (), ()
 
 
 def _native(state):
@@ -319,15 +335,12 @@ class HybridPolicy:
             self.stats['live_mismatch'] += 1
             return candidates[0]
         state = json.loads(live.native.state())
-        keep = ()
-        if v['phase'] == 'progress_choice':  # cards the actor is shown (Spy, Master Merchant) are not resampled
-            pending = state['ck'].get('choice') or {}
-            keep = tuple(pending.get('queue') or ())
+        keep_hand, keep_progress = choice_reveals(state, seat)
         rng = self._rng(obs)
         totals = [0.0] * len(candidates)
         completed = 0
         for _ in range(self.determinizations):
-            root = _native(determinized_state(state, seat, rng, keep))
+            root = _native(determinized_state(state, seat, rng, keep_hand, keep_progress))
             policy_seed = rng.randrange(2 ** 31)
             values = []
             for action in candidates:

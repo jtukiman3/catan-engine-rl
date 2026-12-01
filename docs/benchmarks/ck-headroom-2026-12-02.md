@@ -1,7 +1,17 @@
 # Cities & Knights headroom by decision category (oracle substitution)
 
-Status: **pre-registered**, 2 December 2026. This section was committed before
-any official game was played. Branch `ck-headroom`; nothing is promoted.
+Status: **pre-registered**, 2 December 2026. This section was committed
+(cb1cd94) before any official game was played. Branch `ck-headroom`; nothing is
+promoted.
+
+Amendment before results (same day): an early Codex review found two defects
+while the first arm was ~15 minutes in. The partial run was stopped and deleted
+unread, both were fixed, and all five arms were restarted from scratch with
+the design otherwise unchanged: (a) `displace_knight` was missing from the
+knight category; (b) during a progress choice every queued seat was exempt
+from re-sampling, keeping hidden cards; now only what the choice shows the
+actor is kept (the Master Merchant target's materials, the Spy target's
+progress cards).
 
 ## Question
 
@@ -25,7 +35,7 @@ the arm's category, Builder rollouts may overrule it.
 |---|---|---|
 | `hybrid_build` | 1. main build/buy | build_city, build_settlement, build_route, build_wall, improve_city (action phase) |
 | `hybrid_trade` | 2. bank trades | maritime_trade |
-| `hybrid_knight` | 3. robber + knights | move_token, steal, build_knight, activate_knight, promote_knight, move_knight, chase_token, retreat_knight |
+| `hybrid_knight` | 3. robber + knights | move_token, steal, build_knight, activate_knight, promote_knight, move_knight, displace_knight, chase_token, retreat_knight |
 | `hybrid_progress` | 4. progress-card play | play_progress (roll or action phase), commercial_harbor_offer, Road Building's free routes |
 | `hybrid_forced` | 5. discards / forced choices | discard, choose_city_loss, choose_aqueduct, progress_choice, discard_progress, choose_progress |
 
@@ -61,8 +71,8 @@ Hidden information is re-sampled per determinization from what the seat could
 know: opponents' resources + commodities are pooled and re-dealt by public hand
 counts; progress decks are reshuffled with opponents' cards of the same track
 (opponents keep their public per-track counts); the dice stream is re-seeded.
-Cards the acting seat is shown by a pending progress choice (Spy, Master
-Merchant) are kept. So the oracle's advantage is search, not clairvoyance —
+Only what a pending progress choice shows the acting seat (the Master
+Merchant target's materials, the Spy target's progress cards) is kept. So the oracle's advantage is search, not clairvoyance —
 except that the random re-deal is *less* informed than a careful card counter.
 
 **Caveat on what "headroom" means here.** A positive arm says "better choices in

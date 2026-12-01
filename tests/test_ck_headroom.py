@@ -9,8 +9,8 @@ pytest.importorskip("catan_engine._catan_native")
 
 from catan_engine import headless
 from catan_engine.builder_models import ck_room_builder
-from catan_engine.ck_headroom import (CATEGORIES, TRACK_OF, HybridPolicy, category, count_options,
-                                      determinized_state, signature, _context)
+from catan_engine.ck_headroom import (CATEGORIES, TRACK_OF, HybridPolicy, category, choice_reveals,
+                                      count_options, determinized_state, signature, _context)
 
 
 def _play_until(predicate, seed=7, board_seed=11, limit=3000):
@@ -37,7 +37,8 @@ def test_category_mapping():
     assert category({"type": "finish_road_building"}, "road_building") == "progress"
     assert category({"type": "improve_city", "track": "TRADE"}, "action") == "build"
     assert category({"type": "maritime_trade", "give": "ORE", "get": "WOOL", "ratio": 4}, "action") == "trade"
-    for kind in ("move_token", "steal", "build_knight", "activate_knight", "move_knight", "chase_token"):
+    for kind in ("move_token", "steal", "build_knight", "activate_knight", "move_knight", "displace_knight",
+                 "chase_token"):
         assert category({"type": kind}, "action") == "knight"
     assert category({"type": "play_progress", "card": "MERCHANT"}, "roll") == "progress"
     for kind in ("discard", "choose_city_loss", "choose_aqueduct", "progress_choice", "choose_progress"):
@@ -123,5 +124,18 @@ def test_determinization_keeps_public_information():
     for old_deck, new_deck in zip(state["ck"]["decks"], new["ck"]["decks"]):
         assert len(old_deck) == len(new_deck)
     assert new["rng"] != state["rng"]
+    kept = determinized_state(state, seat, random.Random(3), keep_hand=((seat + 1) % 4,))
+    assert kept["players"][(seat + 1) % 4]["resources"] == state["players"][(seat + 1) % 4]["resources"]
+    assert new["players"][seat] == state["players"][seat]
     assert {k: v for k, v in new.items() if k not in ("players", "ck", "rng")} == \
         {k: v for k, v in state.items() if k not in ("players", "ck", "rng")}
+
+
+def test_progress_choice_keeps_only_what_is_revealed():
+    def state(kind, actor=0, queue=(2, 3)):
+        return {"phase": "progress_choice", "ck": {"choice": {"kind": kind, "actor": actor, "queue": list(queue)}}}
+    assert choice_reveals(state("master_merchant"), 0) == ((2,), ())
+    assert choice_reveals(state("spy"), 0) == ((), (2,))
+    assert choice_reveals(state("saboteur"), 0) == ((), ())
+    assert choice_reveals(state("spy"), 1) == ((), ())  # only the card's player is shown the cards
+    assert choice_reveals({"phase": "action", "ck": {"choice": None}}, 0) == ((), ())
