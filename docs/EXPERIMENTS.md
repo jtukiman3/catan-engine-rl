@@ -558,3 +558,82 @@ PYTHONPATH=src python -m catan_engine.experiments counterfactual DIR --output cf
 
 Cost: from round 0 each continuation is a whole game; budget `k` x (1 + later snapshots' remaining share) games
 per sampled task.
+
+## Overfitting audit
+
+Added 2026-12-01 (branch `overfit-audit`, `catan_engine.overfit`). Three ways a bot gain can be overfitted
+here: the same boards are used to pick a variant and to confirm it (`boards.seed` 20261063 and 20261064
+each back ten tuning/confirmation specs), almost every comparison is against one opponent (the room
+Builder), and the best of several variants is promoted (winner's curse). The tools below measure that; they
+play no games themselves.
+
+**Board ledger.** Seeds are `sha256(boards.seed | label)`, so two specs share boards only through the same
+`boards.seed`. A board key is `<map>|board:<board seed>` for random boards and `<map>|game:<game seed>` for a
+fixed `scenario` layout (there the game seed is what repeats: dice, decks, fog, ports). Keys ignore player
+count and C&K (3 and 4 players share the base layout), so the ledger errs towards reporting overlap.
+Sources: `experiments/specs/**/*.json`, the stored `spec.json` of every run in the run index (with policy
+hashes), and the holdout ledger. Scripts that pick their own seeds (CMA-ES sweeps) are not visible.
+
+```
+PYTHONPATH=src python -m catan_engine.experiments ledger [--reused] [--policy NAME] [--json FILE]
+PYTHONPATH=src python -m catan_engine.experiments ledger --check SPEC [--arm NAME ...] [--no-hash]
+```
+
+`--check` reports, per arm (default: the spec's `candidate`, else every lineup policy), how many of the
+spec's boards were already used by another spec or run involving that policy, matched by name (or the same
+`module:factory` suffix) or by `policy_hash` (probed unless `--no-hash`). Exit 1 when any overlap.
+
+**Reserved holdout boards.** Specs take two optional keys (only present keys enter the resolved spec, so
+older specs keep their identity): `purpose` (`exploration`, `pilot`, `tuning`, `dev`, `official` or
+`holdout`) and `candidate` (a lineup entry). `boards.seed` in [9000000000000, 10000000000000) is reserved:
+validation refuses it unless `purpose` is `holdout`, and a holdout spec must use it and name its candidate.
+Before a holdout spec plays, `run` refuses it if any of its boards were already used with the candidate
+(ledger rules above; the spec's own file and runs, same `name`, are a resume and skipped). Its first
+invocation that plays games appends a line to `experiments/holdout-ledger.jsonl` (commit it): name,
+identity, boards, candidate and its `policy_hash`. A later run of a *changed* candidate on those boards is
+refused, so a holdout cannot be peeked at, tweaked against and re-tested.
+
+**Audit spec templates.** `experiments audit-specs DEV_SPEC --candidate NAME [--baseline NAME] [--boards N]
+[--opponent NAME ...] [--players N ...] [--map NAME ...] [--out-dir DIR]` writes holdout specs (default
+`experiments/specs/audit/<dev name>/`), each on its own fresh reserved seed (the next unused one), plus a
+`generalization.json` skeleton pointing at their default run directories. Variants: the same setting
+(`holdout_boards`); candidate + baseline at a table filled with another opponent (default the expansion
+MCTS `SearchPolicy` and an older Builder: classic `builder` for base, `ExpansionBuilder` for C&K,
+`seafarers_marginal` for Seafarers; skipped when it is the baseline); the other player count (3 <-> 4); for
+Seafarers every other map (random boards where the map has them). Specs failing validation are skipped and
+listed. Nothing runs.
+
+**Generalization report.** `experiments generalization CONFIG [--output DIR] [--no-luck] [--workers N]`
+(default output `work/experiments/generalization/<name>/`, `generalization.md` + `.json`):
+
+```json
+{"name": "port-route-tuned-audit", "candidate": "catan_engine.builder_params:port_route_tuned",
+ "control": "catan_engine.builder_params:tuned_fixed", "luck": true, "cache_dir": "work/luck",
+ "rule": {"metric": "win_raw", "holdout_ci_lower_above": 0.0, "overfit_at_or_below": 0.0},
+ "cells": [{"name": "dev", "axis": "dev", "runs": ["work/experiments/port-route-tuned-4p"]},
+           {"name": "holdout", "axis": "holdout_boards", "runs": ["work/experiments/...-audit-holdout"]},
+           {"name": "mcts", "axis": "opponent:SearchPolicy", "runs": ["..."]},
+           {"name": "3p", "axis": "players:3", "runs": ["..."], "arm_positions": [0], "control_positions": [1]}]}
+```
+
+- Axes: `dev` (where the candidate was developed/selected) and `holdout_boards`, exactly one each, plus any
+  `opponent:<name>`, `players:<n>`, `map:<name>`, `other:<label>`. A cell pools its runs; arm and control
+  default to the top-level `candidate`/`control` (names as `experiments luck` takes them, or lineup
+  positions). Arm and control may sit in different runs on the same boards: records cluster by board key,
+  not by run, so such runs pair.
+- Per cell: raw win-rate difference (arm - control per seat-game) with the board-clustered bootstrap (10000
+  draws, seed 20261006 + cell index, so cells are independent), the luck-adjusted difference (`luck.py`;
+  luck on needs replays that reproduce in this code tree, else use `--no-luck`), final-VP difference,
+  games, boards, and boards shared with the dev cell.
+- Summary: cells where the gain holds (CI lower > 0), null, significantly negative (CI upper < 0); the
+  worst cell; **holdout shrinkage** = holdout effect / dev effect with a percentile CI from the two cells'
+  bootstrap draws (n/a when the dev effect is not positive; no CI when more than 2.5% of dev draws are <= 0;
+  a warning when the holdout shares boards with dev).
+- **Verdict**, printed with its rule in the header (configurable through `rule`, default metric `win_raw`):
+  OVERFIT if the holdout point estimate <= 0; else GENERALIZES if the holdout CI lower bound > 0 and no cell
+  is significantly negative; else FRAGILE. The rule does not look at power: a holdout too small to detect
+  the dev effect gives OVERFIT or FRAGILE by noise, so size it first (at least as many boards as dev).
+
+Smoke check (`experiments/specs/overfit-smoke-{dev,holdout}.json`, 5 boards each, base 4p, `tuned_fixed`
+vs Builder): each runs in ~15 s at 2 workers and the report builds end to end (plumbing only: with 5 boards
+the CIs are about ±30pp). The holdout spec consumed reserved seed 9000000000000 for `tuned_fixed@66ff7dbe6ef2`.

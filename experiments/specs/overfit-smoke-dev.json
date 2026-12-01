@@ -1,0 +1,35 @@
+{
+  "name": "overfit-smoke-dev",
+  "question": "Smoke test of the overfitting audit (docs/EXPERIMENTS.md, Overfitting audit): a tiny 'dev' cell of tuned_fixed vs the Builder on 5 boards of the tuning seed. Plumbing only, not a result.",
+  "primary_metric": "win_rate_excess",
+  "purpose": "dev",
+  "rules": {
+    "scenario": "base",
+    "players": 4,
+    "cities_knights": false,
+    "target_vp": null,
+    "domestic_trade": true,
+    "turn_rule": "paired",
+    "max_steps": 5000
+  },
+  "boards": {
+    "mode": "random",
+    "count": 5,
+    "seed": 20261064
+  },
+  "dice_per_board": 1,
+  "lineup": [
+    "catan_engine.builder_params:tuned_fixed",
+    "builder",
+    "builder",
+    "builder"
+  ],
+  "seating": "all_rotations",
+  "backend": "python",
+  "workers": 2,
+  "record": {
+    "replays": true,
+    "decision_timing": true
+  },
+  "artifacts": []
+}

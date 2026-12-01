@@ -563,8 +563,11 @@ def board_bootstrap(records: list[dict[str, Any]], values: dict[str, Any], *, dr
     return out
 
 
-def luck_adjusted(records: list[dict[str, Any]]) -> dict[str, Any]:
-    """Raw and luck-adjusted arm - control win rate and final VP, ESS multiplier, luck/win correlation."""
+def luck_adjusted(records: list[dict[str, Any]], *, seed: int = BOOTSTRAP_SEED,
+                  keep_draws: bool = False) -> dict[str, Any]:
+    """Raw and luck-adjusted arm - control win rate and final VP, ESS multiplier, luck/win correlation.
+
+    ``keep_draws`` adds ``_draws`` (the bootstrap differences per value, numpy arrays; not JSON)."""
     import numpy as np
     names = [f"{side}_{term}" for side in ("own", "opp") for term in TERMS]
     names = [f for f in names if any(r["features"][f] for r in records)]  # drop all-zero terms (mode lacks them)
@@ -575,7 +578,9 @@ def luck_adjusted(records: list[dict[str, Any]]) -> dict[str, Any]:
         fit = crossfit_adjust(records, outcome, names)
         fits[outcome] = fit
         values[f"{outcome}_raw"], values[f"{outcome}_adj"] = fit["raw"], fit["adjusted"]
-    boot = board_bootstrap(records, values)
+    boot = board_bootstrap(records, values, seed=seed)
+    if keep_draws:
+        result["_draws"] = boot["_boot"]
     for outcome in ("win", "vp"):
         raw, adj = boot[f"{outcome}_raw"], boot[f"{outcome}_adj"]
         gap = boot["_boot"][f"{outcome}_adj"] - boot["_boot"][f"{outcome}_raw"]
