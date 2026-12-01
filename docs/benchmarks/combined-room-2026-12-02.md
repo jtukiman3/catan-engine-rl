@@ -110,9 +110,10 @@ engine's turn counter, which counts player turns.
   pooled), with every per-map CI above 0. This was not ablated, so the extra ~15pp cannot be split between
   the Aqueduct pick and the learned setup. The setup is the likely main source: in Base + C&K the learned
   setup gave +8.7pp and the Aqueduct pick +4.0pp.
-- The setup weights were fitted only on random New Shores boards, yet the gain is largest on Fog Islands
-  (+25.3pp) and also holds on Four Islands. The weights transfer to the other combined maps rather than
-  overfitting New Shores.
+- The setup weights were fitted only on random New Shores boards, yet the bundle's gain is largest on Fog
+  Islands (+25.3pp) and also holds on Four Islands. So the bundle as a whole transfers to the other
+  combined maps. This does not show that the setup weights transfer by themselves: without the ablation,
+  the off-map gain could come from the Aqueduct pick or from an interaction between the two.
 - Games with `all_fixes` seats are shorter (about 95–98 turns against 101–104), so all-fixes seats speed up the game.
 
 ## Not measured / caveats
