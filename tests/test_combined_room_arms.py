@@ -28,11 +28,11 @@ def test_combined_arm_options():
 
 
 def test_combined_arms_play_a_fog_islands_ck_game():
-    env = make_env('fog-islands', 4, cities_knights=True, max_steps=400)
+    env = make_env('fog-islands', 4, cities_knights=True, max_steps=5000)
     observation = env.reset(seed=3)
     seats = [combined_all_fixes(1), combined_seafarers_fixes(2), combined_room_control(3), combined_all_fixes(4)]
     while env.actor is not None:
         actor = env.actor
         observation = env.step(actor, seats[actor].choose_action(observation))['observation']
-    assert env.failed is None
+    assert env.failed is None and env.terminated and not env.truncated
     assert [e['type'] for e in seats[0].log] == ['setup_settlement'] * 2
