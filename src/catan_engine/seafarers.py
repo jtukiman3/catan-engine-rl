@@ -19,7 +19,8 @@ from .model import (
     Board, Building, BuildingKind, Commodity, Edge, EventDie, GameState, Hex, Knight,
     KnightLevel, Resource, Route, RouteKind, Terrain, plain_copy,
 )
-from .seafarers_maps import (GREATER_CATAN_ID, GREATER_CATAN_SUPPLY, greater_catan_hexes, randomize_board,
+from .seafarers_maps import (GREATER_CATAN_ID, GREATER_CATAN_SUPPLY, SEAFARERS_ONLY_SCENARIOS, TREASURE_ISLANDS_ID,
+                             TREASURE_TOKEN_MIX, greater_catan_hexes, randomize_board,
                              relocate_desert, supports_random_board, supports_random_desert, Port, Scenario,
                              build_scenario)
 
@@ -49,6 +50,12 @@ TERRAIN_RESOURCE = {
     Terrain.FIELDS: Resource.GRAIN,
     Terrain.MOUNTAINS: Resource.ORE,
 }
+# The Treasure Islands: what each treasure kind grants (seafarers_maps.TREASURE_TOKEN_MIX holds the mix).
+TREASURE_PICK = (Resource.GRAIN, Resource.WOOL, Resource.BRICK)
+TREASURE_LABELS = {"grain_wool_brick": "1 grain, wool or brick", "any_1": "any 1 resource",
+                   "any_2": "any 2 resources", "free_routes": "2 free roads or ships",
+                   "development": "1 development card", "gold": "a gold field (any 1 resource)"}
+TREASURE_GOLD_COUNTS = {"gold": 1, "any_1": 1, "any_2": 2}
 COMMODITIES = tuple(Commodity)
 COMMODITY_NAMES = tuple(c.name for c in COMMODITIES)
 MATERIALS = RESOURCES + COMMODITIES
@@ -134,6 +141,8 @@ class SeafarersGame:
                  turn_rule: str = "paired", domestic_trade: bool = True, board_seed: int | None = None):
         if type(player_count) is not int or player_count not in (3, 4, 5, 6):
             raise ValueError("CATAN requires 3 to 6 players")
+        if cities_knights and scenario_id in SEAFARERS_ONLY_SCENARIOS:
+            raise ValueError("The Treasure Islands is not yet available with Cities & Knights")
         if any(type(option) is not bool for option in (random_desert, friendly_robber, random_start, domestic_trade)):
             raise ValueError("game options must be true or false")
         if turn_rule not in ("paired", "classic") or (turn_rule == "classic" and player_count < 5):
@@ -239,10 +248,28 @@ class SeafarersGame:
             self.pending_numbering: list[str] = []
             self.numbering_resume_phase = "action"
             self.numbering_resume_actors: list[int] = []
+        if scenario_id == TREASURE_ISLANDS_ID:
+            # Instance state only on this map (other games keep their fingerprints). Tokens are
+            # shuffled face down: 15 lie on the printed chest intersections, the rest form the stack
+            # drawn when a desert or sea space is discovered.
+            tokens = [kind for kind, count in TREASURE_TOKEN_MIX.items() for _ in range(count)]
+            self.rng.shuffle(tokens)
+            chests = self.layout["treasure_chests"]
+            self.treasure_chests: dict[str, str] = dict(zip(chests, tokens))
+            self.treasure_stack: list[str] = tokens[len(chests):]
+            # Found treasures and gold discoveries, resolved one at a time in order: (player, kind).
+            self.treasure_queue: list[tuple[int, str]] = []
+            self.treasure_active: str | None = None
+            # The interrupted phase, actors and Road Building state, restored once the queue is empty.
+            self.treasure_resume: dict[str, Any] | None = None
 
     @property
     def greater_catan(self) -> bool:
         return self.scenario.scenario_id == GREATER_CATAN_ID
+
+    @property
+    def treasure_islands(self) -> bool:
+        return self.scenario.scenario_id == TREASURE_ISLANDS_ID
 
     @property
     def city_limit(self) -> int:
@@ -347,6 +374,15 @@ class SeafarersGame:
                 "pending_hexes": list(self.pending_numbering),
                 "rules_relaxed": (self._number_token_moves()[1] if self.phase == "choose_number_token" else None),
             }
+        if self.treasure_islands:
+            result["treasure_islands"] = {
+                "chests": sorted(self.treasure_chests),
+                "stack_count": len(self.treasure_stack),
+                "resolving": ({"kind": self.treasure_active, "label": TREASURE_LABELS[self.treasure_active],
+                               "player": self.acting_players[0] if self.acting_players else None}
+                              if self.treasure_active else None),
+                "queued": len(self.treasure_queue),
+            }
         if self.cities_knights:
             result.update({
                 "event_die": self.last_event,
@@ -391,6 +427,8 @@ class SeafarersGame:
                 and not (self.phase == "choose_gold" and action["type"] == "choose_gold")):
             raise IllegalAction("classic special building only allows building, knight activation/promotion, or passing")
         handler(player_id, action)
+        if self.treasure_islands:
+            self._treasure_tick()
         self._update_awards()
         self._check_winner(self.current_player)
 
@@ -497,6 +535,8 @@ class SeafarersGame:
         if self.phase == "choose_aqueduct":
             return [{"type": "choose_aqueduct", "resource": r.name}
                     for r in RESOURCES if self.bank[r] > 0]
+        if self.phase == "choose_treasure":
+            return [{"type": "choose_treasure", "resource": r.name} for r in TREASURE_PICK if self.bank[r] > 0]
         if self.phase == "choose_city_loss":
             return [{"type": "choose_city_loss", "vertex": v}
                     for v, b in self.board.buildings.items()
@@ -782,7 +822,7 @@ class SeafarersGame:
             raise IllegalAction("illegal setup route")
         # Setup predates normal turns, including player zero's first turn.
         self.board.routes[edge] = Route(pid, kind, -1)
-        gold = self._discover_from_ship(pid, edge) if kind is RouteKind.SHIP else 0
+        gold = self._discover_from_ship(pid, edge) if kind is RouteKind.SHIP and not self.treasure_islands else 0
         self.setup_index += 1
         self.pending_setup_vertex = None
         if self.setup_index == len(self.setup_order):
@@ -797,6 +837,8 @@ class SeafarersGame:
         if gold:
             self._begin_discovery_gold(pid, gold)
         self._number_new_land(pid, edge)
+        if self.treasure_islands:
+            self._treasure_after_route(pid, edge, setup=True)
 
     def _act_roll(self, pid: int, a: dict[str, Any]) -> None:
         self._require_phase("roll")
@@ -1156,14 +1198,17 @@ class SeafarersGame:
             self.free_routes -= 1
         else:
             self._pay(self.players[pid], cost)
-        self.board.routes[edge] = Route(pid, kind, self.turn)
-        gold = self._discover_from_ship(pid, edge) if kind is RouteKind.SHIP else 0
+        # Free routes from a treasure found in setup keep setup timing (movable on the first turn).
+        self.board.routes[edge] = Route(pid, kind, -1 if self._treasure_in_setup() else self.turn)
+        gold = self._discover_from_ship(pid, edge) if kind is RouteKind.SHIP and not self.treasure_islands else 0
         if self.phase == "road_building" and (not self.free_routes or not any(x["type"] == "build_route" for x in self._legal_actions(pid))):
             self.phase = self.resume_phase
             self.free_route_kind = None
         if gold:
             self._begin_discovery_gold(pid, gold)
         self._number_new_land(pid, edge)
+        if self.treasure_islands:
+            self._treasure_after_route(pid, edge)
 
     def _act_finish_road_building(self, pid: int, a: dict[str, Any]) -> None:
         self._require_phase("road_building")
@@ -1179,7 +1224,8 @@ class SeafarersGame:
         route = self.board.routes.pop(source)
         self.board.routes[target] = route
         self.moved_ship_this_turn = True
-        gold = self._discover_from_ship(pid, target)
+        # The Treasure Islands discovers only when a route is built, never when a ship moves.
+        gold = 0 if self.treasure_islands else self._discover_from_ship(pid, target)
         if gold:
             self._begin_discovery_gold(pid, gold)
         self._number_new_land(pid, target)
@@ -1983,6 +2029,116 @@ class SeafarersGame:
                 gold += 1
             self.public_log.append(f"Player {pid + 1} discovered {terrain.name.lower()}.")
         return gold
+
+    # ---------- The Treasure Islands ----------
+
+    def _treasure_in_setup(self) -> bool:
+        """Whether the treasure being resolved was found by a setup route."""
+        return bool(getattr(self, "treasure_resume", None) and self.treasure_resume.get("setup"))
+
+    def _treasure_after_route(self, pid: int, edge_id: str, *, setup: bool = False) -> None:
+        """A built road or ship discovers face-down spaces at its endpoints and takes chest treasures there.
+
+        Terrain pays its card at once (its number token was drawn face down from the supply into
+        ``fog_truth``); a gold choice, desert/sea stack draws and chest treasures join ``treasure_queue``.
+        """
+        before = set(self.discovered_fog)
+        self._discover_from_ship(pid, edge_id)
+        for hex_id in sorted(self.discovered_fog - before):
+            terrain = self.board.hexes[hex_id].terrain
+            if terrain is Terrain.GOLD:
+                self.treasure_queue.append((pid, "gold"))
+            elif terrain in (Terrain.SEA, Terrain.DESERT):
+                if self.treasure_stack:
+                    kind = self.treasure_stack.pop(0)
+                    self.public_log.append(f"Player {pid + 1} drew a treasure from the stack: {TREASURE_LABELS[kind]}.")
+                    self.treasure_queue.append((pid, kind))
+                else:
+                    self.public_log.append("The treasure stack is empty.")
+        edge = self.board.edges[edge_id]
+        for vertex in sorted({edge.a, edge.b}):
+            kind = self.treasure_chests.pop(vertex, None)
+            if kind is not None:
+                self.public_log.append(f"Player {pid + 1} found a treasure: {TREASURE_LABELS[kind]}.")
+                self.treasure_queue.append((pid, kind))
+        self._treasure_advance(setup=setup)
+
+    def _treasure_tick(self) -> None:
+        """After every action: a finished treasure choice leaves the placeholder phase ``treasure``."""
+        if self.treasure_active is not None:
+            if self.phase != "treasure":
+                return
+            self.treasure_active = None
+        self._treasure_advance()
+
+    def _treasure_advance(self, *, setup: bool = False) -> None:
+        """Start the next queued treasure; once none is left, restore the interrupted phase."""
+        if self.treasure_active is not None or self.winner is not None:
+            return
+        while self.treasure_queue:
+            pid, kind = self.treasure_queue.pop(0)
+            if self.treasure_resume is None:
+                self.treasure_resume = {"phase": self.phase, "actors": list(self.acting_players),
+                                        "free_routes": self.free_routes, "free_route_kind": self.free_route_kind,
+                                        "resume_phase": self.resume_phase, "setup": setup}
+            if self._treasure_start(pid, kind):
+                self.treasure_active = kind
+                return
+        if self.treasure_resume is not None:
+            resume, self.treasure_resume = self.treasure_resume, None
+            self.phase, self.acting_players = resume["phase"], list(resume["actors"])
+            self.free_routes, self.free_route_kind = resume["free_routes"], resume["free_route_kind"]
+            self.resume_phase = resume["resume_phase"]
+
+    def _treasure_start(self, pid: int, kind: str) -> bool:
+        """Apply one treasure. True when it waits for ``pid``'s choice, which ends in phase ``treasure``."""
+        player = self.players[pid]
+        if kind in TREASURE_GOLD_COUNTS:
+            if not any(self.bank.values()):
+                self.public_log.append("The bank has no resources to give.")
+                return False
+            # Treasures never overlap production choices, so the gold queue holds only this choice.
+            self.pending_gold = {pid: TREASURE_GOLD_COUNTS[kind]}
+            self.gold_resume_phase, self.gold_resume_actors = "treasure", [pid]
+            self.phase, self.acting_players = "choose_gold", [pid]
+            return True
+        if kind == "grain_wool_brick":
+            if not any(self.bank[r] for r in TREASURE_PICK):
+                self.public_log.append("The bank has no grain, wool or brick to give.")
+                return False
+            self.phase, self.acting_players = "choose_treasure", [pid]
+            return True
+        if kind == "free_routes":
+            owned = Counter(r.kind for r in self.board.routes.values() if r.owner == pid)
+            count = min(2, 30 - owned[RouteKind.ROAD] - owned[RouteKind.SHIP])
+            saved = (self.phase, list(self.acting_players), self.free_routes, self.free_route_kind, self.resume_phase)
+            self.free_routes, self.free_route_kind, self.resume_phase = count, None, "treasure"
+            self.phase, self.acting_players = "road_building", [pid]
+            if count and any(a["type"] == "build_route" for a in self._legal_actions(pid)):
+                return True
+            # No legal placement: the free routes are forfeited.
+            self.phase, self.acting_players, self.free_routes, self.free_route_kind, self.resume_phase = saved
+            self.public_log.append(f"Player {pid + 1} has nowhere to build the free routes.")
+            return False
+        if kind == "development":
+            if self.development_deck:
+                # Found in setup, the card predates the first turn and is playable on it.
+                (player.development if self._treasure_in_setup() else player.new_development).append(
+                    self.development_deck.pop())
+            else:
+                self.public_log.append("The development deck is empty.")
+            return False
+        raise ValueError(f"unknown treasure {kind!r}")  # pragma: no cover - the mix holds known kinds only
+
+    def _act_choose_treasure(self, pid: int, a: dict[str, Any]) -> None:
+        self._require_phase("choose_treasure")
+        resource = self._resource(a.get("resource"))
+        if resource not in TREASURE_PICK or not self.bank[resource]:
+            raise IllegalAction("choose grain, wool or brick that the bank still has")
+        self.bank[resource] -= 1
+        self.players[pid].resources[resource] += 1
+        self.public_log.append(f"Player {pid + 1} took 1 {resource.name.lower()} from the treasure.")
+        self.phase = "treasure"
 
     # ---------- Greater Catan depletion rule ----------
 

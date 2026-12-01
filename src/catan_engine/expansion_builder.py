@@ -67,10 +67,13 @@ _FOG18 = dict(sea=3, gold=3, hills=2, forest=2, pasture=2, fields=2, mountains=3
 _FOG_NUMBERS_3P = (3, 3, 4, 5, 6, 8, 9, 10, 11, 12)
 _FOG_NUMBERS_4P = (3, 4, 5, 6, 8, 9, 10, 11, 11, 12)
 _FOG_NUMBERS_56P = (2, 2, 3, 3, 4, 5, 5, 6, 8, 9, 10, 11, 11, 12)
+_TREASURE15 = dict(sea=3, desert=2, gold=2, fields=2, hills=2, mountains=2, pasture=1, forest=1)
+_TREASURE_NUMBERS = (2, 3, 4, 4, 5, 6, 9, 10, 10, 11)
 FOG_POOLS = {
     ('fog-islands', 3): (_FOG12, _FOG_NUMBERS_3P), ('fog-islands', 4): (_FOG12, _FOG_NUMBERS_4P),
     ('fog-islands', 5): (_FOG18, _FOG_NUMBERS_56P), ('fog-islands', 6): (_FOG18, _FOG_NUMBERS_56P),
     ('oceania', 3): (_FOG12, _FOG_NUMBERS_3P), ('oceania', 4): (_FOG12, _FOG_NUMBERS_4P),
+    ('treasure-islands', 3): (_TREASURE15, _TREASURE_NUMBERS), ('treasure-islands', 4): (_TREASURE15, _TREASURE_NUMBERS),
 }
 DISCOVERY_CARD = 0.5  # score units of one discovery card: a paid ship (2 cards) is charged 1
 # C&K knight effort (docs/benchmarks/ck-leaks-2026-11-25.md). 'own': knights only chase own cities (active
@@ -916,6 +919,11 @@ class _Context:
             return (6 - abs(7 - a['number'])) * (stake(a['destination_hex']) - stake(a['hex']))
         if t in ('reject_trade', 'cancel_trade'):
             return 0
+        if t == 'choose_treasure':
+            # The Treasure Islands' grain/wool/brick treasure: the resource that best advances the targets.
+            r = a['resource']
+            return (0.1 + self.target_value({**self.hand, r: self.hand.get(r, 0) + 1})
+                    + 1e-9 / (1 + self.hand.get(r, 0)))
         if t == 'choose_aqueduct' and self.need_aqueduct:
             r = a['resource']
             # Ties go to the resource held least. The tie-break (< 1e-9) stays below any target gain for weights

@@ -9,8 +9,9 @@ for the four printed Seafarers maps are transcribed from scenarios 1–4 in the 
 [Catan: Seafarers rules (2021 PDF)](https://www.catan.com/sites/default/files/2021-06/catan-seafarers_2021_rule_book_201201.pdf).
 
 The accepted IDs are `base`, `new-shores`, `four-islands`,
-`through-the-desert`, `fog-islands`, `oceania`, and `greater-catan` (see
-[Greater Catan](#greater-catan) below). The optional seed controls
+`through-the-desert`, `fog-islands`, `oceania`, `greater-catan` (see
+[Greater Catan](#greater-catan) below) and `treasure-islands` (see
+[The Treasure Islands](#the-treasure-islands)). The optional seed controls
 the shuffle of harbor token types. On discovery maps it also controls the two
 face-down stacks; it never changes printed face-up terrain or numbers. A `Port`
 has two coastal vertex IDs, a ratio, and either a resource or `None` for a
@@ -164,6 +165,78 @@ native servers) raises a clear `ValueError`. Native servers omit the map from
 `/api/scenarios`; Python servers list it as “Greater Catan”.
 HD-2D shows numbers but not the “?” and depleted markers drawn in 2D.
 
+## The Treasure Islands
+
+Scenario 1 of the same TD&A rulebook (pp. 3–4), for 3 and 4 players, Seafarers
+only (id `treasure-islands`). `build_scenario` refuses 5–6 players;
+`SeafarersGame` and rooms refuse Cities & Knights (the C&K combination, 16/17 VP
+and progress-card treasures, is not implemented yet). Python rules only: the
+native backend refuses it, and test-case snapshots (`export_snapshot`) refuse
+the map. Room journals (saves) keep its treasure state.
+
+**Transcribed from the rulebook** (p. 3 table and diagram, p. 4 rules):
+
+- Same layout at 3 and 4 players. Pointy (row, half-column) cells in rows of
+  7-8-9-8-9-8-7 (`treasure_islands_cells`): 19 home hexes, 15 gray treasure
+  spaces, 22 sea. The pirate's “x” is the frame sea left of row 3, `(3, -1)`,
+  in the outer sea ring. Robber on the home desert; both play.
+- Home island: forest 4, hills 3, mountains 3, fields 4, pasture 4, desert 1,
+  “built according to the base game rules”: seeded terrain and the 18 base
+  tokens shuffled until no 6/8 touch (salt `treasure-islands-home-v1`).
+- Treasure islands, face down (fog): forest 1, hills 2, mountains 2, fields 2,
+  pasture 1, desert 2, gold 2, sea 3. Number supply 2, 3, 4, 4, 5, 6, 9, 10,
+  10, 11, exactly one per terrain tile, so drawing on discovery is the same as
+  pairing a shuffled token with each face-down tile up front (`fog_truth`).
+- 9 harbors on the printed home-coast edges, 15 treasure-chest intersections
+  (`layout["treasure_chests"]`), 20 treasure tokens: 15 on the chests, 5 in a
+  face-down stack. Setup: 2 settlements on the home island, each with a road or,
+  on the coast, a ship. Target 15 VP (3 players) or 14 (4 players), on your turn.
+- **Discovery.** Building a road or ship with an endpoint on a corner of a
+  face-down space turns it up. Terrain gets its token and pays the builder one
+  card (gold: any one, via `choose_gold`). Desert or sea: the builder draws the
+  top stack treasure and resolves it (empty stack: nothing).
+- **Treasures.** Building a road or ship with an endpoint on a chest takes and
+  resolves it at once: one grain, wool or brick (phase `choose_treasure`, action
+  `choose_treasure` with `resource`); any 1 or any 2 resources (`choose_gold`
+  with `count`); 2 free roads/ships (`road_building`); 1 development card
+  (deck empty: nothing). A short bank gives what it has.
+- **Special VP.** A 1 VP chit for a player's first settlement on each treasure
+  island (`bonus_points` 1; shown as “New island bonus”).
+
+**Interpretations and adaptations** (not claimed as printed fact):
+
+- *Treasure mix.* The rulebook names the five kinds but not their counts; four of
+  each, in one table (`TREASURE_TOKEN_MIX`) so it can change.
+- *Islands* are the connected discovered land outside the home island (the usual
+  fog regions); 20 chits in the box allow several per player.
+- *Moving a ship* never discovers or takes a treasure: the rule says “build”.
+  Setup routes, paid routes and free routes (Road Building card or treasure) do.
+- *Order.* One build can discover several spaces and reach a chest. Its gold
+  choices, stack draws and chest treasures queue in hex-ID order, chest last, and
+  resolve one at a time (`treasure_queue`); free routes can take further
+  treasures, which join the end of the queue. Afterwards the interrupted phase
+  resumes: setup, action, or a Road Building card's remaining route.
+- *Free routes* follow Road Building: each must be legal, the player may stop
+  early, and with no legal placement the rest is forfeited. They may be built
+  during setup if a setup route takes the treasure.
+- *Harbor types* are not legible in the diagram: the 5 special and 4 generic
+  tokens are seeded over the printed edges, as on Greater Catan.
+- *Development-card treasure* goes to the new cards (playable from next turn), as
+  a bought card does; one found in setup is playable on the first turn, and
+  free routes from a setup treasure count as setup pieces (movable on turn one).
+
+**Uncertain transcription spots** (checked by overlaying the grid on the
+220 dpi page render, `work/treasure-islands-20261201/compare.png`): harbor
+icons sit between coast edges, so each was assigned to the nearest coast edge
+midpoint (23–38 px away at 220 dpi); a neighboring edge on the same hex is the
+plausible alternative for any of them. The bottom-center chest is drawn 14 px
+off the bottom corner of gray `(6, 8)`; every other chest is within 6 px of its
+corner.
+
+**Bots.** The room Builder plays it: gold and any-N picks by its gold rule, the
+grain/wool/brick pick by need (as the Aqueduct choice), free routes by its route
+scoring; its fog odds use this map's face-down stack. No tuning was done.
+
 ## Next map candidates (assessed 19 October 2026)
 
 Sources: the TD&A rulebook text above (scenarios 1, 2 and 4) and the 2021
@@ -173,7 +246,7 @@ Greater Catan's have not been transcribed.
 | Candidate | Rules already here | New rules needed | Verdict |
 | --- | --- | --- | --- |
 | **New World** (Seafarers 9) | ships, robber and pirate, harbors, per-island bonus, seeded boards, setup on any island (Four Islands) | random 42-hex map (19 sea, 23 land, no desert or gold) with 23 tokens and no adjacent 6/8 (redraw, else swap); 1 VP once per foreign island, 16 chits, target 12; robber and pirate start on the frame and enter play when first moved; frame shape from the p. 31 diagram. **Harbors are a setup step**: players in turn place 9 face-down-shuffled harbors on land/sea or land/frame edges, which needs a UI step or a deliberate automated adaptation | **Recommended next**; no new in-game mechanic, but harbor placement is new setup |
-| The Treasure Islands (TD&A 1) | Greater Catan's token supply, fog discovery, island bonus (1 VP chit), Road Building, dev cards | treasure tokens (resources, choice, 2 free routes, dev/progress card), printed layout and token mix | Good second; needs the map pages |
+| ~~The Treasure Islands (TD&A 1)~~ | — | — | **Done** (Seafarers only, 1 December 2026; see [above](#the-treasure-islands)); the C&K combination remains |
 | Into the Unknown (TD&A 2) | discovery, token supply | keep-or-reveal treasures with hand-limit, harbor and VP effects; third setup settlement; no pirate | Larger |
 | The Forgotten Tribe (Seafarers 5) | ships, harbors, robber and pirate | 8 VP chits, 4 dev cards and 6 harbors on marked coast edges, claimed by building or moving a ship onto that edge; claimed harbors are placed by the player at a coastal settlement (no adjacent harbors) or held; no settling or robber on the small islands; robber never returns to its starting desert; target 13 | New mechanic |
 | Cloth for Catan (Seafarers 6) | ships, robber and pirate | third setup settlement; 8 numbered villages with 5 cloth each pay cloth when rolled to connected players (2 cloth = 1 VP); connected routes are closed to moving; pirate locked until connected and may steal cloth; no Longest Trade Route VP | New mechanic |

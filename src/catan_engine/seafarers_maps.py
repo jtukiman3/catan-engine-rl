@@ -638,7 +638,7 @@ def _through_desert(players: int, seed: int | None) -> Scenario:
 GREATER_CATAN_ID = "greater-catan"
 GREATER_CATAN_SALT = "greater-catan-tiles-v1"
 # Maps whose rules the native (Rust) engine does not implement; it refuses them.
-NATIVE_UNSUPPORTED_SCENARIOS = frozenset({GREATER_CATAN_ID})
+NATIVE_UNSUPPORTED_SCENARIOS = frozenset({GREATER_CATAN_ID, "treasure-islands"})
 _GT, _GH, _GM, _GW, _GP, _GD, _GS = (Terrain.FOREST, Terrain.HILLS, Terrain.MOUNTAINS, Terrain.FIELDS,
                                      Terrain.PASTURE, Terrain.DESERT, Terrain.SEA)
 # Treasures, Dragons & Adventurers (2021) p.8-9 component tables.
@@ -781,6 +781,91 @@ def greater_catan_hexes(scenario: Scenario) -> tuple[frozenset[str], frozenset[s
             frozenset(hid for hid, mark in marks.items() if mark == "new"))
 
 
+TREASURE_ISLANDS_ID = "treasure-islands"
+TREASURE_ISLANDS_SALT = "treasure-islands-home-v1"
+# Treasures, Dragons & Adventurers (2021) scenario 1, pp.3-4, transcribed from the p.3 diagram.
+# Pointy (row, half-column) cells; rows 0-6 hold 7, 8, 9, 8, 9, 8, 7 spaces (19 home + 15 gray + 22 sea).
+_TI_STARTS, _TI_LENGTHS = (2, 1, 0, 1, 0, 1, 2), (7, 8, 9, 8, 9, 8, 7)
+_TI_HOME = frozenset({(0, 6), (0, 8), (0, 10), (1, 5), (1, 7), (1, 9), (1, 11), (2, 4), (2, 6), (2, 8), (2, 10),
+                      (2, 12), (3, 5), (3, 7), (3, 9), (3, 11), (4, 6), (4, 8), (4, 10)})
+_TI_GRAY = frozenset({(0, 2), (0, 14), (1, 1), (1, 15), (3, 1), (3, 15), (4, 0), (4, 16), (5, 3), (5, 13),
+                      (6, 2), (6, 6), (6, 8), (6, 10), (6, 14)})
+# Harbors as (row, half-column, side) on the home coast; sides 0-5 run SE, SW, W, NW, NE, E.
+# Their 2:1 / 3:1 types are not legible in the diagram, so the 5 special + 4 generic tokens stay seeded.
+_TI_PORTS = ((0, 6, 4), (0, 10, 4), (1, 5, 3), (1, 11, 5), (2, 4, 2), (3, 11, 5), (3, 5, 1), (4, 6, 0), (4, 10, 0))
+# The 15 treasure-chest intersections as (row, half-column, corner) of a board or sea-ring space;
+# corners 0-5 run lower-right, bottom, lower-left, upper-left, top, upper-right.
+_TI_CHESTS = ((-1, 1, 0), (0, 0, 1), (2, 0, 0), (4, 0, 0), (5, 1, 1), (6, 2, 0), (5, 5, 1), (6, 8, 1),
+              (5, 11, 1), (6, 12, 0), (5, 15, 1), (4, 14, 0), (2, 14, 0), (0, 16, 1), (-1, 13, 0))
+# The pirate's "x" is the frame sea left of row 3, part of the outer sea ring.
+_TI_PIRATE = (3, -1)
+TREASURE_ISLANDS_HOME_TERRAINS = (_GT,) * 4 + (_GH,) * 3 + (_GM,) * 3 + (_GW,) * 4 + (_GP,) * 4 + (_GD,)
+TREASURE_ISLANDS_TILES = ((_GT,) + (_GH,) * 2 + (_GM,) * 2 + (_GW,) * 2 + (_GP,) + (_GD,) * 2
+                          + (Terrain.GOLD,) * 2 + (_GS,) * 3)
+# The treasure islands' face-down number token supply (one per terrain tile, so it is used up exactly).
+TREASURE_ISLANDS_NUMBERS = (2, 3, 4, 4, 5, 6, 9, 10, 10, 11)
+TREASURE_ISLANDS_TARGET = {3: 15, 4: 14}
+# The 20 treasure tokens. The rulebook names the five kinds but not how many of each:
+# DECISION (documented in docs/SEAFARERS_MAPS.md) four of each. Change the mix here only.
+TREASURE_TOKEN_MIX = {"grain_wool_brick": 4, "any_1": 4, "any_2": 4, "free_routes": 4, "development": 4}
+TREASURE_ON_BOARD = 15
+
+
+def treasure_islands_cells() -> dict[str, Any]:
+    """Pointy (row, half-column) cells: home island, gray treasure-island area, sea, and the pirate start."""
+    rows = {(q, start + 2 * i) for q, (start, length) in enumerate(zip(_TI_STARTS, _TI_LENGTHS))
+            for i in range(length)}
+    return {"home": set(_TI_HOME), "gray": set(_TI_GRAY), "sea": rows - _TI_HOME - _TI_GRAY,
+            "pirate": _TI_PIRATE, "chests": _TI_CHESTS, "ports": _TI_PORTS}
+
+
+def treasure_islands_home(seed: int | None) -> dict[tuple[int, int], tuple[Terrain, int | None]]:
+    """The home island built by the base-game rules: seeded terrain, then the 18 base tokens
+    shuffled until no 6/8 touch (the algorithm of the random base board)."""
+    rng = _board_rng(seed, TREASURE_ISLANDS_SALT) if seed is not None else random.Random()
+    cells = sorted(_TI_HOME)
+    terrains = list(TREASURE_ISLANDS_HOME_TERRAINS)
+    rng.shuffle(terrains)
+    productive = [pos for pos, terrain in zip(cells, terrains) if terrain is not _GD]
+    numbers = list(_BASE_DISCS)
+    for _ in range(10000):
+        rng.shuffle(numbers)
+        red = [pos for pos, n in zip(productive, numbers) if n in (6, 8)]
+        if all(_hex_distance(a, b) > 1 for i, a in enumerate(red) for b in red[i + 1:]):
+            break
+    else:  # pragma: no cover - 10000 shuffles always find one
+        raise ValueError("could not generate a non-touching red-token layout")
+    tokens = dict(zip(productive, numbers))
+    return {pos: (terrain, tokens.get(pos)) for pos, terrain in zip(cells, terrains)}
+
+
+def _treasure_islands(players: int, seed: int | None) -> Scenario:
+    cells = treasure_islands_cells()
+    specs = treasure_islands_home(seed)
+    scenario = _assemble_custom(
+        TREASURE_ISLANDS_ID, "The Treasure Islands", players, seed, cells["home"] | cells["gray"] | cells["sea"],
+        specs, {"main": set(cells["home"])}, start_regions=frozenset({"main"}),
+        target_score=TREASURE_ISLANDS_TARGET[players], bonus_points=1, port_count=9,
+        port_regions=frozenset({"main"}), pirate_position=cells["pirate"], fog_positions=set(cells["gray"]),
+        fog_terrains=TREASURE_ISLANDS_TILES, fog_numbers=TREASURE_ISLANDS_NUMBERS,
+        port_anchors=cells["ports"], pointy=True, sea_ring=True)
+    hexes = scenario.board.hexes
+    chests = []
+    for q, r, corner in cells["chests"]:
+        chests.append(hexes[f"h_q{q}_r{r}"].vertices[corner])
+    scenario.layout["treasure_chests"] = sorted(chests)
+    for pos in cells["home"] | cells["gray"]:
+        scenario.layout["hexes"][f"h_q{pos[0]}_r{pos[1]}"]["treasure_islands"] = "home" if pos in cells["home"] else "gray"
+    return scenario
+
+
+def treasure_islands_hexes(scenario: Scenario) -> tuple[frozenset[str], frozenset[str]]:
+    """(home-island hexes, gray treasure-island spaces) of a Treasure Islands scenario."""
+    marks = {hid: h.get("treasure_islands") for hid, h in scenario.layout["hexes"].items()}
+    return (frozenset(hid for hid, mark in marks.items() if mark == "home"),
+            frozenset(hid for hid, mark in marks.items() if mark == "gray"))
+
+
 def supports_random_desert(scenario_id: str, players: int) -> bool:
     return (scenario_id == "base" and players in (3, 4)) or (scenario_id == "new-shores" and players == 4)
 
@@ -912,15 +997,19 @@ def randomize_board(scenario: Scenario, board_seed: int) -> None:
 
 def build_scenario(scenario_id: str, player_count: int, seed: int | None = None) -> Scenario:
     if scenario_id not in {"base", "new-shores", "four-islands", "through-the-desert", "oceania", "fog-islands",
-                           GREATER_CATAN_ID}:
+                           GREATER_CATAN_ID, TREASURE_ISLANDS_ID}:
         raise ValueError(f"unknown Seafarers scenario: {scenario_id!r}")
-    if type(player_count) is not int or player_count not in ({3, 4} if scenario_id in ("oceania", GREATER_CATAN_ID)
+    if type(player_count) is not int or player_count not in ({3, 4} if scenario_id in THREE_FOUR_PLAYER_SCENARIOS
                                                              else {3, 4, 5, 6}):
         raise ValueError("Oceania requires 3 or 4 players" if scenario_id == "oceania"
                          else "Greater Catan has official rules for 3 or 4 players only" if scenario_id == GREATER_CATAN_ID
+                         else "The Treasure Islands has official rules for 3 or 4 players only"
+                         if scenario_id == TREASURE_ISLANDS_ID
                          else "this map supports 3 to 6 players")
     if scenario_id == GREATER_CATAN_ID:
         return _greater_catan(player_count, seed)
+    if scenario_id == TREASURE_ISLANDS_ID:
+        return _treasure_islands(player_count, seed)
     if scenario_id == "base":
         return _base(player_count, seed)
     if player_count >= 5:
@@ -944,4 +1033,11 @@ SCENARIO_METADATA = (
     {"id": "fog-islands", "title": "The Fog Islands", "player_counts": (3, 4, 5, 6), "target_score": 12},
     # Python rules only: the native backend rejects it (rust_backend.NATIVE_UNSUPPORTED_SCENARIOS).
     {"id": GREATER_CATAN_ID, "title": "Greater Catan", "player_counts": (3, 4), "target_score": 18},
+    # Python rules only, Seafarers only (no Cities & Knights yet). 15 VP at 3 players, 14 at 4.
+    {"id": TREASURE_ISLANDS_ID, "title": "The Treasure Islands", "player_counts": (3, 4), "target_score": 14,
+     "target_scores": {3: 15, 4: 14}},
 )
+# Maps without official 5-6 player rules.
+THREE_FOUR_PLAYER_SCENARIOS = frozenset({"oceania", GREATER_CATAN_ID, TREASURE_ISLANDS_ID})
+# Maps whose Cities & Knights combination is not implemented.
+SEAFARERS_ONLY_SCENARIOS = frozenset({TREASURE_ISLANDS_ID})
