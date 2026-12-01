@@ -144,7 +144,7 @@ Report: `work/.../r/REPORT.md` (commit 8b566b7, 11 min, peak 2 GB). Δwin vs Bui
 - Codex's review of the older files flagged a sklearn L1 configuration issue and Monopoly afterstates in the bank. Neither affects these
   results: sklearn 1.9 takes the L1 branch, and no bank position involves Monopoly.
 
-## Robustness of graph compression (R part 2, provisional)
+## Robustness of graph compression (R part 2, provisional; superseded by converged R3 below)
 
 Graph variants through the same harness (commit 2f99092, report `work/.../r-graph/REPORT.md`). R3/R4 used 10 bootstrap retrains
 on 800 games, with pls_d2/logit_56 rerun on the same games. Projected arm:
@@ -163,6 +163,50 @@ on 800 games, with pls_d2/logit_56 rerun on the same games. Projected arm:
   graph did; PLS-d2 is still the most stable at equal mean (agreement +.22 over g_b56_bneck2).
 - **Caveat: under-trained.** Each graph fit got 450 steps × 64, about 4% of G1's training. Treat this as provisional until the
   converged rerun (overnight 2026-11-30 → 12-01, `work/.../r5/`).
+
+## Overnight R5 + converged R3 (2026-12-01)
+
+Chain from commit 761c727, finished 07:13 with every stage at exit 0. Report: `work/.../r5/REPORT.md`. This supersedes the provisional part-2 graph rows.
+
+**Converged R3** (graph fits trained to val early stopping, 6 bootstrap retrains on 800 games; projected arm):
+
+| arm | mean Δwin | pick agreement | CVaR10 |
+|---|---|---|---|
+| g_full | +0.008 | .373 | .224 |
+| g_bneck2 (2-number readout) | +0.013 | .465 | .224 |
+| g_depth1 | +0.001 | .296 | .273 |
+| g_b56_bneck2 | +0.019 | .598 | .204 |
+| pls_d2 | **+0.027** | **.941** | **.167** |
+| logit_56 | +0.022 | .655 | .178 |
+
+- Once trained properly, **bandwidth compression in the graph adds stability**: bottleneck-2 vs full gives +.09 agreement [+.05, +.14]
+  at an equal mean. This reverses the under-trained part-2 result. **Locality compression (1 layer) loses stability** (−.08).
+  PLS-d2 is again the most stable and has the best mean.
+
+**R5a, opponent shift** (train on bbb, test on bwr = Builder + weighted + random seats). bwr labels are easy, because the Builder seat nearly always wins,
+so the absolute log loss falls for every arm. Compare arms on bwr log loss directly:
+- raw 743 fields .347 against logistic-56 .087: the raw model is **not** robust to the new opponents (−.26 [−.30, −.22]).
+- **Compression beyond Builder-56 hurts under shift:** PLS-d2 .146 against logistic-56 .087 (+.059 [+.056, +.061]); g_bneck2 against g_full +.053.
+  The two dimensions PLS keeps are the ones that predict Builder-vs-Builder outcomes, so they miss what separates weak opponents.
+- Graph-arm differences on bwr are the same size as the **seed** difference (G1 s1 − s0 = −.046), so the graph pairs are inconclusive.
+
+**R5b, cross-mode transfer of the Base-trained graph** (≤ 800 games per mode; zero-shot uses an intercept recalibration):
+- Zero-shot transfer is weak. It never beats the mode's own-VP logistic. Against a constant it gains .04 on C&K (CI includes 0), and on Seafarers
+  g_full is *worse* than a constant (+.070).
+- **The 1-layer graph transfers best in all three modes:** C&K .515 against .524 for g_full, Seafarers .530 against .631, combined .459 against .513 (the last is
+  −.095 against a constant [−.150, −.044]). That fits the locality argument: a smaller receptive field carries fewer Base-specific patterns.
+  This is one seed, with no paired CI.
+- Fine-tuning from Base beats scratch only on Seafarers at n = 640 (g_full −.032, depth1 −.030, CI excludes 0); elsewhere it is ≈ 0.
+  Only 34 of 144 curve fits finished (1 seed; n = 100/640), so there is no small-n curve.
+
+**Synthesis for the theory.**
+1. Compression reduces **variance**: decisions are more stable across data resamples at an equal or better mean. This is supported for PLS-d2 over
+   logistic-56 and for the graph bottleneck over the full graph.
+2. Compression does **not** buy robustness to **shift** by itself. Under the opponent shift, the most compressed models lose most, because the
+   dropped directions matter in the new distribution. That is the bias term of the bound, as predicted when the shift moves signal into
+   dropped dimensions. The robust step is raw → Builder-56, which removes noisy, non-transferable fields.
+3. Different kinds of compression transfer differently: locality (1 layer) transfers best across modes but is the least stable within Base.
+   Bandwidth (bottleneck) is the reverse.
 
 ## Next steps
 
