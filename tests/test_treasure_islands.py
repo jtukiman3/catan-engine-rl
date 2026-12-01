@@ -505,6 +505,27 @@ def test_setup_free_routes_treasure_then_next_player_places():
     for _ in range(2):
         g.act(0, next(a for a in g.view(0)["legal_actions"] if a["type"] == "build_route"))
     assert g.phase == "setup_settlement" and g.acting_players == [1] and g.current_player == 1
+    # Setup timing (Codex review): the free routes count as setup pieces, movable on the first turn.
+    assert {r.built_turn for r in g.board.routes.values()} == {-1}
+    assert g.treasure_resume is None
+
+
+def test_setup_development_treasure_is_playable_on_the_first_turn():
+    g = SeafarersGame(TI, 4, 2)
+    vertex = next(a["vertex"] for a in g.view(0)["legal_actions"])
+    g.act(0, {"type": "setup_settlement", "vertex": vertex})
+    edge = g.view(0)["legal_actions"][0]["edge"]
+    far = g.board.edges[edge].other(vertex)
+    g.treasure_chests[far] = "development"
+    for hid in fog_at(g, far):
+        g.fog_truth[hid] = (Terrain.SEA, None)
+    g.treasure_stack = []
+    g.act(0, g.view(0)["legal_actions"][0])
+    assert len(g.players[0].development) == 1 and not g.players[0].new_development
+    # In play, a found card waits for the next turn like a bought one.
+    g2, _, e2 = chest_game(kind="development")
+    build(g2, 0, e2, RouteKind.SHIP)
+    assert not g2.players[0].development and len(g2.players[0].new_development) == 1
 
 
 # ---------- special victory points and winning ----------

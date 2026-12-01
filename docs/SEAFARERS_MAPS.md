@@ -222,7 +222,8 @@ the map. Room journals (saves) keep its treasure state.
 - *Harbor types* are not legible in the diagram: the 5 special and 4 generic
   tokens are seeded over the printed edges, as on Greater Catan.
 - *Development-card treasure* goes to the new cards (playable from next turn), as
-  a bought card does.
+  a bought card does; one found in setup is playable on the first turn, and
+  free routes from a setup treasure count as setup pieces (movable on turn one).
 
 **Uncertain transcription spots** (checked by overlaying the grid on the
 220 dpi page render, `work/treasure-islands-20261201/compare.png`): harbor

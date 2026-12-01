@@ -838,7 +838,7 @@ class SeafarersGame:
             self._begin_discovery_gold(pid, gold)
         self._number_new_land(pid, edge)
         if self.treasure_islands:
-            self._treasure_after_route(pid, edge)
+            self._treasure_after_route(pid, edge, setup=True)
 
     def _act_roll(self, pid: int, a: dict[str, Any]) -> None:
         self._require_phase("roll")
@@ -1198,7 +1198,8 @@ class SeafarersGame:
             self.free_routes -= 1
         else:
             self._pay(self.players[pid], cost)
-        self.board.routes[edge] = Route(pid, kind, self.turn)
+        # Free routes from a treasure found in setup keep setup timing (movable on the first turn).
+        self.board.routes[edge] = Route(pid, kind, -1 if self._treasure_in_setup() else self.turn)
         gold = self._discover_from_ship(pid, edge) if kind is RouteKind.SHIP and not self.treasure_islands else 0
         if self.phase == "road_building" and (not self.free_routes or not any(x["type"] == "build_route" for x in self._legal_actions(pid))):
             self.phase = self.resume_phase
@@ -2031,7 +2032,11 @@ class SeafarersGame:
 
     # ---------- The Treasure Islands ----------
 
-    def _treasure_after_route(self, pid: int, edge_id: str) -> None:
+    def _treasure_in_setup(self) -> bool:
+        """Whether the treasure being resolved was found by a setup route."""
+        return bool(getattr(self, "treasure_resume", None) and self.treasure_resume.get("setup"))
+
+    def _treasure_after_route(self, pid: int, edge_id: str, *, setup: bool = False) -> None:
         """A built road or ship discovers face-down spaces at its endpoints and takes chest treasures there.
 
         Terrain pays its card at once (its number token was drawn face down from the supply into
@@ -2056,7 +2061,7 @@ class SeafarersGame:
             if kind is not None:
                 self.public_log.append(f"Player {pid + 1} found a treasure: {TREASURE_LABELS[kind]}.")
                 self.treasure_queue.append((pid, kind))
-        self._treasure_advance()
+        self._treasure_advance(setup=setup)
 
     def _treasure_tick(self) -> None:
         """After every action: a finished treasure choice leaves the placeholder phase ``treasure``."""
@@ -2066,7 +2071,7 @@ class SeafarersGame:
             self.treasure_active = None
         self._treasure_advance()
 
-    def _treasure_advance(self) -> None:
+    def _treasure_advance(self, *, setup: bool = False) -> None:
         """Start the next queued treasure; once none is left, restore the interrupted phase."""
         if self.treasure_active is not None or self.winner is not None:
             return
@@ -2075,7 +2080,7 @@ class SeafarersGame:
             if self.treasure_resume is None:
                 self.treasure_resume = {"phase": self.phase, "actors": list(self.acting_players),
                                         "free_routes": self.free_routes, "free_route_kind": self.free_route_kind,
-                                        "resume_phase": self.resume_phase}
+                                        "resume_phase": self.resume_phase, "setup": setup}
             if self._treasure_start(pid, kind):
                 self.treasure_active = kind
                 return
@@ -2117,7 +2122,9 @@ class SeafarersGame:
             return False
         if kind == "development":
             if self.development_deck:
-                player.new_development.append(self.development_deck.pop())
+                # Found in setup, the card predates the first turn and is playable on it.
+                (player.development if self._treasure_in_setup() else player.new_development).append(
+                    self.development_deck.pop())
             else:
                 self.public_log.append("The development deck is empty.")
             return False
