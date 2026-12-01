@@ -32,7 +32,8 @@ def _positions(scenario, seed, board_seed=None, limit=None, min_turn=0):
         env.step(actor, bots[actor].choose_action(obs))
 
 
-@pytest.mark.parametrize('scenario,board_seed', [('new-shores', 11), ('fog-islands', None)])
+@pytest.mark.parametrize('scenario,board_seed', [('new-shores', 11), ('fog-islands', None),
+                                                ('through-the-desert', None)])
 def test_determinize_reproduces_the_public_view(scenario, board_seed):
     count = 0
     for _, obs in _positions(scenario, 3, board_seed):

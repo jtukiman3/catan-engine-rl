@@ -5,6 +5,7 @@ public; fog truth, opponent hands, chance state and decks are never reconstructe
 """
 from collections import Counter, deque
 from copy import deepcopy
+from functools import lru_cache
 import json
 import math
 from pathlib import Path
@@ -87,12 +88,22 @@ THREAT_DISTANCE = 3
 # cards + 1). The Aqueduct takes the resource that most raises it (then the scarcest in hand); a discard drops,
 # card by card, the one that lowers it least (then the largest pile). 'aqueduct' and 'discard' apply one half.
 CHOICE_POLICIES = ('legacy', 'need', 'aqueduct', 'discard')
+# What counts as one island for the island bonus terms (new_island, island_of: w['island'] * island_points,
+# island_site, the route search's other-island targets). 'land': connected land (non-water hex boundaries), the
+# behaviour before 2026-12-01. 'scenario': the engine's printed scoring regions, read from the public map
+# definition (seafarers_maps.build_scenario for the view's map and player count; the regions are positional, so
+# they do not depend on the game or board seed: Greater Catan, whose regions do, is refused). The game object is
+# never read. They differ on Through the Desert, where the desert joins the home island to the bonus strip beyond it. Land in no printed region (on current maps only land
+# revealed from fog, where the bonus is 0) is grouped by land connectivity and joins every printed region it
+# touches by a land edge, approximating the engine's discovery rule (seafarers._map_discovered_land).
+ISLAND_REGIONS = ('land', 'scenario')
 
 
 class ExpansionBuilder:
     def __init__(self, seed=0, weights=None, card_policy='scored', route_policy='greedy', token_policy='legacy',
                  port_routes=True, gold_multiplier=GOLD_MULTIPLIER, explore_weight=0.0, defense_policy='own',
-                 threat_distance=THREAT_DISTANCE, choice_policy='legacy', newland_weight=0.0):
+                 threat_distance=THREAT_DISTANCE, choice_policy='legacy', newland_weight=0.0,
+                 island_regions='land'):
         self.rng = random.Random(seed)
         self.weights = dict(DEFAULT_WEIGHTS)
         if weights is not None:
@@ -135,13 +146,16 @@ class ExpansionBuilder:
                 or not math.isfinite(newland_weight) or newland_weight < 0:
             raise ValueError('newland_weight must be a finite number >= 0')
         self.newland_weight = newland_weight
+        if island_regions not in ISLAND_REGIONS:
+            raise ValueError(f'island_regions must be one of {ISLAND_REGIONS}')
+        self.island_regions = island_regions
 
     @classmethod
     def load(cls, path, seed=0, **options):
         """Load a checkpoint. ``options`` named in OPTIONAL_WEIGHTS override the
         checkpoint's weights; the rest are constructor options (card_policy,
         route_policy, token_policy, port_routes, gold_multiplier, explore_weight, defense_policy,
-        threat_distance, choice_policy, newland_weight). The checkpoint's
+        threat_distance, choice_policy, newland_weight, island_regions). The checkpoint's
         ``gold_multiplier`` (if it has one; default 1.4) applies unless passed."""
         data = json.loads(Path(path).read_text())
         if data['version'] != VERSION:
@@ -158,7 +172,7 @@ class ExpansionBuilder:
         context = _Context(observation, self.weights, self.card_policy, self.route_policy, self.token_policy,
                            self.port_routes, self.gold_multiplier, self.explore_weight,
                            threat_distance=self.threat_distance if self.defense_policy == 'threat' else 0,
-                           newland=self.newland_weight)
+                           newland=self.newland_weight, island_regions=self.island_regions)
         context.need_aqueduct = self.choice_policy in ('need', 'aqueduct')
         need_discard = self.choice_policy in ('need', 'discard')
         actions = [a for a in observation['action_templates'] if a['type'] not in ('propose_trade', 'accept_trade')]
@@ -191,7 +205,7 @@ _BOARD_CACHE: dict = {}
 _BOARD_CACHE_LIMIT = 64
 
 
-def _board_derivations(v, gold_multiplier, explore):
+def _board_derivations(v, gold_multiplier, explore, island_regions='land'):
     """What _Context derives from the public board alone, cached by that board's content.
 
     The key holds every layout field read here (edge endpoints, vertex order, hex terrain/number/vertices, the
@@ -204,7 +218,7 @@ def _board_derivations(v, gold_multiplier, explore):
     pirate = hexes.get(v.get('pirate_hex'), {})
     key = (tuple(layout['vertices']), tuple([(eid, e['a'], e['b']) for eid, e in edges.items()]),
            tuple([(hid, h['terrain'], h['number'], tuple(h['vertices'])) for hid, h in hexes.items()]),
-           tuple(pirate.get('vertices', [])), tuple(sorted(awaiting)), v['scenario']['id'], gold_multiplier, explore)
+           tuple(pirate.get('vertices', [])), tuple(sorted(awaiting)), v['scenario']['id'], gold_multiplier, explore, island_regions)
     found = _BOARD_CACHE.get(key)
     if found is not None:
         return found
@@ -265,6 +279,8 @@ def _board_derivations(v, gold_multiplier, explore):
         components.append(component)
         index = len(set(island_of.values()))
         island_of.update(dict.fromkeys(component, index))
+    if island_regions == 'scenario':
+        components, island_of = _scenario_islands(v, land_adj, island_of)
     found = SimpleNamespace(adj=adj, production=production, materials=materials, route_kinds=route_kinds,
                             ship_edges=ship_edges, island_of=island_of, components=components)
     if len(_BOARD_CACHE) >= _BOARD_CACHE_LIMIT:
@@ -273,9 +289,56 @@ def _board_derivations(v, gold_multiplier, explore):
     return found
 
 
+@lru_cache(maxsize=None)
+def _printed_regions(scenario_id, players):
+    """The printed scoring regions {vertex: region} of a map (public map information, seed-independent)."""
+    from .seafarers_maps import GREATER_CATAN_ID, build_scenario
+    if scenario_id == GREATER_CATAN_ID:
+        raise ValueError("island_regions='scenario' does not support Greater Catan (its regions depend on the seed)")
+    return dict(build_scenario(scenario_id, players, seed=0).island_by_vertex)
+
+
+def _scenario_islands(v, land_adj, land_island_of):
+    """Islands as the engine's printed scoring regions (island_regions='scenario', see ISLAND_REGIONS).
+
+    Covers the same vertices as the land components (``land_island_of``). A printed vertex belongs to its region;
+    unprinted land is united with its land neighbours, so it joins any printed region it touches.
+    """
+    printed = _printed_regions(v['scenario']['id'], len(v['players']))
+    if not set(printed) <= set(v['layout']['vertices']):
+        raise ValueError("island_regions='scenario': the printed map's vertices do not match this board")
+    parent = {}
+
+    def find(x):
+        parent.setdefault(x, x)
+        while parent[x] != x:
+            parent[x] = parent[parent[x]]
+            x = parent[x]
+        return x
+
+    def union(a, b):
+        ra, rb = find(a), find(b)
+        if ra != rb:
+            parent[max(ra, rb)] = min(ra, rb)
+
+    key = lambda x: ('region', printed[x]) if x in printed else ('vertex', x)
+    for x in land_island_of:
+        find(key(x))
+        if x not in printed:
+            for n in land_adj[x]:
+                union(key(x), key(n))
+    groups = {}
+    for x in land_island_of:
+        groups.setdefault(find(key(x)), set()).add(x)
+    components = [groups[root] for root in sorted(groups)]
+    island_of = {x: index for index, component in enumerate(components) for x in component}
+    return components, island_of
+
+
 class _Context:
     def __init__(self, obs, weights, card_policy='scored', route_policy='greedy', token_policy='legacy',
-                 port_routes=True, gold_multiplier=GOLD_MULTIPLIER, explore=0.0, threat_distance=0, newland=0.0):
+                 port_routes=True, gold_multiplier=GOLD_MULTIPLIER, explore=0.0, threat_distance=0, newland=0.0,
+                 island_regions='land'):
         self.view, self.w, self.card_policy = obs['view'], weights, card_policy
         self.need_aqueduct = False  # ExpansionBuilder sets it for choice_policy 'need' / 'aqueduct'
         # newland > 0 on a map whose scenario pays no island bonus (bonus_points == 0): a settlement on an island
@@ -304,7 +367,7 @@ class _Context:
         self.explore = explore if self.hidden and v['scenario']['id'] != 'base' else 0.0
         # Board-only derivations (adjacency, production, route kinds, islands) are shared, read-only, between
         # contexts on the same public board: see _board_derivations.
-        board = _board_derivations(v, gold_multiplier, bool(self.explore))
+        board = _board_derivations(v, gold_multiplier, bool(self.explore), island_regions)
         self.adj, self.production, self.materials = board.adj, board.production, board.materials
         self.buildings = v['buildings']
         self.own = {x: b for x, b in self.buildings.items() if b['owner'] == self.seat}
@@ -1053,6 +1116,13 @@ def seafarers_explore_2(seed):
 def seafarers_explore_1(seed):
     """Pilot arm: explore_weight 1."""
     return seafarers_explore(seed, 1.0)
+
+
+def seafarers_islands(seed):
+    """The Seafarers-only room Builder (seafarers_explore: marginal routes + fog exploration at EXPLORE_WEIGHT)
+    with island_regions='scenario': islands are the engine's printed scoring regions, not land components."""
+    return ExpansionBuilder.load(SEAFARERS_MODEL, seed, route_policy='marginal', explore_weight=EXPLORE_WEIGHT,
+                                 island_regions='scenario')
 
 
 def _production(mode):

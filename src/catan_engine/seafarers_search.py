@@ -41,7 +41,7 @@ from .rust_backend import RustGame
 from .seafarers import DEVELOPMENT_DECK, SeafarersGame
 from .seafarers_maps import NATIVE_UNSUPPORTED_SCENARIOS, Port
 
-SUPPORTED = ('new-shores', 'four-islands', 'fog-islands', 'oceania')
+SUPPORTED = ('new-shores', 'four-islands', 'fog-islands', 'oceania', 'through-the-desert')
 VERSION = 'seafarers-search-v1'
 
 
@@ -359,7 +359,8 @@ class SearchBuilder(ExpansionBuilder):
     def _candidates(self, obs, baseline):
         from .expansion_builder import _Context
         context = _Context(obs, self.weights, self.card_policy, self.route_policy, self.token_policy,
-                           self.port_routes, self.gold_multiplier, self.explore_weight, newland=self.newland_weight)
+                           self.port_routes, self.gold_multiplier, self.explore_weight, newland=self.newland_weight,
+                           island_regions=self.island_regions)
         actions = [a for a in obs['action_templates']
                    if a['type'] not in ('propose_trade', 'accept_trade', 'move_ship', 'play_development')]
         ranked = sorted(actions, key=lambda a: -context.score(a))
@@ -472,6 +473,14 @@ def seafarers_search(seed):
 def seafarers_search_capped(seed):
     """seafarers_search with a 2.0 s wall-clock cap per searched decision (time_budget_s=2.0)."""
     return SearchBuilder(seed, once_per_turn=True, search_end_turn=False, search_vp_builds=False, time_budget_s=2.0)
+
+
+def seafarers_search_capped_islands(seed):
+    """seafarers_search_capped with island_regions='scenario' (expansion_builder.ISLAND_REGIONS): the candidate
+    ranking, the Builder's own choice and the rollout policy (every seat in a rollout) all count islands as the
+    engine's printed scoring regions."""
+    return SearchBuilder(seed, once_per_turn=True, search_end_turn=False, search_vp_builds=False, time_budget_s=2.0,
+                         island_regions='scenario')
 
 
 def seafarers_search_every(seed):

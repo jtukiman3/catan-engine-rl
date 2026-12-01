@@ -1,0 +1,34 @@
+{
+  "name": "td-islands-b",
+  "question": "Pre-registered in docs/benchmarks/td-islands-2026-12-01.md before running (secondary). Arm = seafarers_search_capped_islands (seafarers_search_capped, 2.0 s cap per searched decision, with island_regions=scenario in its Builder and rollouts); control = seafarers_explore. Through the Desert, 4 players, 2 arm vs 2 control seats, every rotation, printed map, 250 x 4 = 1000 games (sized for <= 3 h at 4 workers). Reported with its board-clustered 95% CI; no promotion decision from B alone.",
+  "primary_metric": "win_rate_excess",
+  "rules": {
+    "scenario": "through-the-desert",
+    "players": 4,
+    "cities_knights": false,
+    "target_vp": null,
+    "domestic_trade": true,
+    "turn_rule": "paired",
+    "max_steps": 5000
+  },
+  "boards": {
+    "mode": "scenario",
+    "count": 250,
+    "seed": 2026120102
+  },
+  "dice_per_board": 1,
+  "lineup": [
+    "catan_engine.seafarers_search:seafarers_search_capped_islands",
+    "catan_engine.seafarers_search:seafarers_search_capped_islands",
+    "catan_engine.expansion_builder:seafarers_explore",
+    "catan_engine.expansion_builder:seafarers_explore"
+  ],
+  "seating": "all_rotations",
+  "backend": "python",
+  "workers": 4,
+  "record": {
+    "replays": true,
+    "decision_timing": true
+  },
+  "artifacts": []
+}
