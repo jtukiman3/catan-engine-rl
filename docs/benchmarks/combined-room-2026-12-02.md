@@ -143,3 +143,25 @@ rotation, New Shores, Four Islands and Fog Islands, the same three board seeds w
   `setup_only` against that of `seafixes_aqueduct`, set beside `all_fixes` (+17.8pp) and
   `seafarers_fixes` (+2.7pp). Every arm is measured against the same control, so the gains are not
   strictly additive, and no interaction test is made.
+
+### Appendix results
+
+All six runs are **official**: committed specs and a clean `src/` at 15a24fe. Every one of the 2400 games
+completed: none was truncated or errored, and every box score was ok.
+
+| arm | pooled | 95% CI | verdict | New Shores | Four Islands | Fog Islands |
+|---|---|---|---|---|---|---|
+| `combined_setup_only` | **+9.3pp** (29.7% vs 20.3%) | [+6.3, +12.3] | PASS | +5.0 [−0.5, +10.2] | +8.5 [+3.7, +13.2] | +14.5 [+9.8, +19.2] |
+| `combined_seafixes_aqueduct` | **+6.2pp** (28.1% vs 21.9%) | [+4.0, +8.3] | PASS | +7.8 [+4.0, +11.5] | +2.7 [−0.5, +6.0] | +8.0 [+4.0, +12.0] |
+| for reference: `combined_seafarers_fixes` | +2.7pp | [+0.4, +4.9] | | +3.3 | −1.5 | +6.3 |
+| for reference: `combined_all_fixes` | +17.8pp | [+14.6, +20.8] | | +12.8 | +15.3 | +25.3 |
+
+**Attribution (descriptive).** The learned setup is the largest single part: +9.3pp. The post-setup
+options give +6.2pp together. Of that, the Aqueduct pick adds about +3.5pp on top of the Seafarers fixes
+(+6.2 against +2.7). That is close to its +4.0pp in Base + C&K. The two parts sum to +15.5pp, against
++17.8pp for the bundle, so they roughly add up. A small positive interaction is possible, but it was not
+tested.
+
+**Transfer.** The setup weights alone do transfer: setup-only gains +8.5pp on Four Islands and +14.5pp
+on Fog Islands, with both CIs above 0. Its smallest gain is on New Shores (+5.0pp, CI includes 0), the
+map the weights were fitted on. This answers the open point in the Reading above.
