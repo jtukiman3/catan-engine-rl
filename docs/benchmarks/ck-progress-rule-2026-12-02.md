@@ -134,6 +134,26 @@ half of the rollout hybrid's +5.9pp, at Builder speed. That is larger than the
 7–10% share of overrules suggested. Monopolies are decisive when they hit, and
 the legacy rule often named a resource nobody held.
 
+## Follow-up after Codex review: estimated take (pre-registered before its run)
+
+Codex (review against `ck-headroom`) pointed out that the `'holdings'` take,
+min(total, Σ per-rival caps), is an **upper bound**. Six ORE all in one hand
+yield 2, not 6, so the rule can rank a concentrated material above a spread
+one that takes more. The evaluated `'holdings'` rule is kept unchanged (its
+docstring now says "upper bound"). A variant `monopoly_policy='expected'`
+estimates the split instead. Each held copy is in rival *i*'s hand with
+probability proportional to *i*'s public hand count, and the take is
+Σᵢ E[min(capᵢ, Binomial(total, pᵢ), handᵢ)]. Everything else is the same.
+
+- Spec `experiments/specs/ck-monopoly-expected-4p-2026-12-02.json`:
+  `ck_room_builder_monopoly_expected` × 2 vs `ck_room_builder` × 2, 4 players,
+  1000 fresh boards × 4 = 4000 games, seed 2026120230. Same statistic. **PASS if
+  the CI lower bound is above 0.**
+- To choose between the two variants: prefer `'expected'` only if its point
+  estimate is at least as high as `'holdings'`' +3.3pp, since it is the more
+  correct model. Otherwise keep `'holdings'`. The two runs use different boards,
+  so this compares point estimates, not a head-to-head test.
+
 ## Recommendation
 
 Promote `monopoly_policy='holdings'` into the Base + C&K room Builder

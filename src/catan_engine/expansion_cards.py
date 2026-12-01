@@ -10,7 +10,7 @@ RESOURCE_TERRAIN = dict(hills='BRICK', forest='LUMBER', pasture='WOOL', fields='
 COMMODITY_TERRAIN = dict(forest='PAPER', pasture='CLOTH', mountains='COIN')
 LEVELS = dict(BASIC=1, STRONG=2, MIGHTY=3)
 CARD_POLICIES = ('flat', 'scored', 'timed')
-MONOPOLY_POLICIES = ('legacy', 'holdings')
+MONOPOLY_POLICIES = ('legacy', 'holdings', 'expected')
 SURPLUS_CARD = 0.25  # a taken card no purchase target needs: about a quarter card at a 4:1 bank rate
 MAX_HELD = 4  # the engine forces a discard above four progress cards
 # Benefit per play in docs/benchmarks/ck-card-value-2026-10-15.md, best first; the Spy picks by it.
@@ -118,10 +118,15 @@ def robber_hex_score(context, hex_id):
     return robber_block(context, hex_id) + 0.3 * len(victims)
 
 
-def monopoly_take(context, action):
-    """Cards a Resource (up to 2 per rival) or Trade (up to 1 per rival) Monopoly can take, from public
-    information only: the rivals' total of the material is exact (supply - bank - own hand); each rival gives at
-    most its cap and at most its public hand count."""
+def monopoly_take(context, action, expected=False):
+    """Cards a Resource (up to 2 per rival) or Trade (up to 1 per rival) Monopoly takes, from public information.
+
+    The rivals' total of the material is exact (supply - bank - own hand), but not how it is split between them.
+    Default ('holdings', the evaluated rule): min(total, sum of per-rival caps, each also capped by that rival's
+    public hand count). This is an UPPER BOUND: six ORE all in one hand yield 2, not 6.
+    ``expected=True`` ('expected'): each held copy is in rival i's hand with probability proportional to i's
+    public hand count, so rival i's copies are Binomial(total, p_i); the take is the sum of
+    E[min(cap, copies, hand count)] (Codex review 2026-12-02)."""
     v = context.view
     if action['card'] == 'RESOURCE_MONOPOLY':
         material, cap = action['resource'], 2
@@ -129,21 +134,35 @@ def monopoly_take(context, action):
     else:
         material, cap = action['commodity'], 1
         held = v['supply']['commodities'] - v['commodity_bank'][material] - v['you']['commodities'][material]
-    room = sum(min(cap, v['players'][i]['public_hand_count']) for i in rivals(context))
-    return max(0, min(held, room))
+    hands = {i: v['players'][i]['public_hand_count'] for i in rivals(context)}
+    held = max(0, held)
+    if not expected:
+        return min(held, sum(min(cap, n) for n in hands.values()))
+    total_hand = sum(hands.values())
+    if not held or not total_hand:
+        return 0.0
+    take = 0.0
+    for n in hands.values():
+        p = n / total_hand
+        q0 = (1 - p) ** held  # P(no copy)
+        q1 = held * p * (1 - p) ** (held - 1)  # P(exactly one copy)
+        limit = min(cap, n)
+        take += (1 - q0) * (limit >= 1) + (1 - q0 - q1) * (limit >= 2)  # E[min(limit, X)] = sum P(X >= k)
+    return take
 
 
 def monopoly_bonus(context, action):
     """monopoly_policy 'holdings': taken cards a purchase target is short of count 1 each, the rest SURPLUS_CARD."""
     material = action['resource'] if action['card'] == 'RESOURCE_MONOPOLY' else action['commodity']
-    take, short = monopoly_take(context, action), need(context, material)
+    take = monopoly_take(context, action, expected=context.monopoly_policy == 'expected')
+    short = need(context, material)
     return min(take, short) + SURPLUS_CARD * max(0, take - short)
 
 
 def card_score(context, action):
     """Full Builder score of one ``play_progress`` template."""
     card = action['card']
-    if card in ('RESOURCE_MONOPOLY', 'TRADE_MONOPOLY') and context.monopoly_holdings:
+    if card in ('RESOURCE_MONOPOLY', 'TRADE_MONOPOLY') and context.monopoly_policy != 'legacy':
         # Nothing to take: keep the card for later (unless holding it would force a progress-card discard).
         if monopoly_take(context, action) == 0 and len(context.view['you']['progress_cards']) < MAX_HELD:
             return -1.0

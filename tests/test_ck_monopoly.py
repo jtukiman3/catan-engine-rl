@@ -43,7 +43,7 @@ def _with_holdings(obs, rival_held, rival_hands=3, own=None, progress=('RESOURCE
 def _context(obs, holdings=True):
     builder = ExpansionBuilder.load(MODEL, 0, choice_policy='aqueduct', monopoly_policy='holdings')
     context = _Context(obs, builder.weights)
-    context.monopoly_holdings = holdings
+    context.monopoly_policy = 'holdings' if holdings else 'legacy'
     return context
 
 
@@ -96,3 +96,17 @@ def test_default_and_room_options_unchanged():
     with pytest.raises(ValueError):
         ExpansionBuilder(0, monopoly_policy='nope')
     assert ck_room_builder_monopoly(1).policy.monopoly_policy == 'holdings'
+
+
+def test_expected_take_is_below_the_bound_and_exact_in_easy_cases():
+    rm = {'type': 'play_progress', 'card': 'RESOURCE_MONOPOLY', 'resource': 'ORE'}
+    obs = _with_holdings(_action_obs(), {'ORE': 6}, rival_hands=8)
+    context = _context(obs)
+    bound, estimate = monopoly_take(context, rm), monopoly_take(context, rm, expected=True)
+    assert bound == 6 and 0 < estimate < bound
+    # One copy held: the expected take is exactly 1 (whoever holds it gives it).
+    one = _context(_with_holdings(_action_obs(), {'ORE': 1}, rival_hands=8))
+    assert monopoly_take(one, rm, expected=True) == pytest.approx(1.0)
+    assert monopoly_take(_context(_with_holdings(_action_obs(), {}, rival_hands=8)), rm, expected=True) == 0
+    context.monopoly_policy = 'expected'
+    assert monopoly_bonus(context, rm) <= estimate + 1e-9

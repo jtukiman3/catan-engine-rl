@@ -137,7 +137,8 @@ class ExpansionBuilder:
             raise ValueError('newland_weight must be a finite number >= 0')
         self.newland_weight = newland_weight
         # Resource/Trade Monopoly targets (expansion_cards.monopoly_bonus). 'legacy' keeps the behaviour before
-        # 2026-12-02 exactly; 'holdings' values what the card can actually take (docs/benchmarks/ck-progress-rule-2026-12-02.md).
+        # 2026-12-02 exactly; 'holdings' values an upper bound of what the card takes, 'expected' an estimate of it
+        # (expansion_cards.monopoly_take; docs/benchmarks/ck-progress-rule-2026-12-02.md).
         if monopoly_policy not in MONOPOLY_POLICIES:
             raise ValueError(f'monopoly_policy must be one of {MONOPOLY_POLICIES}')
         self.monopoly_policy = monopoly_policy
@@ -166,7 +167,7 @@ class ExpansionBuilder:
                            threat_distance=self.threat_distance if self.defense_policy == 'threat' else 0,
                            newland=self.newland_weight)
         context.need_aqueduct = self.choice_policy in ('need', 'aqueduct')
-        context.monopoly_holdings = self.monopoly_policy == 'holdings'
+        context.monopoly_policy = self.monopoly_policy
         need_discard = self.choice_policy in ('need', 'discard')
         actions = [a for a in observation['action_templates'] if a['type'] not in ('propose_trade', 'accept_trade')]
         if not actions:
@@ -285,7 +286,7 @@ class _Context:
                  port_routes=True, gold_multiplier=GOLD_MULTIPLIER, explore=0.0, threat_distance=0, newland=0.0):
         self.view, self.w, self.card_policy = obs['view'], weights, card_policy
         self.need_aqueduct = False  # ExpansionBuilder sets it for choice_policy 'need' / 'aqueduct'
-        self.monopoly_holdings = False  # ExpansionBuilder sets it for monopoly_policy 'holdings'
+        self.monopoly_policy = 'legacy'  # ExpansionBuilder sets its monopoly_policy
         # newland > 0 on a map whose scenario pays no island bonus (bonus_points == 0): a settlement on an island
         # with no own building scores w['island'] * newland, as if the map paid ``newland`` bonus points, and the
         # route/site island term (w['island'] / 3, which L0 counts even at bonus 0) is scaled by the same factor,

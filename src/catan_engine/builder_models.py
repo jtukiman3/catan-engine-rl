@@ -131,9 +131,15 @@ def ck_room_mcts_aqueduct(seed):
 
 def ck_room_builder_monopoly(seed):
     """Experiment arm (docs/benchmarks/ck-progress-rule-2026-12-02.md): the room Builder (learned setup, Aqueduct
-    need-picks) whose Resource/Trade Monopoly targets value what the card can take from rivals' known holdings
-    (monopoly_policy='holdings'). Not the room default."""
+    need-picks) whose Resource/Trade Monopoly targets value an upper bound of what the card takes from rivals' known
+    holdings (monopoly_policy='holdings'). Not the room default."""
     return _ck_room_builder_options(seed, choice_policy='aqueduct', monopoly_policy='holdings')
+
+
+def ck_room_builder_monopoly_expected(seed):
+    """Follow-up arm (same note): as ck_room_builder_monopoly, but the take is an estimate over how the rivals'
+    known holdings are split between them (monopoly_policy='expected'). Not the room default."""
+    return _ck_room_builder_options(seed, choice_policy='aqueduct', monopoly_policy='expected')
 
 
 def ck_room_builder_aqueduct_only(seed):

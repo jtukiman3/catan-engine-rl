@@ -27,6 +27,12 @@ SPECS = [
          "GUARD, pre-registered in docs/benchmarks/ck-progress-rule-2026-12-02.md: ck_room_builder_monopoly x1 vs "
          "ck_room_builder x2, 3 players, 600 fresh random boards x 3 rotations = 1800 games. Guard holds if the "
          "board-bootstrap 95% CI lower bound > -3pp."),
+    spec("ck-monopoly-expected-4p-2026-12-02", 4, 1000, 2026120230,
+         [ARM + "_expected", ARM + "_expected", CONTROL, CONTROL],
+         "FOLLOW-UP, pre-registered in docs/benchmarks/ck-progress-rule-2026-12-02.md after a Codex review: "
+         "ck_room_builder_monopoly_expected (monopoly_policy='expected': estimated rather than upper-bound take) x2 "
+         "vs ck_room_builder x2, 4 players, 1000 fresh random boards x 4 rotations = 4000 games. PASS if the "
+         "board-bootstrap 95% CI lower bound > 0."),
 ]
 
 if __name__ == "__main__":

@@ -98,7 +98,7 @@ def _context(builder, obs):
                        threat_distance=builder.threat_distance if builder.defense_policy == 'threat' else 0,
                        newland=builder.newland_weight)
     context.need_aqueduct = builder.choice_policy in ('need', 'aqueduct')
-    context.monopoly_holdings = getattr(builder, 'monopoly_policy', 'legacy') == 'holdings'
+    context.monopoly_policy = getattr(builder, 'monopoly_policy', 'legacy')
     return context
 
 
