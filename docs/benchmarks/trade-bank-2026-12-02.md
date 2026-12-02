@@ -50,3 +50,30 @@ Code: `src/catan_engine/trade_bank.py`, `trade_rules.py`, `trade_bank_score.py`;
 ## Results
 
 Pending (pilot and full labelling below).
+
+## M2 Phase 1 — semantic CRN + gold set (2026-12-03, 9fba8a0)
+
+Run: `work/trade-bank/phase1.sh` → `phase1.log`, `crn-compare.md`, `gold-labels.jsonl`, `gold-summary.jsonl`.
+
+**Semantic CRN does not reduce variance.** Every engine draw is keyed by (turn, actor, method, n) and
+development cards by (turn, actor, n). On the same 150 pilot points at K=8, the paired variance ratio
+dice-only / semantic is:
+
+| kind | ΔW_self | ΔVP@+15 |
+|---|---|---|
+| propose | 1.11 [0.93, 1.34] | 1.03 [0.88, 1.20] |
+| respond | 0.90 [0.70, 1.14] | 0.97 [0.78, 1.19] |
+
+The unpaired/paired ratio stays about 1.2–1.7 in both modes. The mean branch ΔW agrees between modes within the
+CIs, so no bias is visible. Determinism checks pass (6/6). Reading: after a trade, the continuation outcome is
+dominated by divergent play, not by misaligned chance, so better coupling cannot buy much. Variance reduction has
+to come from the outcome side (Phase 2: a value model on truncated playouts).
+
+**Gold set:** 200 points on boards 150–199, balanced 11–12 per map × kind × phase, K=64 semantic. 0 errors,
+4.4 h at 2 workers. Mean per-branch SE of ΔW_self = 0.040.
+- Proposal alternatives (566): mean ΔW_self +0.005. The true spread between alternatives (SD after removing
+  noise) is ≈0.049. |z|>2: 24 positive and 23 negative, against ≈26 expected from noise alone.
+- Response accepts (99): mean −0.003, true SD ≈0.031.
+- Self vs partner ΔW for the same trade is negatively correlated (−0.55 proposals, −0.37 responses). Both means
+  are slightly positive (partner +0.010/+0.011), so at the win level the two parties gain mostly at the
+  non-parties' expense, and a trade's split between the two parties is close to zero-sum.
