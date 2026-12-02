@@ -236,6 +236,11 @@ def determinize(obs, rng):
     pool = Counter(DEVELOPMENT_DECK)
     pool.subtract(own.development + own.new_development)
     pool['KNIGHT'] -= sum(p['played_knights'] for p in v['players'])
+    # Publicly played progress cards are gone too (Codex review). Rooms pass every play_development event in
+    # visible_events; headless observations only the last 64 events, so older plays can still be re-dealt there.
+    # Changes the look-ahead's samples (not its rule) relative to the 2026-11/12 measured runs.
+    from .builder_features import public_nonknight_plays
+    pool.subtract(public_nonknight_plays(obs))
     if any(c < 0 for c in pool.values()):
         raise Unsupported('development cards do not add up')
     unseen = sorted(pool.elements()); rng.shuffle(unseen)

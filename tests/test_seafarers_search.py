@@ -268,3 +268,40 @@ def test_learned_setup_lookahead_plays_and_changes_setup():
     assert env.terminated and env.game.winner is not None
     assert sum(b.stats['decisions'] for b in bots) > 0  # the inner look-ahead searched
     assert all(len(b.log) == 2 for b in bots)
+
+
+def test_determinize_drops_publicly_played_progress_cards(monkeypatch):
+    """Progress cards seen played (room visible_events) never reappear in opponents' hands or the deck."""
+    import catan_engine.seafarers_search as ss
+    dealt = []
+    real = ss.RustGame
+    monkeypatch.setattr(ss, 'RustGame', lambda g: dealt.append(g) or real(g))
+    checked = 0
+    for seed in range(40):
+        env = make_env('new-shores', 4, board_seed=11)
+        env.reset(seed=seed)
+        bots = [room_builder(i) for i in range(4)]
+        played = []
+        while not env.terminated and not env.truncated and checked < 3:
+            actor = env.actor
+            obs = env.observe(actor)
+            v = obs['view']
+            if played and v['phase'] == 'action' and v['current_player'] == actor:
+                obs = {**obs, 'view': {**v, 'visible_events': played}}
+                dealt.clear()
+                determinize(obs, random.Random(len(played)))
+                (g,) = dealt
+                unseen = Counter(list(g.development_deck)
+                                 + [c for p in g.players if p.id != actor for c in p.development])
+                own = Counter(v['you']['development_cards'] + v['you']['new_development_cards'])
+                gone = Counter(e['action']['card'] for e in played)
+                for card in gone:
+                    assert unseen[card] + own[card] + gone[card] <= 2
+                checked += 1
+            action = bots[actor].choose_action(obs)
+            if action['type'] == 'play_development' and action['card'] != 'KNIGHT':
+                played.append({'step': len(played), 'action': dict(action)})
+            env.step(actor, action)
+        if checked >= 3:
+            break
+    assert checked >= 3
