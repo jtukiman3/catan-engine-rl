@@ -132,6 +132,9 @@ def _room_builder(mode: str, seed: int):
                             "seafarers": ("new-shores", ["seafarers"]),
                             "combined": ("new-shores", ["seafarers", "cities_knights"])}[mode]
     # The current-setup control arm: the C&K room Builder without its learned setup wrapper.
+    if mode == "combined":  # frozen: the combined checkpoint without options (the room bot when this was run)
+        from .builder_models import combined_room_control
+        return combined_room_control(seed)
     return playable_builder(scenario, expansions, seed, learned_setup=False)
 
 

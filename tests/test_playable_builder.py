@@ -164,7 +164,7 @@ def test_trained_expansion_builder_completes_room_game(scenario, expansions, pla
             room.act(host, human.choose_action(bot_observation(room.game, 0)), room.revision)
         assert room.game.view(0)['winner'] is not None
         policies = room._builder_policies.values()
-        if scenario == 'base' and expansions == ['cities_knights']:  # C&K rooms: learned setup, Builder play
+        if expansions == ['cities_knights']:  # C&K and combined rooms: learned setup, Builder play
             from catan_engine.initial_placement_learned import LearnedSetup
             assert all(type(p) is LearnedSetup and isinstance(p.policy, ExpansionBuilder) for p in policies)
             assert all([e['type'] for e in p.log] == ['setup_settlement'] * 2 for p in policies)
@@ -180,4 +180,4 @@ def test_room_builder_route_policy_by_mode():
     assert playable_builder('new-shores', ['seafarers'], 1).route_policy == 'marginal'
     assert playable_builder('four-islands', ['seafarers'], 1).route_policy == 'marginal'
     assert playable_builder('base', ['cities_knights'], 1).route_policy == 'greedy'
-    assert playable_builder('new-shores', ['seafarers', 'cities_knights'], 1).route_policy == 'greedy'
+    assert playable_builder('new-shores', ['seafarers', 'cities_knights'], 1).route_policy == 'marginal'

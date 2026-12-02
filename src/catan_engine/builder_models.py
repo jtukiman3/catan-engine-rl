@@ -27,6 +27,12 @@ def playable_builder(scenario, expansions, seed, *, learned_setup=True):
         # Base + C&K rooms pick the Aqueduct resource that best advances the purchase targets: +4.0 pp
         # [+1.2, +6.8] over 600 games (docs/benchmarks/ck-leaks-2026-11-25.md). Combined rooms: unmeasured.
         options = dict(choice_policy='aqueduct')
+    if mode == 'combined':
+        # Combined (Seafarers + C&K) rooms: marginal routes + fog exploration + Aqueduct need-pick + the
+        # 'combined-builder-random' learned setup (combined_all_fixes): +17.8 pp [+14.6, +20.8] pooled over
+        # New Shores, Four Islands and Fog Islands at 4 players (docs/benchmarks/combined-room-2026-12-02.md).
+        # ``learned_setup=False`` keeps the options but drops the setup wrapper (combined_seafixes_aqueduct).
+        return combined_all_fixes(seed) if learned_setup else combined_seafixes_aqueduct(seed)
     builder = ExpansionBuilder.load(Path(__file__).with_name('models') / f'builder-{mode}.json', seed, **options)
     if learned_setup and mode == 'cities_knights':
         # Base + C&K rooms pick setup settlements with the fitted 'ck-builder' weights; every later
@@ -140,8 +146,8 @@ def _combined_builder(seed, **options):
 
 
 def combined_room_control(seed):
-    """Experiment control: the current combined room Builder (checkpoint, no options, no learned setup)."""
-    return playable_builder('new-shores', ['seafarers', 'cities_knights'], seed)
+    """Experiment control: the pre-2026-12-02 combined room Builder (checkpoint, no options, no learned setup)."""
+    return _combined_builder(seed)
 
 
 def combined_seafarers_fixes(seed):

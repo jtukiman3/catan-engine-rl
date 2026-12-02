@@ -12,9 +12,7 @@ def _options(builder):
 
 def test_combined_arm_options():
     control = combined_room_control(7)
-    room = playable_builder('new-shores', ['seafarers', 'cities_knights'], 7)
-    assert type(control) is ExpansionBuilder and _options(control) == _options(room) == ('greedy', 0, 'legacy')
-    assert control.weights == room.weights
+    assert type(control) is ExpansionBuilder and _options(control) == ('greedy', 0, 'legacy')
 
     sea = combined_seafarers_fixes(7)
     assert type(sea) is ExpansionBuilder and _options(sea) == ('marginal', EXPLORE_WEIGHT, 'legacy')
@@ -46,3 +44,19 @@ def test_combined_ablation_arms():
     assert _options(setup.policy) == ('greedy', 0, 'legacy') and setup.policy.weights == combined_room_control(7).weights
     rest = combined_seafixes_aqueduct(7)
     assert type(rest) is ExpansionBuilder and _options(rest) == ('marginal', EXPLORE_WEIGHT, 'aqueduct')
+
+
+def test_combined_rooms_use_all_fixes():
+    """Room wiring (integration-20261202): every combined room Builder is combined_all_fixes."""
+    from catan_engine.builder_models import playable_bot
+    from catan_engine.initial_placement import _room_builder
+    for scenario in ('new-shores', 'four-islands', 'fog-islands'):
+        room = playable_bot('builder', scenario, ['seafarers', 'cities_knights'], 7)
+        full = combined_all_fixes(7)
+        assert type(room) is LearnedSetup and room.mode == 'combined' and room.weights == full.weights
+        assert _options(room.policy) == ('marginal', EXPLORE_WEIGHT, 'aqueduct')
+        assert room.policy.weights == combined_room_control(7).weights
+    plain = playable_builder('new-shores', ['seafarers', 'cities_knights'], 7, learned_setup=False)
+    assert type(plain) is ExpansionBuilder and _options(plain) == ('marginal', EXPLORE_WEIGHT, 'aqueduct')
+    # The initial_placement control arm for combined stays the frozen pre-2026-12-02 room bot.
+    assert _options(_room_builder('combined', 7)) == ('greedy', 0, 'legacy')

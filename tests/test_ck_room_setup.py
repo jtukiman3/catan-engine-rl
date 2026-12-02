@@ -21,8 +21,9 @@ def test_only_base_ck_rooms_wrap_the_builder():
     assert type(playable_bot('builder', *CK, 7)) is LearnedSetup
     assert type(playable_builder(*CK, 7, learned_setup=False)) is ExpansionBuilder
     assert type(room_ck_builder(7).policy) is ExpansionBuilder  # the initial_placement control arm stays unwrapped
-    for scenario, expansions in (('new-shores', ['seafarers']), ('new-shores', ['seafarers', 'cities_knights'])):
-        assert type(playable_builder(scenario, expansions, 7)) is ExpansionBuilder
+    assert type(playable_builder('new-shores', ['seafarers'], 7)) is ExpansionBuilder
+    combined = playable_builder('new-shores', ['seafarers', 'cities_knights'], 7)  # combined_all_fixes (2026-12-02)
+    assert type(combined) is LearnedSetup and combined.mode == 'combined'
     assert type(playable_builder('base', [], 7)) is not LearnedSetup
 
 
@@ -144,10 +145,10 @@ def test_seafarers_room_builder_explores_fog():
     from catan_engine.expansion_builder import EXPLORE_WEIGHT
     room = playable_builder('fog-islands', ['seafarers'], 7)
     assert (room.route_policy, room.explore_weight) == ('marginal', EXPLORE_WEIGHT)
-    assert playable_builder('new-shores', ['seafarers', 'cities_knights'], 7).explore_weight == 0
+    assert playable_builder('new-shores', ['seafarers', 'cities_knights'], 7).explore_weight == EXPLORE_WEIGHT
 
 
 def test_ck_room_builder_picks_aqueduct_by_need():
     assert playable_builder(*CK, 7).policy.choice_policy == 'aqueduct'
-    assert playable_builder('new-shores', ['seafarers', 'cities_knights'], 7).choice_policy == 'legacy'
+    assert playable_builder('new-shores', ['seafarers', 'cities_knights'], 7).policy.choice_policy == 'aqueduct'
     assert playable_builder('fog-islands', ['seafarers'], 7).choice_policy == 'legacy'
