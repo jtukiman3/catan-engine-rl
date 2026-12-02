@@ -239,6 +239,8 @@ def room_record(room: Any, decisions: list[dict[str, Any]], labels: list[str]) -
     options = {key: True for key in ("random_desert", "friendly_robber", "random_start") if room.options.get(key)}
     if getattr(room.game, "board_seed", None) is not None:
         options.pop("random_desert", None)  # superseded by the random board (as Room.start does)
+    if getattr(room.game, "trade_review", False):
+        options["trade_review"] = True  # two-round player trades change what accept_trade does
     return game_stats.GameRecord(
         scenario=room.scenario_id, players=room.player_count, seed=room.seed,
         decisions=[{key: value for key, value in d.items() if key != "rng_words"} for d in decisions],

@@ -18,7 +18,7 @@ VISIBILITY_VERSION = 1
 PUBLIC_MATERIAL_ACTIONS = {
     "setup_settlement", "setup_route", "roll", "choose_gold", "choose_aqueduct",
     "build_route", "build_settlement", "build_city", "buy_development", "play_development",
-    "maritime_trade", "accept_trade", "move_ship", "build_knight", "activate_knight",
+    "maritime_trade", "accept_trade", "confirm_trade", "move_ship", "build_knight", "activate_knight",
     "promote_knight", "build_wall", "improve_city", "choose_city_loss", "choose_progress",
     "discard_progress", "end_turn",
 }

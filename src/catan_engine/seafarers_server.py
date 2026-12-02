@@ -394,6 +394,9 @@ class Room:
                 self.scenario_id, self.player_count, self.seed, **options, **game_args
             )
             self.game.target_score = self.target_score
+            if self.backend == "python":
+                # Rooms trade in two rounds: accept / decline / counter, then the proposer confirms one.
+                self.game.trade_review = True
             self.stats.begin()
             # Room ownership, rather than seat number, decides who is automated.
             for player, seat in zip(self.game.players, self.seats):

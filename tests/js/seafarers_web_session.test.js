@@ -549,6 +549,24 @@ function boardGeometryUsesScreenScaleAndCenteredZoom() {
   assert.equal(context.geometry.state().drag, null);
 }
 
+function twoRoundTradePanelShowsAnswersAndLetsTheProposerPick() {
+  const h = actionHarness(), c = h.context;
+  const start = app.indexOf("function renderTradeOffer"), end = app.indexOf("function statusText", start);
+  vm.runInContext(app.slice(start,end), c);
+  const zero={BRICK:0,LUMBER:0,WOOL:0,GRAIN:0,ORE:0};
+  c.view.game = {phase:"trade_response",trade_review:true,you:{id:0},players:[0,1,2,3].map(id=>({id})),acting_players:[0],
+    pending_trade:{id:7,from:0,to:"all",give:{...zero,GRAIN:3},receive:zero,responses:[
+      {player:1,status:"accepted"},{player:2,status:"countered",give:{...zero,GRAIN:2},receive:{...zero,BRICK:1}},{player:3,status:"declined"}]},
+    legal_actions:[{type:"confirm_trade",id:7,player:2},{type:"cancel_trade",id:7}]};
+  c.renderTradeOffer(c.view.game);
+  const panel=h.elements.get("tradeOffer");
+  assert.match(panel.innerHTML,/Open: waiting for offers/);
+  assert.match(panel.innerHTML,/status-accepted[\s\S]*status-countered[\s\S]*status-declined/);
+  assert.match(panel.innerHTML,/data-confirm-trade="2"/);
+  assert.ok(!panel.innerHTML.includes('data-confirm-trade="1"'),"no Trade button without a legal confirm");
+  assert.match(panel.innerHTML,/Accept none/);
+}
+
 function tradesStatsAndLogStayClearAndAccurate() {
   const h = actionHarness(), c = h.context;
   const start = app.indexOf("function renderTradeOffer"), end = app.indexOf("function statusText", start);
@@ -557,8 +575,8 @@ function tradesStatsAndLogStayClearAndAccurate() {
   c.renderTradeOffer(c.view.game);
   let panel=h.elements.get("tradeOffer");
   assert.equal(panel.hidden,false);
-  assert.match(panel.innerHTML,/You give<\/span><b>1 GRAIN/);
-  assert.match(panel.innerHTML,/You receive<\/span><b>2 WOOL/);
+  assert.match(panel.innerHTML,/You give<\/span><span class="trade-chips"><span class="trade-chip material-grain" title="1 /);
+  assert.match(panel.innerHTML,/You receive<\/span><span class="trade-chips"><span class="trade-chip material-wool" title="2 /);
   assert.ok(!panel.innerHTML.includes('<img src=x'));
   h.actions.renderActions(c.view.game);
   h.elements.get("actionTray").buttons.find(b=>b.dataset.type==="accept_trade").onclick();
@@ -567,12 +585,12 @@ function tradesStatsAndLogStayClearAndAccurate() {
   assert.match(h.actions.actionDetail({type:"accept_trade"}),/You give 1 GRAIN; you receive 2 WOOL/);
   c.view.game.you.id=1;
   c.renderTradeOffer(c.view.game);
-  assert.match(panel.innerHTML,/You give<\/span><b>2 WOOL/);
+  assert.match(panel.innerHTML,/You give<\/span><span class="trade-chips"><span class="trade-chip material-wool" title="2 /);
   c.view.game.you.id=0;c.view.game.legal_actions=[{type:"reject_trade",id:7}];
   c.renderTradeOffer(c.view.game);
   assert.match(panel.innerHTML,/don’t have the requested cards/);
   c.view.game.pending_trade.to="all";c.view.game.acting_players=[0,2];
-  c.renderTradeOffer(c.view.game);assert.match(panel.innerHTML,/Everyone/);assert.match(panel.innerHTML,/You give<\/span><b>1 GRAIN/);
+  c.renderTradeOffer(c.view.game);assert.match(panel.innerHTML,/Everyone/);assert.match(panel.innerHTML,/You give<\/span><span class="trade-chips"><span class="trade-chip material-grain" title="1 /);
   c.view.game.legal_actions=[];c.view.game.acting_players=[2];
   c.renderTradeOffer(c.view.game);assert.match(panel.innerHTML,/You declined/);assert.match(panel.innerHTML,/Waiting for Player 3/);
   c.view.game.pending_trade=null;c.renderTradeOffer(c.view.game);
@@ -925,6 +943,7 @@ async function privateSeatLinkRestoresAndRemovesCredential() {
   boardGeometryUsesScreenScaleAndCenteredZoom();
   capabilityParsingRestrictsLegacyServers();
   tradesStatsAndLogStayClearAndAccurate();
+  twoRoundTradePanelShowsAnswersAndLetsTheProposerPick();
   tradeStepperAndEveryoneDefault();
   escapeDismissesOneLayerWithoutSubmitting();
   escapeClosesSeatDetailsThenPinnedRoute();

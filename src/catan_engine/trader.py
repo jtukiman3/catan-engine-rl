@@ -448,6 +448,17 @@ class TradeWrapper:
             self.stats[f"reason:{decision.reason}"] += 1
             return dict(answers["accept_trade" if accepted else "reject_trade"])
 
+        confirms = [t for t in templates if t["type"] == "confirm_trade"]
+        if view["phase"] == "trade_response" and view.get("pending_trade", {}).get("from") == me and (
+                confirms or observation.get("actor") == me):
+            # Two-round rooms: take the first partner who accepted our own terms; ignore counter-offers.
+            responses = {r["player"]: r["status"] for r in view["pending_trade"].get("responses", [])}
+            accepted = [t for t in confirms if responses.get(t["player"]) == "accepted"]
+            if accepted:
+                return dict(accepted[0])
+            if observation.get("actor") == me:  # everyone has answered: accept none
+                return next(dict(t) for t in templates if t["type"] == "cancel_trade")
+
         if self.window_open(observation):
             offer = self.negotiator.propose(observation, exclude=frozenset(self._offered))
             if offer is not None:

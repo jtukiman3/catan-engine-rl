@@ -204,6 +204,13 @@ def test_trade_accept_cancel_race_preserves_cards_and_rejects_stale_action(first
     with pytest.raises(StaleRevision):
         room.act(guest if first == "cancel_trade" else host, {"type": second, "id": trade_id}, revision)
     assert room.view(host) == after
+    if first == "accept_trade":
+        # Rooms trade in two rounds: acceptance moves no cards until the proposer confirms.
+        assert game.players[1].resources[Resource.WOOL] == 2 and game.pending_trade["responses"][1]["status"] == "accepted"
+        if recipient == "all":
+            room.act(third, {"type": "reject_trade", "id": trade_id}, room.revision)
+        assert game.acting_players == [0]
+        room.act(host, {"type": "confirm_trade", "id": trade_id, "player": 1}, room.revision)
     assert game.pending_trade is None and game.phase == "action"
     assert game.acting_players == [0]
     assert game.bank == before_bank
@@ -213,7 +220,7 @@ def test_trade_accept_cancel_race_preserves_cards_and_rejects_stale_action(first
     assert game.players[1].resources[Resource.BRICK] == (1 if accepted else 0)
     assert game.players[1].resources[Resource.WOOL] == (1 if accepted else 2)
     assert room.events[-1]["category"] == "trade"
-    assert room.events[-1]["summary"] == ("Accepted the trade." if accepted else "Cancelled the trade offer.")
+    assert room.events[-1]["summary"] == ("Completed a trade." if accepted else "Cancelled the trade offer.")
 
 
 def human_trade_room():
@@ -242,11 +249,19 @@ def test_everyone_acceptance_race_transfers_to_one_human_only():
     revision = room.revision
     action = {"type": "accept_trade", "id": room.game.pending_trade["id"]}
     room.act(third, action, revision)
-    after = deepcopy(room.view(host))
     with pytest.raises(StaleRevision):
         room.act(guest, action, revision)
+    # Two rounds: both may accept; the proposer then picks exactly one partner.
+    room.act(guest, action, room.revision)
+    assert room.game.acting_players == [0]
+    confirm = {"type": "confirm_trade", "id": action["id"], "player": 2}
+    revision = room.revision
+    room.act(host, confirm, revision)
+    after = deepcopy(room.view(host))
+    with pytest.raises(StaleRevision):
+        room.act(host, {**confirm, "player": 1}, revision)
     with pytest.raises(IllegalAction):
-        room.act(guest, action, room.revision)
+        room.act(host, {**confirm, "player": 1}, room.revision)
     assert room.view(host) == after
     assert room.game.players[2].resources[Resource.BRICK] == 1
     assert room.game.players[1].resources[Resource.BRICK] == 0

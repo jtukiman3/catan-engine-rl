@@ -744,7 +744,7 @@ const $=id=>document.getElementById(id), colors=["#e9785c","#55a9d1","#e5b74f","
 let boardMode="2d",board3D=null,orbitMode=false,boardYaw=0,boardTilt=.95,boardQuality="balanced",testFeedback=null;
 let shownResultKey=null;
 let room=null,token=null,view=null,poll=null,refreshInFlight=null,sessionGeneration=0,connectionFailures=0,actionDialog=null,zoom=1,pan={x:0,y:0},drag=null,selectedType=null,selectedSource=null,selectedProgressCard=null,selectedActionTrack=null,selectedInventorHex=null,selectedInventorSecond=null;
-const labels={setup_settlement:"Place settlement",setup_route:"Place route",roll:"Roll dice",discard:"Discard cards",move_token:"Move robber or pirate",steal:"Choose a player",choose_gold:"Choose gold resources",choose_aqueduct:"Choose aqueduct resource",choose_treasure:"Choose treasure resource",build_route:"Build road or ship",move_ship:"Move a ship",build_settlement:"Build settlement",build_city:"Upgrade to city",buy_development:"Buy development card",play_development:"Play development card",maritime_trade:"Trade with the bank",propose_trade:"Offer a trade",accept_trade:"Accept trade",reject_trade:"Decline trade",cancel_trade:"Cancel offer",build_knight:"Recruit knight",activate_knight:"Activate knight",promote_knight:"Promote knight",move_knight:"Move knight",displace_knight:"Displace knight",retreat_knight:"Retreat knight",chase_token:"Chase robber or pirate",build_wall:"Build city wall",improve_city:"Improve city",play_progress:"Play progress card",commercial_harbor_offer:"Commercial Harbor offer",discard_progress:"Discard progress card",choose_progress:"Choose progress card",progress_choice:"Resolve progress card",choose_city_loss:"Choose city to lose",move_number_token:"Move a home number token",end_turn:"End turn"};
+const labels={setup_settlement:"Place settlement",setup_route:"Place route",roll:"Roll dice",discard:"Discard cards",move_token:"Move robber or pirate",steal:"Choose a player",choose_gold:"Choose gold resources",choose_aqueduct:"Choose aqueduct resource",choose_treasure:"Choose treasure resource",build_route:"Build road or ship",move_ship:"Move a ship",build_settlement:"Build settlement",build_city:"Upgrade to city",buy_development:"Buy development card",play_development:"Play development card",maritime_trade:"Trade with the bank",propose_trade:"Offer a trade",accept_trade:"Accept trade",reject_trade:"Decline trade",cancel_trade:"Cancel offer",counter_trade:"Counter-offer",confirm_trade:"Complete trade",build_knight:"Recruit knight",activate_knight:"Activate knight",promote_knight:"Promote knight",move_knight:"Move knight",displace_knight:"Displace knight",retreat_knight:"Retreat knight",chase_token:"Chase robber or pirate",build_wall:"Build city wall",improve_city:"Improve city",play_progress:"Play progress card",commercial_harbor_offer:"Commercial Harbor offer",discard_progress:"Discard progress card",choose_progress:"Choose progress card",progress_choice:"Resolve progress card",choose_city_loss:"Choose city to lose",move_number_token:"Move a home number token",end_turn:"End turn"};
 const fallbackScenarios=[{id:"new-shores",title:"Heading for New Shores",players:[3,4]},{id:"four-islands",title:"The Four Islands",players:[3,4]}];
 let scenarioCatalog=fallbackScenarios,supportsCitiesKnights=false,scenarioCapabilitiesReady=false,supportsGameOptions=false,supportsTurnRules=false,supportsPlayerTrade=false;
 function toast(s){$("toast").textContent=s;$("toast").classList.add("show");setTimeout(()=>$("toast").classList.remove("show"),2400)}
@@ -1491,13 +1491,43 @@ function renderTradeOffer(g){
   let panel=$("tradeOffer"),trade=g.pending_trade;
   panel.hidden=!trade||g.phase!=="trade_response"||!!view.test?.editing;
   if(panel.hidden){panel.innerHTML="";return}
-  let name=id=>view.seats[id]?.name||`Player ${id+1}`,you=g.you?.id,sender=you===trade.from,all=trade.to==="all";
-  let recipient=all?!sender:you===trade.to,pending=recipient&&(g.legal_actions||[]).some(a=>a.type==="reject_trade"&&a.id===trade.id);
-  let terms=recipient?[["You give",trade.receive],["You receive",trade.give]]:sender?[["You give",trade.give],["You receive",trade.receive]]:[[`${name(trade.from)} gives`,trade.give],[`${name(trade.to)} gives`,trade.receive]];
-  let canAccept=(g.legal_actions||[]).some(a=>a.type==="accept_trade"&&a.id===trade.id);
-  let waiting=all?(g.acting_players||[]).map(name).join(", "):name(trade.to);
-  let note=pending?(canAccept?"Accept or decline below.":"You don’t have the requested cards. You can decline below."):`${recipient?"You declined. ":""}Waiting for ${waiting} to respond.${sender?" You can cancel your offer below.":""}`;
-  panel.innerHTML=`<strong>Trade offer</strong><p class="trade-partners">${esc(name(trade.from))} → ${all?"Everyone":esc(name(trade.to))}</p><div class="trade-terms">${terms.map(([label,cards])=>`<div><span>${esc(label)}</span><b>${esc(bundle(cards))}</b></div>`).join("")}</div><p class="trade-response-note">${esc(note)}${all?" First acceptance completes the trade.":""}</p>`;
+  let name=id=>view.seats[id]?.name||`Player ${id+1}`,you=g.you?.id,sender=you===trade.from,all=trade.to==="all",legal=g.legal_actions||[];
+  let recipient=all?!sender:you===trade.to,pending=recipient&&legal.some(a=>a.type==="reject_trade"&&a.id===trade.id);
+  let review=Array.isArray(trade.responses),open=!Object.values(trade.receive||{}).some(n=>n>0);
+  let ask=open?`<b class="trade-open">Open: ${sender?"waiting for offers":"name your price"}</b>`:null;
+  let terms=recipient?[["You give",ask||tradeChips(trade.receive)],["You receive",tradeChips(trade.give)]]:sender?[["You give",tradeChips(trade.give)],["You receive",ask||tradeChips(trade.receive)]]:[[`${name(trade.from)} gives`,tradeChips(trade.give)],[all?"In return":`${name(trade.to)} gives`,ask||tradeChips(trade.receive)]];
+  let canAccept=legal.some(a=>a.type==="accept_trade"&&a.id===trade.id),canCounter=legal.some(a=>a.type==="counter_trade"&&a.id===trade.id);
+  let waiting=all?(g.acting_players||[]).filter(p=>p!==trade.from).map(name).join(", "):name(trade.to);
+  let rows="",buttons="",note;
+  if(review){
+    // Second round, Catan-Universe style: every recipient's answer is public; the proposer picks one.
+    const recipients=all?(g.players||[]).map(p=>p.id).filter(id=>id!==trade.from):[trade.to],byPlayer=Object.fromEntries(trade.responses.map(r=>[r.player,r]));
+    const confirmable=new Set(legal.filter(a=>a.type==="confirm_trade").map(a=>a.player));
+    rows=`<ul class="trade-responses">${recipients.map(id=>{const r=byPlayer[id],st=r?.status||"waiting",me=id===you;
+      const label={waiting:"Thinking…",accepted:"✓ Accepts",declined:"✗ Declines",countered:"↺ Counter-offer"}[st];
+      const [a1,a2]=sender?["You give","you get"]:me?["You get","you give"]:[`${esc(name(trade.from))} gives`,"gets"];
+      const counterTerms=st==="countered"?`<span class="trade-counter-terms">${a1} ${tradeChips(r.give)} <span aria-hidden="true">·</span> ${a2} ${tradeChips(r.receive)}</span>`:"";
+      const pick=sender&&confirmable.has(id)?`<button type="button" class="primary" data-confirm-trade="${id}">Trade</button>`:sender&&(st==="accepted"||st==="countered")?`<small class="trade-unavailable">Cards no longer available</small>`:"";
+      return `<li class="trade-response status-${st}"><span class="choice-art victim-swatch" style="--seat-color:${colors[id]}" aria-hidden="true">${id+1}</span><span class="trade-response-who"><strong>${esc(me?"You":name(id))}</strong><span class="trade-status">${label}</span>${counterTerms}</span>${pick}</li>`}).join("")}</ul>`;
+    if(sender){
+      const answered=trade.responses.length,offers=trade.responses.filter(r=>r.status!=="declined").length;
+      buttons=`<button type="button" id="tradeCancel">${answered&&!(g.acting_players||[]).some(p=>p!==you)?"Accept none":"Cancel offer"}</button>`;
+      note=offers?"Pick who to trade with, or accept none.":answered<recipients.length?`Waiting for ${waiting}.`:"";
+    }else if(pending){
+      buttons=`${canAccept?`<button type="button" class="primary" id="tradeAccept">Accept</button>`:""}${canCounter?`<button type="button" id="tradeCounter">Counter-offer</button>`:""}<button type="button" id="tradeDecline">Decline</button>`;
+      note=open?`${name(trade.from)} asks what you would give: make a counter-offer, or decline.`:canAccept?`${name(trade.from)} confirms the trade after everyone answers.`:"You don’t have the requested cards. Counter-offer or decline.";
+    }else note=recipient?`Waiting for ${name(trade.from)} to choose.`:`${name(trade.from)} picks a partner after the answers are in.`;
+  }else{
+    note=pending?(canAccept?"Accept or decline below.":"You don’t have the requested cards. You can decline below."):`${recipient?"You declined. ":""}Waiting for ${waiting} to respond.${sender?" You can cancel your offer below.":""}`;
+    if(all)note+=" First acceptance completes the trade.";
+  }
+  panel.innerHTML=`<strong>Trade offer</strong><p class="trade-partners">${esc(name(trade.from))} → ${all?"Everyone":esc(name(trade.to))}</p><div class="trade-terms">${terms.map(([label,cards])=>`<div><span>${esc(label)}</span>${cards||"<b>—</b>"}</div>`).join("")}</div>${rows}${note?`<p class="trade-response-note">${esc(note)}</p>`:""}${buttons?`<div class="trade-response-actions">${buttons}</div>`:""}`;
+  const act=found=>found?submit(found):toast("That choice is no longer available");
+  panel.querySelectorAll("[data-confirm-trade]").forEach(b=>b.onclick=()=>act(legal.find(a=>a.type==="confirm_trade"&&a.player===Number(b.dataset.confirmTrade))));
+  if($("tradeCancel"))$("tradeCancel").onclick=()=>act(legal.find(a=>a.type==="cancel_trade"));
+  if($("tradeAccept"))$("tradeAccept").onclick=()=>act(legal.find(a=>a.type==="accept_trade"));
+  if($("tradeDecline"))$("tradeDecline").onclick=()=>act(legal.find(a=>a.type==="reject_trade"));
+  if($("tradeCounter"))$("tradeCounter").onclick=()=>{const a=legal.find(x=>x.type==="counter_trade");if(a)playerTradeDialog(a,g)};
 }
 function rollDistribution(g){
   let counts=Array(11).fill(0),complete=!!g.roll_stats?.counts;
@@ -1849,7 +1879,7 @@ function renderActions(g){if(g.winner!=null&&!view.test?.editing){$("actionTray"
     tray.dataset.layout="stable";
     tray.innerHTML=[...groups,...(extra.length?[["more","More actions",extra]]:[])].map(([key,label,slots])=>`<div class="action-group action-group-${key}" role="group" aria-label="${label}">${slots.map(t=>{const ok=types.includes(t),full=typeLabel(t);if(!ok)reasons[t]=trayUnavailableReason(t,g);return `<button class="${[selectedType===t?"selected":"",ok?"":"unavailable"].filter(Boolean).join(" ")}" data-type="${t}" title="${esc(ok?full:`${full} · ${reasons[t]}`)}"${ok?"":' aria-disabled="true"'}>${actionButtonContent(t,traySlotLabel(t,g))}</button>`}).join("")}</div>`).join("");
   }else{tray.dataset.layout="";tray.innerHTML=types.map(t=>`<button class="${selectedType===t?"selected":""}" data-type="${t}">${actionButtonContent(t)}</button>`).join("")}
-  tray.querySelectorAll("button").forEach(b=>b.onclick=()=>{let t=b.dataset.type;if(reasons[t])return toast(reasons[t]);let group=actions.filter(a=>a.type===t),targeted=group.filter(hasTarget),untargeted=group.filter(a=>!hasTarget(a));selectedSource=null;selectedProgressCard=null;selectedActionTrack=null;selectedInventorHex=null;selectedInventorSecond=null;selectedType=t;renderGame();if(t==="improve_city")return chooseImprovement(group);if(t==="play_progress")return chooseProgressCards(group);if(t==="play_development")return chooseDevelopmentCards(group);if(t==="maritime_trade")return bankTradeDialog(group,g);if(["discard","choose_gold","propose_trade"].includes(t))return parameterize(t,group[0],g);if(t==="progress_choice"&&group.length===1&&group[0].count!=null)return parameterizeProgressChoice(group[0],g);if(t==="accept_trade")return confirmAction(group[0]);if(group.length===1&&!targeted.length)return submit(group[0]);if(targeted.length&&untargeted.length)return choose(untargeted);if(!targeted.length)return choose(group);toast(({move_ship:"Choose a glowing ship to move",move_knight:"Choose a glowing knight to move",displace_knight:"Choose your glowing knight",chase_token:"Choose a glowing knight",move_number_token:"Choose a glowing home-island number to move"})[t]||"Choose a glowing place on the map")})}
+  tray.querySelectorAll("button").forEach(b=>b.onclick=()=>{let t=b.dataset.type;if(reasons[t])return toast(reasons[t]);let group=actions.filter(a=>a.type===t),targeted=group.filter(hasTarget),untargeted=group.filter(a=>!hasTarget(a));selectedSource=null;selectedProgressCard=null;selectedActionTrack=null;selectedInventorHex=null;selectedInventorSecond=null;selectedType=t;renderGame();if(t==="improve_city")return chooseImprovement(group);if(t==="play_progress")return chooseProgressCards(group);if(t==="play_development")return chooseDevelopmentCards(group);if(t==="maritime_trade")return bankTradeDialog(group,g);if(["discard","choose_gold","propose_trade"].includes(t))return parameterize(t,group[0],g);if(t==="progress_choice"&&group.length===1&&group[0].count!=null)return parameterizeProgressChoice(group[0],g);if(t==="accept_trade")return confirmAction(group[0]);if(t==="counter_trade")return playerTradeDialog(group[0],g);if(group.length===1&&!targeted.length)return submit(group[0]);if(targeted.length&&untargeted.length)return choose(untargeted);if(!targeted.length)return choose(group);toast(({move_ship:"Choose a glowing ship to move",move_knight:"Choose a glowing knight to move",displace_knight:"Choose your glowing knight",chase_token:"Choose a glowing knight",move_number_token:"Choose a glowing home-island number to move"})[t]||"Choose a glowing place on the map")})}
 function typeLabel(t){if(["discard","choose_gold"].includes(t)){const count=view?.game?.legal_actions?.find(a=>a.type===t)?.count;if(count!=null)return t==="discard"?`Discard ${count} cards`:view?.game?.treasure_islands?.resolving?`Choose ${count} treasure resource${count===1?"":"s"}`:`Choose ${count} gold resources`}return(t==="end_turn"&&view?.game?.special_build?.is_special?"End building phase":labels[t]||pretty(t))}
 function tradeTabs(mode,g){
   const actions=g.legal_actions||[];
@@ -1902,33 +1932,47 @@ function bankTradeDialog(actions,g){
   };
   update();
 }
+// Player trade composer. Offer mode: pick a partner and both sides; in two-round rooms
+// (g.trade_review) "You receive" may stay empty to ask others what they would give.
+// Counter mode (a.type==="counter_trade"): reply to the pending offer with your own terms.
+function playerTradeDialog(a,g){
+  const counter=a.type==="counter_trade",trade=g.pending_trade||{},resources=g.you?.resources||{};
+  const hand={...resources,...(g.expansions?.includes("cities_knights")||g.barbarian?g.you?.commodities||{}:{})},names=Object.keys(hand);
+  const openOk=!counter&&!!g.trade_review,initial=counter?{give:trade.receive||{},receive:trade.give||{}}:{give:{},receive:{}};
+  const others=(g.players||[]).filter(p=>p.id!==g.you.id),all=(g.legal_actions||[]).some(x=>x.type==="propose_trade"&&x.to==="all");
+  const from=view.seats[trade.from]?.name||`Player ${trade.from+1}`;
+  const rows=side=>names.map(r=>{
+    const id=`trade-${side}-${r}`,max=side==="give"?(hand[r]??0):(Object.hasOwn(g.you?.commodities||{},r)?g.supply?.commodities??12:g.supply?.resources??19),start=Math.min(max,initial[side][r]||0);
+    return `<div class="trade-resource material-${r.toLowerCase()}"><button class="trade-card-add" type="button" data-trade-step="1" data-input="${id}" aria-label="Add one ${pretty(r)} to ${side==='give'?'offer':'request'}" ${max?'':'disabled'}><svg viewBox="0 0 52 52" aria-hidden="true">${materialSymbols[r]||''}</svg><span>${pretty(r)}</span><small>${side==='give'?`${max} held`:'+'}</small></button><div class="trade-card-count"><button type="button" data-trade-step="-1" data-input="${id}" aria-label="Remove one ${pretty(r)} from ${side==='give'?'offer':'request'}" disabled>−</button><input id="${id}" class="trade-count" data-side="${side}" data-resource="${r}" aria-label="${pretty(r)} to ${side==='give'?'give':'receive'}" type="number" inputmode="numeric" min="0" max="${max}" step="1" value="${start}"></div></div>`;
+  }).join("");
+  const head=counter
+    ?`<p class="trade-help">${esc(from)} offers ${esc(bundle(trade.give))}${Object.values(trade.receive||{}).some(n=>n)?` for ${esc(bundle(trade.receive))}`:" and asks what you would give"}. Change the cards to make your counter-offer; ${esc(from)} then accepts it or not.</p>`
+    :`${tradeTabs("players",g)}<label class="trade-recipient" for="tradeTo">Offer to<select id="tradeTo">${all?'<option value="all">Everyone</option>':""}${others.map(p=>`<option value="${p.id}">${esc(view.seats[p.id]?.name||p.name)}</option>`)}</select></label><p class="trade-help">Tap a card to add it; use − to remove it.${openOk?" Leave “You receive” empty to let the others name their price.":""}</p>`;
+  openDialog(counter?"Counter-offer":"Trade",`${head}<div class="trade-columns"><fieldset><legend>↑ You give</legend><div class="trade-card-row">${rows("give")}</div></fieldset><fieldset><legend>↓ You receive</legend><div class="trade-card-row">${rows("receive")}</div></fieldset></div><div class="trade-footer"><p id="tradeSummary" aria-live="polite"></p><div class="trade-buttons"><button id="tradeClear" type="button">Clear</button><button id="tradeConfirm" class="primary" disabled>Send offer</button></div></div>`);
+  $("dialogBody").className="trade-dialog compact-trade";if(!counter)bindTradeTabs(g);
+  const expected=actionDialog={kind:"player_trade",room,token,revision:view.revision,seat:view.seat};
+  const inputs=()=>[...document.querySelectorAll(".trade-count")];
+  const values=()=>{const result={give:{},receive:{}};for(const input of inputs()){const n=Number(input.value);if(n>0)result[input.dataset.side][input.dataset.resource]=n}return result};
+  const valid=()=>inputs().every(input=>input.value!==""&&Number.isInteger(Number(input.value))&&Number(input.value)>=0&&Number(input.value)<=Number(input.max));
+  const update=()=>{
+    const v=values(),give=Object.keys(v.give).length,get=Object.keys(v.receive).length,overlap=names.some(r=>v.give[r]&&v.receive[r]),open=openOk&&give&&!get,ready=valid()&&give&&(get||open)&&!overlap;
+    $("tradeConfirm").disabled=!ready;
+    $("tradeConfirm").textContent=counter?"Send counter-offer":open?"Ask for offers":"Send offer";
+    $("tradeClear").disabled=inputs().every(input=>input.value==="0");
+    $("tradeSummary").textContent=!valid()?"Enter whole numbers within the available counts.":overlap?"Give and receive different resources.":open?`Give ${bundle(v.give)} → the others say what they would give`:ready?`Give ${bundle(v.give)} → receive ${bundle(v.receive)}`:openOk?"Choose what you give; what you receive is optional.":"Choose at least one card on each side.";
+    for(const input of inputs())input.setAttribute("aria-invalid",String(input.value===""||!Number.isInteger(Number(input.value))||Number(input.value)<0||Number(input.value)>Number(input.max)));
+    for(const button of document.querySelectorAll("[data-trade-step]")){const input=$(button.dataset.input),n=Number(input.value);button.disabled=Number(button.dataset.tradeStep)<0?n<=0:n>=Number(input.max)}
+  };
+  for(const input of inputs())input.oninput=update;
+  for(const button of document.querySelectorAll("[data-trade-step]"))button.onclick=()=>{const input=$(button.dataset.input),n=Number(input.value);input.value=String(Math.max(0,Math.min(Number(input.max),(Number.isFinite(n)?Math.trunc(n):0)+Number(button.dataset.tradeStep))));update()};
+  $("tradeClear").onclick=()=>{for(const input of inputs())input.value="0";update()};
+  $("tradeConfirm").onclick=()=>{if(actionDialog!==expected||room!==expected.room||token!==expected.token||view.revision!==expected.revision||view.seat!==expected.seat){closeDialog();return toast("Game changed — choose the trade again")}update();if($("tradeConfirm").disabled)return;const v=values();closeDialog();if(counter)return submit({...a,...v});const to=$("tradeTo").value;submit({...a,to:to==="all"?"all":Number(to),...v})};
+  update();
+}
+// Small card chips for trade terms: icon + count per material.
+function tradeChips(cards){const entries=Object.entries(cards||{}).filter(([,n])=>n>0);return entries.length?`<span class="trade-chips">${entries.map(([r,n])=>`<span class="trade-chip material-${r.toLowerCase()}" title="${n} ${esc(pretty(r))}"><svg viewBox="0 0 52 52" aria-hidden="true">${materialSymbols[r]||""}</svg><b>${n}</b><span class="sr-only">${n} ${esc(pretty(r))}</span></span>`).join("")}</span>`:""}
 function parameterize(type,a,g){let resources=g.you?.resources||{},materials={...resources,...(g.expansions?.includes("cities_knights")||g.barbarian?g.you?.commodities||{}:{})},names=Object.keys(type==="choose_gold"?resources:materials),hand=type==="choose_gold"?resources:materials;
-  if(type==="propose_trade"){
-    let others=(g.players||[]).filter(p=>p.id!==g.you.id),all=(g.legal_actions||[]).some(a=>a.type==="propose_trade"&&a.to==="all");
-    const rows=side=>names.map(r=>{
-      const id=`trade-${side}-${r}`,max=side==="give"?(hand[r]??0):(Object.hasOwn(g.you?.commodities||{},r)?g.supply?.commodities??12:g.supply?.resources??19);
-      return `<div class="trade-resource material-${r.toLowerCase()}"><button class="trade-card-add" type="button" data-trade-step="1" data-input="${id}" aria-label="Add one ${pretty(r)} to ${side==='give'?'offer':'request'}" ${max?'':'disabled'}><svg viewBox="0 0 52 52" aria-hidden="true">${materialSymbols[r]||''}</svg><span>${pretty(r)}</span><small>${side==='give'?`${max} held`:'+'}</small></button><div class="trade-card-count"><button type="button" data-trade-step="-1" data-input="${id}" aria-label="Remove one ${pretty(r)} from ${side==='give'?'offer':'request'}" disabled>−</button><input id="${id}" class="trade-count" data-side="${side}" data-resource="${r}" aria-label="${pretty(r)} to ${side==='give'?'give':'receive'}" type="number" inputmode="numeric" min="0" max="${max}" step="1" value="0"></div></div>`;
-    }).join("");
-    openDialog("Trade",`${tradeTabs("players",g)}<label class="trade-recipient" for="tradeTo">Offer to<select id="tradeTo">${all?'<option value="all">Everyone</option>':""}${others.map(p=>`<option value="${p.id}">${esc(view.seats[p.id]?.name||p.name)}</option>`)}</select></label><p class="trade-help">Tap a card to add it; use − to remove it.</p><div class="trade-columns"><fieldset><legend>↑ You give</legend><div class="trade-card-row">${rows("give")}</div></fieldset><fieldset><legend>↓ You receive</legend><div class="trade-card-row">${rows("receive")}</div></fieldset></div><div class="trade-footer"><p id="tradeSummary" aria-live="polite"></p><div class="trade-buttons"><button id="tradeClear" type="button">Clear</button><button id="tradeConfirm" class="primary" disabled>Send offer</button></div></div>`);
-    $("dialogBody").className="trade-dialog compact-trade";bindTradeTabs(g);
-    const expected=actionDialog={kind:"player_trade",room,token,revision:view.revision,seat:view.seat};
-    const inputs=()=>[...document.querySelectorAll(".trade-count")];
-    const values=()=>{const result={give:{},receive:{}};for(const input of inputs()){const n=Number(input.value);if(n>0)result[input.dataset.side][input.dataset.resource]=n}return result};
-    const valid=()=>inputs().every(input=>input.value!==""&&Number.isInteger(Number(input.value))&&Number(input.value)>=0&&Number(input.value)<=Number(input.max));
-    const update=()=>{
-      const v=values(),overlap=names.some(r=>v.give[r]&&v.receive[r]),ready=valid()&&Object.keys(v.give).length&&Object.keys(v.receive).length&&!overlap;
-      $("tradeConfirm").disabled=!ready;
-      $("tradeClear").disabled=inputs().every(input=>input.value==="0");
-      $("tradeSummary").textContent=!valid()?"Enter whole numbers within the available counts.":overlap?"Give and receive different resources.":ready?`Give ${bundle(v.give)} → receive ${bundle(v.receive)}`:"Choose at least one card on each side.";
-      for(const input of inputs())input.setAttribute("aria-invalid",String(input.value===""||!Number.isInteger(Number(input.value))||Number(input.value)<0||Number(input.value)>Number(input.max)));
-      for(const button of document.querySelectorAll("[data-trade-step]")){const input=$(button.dataset.input),n=Number(input.value);button.disabled=Number(button.dataset.tradeStep)<0?n<=0:n>=Number(input.max)}
-    };
-    for(const input of inputs())input.oninput=update;
-    for(const button of document.querySelectorAll("[data-trade-step]"))button.onclick=()=>{const input=$(button.dataset.input),n=Number(input.value);input.value=String(Math.max(0,Math.min(Number(input.max),(Number.isFinite(n)?Math.trunc(n):0)+Number(button.dataset.tradeStep))));update()};
-    $("tradeClear").onclick=()=>{for(const input of inputs())input.value="0";update()};
-    $("tradeConfirm").onclick=()=>{if(actionDialog!==expected||room!==expected.room||token!==expected.token||view.revision!==expected.revision||view.seat!==expected.seat){closeDialog();return toast("Game changed — choose the trade again")}update();if($("tradeConfirm").disabled)return;const v=values(),to=$("tradeTo").value;closeDialog();submit({...a,to:to==="all"?"all":Number(to),...v})};
-    update();return
-  }
+  if(type==="propose_trade")return playerTradeDialog(a,g);
   const discard=type==="discard",limits=discard?hand:g.bank||{},count=a.count??1;
   openDialog(discard?`Discard ${count} cards`:`Choose ${count} gold resources`,
     `<section class="resource-picker"><p class="picker-intro">${discard?(g.expansions?.includes("cities_knights")||g.barbarian?"Choose resources and commodities to return to the bank. Your progress cards stay in your hand.":"Choose resource cards to return to the bank. Your development cards stay in your hand."):"Gold lets you choose resources from the bank, including several of the same kind."}</p><div class="picker-progress"><strong id="countHelp" aria-live="polite">0 of ${count} selected</strong><progress id="resourceProgress" aria-label="Cards selected" max="${count}" value="0"></progress></div><div class="resource-picker-grid">${names.map(r=>{const available=limits[r]??0;return `<div class="picker-card${available?"":" unavailable"}" data-choice="${r}"><button class="picker-art" data-add="${r}" aria-label="Add one ${pretty(r)}" ${available?"":"disabled"}><svg viewBox="0 0 52 52" aria-hidden="true">${materialSymbols[r]||""}</svg><strong>${pretty(r)}</strong></button><small id="choice-held-${r}">${available} ${discard?"in hand":"in bank"}</small><div class="picker-stepper"><button data-remove="${r}" aria-label="Remove one ${pretty(r)}" disabled>−</button><input id="choice-${r}" class="resource-count" data-resource="${r}" aria-label="${pretty(r)} to ${discard?"discard":"take"}" inputmode="numeric" type="number" min="0" max="${Math.min(count,available)}" step="1" value="0" ${available?"":"disabled"}><button data-add="${r}" aria-label="Add one ${pretty(r)}" ${available?"":"disabled"}>+</button></div></div>`}).join("")}</div><div class="picker-footer"><p id="resourceSummary">Choose ${count} more.</p><div class="picker-buttons"><button id="resourceReset" disabled>Clear selection</button><button id="resourceConfirm" class="primary" disabled>${discard?`Discard ${count} cards`:`Take ${count} resources`}</button></div></div></section>`);
@@ -2377,5 +2421,5 @@ async function restoreSeatLink(){
   }
   if(code)await restoreSavedSession(code);
 }
-(async()=>{if(location.hash==="#lab"){const s=document.createElement("script");s.src=(document.querySelector('script[src$="app.js"]')?.getAttribute("src")||"/assets/app.js").replace(/app\.js$/,"lab.js");document.body.appendChild(s);return}await restoreSeatLink()})();
+(async()=>{if(location.hash==="#lab"){const s=document.createElement("script");s.src=(document.querySelector('script[src$="app.js"]')?.getAttribute("src")||"/assets/app.js").replace(/app\.js$/,"lab.js")+"?v="+Date.now();document.body.appendChild(s);return}await restoreSeatLink()})();
 

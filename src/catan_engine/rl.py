@@ -179,7 +179,8 @@ class SeafarersEnv:
         if not self.domestic_trade and action["type"] == "propose_trade":
             raise IllegalAction("domestic trade is disabled in this environment")
         variable = {"discard": {"resources"}, "choose_gold": {"resources"},
-                    "propose_trade": {"give", "receive"}, "progress_choice": {"cards"},
+                    "propose_trade": {"give", "receive"}, "counter_trade": {"give", "receive"},
+                    "progress_choice": {"cards"},
                     "maritime_trade": {"count"}}.get(action.get("type"), set())
         templates = self.game._legal_actions(player)
         if not any(all(action.get(k) == v for k, v in template.items())
@@ -353,7 +354,7 @@ class RandomPolicy:
             chosen = self.rng.sample(cards, action["count"])
             action["cards" if kind == "progress_choice" else "resources"] = (
                 chosen if kind == "choose_gold" else dict(Counter(chosen)))
-        elif kind == "propose_trade":
+        elif kind in ("propose_trade", "counter_trade"):  # counters exist only in two-round web rooms
             give = self.rng.choice([r for r in hand if hand[r]])
             receive = self.rng.choice([r for r in hand if r != give])
             action.update(give={give: 1}, receive={receive: 1})

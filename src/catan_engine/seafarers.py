@@ -138,7 +138,8 @@ class SeafarersGame:
 
     def __init__(self, scenario_id: str, player_count: int = 4, seed: int | None = None,
                  *, cities_knights: bool = False, random_desert: bool = False, friendly_robber: bool = False, random_start: bool = False,
-                 turn_rule: str = "paired", domestic_trade: bool = True, board_seed: int | None = None):
+                 turn_rule: str = "paired", domestic_trade: bool = True, board_seed: int | None = None,
+                 trade_review: bool = False):
         if type(player_count) is not int or player_count not in (3, 4, 5, 6):
             raise ValueError("CATAN requires 3 to 6 players")
         if cities_knights and scenario_id in SEAFARERS_ONLY_SCENARIOS:
@@ -162,6 +163,9 @@ class SeafarersGame:
         self.random_desert = random_desert
         self.friendly_robber = friendly_robber
         self.domestic_trade = domestic_trade
+        if trade_review:
+            # Two-round player trades (web rooms). Set only when on, so other games keep their state schema.
+            self.trade_review = True
         self.rng = random.Random(seed)
         self.scenario: Scenario = build_scenario(scenario_id, player_count, seed)
         if random_desert:
@@ -362,6 +366,8 @@ class SeafarersGame:
             "pending_trade": self._trade_view(player_id),
             "log": self.public_log[-100:],
         }
+        if getattr(self, "trade_review", False):  # only when on: bot observations stay byte-identical
+            result["trade_review"] = True
         if self.greater_catan:
             home, new = greater_catan_hexes(self.scenario)
             result["scenario"]["city_limit"] = self.city_limit
@@ -420,7 +426,7 @@ class SeafarersGame:
         if handler is None:
             raise IllegalAction(f"unknown action type {action['type']!r}")
         if player_id not in self.acting_players and not (
-            action["type"] == "cancel_trade" and self._can_cancel_trade(player_id)
+            action["type"] in ("cancel_trade", "confirm_trade") and self._can_cancel_trade(player_id)
         ):
             raise IllegalAction("it is not this player's action")
         if (self.classic_special_build and action["type"] not in CLASSIC_BUILD_ACTIONS
@@ -487,9 +493,31 @@ class SeafarersGame:
         return bool(self.winner is None and self.phase == "trade_response"
                     and self.pending_trade and self.pending_trade["from"] == player_id)
 
+    def _reviewing_trade(self) -> bool:
+        """Two-round trading (web rooms): responders accept, decline or counter, the proposer confirms."""
+        return bool(self.pending_trade and "responses" in self.pending_trade)
+
+    def _trade_terms(self, responder: int) -> tuple[dict, dict] | None:
+        """(proposer gives, proposer receives) for a confirmable response, else None."""
+        trade = self.pending_trade
+        response = (trade.get("responses") or {}).get(responder) if trade else None
+        if not response or response["status"] not in ("accepted", "countered"):
+            return None
+        give, receive = ((trade["give"], trade["receive"]) if response["status"] == "accepted"
+                         else (response["give"], response["receive"]))
+        source, target = self.players[trade["from"]], self.players[responder]
+        if any(give[item] > self._material_hand(source, item) or receive[item] > self._material_hand(target, item)
+               for item in MATERIALS):
+            return None
+        return give, receive
+
     def _legal_actions(self, player_id: int) -> list[dict[str, Any]]:
         if self._can_cancel_trade(player_id):
-            return [{"type": "cancel_trade", "id": self.pending_trade["id"]}]
+            trade = self.pending_trade
+            confirms = [{"type": "confirm_trade", "id": trade["id"], "player": responder}
+                        for responder in sorted(trade.get("responses") or {})
+                        if self._trade_terms(responder) is not None]
+            return [*confirms, {"type": "cancel_trade", "id": trade["id"]}]
         if self.winner is not None or player_id not in self.acting_players:
             return []
         p = self.players[player_id]
@@ -559,9 +587,13 @@ class SeafarersGame:
                      "number": self.board.hexes[source].number}
                     for source, target in self._number_token_moves()[0]]
         if self.phase == "trade_response":
-            result = [{"type": "reject_trade", "id": self.pending_trade["id"]}]
-            if all(self.pending_trade["receive"][item] <= self._material_hand(p, item) for item in MATERIALS):
-                result.insert(0, {"type": "accept_trade", "id": self.pending_trade["id"]})
+            trade = self.pending_trade
+            result = [{"type": "reject_trade", "id": trade["id"]}]
+            if (sum(trade["receive"].values())
+                    and all(trade["receive"][item] <= self._material_hand(p, item) for item in MATERIALS)):
+                result.insert(0, {"type": "accept_trade", "id": trade["id"]})
+            if self._reviewing_trade() and not p.is_bot and any(self._material_hand(p, item) for item in MATERIALS):
+                result.insert(-1, {"type": "counter_trade", "id": trade["id"]})
             return result
         if self.phase not in ("action", "road_building"):
             return []
@@ -1600,11 +1632,15 @@ class SeafarersGame:
         give_r, give_c = self._material_counts(a.get("give"), allow_commodities=self.cities_knights)
         receive_r, receive_c = self._material_counts(a.get("receive"), allow_commodities=self.cities_knights)
         give = {**give_r, **give_c}; receive = {**receive_r, **receive_c}
-        if not sum(give.values()) or not sum(receive.values()) or any(give[item] and receive[item] for item in MATERIALS):
+        review = getattr(self, "trade_review", False)
+        if (not sum(give.values()) or not (sum(receive.values()) or review)
+                or any(give[item] and receive[item] for item in MATERIALS)):
             raise IllegalAction("trade must exchange non-overlapping resources")
         if any(give[item] > self._material_hand(self.players[pid], item) for item in MATERIALS):
             raise IllegalAction("offering player lacks offered cards")
         self.pending_trade = {"id": self.next_trade_id, "from": pid, "to": target, "give": give, "receive": receive}
+        if review:
+            self.pending_trade["responses"] = {}
         self.next_trade_id += 1
         self.phase = "trade_response"
         self.acting_players = [p.id for p in self.players if p.id != pid] if target == "all" else [target]
@@ -1615,9 +1651,14 @@ class SeafarersGame:
         if not trade or a.get("id") != trade["id"] or (trade["to"] != "all" and pid != trade["to"]):
             raise IllegalAction("invalid trade response")
         source = self.players[trade["from"]]; target = self.players[pid]
+        if not sum(trade["receive"].values()):
+            raise IllegalAction("an open request needs a counter-offer")
         if any(trade["give"][item] > self._material_hand(source, item)
                or trade["receive"][item] > self._material_hand(target, item) for item in MATERIALS):
             raise IllegalAction("a player no longer has the offered cards")
+        if self._reviewing_trade():
+            self._record_trade_response(pid, {"status": "accepted"})
+            return
         for item in MATERIALS:
             self._change_material(source, item, trade["receive"][item] - trade["give"][item])
             self._change_material(target, item, trade["give"][item] - trade["receive"][item])
@@ -1636,9 +1677,58 @@ class SeafarersGame:
         self._require_phase("trade_response")
         if not self.pending_trade or a.get("id") != self.pending_trade["id"]:
             raise IllegalAction("invalid trade response")
+        if self._reviewing_trade():
+            self._record_trade_response(pid, {"status": "declined"})
+            return
         self.acting_players.remove(pid)
         if self.acting_players:
             return
+        self.pending_trade = None
+        self.phase, self.acting_players = "action", [self.current_player]
+
+    def _act_counter_trade(self, pid: int, a: dict[str, Any]) -> None:
+        """A responder's own terms; ``give``/``receive`` are from the responder's side."""
+        self._require_phase("trade_response")
+        trade = self.pending_trade
+        if (not self._reviewing_trade() or a.get("id") != trade["id"] or pid == trade["from"]
+                or pid not in self.acting_players):
+            raise IllegalAction("invalid counter-offer")
+        give_r, give_c = self._material_counts(a.get("give"), allow_commodities=self.cities_knights)
+        receive_r, receive_c = self._material_counts(a.get("receive"), allow_commodities=self.cities_knights)
+        give = {**give_r, **give_c}; receive = {**receive_r, **receive_c}
+        if not sum(give.values()) or not sum(receive.values()) or any(give[i] and receive[i] for i in MATERIALS):
+            raise IllegalAction("trade must exchange non-overlapping resources")
+        if any(give[item] > self._material_hand(self.players[pid], item) for item in MATERIALS):
+            raise IllegalAction("countering player lacks offered cards")
+        # Stored from the proposer's side, like the offer itself.
+        self._record_trade_response(pid, {"status": "countered", "give": receive, "receive": give})
+
+    def _record_trade_response(self, pid: int, response: dict[str, Any]) -> None:
+        trade = self.pending_trade
+        trade["responses"][pid] = response
+        self.acting_players.remove(pid)
+        if self.acting_players:
+            return
+        if any(r["status"] != "declined" for r in trade["responses"].values()):
+            self.acting_players = [trade["from"]]  # second round: the proposer picks one or none
+            return
+        self.pending_trade = None
+        self.phase, self.acting_players = "action", [self.current_player]
+
+    def _act_confirm_trade(self, pid: int, a: dict[str, Any]) -> None:
+        trade = self.pending_trade
+        if (not self._can_cancel_trade(pid) or not self._reviewing_trade() or a.get("id") != trade["id"]
+                or type(a.get("player")) is not int):
+            raise IllegalAction("invalid trade confirmation")
+        terms = self._trade_terms(a["player"])
+        if terms is None:
+            raise IllegalAction("that player has not accepted, or the cards are no longer available")
+        give, receive = terms
+        source, target = self.players[pid], self.players[a["player"]]
+        for item in MATERIALS:
+            self._change_material(source, item, receive[item] - give[item])
+            self._change_material(target, item, give[item] - receive[item])
+        self.public_log.append(f"Players {pid + 1} and {target.id + 1} traded.")
         self.pending_trade = None
         self.phase, self.acting_players = "action", [self.current_player]
 
@@ -2612,8 +2702,16 @@ class SeafarersGame:
     def _trade_view(self, pid: int) -> dict[str, Any] | None:
         t = self.pending_trade
         if not t: return None
-        return {"id": t["id"], "from": t["from"], "to": t["to"],
-                "give": self._materials_json(t["give"]), "receive": self._materials_json(t["receive"])}
+        result = {"id": t["id"], "from": t["from"], "to": t["to"],
+                  "give": self._materials_json(t["give"]), "receive": self._materials_json(t["receive"])}
+        if "responses" in t:
+            # Public, as at a table: everyone sees who accepted, declined or countered, and the counter terms.
+            result["responses"] = [
+                {"player": p, "status": r["status"],
+                 **({"give": self._materials_json(r["give"]), "receive": self._materials_json(r["receive"])}
+                    if r["status"] == "countered" else {})}
+                for p, r in sorted(t["responses"].items())]
+        return result
 
     @staticmethod
     def _material(value: Any) -> Resource | Commodity:

@@ -935,3 +935,35 @@ button.pchip:focus-visible {outline:2px solid #e3a93a;outline-offset:1px}
 .die.yellow{background:linear-gradient(145deg,#f6d86b,#d9ab2c);box-shadow:inset 0 -3px 0 #a87f14,0 2px 5px #0005}
 .die-button .die{margin:auto}
 @media(max-width:480px){.die-button .die{width:30px;height:30px;padding:4px}.die-button .die .pip{width:5px;height:5px}}
+
+/* Player trades: card chips, open requests and the second-round response list */
+.trade-chips {display:flex;flex-wrap:wrap;gap:4px}
+.trade-chip {display:inline-flex;align-items:center;gap:2px;padding:2px 6px 2px 2px;border-radius:999px;background:var(--surface,#fff);border:1px solid var(--line,#ccd)}
+.trade-chip svg {width:22px;height:22px}
+.trade-chip b {font-size:.85rem}
+.trade-open {font-size:.85rem;font-style:italic}
+.trade-responses {list-style:none;margin:10px 0 0;padding:0;display:grid;gap:6px}
+.trade-response {display:flex;align-items:center;gap:8px;padding:6px 8px;border-radius:10px;border:1px solid var(--line,#ccd)}
+.trade-response .victim-swatch {width:26px;height:26px;flex:none;font-size:.8rem}
+.trade-response-who {flex:1;display:flex;flex-direction:column;gap:2px;min-width:0}
+.trade-status {font-size:.78rem;color:var(--muted,#567)}
+.trade-response.status-accepted {border-color:#3f8f55;background:#e5f3e8}
+.trade-response.status-accepted .trade-status {color:#2c6b3e;font-weight:600}
+.trade-response.status-countered {border-color:var(--gold,#c90);background:#fbf3df}
+.trade-response.status-countered .trade-status {color:#8a6100;font-weight:600}
+.trade-response.status-declined {opacity:.6}
+.trade-counter-terms {display:flex;flex-wrap:wrap;align-items:center;gap:4px;font-size:.78rem}
+.trade-response button {min-height:36px;padding:4px 14px}
+.trade-unavailable {font-size:.72rem;color:var(--muted,#567)}
+.trade-response-actions {display:flex;gap:8px;justify-content:flex-end;margin-top:10px;flex-wrap:wrap}
+.trade-response-actions button {min-height:40px;padding:6px 16px}
+[data-theme="dark"] .trade-response.status-accepted {background:#1d3a26}
+[data-theme="dark"] .trade-response.status-accepted .trade-status {color:#8fd3a1}
+[data-theme="dark"] .trade-response.status-countered {background:#3a3018}
+[data-theme="dark"] .trade-response.status-countered .trade-status {color:#e8c46a}
+.sr-only {position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.trade-terms .trade-chips {display:flex;margin:0}
+.trade-terms .trade-chip {display:inline-flex;margin:0;font-size:inherit}
+.trade-terms .trade-chip b {display:inline;font-size:.9rem}
+.trade-terms .trade-chip svg {width:26px;height:26px}
+.trade-terms .trade-chip .sr-only {position:absolute}

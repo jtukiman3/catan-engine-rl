@@ -15,10 +15,29 @@ function baseGame(extra={}){
     bank_trade_bulk:true,legal_actions:[],...extra};
 }
 function load(game){view={room:"LAB",revision:(view?.revision||0)+1,seat:0,seats,game};room="LAB";token="lab";return game}
+const zero=()=>Object.fromEntries(R.map(r=>[r,0]));
+const cards=o=>({...zero(),...o});
+// A pending player trade, shown in the on-board trade panel (not a dialog).
+function tradeState({from=1,to="all",give,receive={},responses=[],acting,you=0,legal}){
+  const g=load(baseGame({expansions:[],barbarian:null,phase:"trade_response",trade_review:true,current_player:from}));
+  g.you.id=you;g.pending_trade={id:7,from,to,give:cards(give),receive:cards(receive),responses};
+  g.acting_players=acting;g.legal_actions=legal;$("table").hidden=false;renderTradeOffer(g);
+  $("tradeOffer").scrollIntoView?.({block:"center"});return g;
+}
 const prog=(card,list)=>list.map(x=>({type:"play_progress",card,...x}));
 const scenarios=[
   ["Trades",[
     ["Bank trade · 2:1 Grain harbor",()=>{const g=load(baseGame({expansions:[],barbarian:null}));const rate=r=>r==="GRAIN"?2:4;g.legal_actions=R.flatMap(a=>R.filter(b=>b!==a&&g.you.resources[a]>=rate(a)).map(b=>({type:"maritime_trade",give:a,get:b,ratio:rate(a)})));bankTradeDialog(g.legal_actions,g)}],
+  ]],
+  ["Player trades (two rounds)",[
+    ["Make an offer · receive side optional",()=>{const g=load(baseGame({expansions:[],barbarian:null,trade_review:true}));g.legal_actions=[{type:"propose_trade",to:"all"},...[1,2,3].map(to=>({type:"propose_trade",to}))];parameterize("propose_trade",g.legal_actions[0],g)}],
+    ["Ana offers 2 Ore for 1 Grain · answer",()=>tradeState({give:{ORE:2},receive:{GRAIN:1},acting:[0,2,3],responses:[{player:3,status:"declined"}],legal:[{type:"accept_trade",id:7},{type:"counter_trade",id:7},{type:"reject_trade",id:7}]})],
+    ["Ana asks “what would you give for 2 Ore?”",()=>tradeState({give:{ORE:2},acting:[0,2,3],legal:[{type:"counter_trade",id:7},{type:"reject_trade",id:7}]})],
+    ["Counter-offer composer",()=>{const g=tradeState({give:{ORE:2},receive:{GRAIN:1},acting:[0,2,3],legal:[{type:"accept_trade",id:7},{type:"counter_trade",id:7},{type:"reject_trade",id:7}]});playerTradeDialog({type:"counter_trade",id:7},g)}],
+    ["You offered · answers coming in",()=>tradeState({from:0,give:{GRAIN:4},receive:{BRICK:1,WOOL:1},acting:[2,3],responses:[{player:1,status:"accepted"}],legal:[{type:"confirm_trade",id:7,player:1},{type:"cancel_trade",id:7}]})],
+    ["You offered · round two, pick a partner",()=>tradeState({from:0,give:{GRAIN:4},receive:{BRICK:1,WOOL:1},acting:[0],responses:[{player:1,status:"accepted"},{player:2,status:"countered",give:cards({GRAIN:3}),receive:cards({BRICK:1,WOOL:1})},{player:3,status:"declined"}],legal:[{type:"confirm_trade",id:7,player:1},{type:"confirm_trade",id:7,player:2},{type:"cancel_trade",id:7}]})],
+    ["You asked for offers · counters in",()=>tradeState({from:0,give:{GRAIN:3},acting:[0],responses:[{player:1,status:"countered",give:cards({GRAIN:3}),receive:cards({ORE:1})},{player:2,status:"countered",give:cards({GRAIN:2}),receive:cards({BRICK:1})},{player:3,status:"declined"}],legal:[{type:"confirm_trade",id:7,player:1},{type:"confirm_trade",id:7,player:2},{type:"cancel_trade",id:7}]})],
+    ["Watching Ana trade with Ben",()=>tradeState({you:3,from:1,give:{ORE:1},receive:{WOOL:2},acting:[1],responses:[{player:0,status:"declined"},{player:2,status:"accepted"},{player:3,status:"declined"}],legal:[]})],
   ]],
   ["Development cards",[
     ["Year of Plenty",()=>{const g=load(baseGame({expansions:[],barbarian:null}));g.legal_actions=R.flatMap(a=>R.map(b=>({type:"play_development",card:"YEAR_OF_PLENTY",resources:[a,b]})));showDevelopmentCard("YEAR_OF_PLENTY")}],
@@ -69,7 +88,7 @@ document.head.appendChild(style);
 const panel=document.createElement("aside");panel.id="lab";
 panel.innerHTML=`<h1>UI lab</h1><p>Mocked game state, nothing is sent. Pick a scenario; the dialog opens over the page.</p>${scenarios.map(([group,items],gi)=>`<h2>${group}</h2>${items.map(([label],i)=>`<button class="scn" data-g="${gi}" data-i="${i}">${label}</button>`).join("")}`).join("")}<div class="row"><button id="labPhone" type="button">Open phone-size window</button><button id="labTheme" type="button">Toggle dark/light</button></div><h2>Would send</h2><p id="labLogEmpty">Confirm a dialog to see the exact action here.</p><ol id="labLog"></ol>`;
 document.body.prepend(panel);document.body.classList.add("lab-on");
-panel.querySelectorAll(".scn").forEach(b=>b.onclick=()=>{panel.querySelectorAll(".scn").forEach(x=>x.classList.toggle("on",x===b));closeDialog();scenarios[b.dataset.g][1][b.dataset.i][1]();store("lab:last",b.dataset.g+","+b.dataset.i)});
+panel.querySelectorAll(".scn").forEach(b=>b.onclick=()=>{panel.querySelectorAll(".scn").forEach(x=>x.classList.toggle("on",x===b));closeDialog();$("tradeOffer").hidden=true;$("table").hidden=true;scenarios[b.dataset.g][1][b.dataset.i][1]();store("lab:last",b.dataset.g+","+b.dataset.i)});
 $("labPhone").onclick=()=>window.open(location.href,"catanlab","width=400,height=860");
 $("labTheme").onclick=()=>{const r=document.documentElement,next=r.dataset.theme==="dark"?"light":"dark";r.dataset.theme=next;try{localStorage.setItem("catan:theme",next)}catch{}};
 const last=(read("lab:last")||"").split(",");

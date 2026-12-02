@@ -159,12 +159,29 @@ def action_description(before: dict[str, Any], action: dict[str, Any] | None,
         old = {**before["you"].get("resources", {}), **before["you"].get("commodities", {})}
         new = {**after["you"].get("resources", {}), **after["you"].get("commodities", {})}
         summary = f"Traded {old[give] - new[give]} {give.lower()} for {new[get] - old[get]} {get.lower()} with the bank."
-    elif kind in {"propose_trade", "accept_trade", "reject_trade", "cancel_trade"}:
+    elif kind in {"propose_trade", "accept_trade", "reject_trade", "cancel_trade", "counter_trade", "confirm_trade"}:
         category = "trade"
         trade = after.get("pending_trade") if kind == "propose_trade" else before.get("pending_trade")
-        summary = {"propose_trade": "Offered a trade.", "accept_trade": "Accepted the trade.", "reject_trade": "Declined the trade.", "cancel_trade": "Cancelled the trade offer."}[kind]
+        two_round = bool(trade and "responses" in trade)
+        summary = {"propose_trade": "Offered a trade.", "accept_trade": "Accepted the trade.", "reject_trade": "Declined the trade.",
+                   "cancel_trade": "Cancelled the trade offer.", "counter_trade": "Made a counter-offer.",
+                   "confirm_trade": "Completed a trade."}[kind]
+        if kind == "propose_trade" and trade and two_round and not any(trade["receive"].values()):
+            summary = "Asked for offers."
+            details.append(f"Offering {bundle(trade['give'])}; other players name what they would give.")
+            trade = None
         if kind == "cancel_trade":
-            details.append("Offer withdrawn; no cards changed hands.")
+            details.append("No offer taken; no cards changed hands." if two_round and trade.get("responses") else "Offer withdrawn; no cards changed hands.")
+        elif kind == "counter_trade":
+            details.append(f"Would give {bundle(action.get('give') or {})} for {bundle(action.get('receive') or {})}.")
+        elif kind == "confirm_trade":
+            partner = action.get("player")
+            response = next((r for r in trade.get("responses", []) if r.get("player") == partner), {}) if trade else {}
+            terms = response if response.get("status") == "countered" else (trade or {})
+            details.append(f"Player {before['you']['id'] + 1} gives {bundle(terms.get('give') or {})}; "
+                           f"Player {partner + 1 if isinstance(partner, int) else '?'} gives {bundle(terms.get('receive') or {})}.")
+        elif kind == "accept_trade" and two_round:
+            details.append(f"Waiting for Player {trade['from'] + 1} to confirm.")
         elif trade:
             if trade["to"] == "all":
                 if kind == "propose_trade":

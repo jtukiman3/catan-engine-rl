@@ -88,7 +88,7 @@ CHAIN_PHASES = frozenset({"discard", "move_token", "steal", "choose_gold", "choo
                           "retreat_knight", "trade_response"})
 # An own turn is idle without a build, purchase, trade or card play.
 ACTIVE_ACTIONS = frozenset({"build_route", "build_settlement", "build_city", "buy_development", "maritime_trade",
-                            "accept_trade", "commercial_harbor_offer", "play_development", "play_progress",
+                            "accept_trade", "confirm_trade", "commercial_harbor_offer", "play_development", "play_progress",
                             "build_knight", "activate_knight", "promote_knight", "build_wall", "improve_city"})
 VP_SOURCES = ("settlements", "cities", "metropolises", "longest_road", "largest_army", "vp_cards",
               "new_islands", "defender", "progress", "merchant")
@@ -109,6 +109,24 @@ CARD_CAUSES = {"resource_monopoly": "RESOURCE_MONOPOLY", "trade_monopoly": "TRAD
                "master_merchant": "MASTER_MERCHANT", "steal_bishop": "BISHOP", "saboteur": "SABOTEUR"}
 VALUE_FIELDS = ("played", "cards_gained", "cards_taken", "cards_saved", "cards_lost", "vp")
 KNIGHT_USE = ("moved", "displaced_made", "displaced_suffered", "retreats", "chases", "deserter_lost", "deserter_gained")
+
+
+def _executed_trade(pending, player, action):
+    """The trade a step completes, as {from, responder, give, receive} (proposer's side), else None.
+
+    Classic games complete on ``accept_trade``; two-round web rooms only record the acceptance
+    there and complete on the proposer's ``confirm_trade``, possibly on counter terms."""
+    kind = action.get("type") if isinstance(action, dict) else None
+    if not pending or kind not in ("accept_trade", "confirm_trade"):
+        return None
+    if kind == "accept_trade":
+        return None if "responses" in pending else {
+            "from": pending["from"], "responder": player, "give": pending["give"], "receive": pending["receive"]}
+    response = pending.get("responses", {}).get(action.get("player"))
+    if not response or response["status"] == "declined":
+        return None
+    terms = response if response["status"] == "countered" else pending
+    return {"from": pending["from"], "responder": action["player"], "give": terms["give"], "receive": terms["receive"]}
 
 
 class Unsupported(Exception):
@@ -946,6 +964,7 @@ class _Analysis:
         pre_special = getattr(g, "special_turn", False)
         robber, pirate = g.board.robber_hex, g.board.pirate_hex
         token, trade = g.pending_token, g.pending_trade
+        self._done_trade = done = _executed_trade(trade, player, action)
         pending = g.pending_progress_choice
         choice = ({"kind": pending["kind"], "actor": pending["actor"], "target": pending["queue"][0],
                    "offered": pending.get("offered")} if pending else None)
@@ -973,7 +992,7 @@ class _Analysis:
         candidates = self._setup_candidates(player) if kind == "setup_settlement" else None
         pick, second_round = g.setup_index + 1, g.setup_index >= len(g.players)
         public = ([g._score(i, reveal_vp=False) for i in range(self.n)]
-                  if kind in ("accept_trade", "maritime_trade") else None)
+                  if kind in ("accept_trade", "confirm_trade", "maritime_trade") else None)
         self.step_pre = self._pre_step(action, card, choice)
         self.step_entries = []
         before, banks_before = _hands(g), _banks(g)
@@ -990,18 +1009,18 @@ class _Analysis:
         elif kind == "choose_gold":
             self._attribute_gold(player, action)
         else:
-            self._attribute_action(player, action, before, trade, choice, rate, level, pre_phase)
+            self._attribute_action(player, action, before, done, choice, rate, level, pre_phase)
         self._reconcile(before, after, banks_before, _banks(g), kind)
         self._gold_cleanup()
         self._observe(player, action, pre_phase, island_points, settled, new_dev, inactive, choice, trade,
                       own_route, before, self.step_pre)
         if candidates is not None:
             self._record_pick(player, action.get("vertex"), candidates, pick, second_round)
-        elif kind == "accept_trade" and trade:
+        elif done:
             self.player_trades.append({
-                "step": self.step, "turn": self.step_turn, "proposer": trade["from"], "responder": player,
-                "proposer_gives": _sparse({m.name: n for m, n in trade["give"].items()}),
-                "responder_gives": _sparse({m.name: n for m, n in trade["receive"].items()}), "public_vp": public})
+                "step": self.step, "turn": self.step_turn, "proposer": done["from"], "responder": done["responder"],
+                "proposer_gives": _sparse({m.name: n for m, n in done["give"].items()}),
+                "responder_gives": _sparse({m.name: n for m, n in done["receive"].items()}), "public_vp": public})
         elif kind == "maritime_trade" and rate is not None:
             count = action.get("count", 1)
             self.bank_trades.append({"step": self.step, "turn": self.step_turn, "seat": player, "rate": rate[1],
@@ -1117,11 +1136,11 @@ class _Analysis:
                        "bank_trade", detail=rate[1])
             self._move(_bank_of(NAME_INDEX[action["get"]]), player, action["get"], count, "bank_trade",
                        detail=rate[1])
-        elif kind == "accept_trade" and trade:
-            source = trade["from"]
+        elif kind in ("accept_trade", "confirm_trade") and trade:
+            source, responder = trade["from"], trade["responder"]
             for material in MATERIALS:
-                self._move(source, player, material, trade["give"].get(material, 0), "player_trade")
-                self._move(player, source, material, trade["receive"].get(material, 0), "player_trade")
+                self._move(source, responder, material, trade["give"].get(material, 0), "player_trade")
+                self._move(responder, source, material, trade["receive"].get(material, 0), "player_trade")
         elif kind == "play_development":
             card = action.get("card")
             if card == "MONOPOLY":
@@ -1361,9 +1380,9 @@ class _Analysis:
             self.cities_lost[player] += 1
         elif kind == "propose_trade":
             self.negotiation[player]["offers_made"] += 1
-        elif kind == "accept_trade" and trade:
+        elif kind in ("accept_trade", "confirm_trade") and self._done_trade:
             self.negotiation[trade["from"]]["offers_accepted"] += 1
-            self.negotiation[player]["responses_accepted"] += 1
+            self.negotiation[self._done_trade["responder"]]["responses_accepted"] += 1
         elif kind == "reject_trade":
             self.negotiation[player]["responses_rejected"] += 1
             if trade and g.pending_trade is None:

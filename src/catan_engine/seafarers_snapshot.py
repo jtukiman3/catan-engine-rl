@@ -66,7 +66,7 @@ GREATER_CATAN_TYPES = {"number_supply": list[int], "pending_numbering": list[str
 TREASURE_ISLANDS_TYPES = {"treasure_chests": dict[str, str], "treasure_stack": list[str],
                           "treasure_queue": list[tuple[int, str]], "treasure_active": str | None,
                           "treasure_resume": dict[str, Any] | None}
-OPTIONAL_GAME_TYPES = {"board_seed": int, **GREATER_CATAN_TYPES, **TREASURE_ISLANDS_TYPES}
+OPTIONAL_GAME_TYPES = {"board_seed": int, "trade_review": bool, **GREATER_CATAN_TYPES, **TREASURE_ISLANDS_TYPES}
 
 
 def _require(condition, message):
@@ -408,21 +408,42 @@ def _validate(game, baseline):
     if game.pending_trade is not None:
         _require(game.domestic_trade, "trade while player trading is disabled")
         trade = game.pending_trade
-        _require(set(trade) == {"id", "from", "to", "give", "receive"} and type(trade["id"]) is int
+        review = "responses" in trade
+        _require(set(trade) - {"responses"} == {"id", "from", "to", "give", "receive"} and type(trade["id"]) is int
                  and 1 <= trade["id"] < game.next_trade_id and seat(trade["from"])
                  and (trade["to"] == "all" or seat(trade["to"]))
                  and trade["from"] != trade["to"], "invalid trade")
         materials = set(Resource) | set(Commodity)
-        for bundle in (trade["give"], trade["receive"]):
+        def check_bundle(bundle, open_ok=False):
             _require(type(bundle) is dict and set(bundle) == materials
                      and all(type(v) is int and 0 <= v <= 1_000_000 for v in bundle.values())
-                     and all(bundle[c] == 0 for c in Commodity) and sum(bundle.values()) > 0, "invalid trade bundle")
+                     and all(bundle[c] == 0 for c in Commodity) and (sum(bundle.values()) > 0 or open_ok),
+                     "invalid trade bundle")
+        check_bundle(trade["give"]); check_bundle(trade["receive"], open_ok=review)
         _require(not any(trade["give"][r] and trade["receive"][r] for r in materials), "overlapping trade")
         _require(all(trade["give"][r] <= game.players[trade["from"]].resources[r] for r in Resource), "unavailable trade offer")
+        responses = trade.get("responses", {})
+        _require(type(responses) is dict and all(seat(p) and p != trade["from"] and (trade["to"] == "all" or p == trade["to"])
+                                                 for p in responses), "invalid trade responses")
+        for response in responses.values():
+            status = response.get("status") if type(response) is dict else None
+            _require(status in {"accepted", "declined", "countered"}
+                     and set(response) == ({"status", "give", "receive"} if status == "countered" else {"status"}),
+                     "invalid trade response")
+            if status == "countered":
+                check_bundle(response["give"]); check_bundle(response["receive"])
+                _require(not any(response["give"][r] and response["receive"][r] for r in materials), "overlapping trade")
     if game.phase == "trade_response":
-        _require(game.pending_trade is not None and game.pending_trade["from"] == game.current_player
-                 and (game.current_player not in game.acting_players if game.pending_trade["to"] == "all"
-                      else game.acting_players == [game.pending_trade["to"]]), "invalid trade actor")
+        trade = game.pending_trade
+        recipients = ([p for p in range(len(game.players)) if p != trade["from"]] if trade and trade["to"] == "all"
+                      else [trade["to"]] if trade else [])
+        waiting = [p for p in recipients if p not in trade.get("responses", {})] if trade else []
+        reviewing = trade is not None and "responses" in trade and not waiting
+        _require(trade is not None and trade["from"] == game.current_player
+                 and (game.acting_players == [trade["from"]] if reviewing
+                      else sorted(game.acting_players) == sorted(waiting) if "responses" in trade
+                      else game.current_player not in game.acting_players if trade["to"] == "all"
+                      else game.acting_players == [trade["to"]]), "invalid trade actor")
     else:
         _require(game.pending_trade is None, "trade outside response phase")
     _validate_greater_catan(game, baseline, home, new)
