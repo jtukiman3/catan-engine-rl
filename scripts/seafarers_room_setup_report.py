@@ -3,7 +3,8 @@
     PYTHONPATH=src python scripts/seafarers_room_setup_report.py ARM CONTROL DIR [DIR ...] [--json OUT]
 
 Reads each run's ``games.jsonl.gz`` (the box score in ``row['stats']``), completed games only (not truncated,
-not errored). Per directory and pooled, for the ARM and CONTROL lineup entries:
+not errored, box score analysed; failed box scores are counted as ``box_score_errors``). ``--complete-boards``
+keeps only boards whose four rotations all qualify (the pre-registered fallback for an interrupted map). Per directory and pooled, for the ARM and CONTROL lineup entries:
 
 - ``win``: wins / seat-games; ``final_vp``: mean final VP per seat-game (box score ``outcome.vp``);
 - ``new_island``: share of seat-games with at least one settlement on an island off the seat's home islands
@@ -29,13 +30,26 @@ import statistics
 METRICS = ("win", "final_vp", "new_island", "island_bonus", "island_bonus_vp", "setup_pips")
 
 
-def seat_records(directory):
-    """(board cluster, policy, metrics dict, rounds) per seat-game; plus per-game rounds."""
+def _usable(row):
+    stats = row.get("stats") or {}
+    return (row["outcome"] == "completed" and not row["truncated"] and not row["error"]
+            and stats.get("status", "ok") == "ok" and "game" in stats)
+
+
+def seat_records(directory, complete_boards=False, rotations=4):
+    """(board cluster, policy, metrics dict, rounds) per seat-game; per-game rounds; rows skipped for a failed
+    box score. ``complete_boards`` keeps only boards whose ``rotations`` games are all usable."""
+    rows = [json.loads(line) for line in gzip.open(Path(directory) / "games.jsonl.gz", "rt")]
+    box_errors = sum(row["outcome"] == "completed" and not row["truncated"] and not row["error"]
+                     and not _usable(row) for row in rows)
+    usable = [row for row in rows if _usable(row)]
+    if complete_boards:
+        per_board = defaultdict(int)
+        for row in usable:
+            per_board[row["board_index"]] += 1
+        usable = [row for row in usable if per_board[row["board_index"]] == rotations]
     seats, games = [], []
-    for line in gzip.open(Path(directory) / "games.jsonl.gz", "rt"):
-        row = json.loads(line)
-        if row["outcome"] != "completed" or row["truncated"] or row["error"]:
-            continue
+    for row in usable:
         stats = row["stats"]
         n = len(row["seats"])
         rounds = stats["game"]["rolls"] / n
@@ -51,7 +65,7 @@ def seat_records(directory):
                 "island_bonus_vp": float(bonus),
                 "setup_pips": float(box["placements"]["pips"]),
             }, rounds))
-    return seats, games
+    return seats, games, box_errors
 
 
 def _means(records, policy):
@@ -96,13 +110,15 @@ def main(argv=None):
     parser.add_argument("dirs", nargs="+")
     parser.add_argument("--json", type=Path)
     parser.add_argument("--draws", type=int, default=2000)
+    parser.add_argument("--complete-boards", action="store_true",
+                        help="keep only boards whose four rotations all completed with a box score")
     a = parser.parse_args(argv)
     out, pooled_records, pooled_games = {}, [], []
     for d in a.dirs:
-        records, games = seat_records(d)
+        records, games, box_errors = seat_records(d, a.complete_boards)
         pooled_records += records
         pooled_games += games
-        out[Path(d).name] = summarize(records, games, a.arm, a.control, a.draws)
+        out[Path(d).name] = {**summarize(records, games, a.arm, a.control, a.draws), "box_score_errors": box_errors}
     if len(a.dirs) > 1:
         out["pooled"] = summarize(pooled_records, pooled_games, a.arm, a.control, a.draws)
     text = json.dumps(out, indent=1)

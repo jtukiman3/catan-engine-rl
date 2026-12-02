@@ -48,7 +48,10 @@ Specs, committed before running: `experiments/specs/seafarers-room-setup-{ns,fi,
 - **Sizing.** Timing smoke (1 board x 4 rotations per map, 2 workers, machine load 3-7 from other sessions):
   NS 27 s, FI 57, TD 34, OC 56, Fog 42 per board, about 43 s per board including start-up. 375 boards x 43 s
   is about 4.5 h. Maps run one after another (NS, FI, TD, OC, Fog), 2 workers, each launched only when
-  `uptime` load < 6. If time runs out, an unfinished map is analysed on complete boards only and that is stated.
+  `uptime` load < 6. If time runs out, an unfinished map is analysed on complete boards only and that is stated: then the
+  primary is the `win` difference of `scripts/seafarers_room_setup_report.py --complete-boards --draws 10000`
+  over all five directories (same clustering and seed; `seafarers_explore_pooled.py` has no complete-board
+  filter). Completed games whose box score failed are skipped by the pace script and counted.
 
 ## Results
 
