@@ -290,8 +290,11 @@ def extract_game(task: dict, snapshot_dir: Path) -> dict:
                 continue
             chosen.append((c, point))
         for c, point in chosen:
-            # weight: candidates of this stratum per selected point (stratified estimator weight)
-            point["weight"] = len(strata[stratum]) / len(chosen)
+            # weight: eligible candidates of this stratum per selected point (stratified estimator weight).
+            # Proposal windows where no alternative trades are not choices; the eligible share is estimated
+            # from the candidates tried (chosen / attempts).
+            eligible = len(strata[stratum]) * len(chosen) / attempts
+            point["weight"] = eligible / len(chosen)
             point["stratum_size"] = len(strata[stratum])
             snap = snapshot_dir / f"{point['id']}.pkl.z"
             snap.write_bytes(zlib.compress(c["blob"], 6))
@@ -479,6 +482,8 @@ def cmd_extract(args) -> None:
             continue
         snapshot_dir = bank / "snapshots" / map_name
         snapshot_dir.mkdir(parents=True, exist_ok=True)
+        (bank / "meta.json").write_text(json.dumps({"runs_root": str(Path(args.runs).resolve()),
+                                                     "holdout_from_board": HOLDOUT_FROM_BOARD}))
         tasks = select_games(Path(args.runs), map_name, args.boards)
         t0 = time.time()
         points, games, errors = [], [], []
@@ -731,7 +736,9 @@ def cmd_validate(args) -> None:
     for p in points:
         blob = load_snapshot(bank, p)
         env, agents, obs = pickle.loads(blob)
-        with gzip.open(RUNS_ROOT / f"trade-theories-{p['run']}" / p["replay_file"], "rt") as handle:
+        meta = bank / "meta.json"
+        root = Path(json.loads(meta.read_text())["runs_root"]) if meta.exists() else RUNS_ROOT
+        with gzip.open(root / f"trade-theories-{p['run']}" / p["replay_file"], "rt") as handle:
             record = json.load(handle)
         prefix = {**record, "decisions": record["decisions"][: p["step"]], "fingerprint": None}
         replayed = SeafarersEnv.replay(prefix, fast=True, verify=False)

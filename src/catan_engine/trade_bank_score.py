@@ -83,24 +83,32 @@ class Labelled:
         return float(paired), float(unpaired)
 
 
-def cluster_ci(values: list[float], clusters: list, seed: int = 0) -> tuple[float, float, float]:
-    """Mean and board-clustered bootstrap 95% CI."""
+def cluster_ci(values: list[float], clusters: list, weights: list[float] | None = None,
+               seed: int = 0) -> tuple[float, float, float]:
+    """(Weighted) mean and board-clustered bootstrap 95% CI."""
     vals = np.array(values, dtype=float)
+    wts = np.ones(len(vals)) if weights is None else np.array(weights, dtype=float)
     ok = ~np.isnan(vals)
-    vals = vals[ok]
+    vals, wts = vals[ok], wts[ok]
     cl = [c for c, keep in zip(clusters, ok) if keep]
     if len(vals) == 0:
         return float("nan"), float("nan"), float("nan")
-    groups = defaultdict(list)
-    for v, c in zip(vals, cl):
-        groups[c].append(v)
+    groups = defaultdict(lambda: [0.0, 0.0])
+    for v, w, c in zip(vals, wts, cl):
+        groups[c][0] += w * v
+        groups[c][1] += w
     keys = list(groups)
-    sums = np.array([sum(groups[c]) for c in keys])
-    counts = np.array([len(groups[c]) for c in keys])
+    sums = np.array([groups[c][0] for c in keys])
+    counts = np.array([groups[c][1] for c in keys])
     rng = np.random.default_rng(seed)
     draws = rng.integers(0, len(keys), size=(BOOT, len(keys)))
     means = sums[draws].sum(axis=1) / counts[draws].sum(axis=1)
-    return float(vals.mean()), float(np.percentile(means, 2.5)), float(np.percentile(means, 97.5))
+    return float(sums.sum() / counts.sum()), float(np.percentile(means, 2.5)), float(np.percentile(means, 97.5))
+
+
+def wmean(values, weights) -> float:
+    v, w = np.array(values, dtype=float), np.array(weights, dtype=float)
+    return float((v * w).sum() / w.sum()) if len(v) else float("nan")
 
 
 def fmt(ci) -> str:
@@ -277,9 +285,11 @@ def score(bank: Path, labels_path: Path, out: Path | None) -> str:
             for name, rule in rules.items():
                 choices[kind][name][it.point["id"]] = choose_branch(ctx, it.point, rule, kind)
     lines += ["## Rule scores", "",
-              "J = mean ΔW_self of the chosen branch; Δ vs TTB paired per point; regret vs the best labelled "
-              "branch; agree = chosen branch equals the branch the actual action produced; miss = chosen "
-              "alternative not labelled (excluded).", ""]
+              "J = mean ΔW_self of the chosen branch, weighted by each point's stratum weight (eligible decisions "
+              "it stands for), so the means describe the decision population, not the balanced sample; "
+              "Δ vs TTB paired per point; regret vs the best labelled branch; agree = chosen branch equals the "
+              "branch the actual action produced; miss = chosen alternative not labelled (excluded). "
+              "Unweighted J in the last column.", ""]
     summary = {}
     for kind in ("propose", "respond"):
         its = by_kind.get(kind, [])
@@ -290,11 +300,11 @@ def score(bank: Path, labels_path: Path, out: Path | None) -> str:
             if not sub:
                 continue
             lines += [f"### {kind} points, {split} ({len(sub)})", "",
-                      "| rule | J (ΔW_self) | J − J(TTB) | regret | ΔVP@+10 | agree | trade rate | miss |",
-                      "|---|---|---|---|---|---|---|---|"]
+                      "| rule | J (ΔW_self) | J − J(TTB) | regret | ΔVP@+10 | agree | trade rate | miss | J unweighted |",
+                      "|---|---|---|---|---|---|---|---|---|"]
             for name in choices[kind]:
                 ch = choices[kind][name]
-                vals, rel, reg, vps, agree, traded, cl, miss = [], [], [], [], [], [], [], 0
+                vals, rel, reg, vps, agree, traded, cl, wt, miss = [], [], [], [], [], [], [], [], 0
                 for it in sub:
                     b = ch[it.point["id"]]
                     if b not in it.win:
@@ -309,10 +319,11 @@ def score(bank: Path, labels_path: Path, out: Path | None) -> str:
                     agree.append(float(b == it.point["actual"]["branch"]))
                     traded.append(float(b != it.base))
                     cl.append((it.point["map"], it.point["board_index"]))
-                j, d = cluster_ci(vals, cl), cluster_ci(rel, cl)
+                    wt.append(it.point["weight"])
+                j, d = cluster_ci(vals, cl, wt), cluster_ci(rel, cl, wt)
                 summary[(kind, split, name)] = (j, d)
-                lines.append(f"| {name} | {fmt(j)} | {fmt(d)} | {np.mean(reg):.4f} | {np.mean(vps):+.3f} | "
-                             f"{np.mean(agree):.2f} | {np.mean(traded):.2f} | {miss} |")
+                lines.append(f"| {name} | {fmt(j)} | {fmt(d)} | {wmean(reg, wt):.4f} | {wmean(vps, wt):+.3f} | "
+                             f"{wmean(agree, wt):.2f} | {wmean(traded, wt):.2f} | {miss} | {np.mean(vals):+.4f} |")
             lines.append("")
 
     # pairing matrix (per seat per game, additive approximation, vs TTB/TTB)
@@ -321,9 +332,12 @@ def score(bank: Path, labels_path: Path, out: Path | None) -> str:
         import gzip
         with gzip.open(path, "rt") as handle:
             games.extend(json.loads(line) for line in handle)
+    # eligible decisions per seat per game: the stratum weights of all bank points (labelled or not) sum to
+    # the estimated number of eligible decisions (proposal windows with no possible trade excluded)
+    all_points = list(points.values())
     freq = {}
     for kind in ("propose", "respond"):
-        total = sum(v for g in games for k, v in g["candidates"].items() if k.startswith(kind + "|"))
+        total = sum(p["weight"] for p in all_points if p["kind"] == kind)
         freq[kind] = total / max(1, sum(len(g["seats"]) for g in games))
     w_rel = {}
     for kind in ("propose", "respond"):
@@ -397,13 +411,13 @@ def score(bank: Path, labels_path: Path, out: Path | None) -> str:
     lines += ["## Value of executed trades (trade vs the same moment with it refused, shared dice)", "",
               "Response points where the seat actually accepted (accept vs reject; after a reject the proposer "
               "stays free to trade with the remaining seats and to make its next offer). ΔW and ΔVP@+10 by role; "
-              "board-clustered 95% CI; q25/q75 of per-point values.", ""]
+              "stratum-weighted, board-clustered 95% CI; q25/q75 of unweighted per-point values.", ""]
     executed = [it for it in by_kind.get("respond", []) if it.point["actual"]["branch"] == "accept" and "accept" in it.win]
 
     def role_rows(sub, title):
         out = [f"**{title}** ({len(sub)} trades)", "", "| role | ΔW | ΔVP@+10 | q25..q75 ΔW |", "|---|---|---|---|"]
         for role in ("proposer", "acceptor", "non-party"):
-            vals, vp, cl = [], [], []
+            vals, vp, cl, wt = [], [], [], []
             for it in sub:
                 prop, acc = it.point["pending"]["from"], it.seat
                 seats = [prop] if role == "proposer" else [acc] if role == "acceptor" else \
@@ -412,8 +426,9 @@ def score(bank: Path, labels_path: Path, out: Path | None) -> str:
                     vals.append(it.dW("accept", j))
                     vp.append(it.dVP("accept", j))
                     cl.append((it.point["map"], it.point["board_index"]))
+                    wt.append(it.point["weight"])
             if vals:
-                out.append(f"| {role} | {fmt(cluster_ci(vals, cl))} | {fmt(cluster_ci(vp, cl))} | "
+                out.append(f"| {role} | {fmt(cluster_ci(vals, cl, wt))} | {fmt(cluster_ci(vp, cl, wt))} | "
                            f"{np.percentile(vals, 25):+.3f}..{np.percentile(vals, 75):+.3f} |")
         return out + [""]
 
