@@ -53,6 +53,16 @@ Specs, committed before running: `experiments/specs/seafarers-room-setup-{ns,fi,
   over all five directories (same clustering and seed; `seafarers_explore_pooled.py` has no complete-board
   filter). Completed games whose box score failed are skipped by the pace script and counted.
 
+## Amendment: replication batch (written 19:05, after the New Shores run, before any other map's result)
+
+The smoke timing was dominated by process start-up: the real New Shores run took about 2 minutes for 300
+games, not 54. The brief asked for about 200 boards per map when speed allows, so a **replication batch** is
+added: `experiments/specs/seafarers-room-setup-rep-{ns,fi,td,oc,fog}4p.json`, 125 new boards per map (board
+seed + 100), same arm, control, rules and seating, 2 workers, same load gate. The pre-registered primary
+decision above stays on the 75-board runs. The replication is reported with its own pooled CI, and the
+combined 200 boards per map give the per-map and pace tables. The New Shores result had been seen (from the
+run report's win table) when this was written; no other map had.
+
 ## Results
 
 (Filled in after the runs.)
