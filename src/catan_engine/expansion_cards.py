@@ -169,9 +169,9 @@ def card_score(context, action):
         return context.w['card'] + monopoly_bonus(context, action)
     if card == 'CRANE':  # a discounted improvement: worth what the improvement is worth, plus the saving
         improve = {key: value for key, value in action.items() if key != 'card'}
-        return context.score({**improve, 'type': 'improve_city'}) + 0.5
+        return context._score({**improve, 'type': 'improve_city'}) + 0.5  # no hand_risk credit: the cost differs
     if card == 'MEDICINE':  # a discounted city
-        return context.score({'type': 'build_city', 'vertex': action['vertex']}) + 0.5
+        return context._score({'type': 'build_city', 'vertex': action['vertex']}) + 0.5
     return context.w['card'] + choice_bonus(context, action)
 
 

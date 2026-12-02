@@ -1,0 +1,34 @@
+{
+  "name": "ck-knights-chase-4p-2026-11-30",
+  "question": "OFFICIAL, pre-registered in docs/benchmarks/ck-knights-2026-11-30.md: knights chase the robber off own production. ck_room_builder_chase x2 vs ck_room_builder x2, 1000 random boards x 4 rotations = 4000 games, fresh seed. Primary: arm - control win share per seat-game, board-clustered 95% bootstrap (scripts/ck_knights_compare.py); PASS if the CI lower bound is above 0 and the defence guard holds (cities lost arm - control <= +0.05 and Defender awards >= -0.05 per seat-game, point estimates). Nothing is promoted.",
+  "primary_metric": "win_rate",
+  "rules": {
+    "scenario": "base",
+    "players": 4,
+    "cities_knights": true,
+    "target_vp": null,
+    "domestic_trade": true,
+    "turn_rule": "paired",
+    "max_steps": 5000
+  },
+  "boards": {
+    "mode": "random",
+    "count": 1000,
+    "seed": 2026113010
+  },
+  "dice_per_board": 1,
+  "lineup": [
+    "catan_engine.builder_models:ck_room_builder_chase",
+    "catan_engine.builder_models:ck_room_builder_chase",
+    "catan_engine.builder_models:ck_room_builder",
+    "catan_engine.builder_models:ck_room_builder"
+  ],
+  "seating": "all_rotations",
+  "backend": "python",
+  "workers": 2,
+  "record": {
+    "replays": true,
+    "decision_timing": true
+  },
+  "artifacts": []
+}

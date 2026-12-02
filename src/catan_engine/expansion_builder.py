@@ -11,7 +11,8 @@ from pathlib import Path
 import random
 from types import SimpleNamespace
 
-from .expansion_cards import CARD_POLICIES, LEVELS, MONOPOLY_POLICIES, card_score, followup_score, held, robber_block, robber_hex_score
+from .expansion_cards import (CARD_POLICIES, CARD_RANK, LEVELS, MONOPOLY_POLICIES, card_score, followup_score, held,
+                              robber_block, robber_hex_score)
 from .expansion_tactics import immediate_win
 from .model import Building, BuildingKind, Edge, Route, RouteKind
 from .seafarers import SeafarersGame
@@ -31,6 +32,10 @@ COSTS = {
     'build_knight': dict(WOOL=1, ORE=1), 'promote_knight': dict(WOOL=1, ORE=1),
     'activate_knight': dict(GRAIN=1), 'buy_development': dict(WOOL=1, GRAIN=1, ORE=1),
 }
+# Builds that hand_risk credits, with their card cost (build_route and improve_city are computed).
+SPEND_CARDS = dict(build_settlement=4, build_city=5, build_knight=2, promote_knight=2, activate_knight=1,
+                   build_wall=2)
+SPEND_TYPES = frozenset(SPEND_CARDS) | {'build_route', 'improve_city'}
 TERRAIN = dict(hills='BRICK', forest='LUMBER', pasture='WOOL', fields='GRAIN', mountains='ORE')
 # 'greedy': a paid route scores the best site it reaches. While an open site is
 # already connected and a settlement piece is left, 'marginal_score' scores a paid
@@ -87,13 +92,44 @@ THREAT_DISTANCE = 3
 # cards + 1). The Aqueduct takes the resource that most raises it (then the scarcest in hand); a discard drops,
 # card by card, the one that lowers it least (then the largest pile). 'aqueduct' and 'discard' apply one half.
 CHOICE_POLICIES = ('legacy', 'need', 'aqueduct', 'discard')
+# More mandatory C&K choices (docs/benchmarks/ck-choices-2026-11-30.md). 'legacy' scores every template alike (a
+# random pick), the behaviour before 2026-11-30.
+# city_loss_policy 'production': a barbarian loss takes the city with the fewest pips, a walled city counting
+# WALL_PIPS more (its wall is lost with it). progress_discard_policy 'rank': at the progress-card limit drop the
+# card ranked lowest by measured benefit per play (expansion_cards.CARD_RANK).
+CITY_LOSS_POLICIES = ('legacy', 'production')
+PROGRESS_DISCARD_POLICIES = ('legacy', 'rank')
+WALL_PIPS = 1.5
+# hand_risk > 0: in the action phase, a build that spends cards also scores hand_risk x the cards it saves from
+# the expected 7-discard before this seat's next action phase (_Context.expected_discard). 0 keeps the behaviour
+# before 2026-11-30 exactly.
+# C&K knight actions (docs/benchmarks/ck-knights-2026-11-30.md). 'none': every knight move, displacement and chase
+# scores a flat -0.5, so none is ever taken (the behaviour before 2026-11-30). 'chase': when the robber blocks
+# this seat's production (robber_block < 0 on its hex) an active knight next to it chases it, to the hex a normal 7
+# would pick, if the gain (the block released plus the new hex's block and steal, robber_block units ~ cards)
+# beats CHASE_COST (the grain to reactivate the knight); more when an attack is close, the seat has no grain and
+# the chase leaves its active strength below its cities. 'chase_activate': 'chase' plus activating an inactive
+# knight next to such a robber, so it can chase next turn. 'chase_safe': 'chase', but never when an attack is at
+# most SAFE_DISTANCE steps away, the seat holds no grain and the chase leaves its active strength below its cities.
+# 'chase_any': 'chase' wherever the robber stands (after the first attack), whenever the gain beats the cost, e.g.
+# off a hex that blocks nobody onto a rival's production. The pirate is never chased.
+# 'chase_safe2': 'chase_safe', and when an attack is at most SAFE_DISTANCE steps away the knight that chased this
+# turn is reactivated before anything else (its grain is reserved: activating it outscores every purchase).
+KNIGHT_POLICIES = ('none', 'chase', 'chase_activate', 'chase_safe', 'chase_any', 'chase_safe2')
+REACTIVATE_SCORE = 100.0  # 'chase_safe2': above any purchase score, so the reserved grain is spent on it first
+CHASE_COST = 1.0  # one grain to reactivate the chasing knight
+CHASE_DEFENSE_COST = 3.0  # extra when the chase would leave the seat's cities undefended in a close attack
+CHASE_GUARD_DISTANCE = 2  # 'chase' / 'chase_activate': CHASE_DEFENSE_COST applies this close to an attack
+SAFE_DISTANCE = 4  # 'chase_safe': no unrestorable chase this close to an attack
+CHASE_NEXT_TURN = 0.5  # 'chase_activate': the robber may be moved before the knight can act
 
 
 class ExpansionBuilder:
     def __init__(self, seed=0, weights=None, card_policy='scored', route_policy='greedy', token_policy='legacy',
                  port_routes=True, gold_multiplier=GOLD_MULTIPLIER, explore_weight=0.0, defense_policy='own',
                  threat_distance=THREAT_DISTANCE, choice_policy='legacy', newland_weight=0.0,
-                 monopoly_policy='legacy'):
+                 city_loss_policy='legacy', progress_discard_policy='legacy', hand_risk=0.0,
+                 knight_policy='none', monopoly_policy='legacy'):
         self.rng = random.Random(seed)
         self.weights = dict(DEFAULT_WEIGHTS)
         if weights is not None:
@@ -136,6 +172,19 @@ class ExpansionBuilder:
                 or not math.isfinite(newland_weight) or newland_weight < 0:
             raise ValueError('newland_weight must be a finite number >= 0')
         self.newland_weight = newland_weight
+        if city_loss_policy not in CITY_LOSS_POLICIES:
+            raise ValueError(f'city_loss_policy must be one of {CITY_LOSS_POLICIES}')
+        if progress_discard_policy not in PROGRESS_DISCARD_POLICIES:
+            raise ValueError(f'progress_discard_policy must be one of {PROGRESS_DISCARD_POLICIES}')
+        if isinstance(hand_risk, bool) or not isinstance(hand_risk, (int, float)) \
+                or not math.isfinite(hand_risk) or hand_risk < 0:
+            raise ValueError('hand_risk must be a finite number >= 0')
+        self.city_loss_policy, self.progress_discard_policy = city_loss_policy, progress_discard_policy
+        self.hand_risk = hand_risk
+        if knight_policy not in KNIGHT_POLICIES:
+            raise ValueError(f'knight_policy must be one of {KNIGHT_POLICIES}')
+        self.knight_policy = knight_policy
+        self._chased = None  # 'chase_safe2': (turn, knight vertex) of this seat's last chase
         # Resource/Trade Monopoly targets (expansion_cards.monopoly_bonus). 'legacy' keeps the behaviour before
         # 2026-12-02 exactly; 'holdings' values an upper bound of what the card takes, 'expected' an estimate of it
         # (expansion_cards.monopoly_take; docs/benchmarks/ck-progress-rule-2026-12-02.md).
@@ -148,7 +197,8 @@ class ExpansionBuilder:
         """Load a checkpoint. ``options`` named in OPTIONAL_WEIGHTS override the
         checkpoint's weights; the rest are constructor options (card_policy,
         route_policy, token_policy, port_routes, gold_multiplier, explore_weight, defense_policy,
-        threat_distance, choice_policy, newland_weight, monopoly_policy). The checkpoint's
+        threat_distance, choice_policy, newland_weight, city_loss_policy, progress_discard_policy, hand_risk,
+        knight_policy, monopoly_policy). The checkpoint's
         ``gold_multiplier`` (if it has one; default 1.4) applies unless passed."""
         data = json.loads(Path(path).read_text())
         if data['version'] != VERSION:
@@ -167,6 +217,12 @@ class ExpansionBuilder:
                            threat_distance=self.threat_distance if self.defense_policy == 'threat' else 0,
                            newland=self.newland_weight)
         context.need_aqueduct = self.choice_policy in ('need', 'aqueduct')
+        context.city_loss = self.city_loss_policy == 'production'
+        context.rank_discard = self.progress_discard_policy == 'rank'
+        context.hand_risk = self.hand_risk
+        context.knight_policy = self.knight_policy
+        if self.knight_policy == 'chase_safe2' and self._chased and self._chased[0] == observation['view'].get('turn'):
+            context.chased_vertex = self._chased[1]
         context.monopoly_policy = self.monopoly_policy
         need_discard = self.choice_policy in ('need', 'discard')
         actions = [a for a in observation['action_templates'] if a['type'] not in ('propose_trade', 'accept_trade')]
@@ -192,6 +248,8 @@ class ExpansionBuilder:
                 source[resource] -= 1
                 chosen.append(resource)
             action['cards' if kind == 'progress_choice' else 'resources'] = chosen if kind == 'choose_gold' else dict(Counter(chosen))
+        if kind == 'chase_token' and self.knight_policy == 'chase_safe2':
+            self._chased = (observation['view'].get('turn'), action['knight_vertex'])
         return action
 
 
@@ -286,6 +344,12 @@ class _Context:
                  port_routes=True, gold_multiplier=GOLD_MULTIPLIER, explore=0.0, threat_distance=0, newland=0.0):
         self.view, self.w, self.card_policy = obs['view'], weights, card_policy
         self.need_aqueduct = False  # ExpansionBuilder sets it for choice_policy 'need' / 'aqueduct'
+        self.city_loss = self.rank_discard = False  # city_loss_policy / progress_discard_policy (ExpansionBuilder)
+        self.hand_risk = 0.0
+        self._risk_base = None
+        self.knight_policy = 'none'  # ExpansionBuilder sets it (KNIGHT_POLICIES)
+        self._chase = None
+        self.chased_vertex = None  # 'chase_safe2': the knight that chased this turn (set by ExpansionBuilder)
         self.monopoly_policy = 'legacy'  # ExpansionBuilder sets its monopoly_policy
         # newland > 0 on a map whose scenario pays no island bonus (bonus_points == 0): a settlement on an island
         # with no own building scores w['island'] * newland, as if the map paid ``newland`` bonus points, and the
@@ -833,7 +897,129 @@ class _Context:
             return self.view.get('knights', {}).get(a.get('vertex'), {}).get('active', False)
         return t == 'build_knight' and self.hand.get('GRAIN', 0) >= 1
 
+    # --- knight_policy 'chase' / 'chase_activate' ---------------------------------------------------
+
+    def robber_release(self):
+        """What the robber's current hex costs this seat in robber_block units (> 0 when it blocks more of our
+        production, own cards counted twice, than of rivals'); 0 before the first attack or with no robber."""
+        v = self.view
+        if not v.get('barbarian', {}).get('attacked') or not v.get('robber_hex'):
+            return 0.0
+        return max(0.0, -robber_block(self, v['robber_hex']))
+
+    def chase_plan(self):
+        """(destination hex, its normal-7 score, gain of chasing there) for the robber, cached per decision. The
+        destination is the hex the bot's move_token scoring would pick; the gain is the block released plus the
+        destination's block and steal (token_policy 'pirate2' units)."""
+        if self._chase is None:
+            best = None
+            for template in self.templates:
+                if template['type'] == 'chase_token' and template.get('token') == 'robber':
+                    normal = self.score({'type': 'move_token', 'token': 'robber', 'hex': template['hex']})
+                    if best is None or normal > best[1]:
+                        best = (template['hex'], normal)
+            if best is None:
+                self._chase = (None, 0.0, -math.inf)
+            else:
+                hex_id = best[0]
+                gain = (robber_block(self, hex_id) - robber_block(self, self.view.get('robber_hex'))
+                        + self.steal_value(self.robber_victims(hex_id)))
+                self._chase = (hex_id, best[1], gain)
+        return self._chase
+
+    def chase_cost(self, knight_vertex):
+        """CHASE_COST, plus CHASE_DEFENSE_COST ('chase_safe': infinite) when an attack is at most
+        CHASE_GUARD_DISTANCE (SAFE_DISTANCE) steps away, the seat holds no grain and losing this knight's strength
+        leaves its active strength below its cities."""
+        v = self.view
+        safe = self.knight_policy in ('chase_safe', 'chase_safe2')
+        knight = v.get('knights', {}).get(knight_vertex, {})
+        level = LEVELS[knight['level']] if knight.get('active') else 0
+        exposed = (v.get('barbarian', {}).get('distance', 99) <= (SAFE_DISTANCE if safe else CHASE_GUARD_DISTANCE)
+                   and self.hand.get('GRAIN', 0) < 1 and self.defense - level < self.cities)
+        return CHASE_COST + ((math.inf if safe else CHASE_DEFENSE_COST) if exposed else 0.0)
+
+    def chase_score(self, a):
+        """A chase scores its gain minus its cost when the robber blocks our production, else -0.5 (never taken).
+        Among chase templates the normal-7 destination ranks first (tie-break below 1e-6)."""
+        if self.knight_policy == 'chase_any':
+            if not self.view.get('barbarian', {}).get('attacked'):
+                return -0.5
+        elif self.robber_release() <= 0:
+            return -0.5
+        destination, _, gain = self.chase_plan()
+        normal = self.score({'type': 'move_token', 'token': 'robber', 'hex': a['hex']})
+        # The gain is valued at chase_plan's destination; when other hexes tie on the normal-7 score they rank just
+        # below it, so the executed chase is the one valued (Codex review 2026-11-30).
+        return (gain - self.chase_cost(a['knight_vertex']) + 1e-6 * math.atan(normal)
+                - (0.0 if a['hex'] == destination else 1e-9))
+
+    def chase_activation(self, vertex):
+        """'chase_activate': activating a knight on the robber's hex while the robber blocks our production is
+        worth the chase it enables next turn, discounted by CHASE_NEXT_TURN, minus the grain."""
+        release = self.robber_release()
+        v = self.view
+        if release <= 0 or vertex not in self.hexes[v['robber_hex']]['vertices']:
+            return -math.inf
+        return CHASE_NEXT_TURN * release - CHASE_COST
+
     def score(self, a):
+        base = self._score(a)
+        if self.hand_risk and a['type'] in SPEND_TYPES:
+            base += self.hand_risk * self.discard_saving(a)
+        return base
+
+    def hand_limit(self, walls=0):
+        own_walls = sum(1 for x in self.view.get('walls', ()) if x in self.own)
+        return 7 + 2 * (own_walls + walls)
+
+    def income(self):
+        """Expected cards per roll from own buildings (cities 2 per hex; the robber's hex yields nothing)."""
+        robber = self.view.get('robber_hex')
+        total = 0.0
+        for hid, h in self.hexes.items():
+            if hid == robber or not h['number'] or h['terrain'] not in TERRAIN and h['terrain'] != 'gold':
+                continue
+            for x in h['vertices']:
+                b = self.own.get(x)
+                if b:
+                    total += (6 - abs(7 - h['number'])) / 36 * (1 if b['kind'] == 'SETTLEMENT' else 2)
+        return total
+
+    def expected_discard(self, hand, limit):
+        """Expected cards lost to the first 7 rolled before this seat's next action phase, ending the turn with
+        ``hand`` cards: one roll per seat (rivals, then its own), each a 7 with probability 1/6; before it the hand
+        grows by the expected income per roll. Over the limit a 7 takes half the hand (rounded down, interpolated)."""
+        if self._risk_base is None:
+            self._risk_base = (len(self.view['players']), self.income())
+        seats, income = self._risk_base
+        total = 0.0
+        for k in range(seats):
+            h = hand + k * income
+            low = math.floor(h)
+            loss = sum((n // 2 if n > limit else 0) * share for n, share in ((low, 1 - (h - low)), (low + 1, h - low)))
+            total += (1 / 6) * (5 / 6) ** k * loss
+        return total
+
+    def discard_saving(self, a):
+        """Cards ``a`` saves from expected_discard: its card cost leaves the hand (a wall also lifts the limit)."""
+        t = a['type']
+        if t == 'build_route':
+            if self.view.get('turn_flags', {}).get('free_routes'):
+                return 0.0
+            cost = 2
+        elif t == 'improve_city':
+            cost = self.view['you']['improvements'][a['track']] + 1
+        else:
+            cost = SPEND_CARDS[t]
+        hand = sum(self.hand.values())
+        if cost > hand:
+            return 0.0
+        limit = self.hand_limit()
+        after_limit = self.hand_limit(1) if t == 'build_wall' else limit
+        return self.expected_discard(hand, limit) - self.expected_discard(hand - cost, after_limit)
+
+    def _score(self, a):
         t, w, v = a['type'], self.w, self.view
         if t in ('end_turn', 'roll', 'finish_road_building'):
             return 0
@@ -871,6 +1057,11 @@ class _Context:
                     continue
                 best = max(best, utility / (missing + 1) - 0.25 * (a['ratio'] - 1))
             return best
+        # 'chase_safe2': the knight that chased this turn is reactivated first near an attack, also ahead of
+        # defense_policy 'threat' scoring (Codex review round 2).
+        if (t == 'activate_knight' and self.chased_vertex is not None and a['vertex'] == self.chased_vertex
+                and v.get('barbarian', {}).get('distance', 99) <= SAFE_DISTANCE):
+            return REACTIVATE_SCORE
         if t in ('build_knight', 'activate_knight', 'promote_knight') and self.threat_need and self.adds_strength(a):
             return 2 * w['city'] - (0.5 if t == 'build_knight' else 0)
         if t in ('build_knight', 'activate_knight', 'promote_knight'):
@@ -878,7 +1069,12 @@ class _Context:
             urgency = 1 + (6 - v.get('barbarian', {}).get('distance', 6)) / 6
             if t == 'build_knight' and len(self.knights) >= max(1, self.cities):
                 return -1
-            return w['defense'] * deficit * urgency - (0.5 if t != 'activate_knight' else 0)
+            score = w['defense'] * deficit * urgency - (0.5 if t != 'activate_knight' else 0)
+            if t == 'activate_knight' and self.knight_policy == 'chase_activate':
+                chase = self.chase_activation(a['vertex'])
+                if chase > 0:  # the knight next to the robber goes first among activations (Codex review)
+                    score = max(score, chase) + 1e-6
+            return score
         if t == 'improve_city':
             level = v['you']['improvements'][a['track']]
             return w['improvement'] * (1 + (level in (2, 3))) / (1 + level / 3)
@@ -896,6 +1092,8 @@ class _Context:
             return card_score(self, a)
         if t == 'progress_choice':
             return followup_score(self, a) if self.card_policy != 'flat' else 0.1
+        if t == 'chase_token' and self.knight_policy != 'none' and a.get('token') == 'robber':
+            return self.chase_score(a)
         if t in ('move_knight', 'displace_knight', 'chase_token'):
             return -0.5
         if t == 'move_token':
@@ -925,6 +1123,11 @@ class _Context:
             return (6 - abs(7 - a['number'])) * (stake(a['destination_hex']) - stake(a['hex']))
         if t in ('reject_trade', 'cancel_trade'):
             return 0
+        if t == 'choose_city_loss' and self.city_loss:
+            x = a['vertex']
+            return -self.production[x] - (WALL_PIPS if x in self.view.get('walls', ()) else 0)
+        if t == 'discard_progress' and self.rank_discard:  # higher = dropped first
+            return CARD_RANK.index(a['card']) / len(CARD_RANK) if a['card'] in CARD_RANK else 1.0
         if t == 'choose_aqueduct' and self.need_aqueduct:
             r = a['resource']
             # Ties go to the resource held least. The tie-break (< 1e-9) stays below any target gain for weights
