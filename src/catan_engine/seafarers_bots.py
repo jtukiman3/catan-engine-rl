@@ -53,4 +53,6 @@ def bot_observation(game: SeafarersGame, player: int) -> dict:
         elif pending["kind"] == "spy":
             view["progress_choice"]["revealed_progress_cards"] = list(
                 game.players[pending["queue"][0]].progress_cards)
-    return {"actor": player, "view": view, "action_templates": view.pop("legal_actions")}
+    # Counter-offers (two-round web rooms) are a human negotiation tool; bot policies never make them.
+    templates = [a for a in view.pop("legal_actions") if a["type"] != "counter_trade"]
+    return {"actor": player, "view": view, "action_templates": templates}
