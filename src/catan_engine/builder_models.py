@@ -6,6 +6,9 @@ from .expansion_builder import ExpansionBuilder
 
 # Builder-family kinds that play Base games only (no expansions).
 BASE_ONLY_KINDS = ('builder-tuned', 'builder-classic')
+# Seafarers-only maps whose room Builder counts islands as printed scoring regions (not Greater Catan:
+# its regions depend on the seed).
+ISLAND_REGION_MAPS = ('new-shores', 'four-islands', 'fog-islands', 'oceania', 'through-the-desert')
 
 
 def playable_builder(scenario, expansions, seed, *, learned_setup=True):
@@ -33,6 +36,10 @@ def playable_builder(scenario, expansions, seed, *, learned_setup=True):
         # New Shores, Four Islands and Fog Islands at 4 players (docs/benchmarks/combined-room-2026-12-02.md).
         # ``learned_setup=False`` keeps the options but drops the setup wrapper (combined_seafixes_aqueduct).
         return combined_all_fixes(seed) if learned_setup else combined_seafixes_aqueduct(seed)
+    if mode == 'seafarers' and scenario in ISLAND_REGION_MAPS:
+        # Islands = the engine's printed scoring regions (island_regions='scenario'): +3.9 pp [+2.8, +4.9] excess
+        # on Through the Desert, identical decisions on the other four maps (docs/benchmarks/td-islands-2026-12-01.md).
+        options['island_regions'] = 'scenario'
     builder = ExpansionBuilder.load(Path(__file__).with_name('models') / f'builder-{mode}.json', seed, **options)
     if learned_setup and mode == 'cities_knights':
         # Base + C&K rooms pick setup settlements with the fitted 'ck-builder' weights; every later

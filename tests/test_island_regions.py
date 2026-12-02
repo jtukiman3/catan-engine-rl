@@ -103,3 +103,18 @@ def test_option_validation():
     with pytest.raises(ValueError):
         ExpansionBuilder(0, island_regions='regions')
     assert ExpansionBuilder.load(SEAFARERS_MODEL, 0, island_regions='scenario').island_regions == 'scenario'
+
+
+def test_seafarers_room_builder_uses_printed_regions():
+    """Room wiring (integration-20261202): Seafarers-only room Builders count islands as printed regions;
+    combined rooms, Greater Catan and the frozen control factories keep land grouping."""
+    from catan_engine.builder_models import ISLAND_REGION_MAPS, playable_bot
+    for scenario in ISLAND_REGION_MAPS:
+        room = playable_bot('builder', scenario, ['seafarers'], 3)
+        assert room.island_regions == 'scenario'
+        twin = seafarers_islands(3)
+        assert (room.weights, room.route_policy, room.explore_weight) == \
+            (twin.weights, twin.route_policy, twin.explore_weight)
+    assert playable_bot('builder', 'greater-catan', ['seafarers'], 3).island_regions == 'land'
+    assert playable_bot('builder', 'new-shores', ['seafarers', 'cities_knights'], 3).policy.island_regions == 'land'
+    assert seafarers_explore(3).island_regions == 'land'
