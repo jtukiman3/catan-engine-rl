@@ -60,3 +60,18 @@ def test_combined_rooms_use_all_fixes():
     assert type(plain) is ExpansionBuilder and _options(plain) == ('marginal', EXPLORE_WEIGHT, 'aqueduct')
     # The initial_placement control arm for combined stays the frozen pre-2026-12-02 room bot.
     assert _options(_room_builder('combined', 7)) == ('greedy', 0, 'legacy')
+
+
+def test_combined_ckstack_arm_is_all_fixes_plus_ck_full_stack_options():
+    """combined_all_fixes_ckstack (docs/benchmarks/combined-ck-stack-2026-12-02.md) = combined_all_fixes with the
+    C&K options of ck_room_builder_full; the room default (combined_all_fixes) is unchanged."""
+    from catan_engine.builder_models import combined_all_fixes_ckstack, ck_room_builder_full
+    arm, room = combined_all_fixes_ckstack(7), combined_all_fixes(7)
+    assert type(arm) is LearnedSetup and arm.mode == 'combined' and arm.weights == room.weights
+    assert arm.policy.weights == room.policy.weights
+    assert (arm.policy.route_policy, arm.policy.explore_weight) == ('marginal', EXPLORE_WEIGHT)
+    ck = ck_room_builder_full(7).policy
+    names = ('choice_policy', 'city_loss_policy', 'progress_discard_policy', 'hand_risk', 'knight_policy',
+             'monopoly_policy')
+    assert [getattr(arm.policy, n) for n in names] == [getattr(ck, n) for n in names]
+    assert [getattr(room.policy, n) for n in names] == ['aqueduct', 'legacy', 'legacy', 0.0, 'none', 'legacy']

@@ -120,3 +120,25 @@ Reading (no decision beyond the primary):
 
 Not tested: 3-player games; humans at the table; an all-arm table (game pace for everyone); whether
 Fog-specific weights would do better. Promotion to the Seafarers room default is the user's decision.
+
+## Addendum: 3-player guard (pre-registered 2026-12-02 20:10, before any 3-player game)
+
+The runs above are all 4-player. Seafarers rooms also seat 3, so a guard checks that the learned setup does not
+hurt there. Branch `combined-ck-stack` (from `integration-20261202`); the factories are unchanged.
+
+- **Design.** `seafarers_room_learned_setup` × 1 vs `seafarers_room_control` × 2, 3 players, every rotation
+  (`all_rotations`, 3 games per board), domestic trade on, paired turns, 5000-step cap, python backend,
+  2 workers. **150 boards per map**, fresh seeds: New Shores random (seed 2026120631,
+  `experiments/specs/seafarers-room-setup-ns3p.json`), Four Islands random (2026120632, `-fi3p`), Oceania printed
+  (2026120633, `-oc3p`). 450 games per map, 1,350 in total; specs written by `scripts/combined_ck_stack_specs.py`.
+- **Primary.** Arm − control seat win share pooled over the three maps, `scripts/seafarers_explore_pooled.py`
+  (same clustering, 10,000 draws, seed 20261006). Note that at 3 players with one arm seat, an equal bot wins
+  33.3% in both columns. **Guard holds if the pooled 95% CI lower bound is above −3pp**; otherwise it fails and
+  the learned setup should not be used in 3-player Seafarers rooms without further work.
+- **Secondary (no decision).** Per-map differences with CIs; `scripts/seafarers_room_setup_report.py` pace
+  metrics (final VP, new island, island bonus, setup pips, median rounds).
+- Each map is launched only when `uptime` load < 6.
+
+### 3-player results
+
+(pending)

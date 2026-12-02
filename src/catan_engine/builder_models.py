@@ -188,6 +188,21 @@ def combined_all_fixes(seed):
     return LearnedSetup(builder, seed, 'combined-builder-random', mode='combined')
 
 
+COMBINED_CK_STACK_OPTIONS = dict(choice_policy='need', city_loss_policy='production', progress_discard_policy='rank',
+                                 hand_risk=1.0, knight_policy='chase', monopoly_policy='holdings')
+
+
+def combined_all_fixes_ckstack(seed):
+    """Experiment arm (docs/benchmarks/combined-ck-stack-2026-12-02.md): combined_all_fixes plus the C&K options of
+    ck_room_builder_full (need-aware 7-discards with the Aqueduct need-pick, lowest-production city loss,
+    lowest-ranked progress discard, hand_risk 1.0, knight_policy='chase', monopoly_policy='holdings'). Not the room
+    default."""
+    from .expansion_builder import EXPLORE_WEIGHT
+    from .initial_placement_learned import LearnedSetup
+    builder = _combined_builder(seed, route_policy='marginal', explore_weight=EXPLORE_WEIGHT, **COMBINED_CK_STACK_OPTIONS)
+    return LearnedSetup(builder, seed, 'combined-builder-random', mode='combined')
+
+
 def combined_setup_only(seed):
     """Ablation arm: the combined room checkpoint (no options) with the 'combined-builder-random' learned setup."""
     from .initial_placement_learned import LearnedSetup

@@ -3,8 +3,8 @@
 final VP, knight/robber/barbarian metrics, metropolises and Monopoly plays, board-clustered 95% bootstrap; plus game
 length (turns) for all games and for games each side won.
 
-    python scripts/ck_full_stack_compare.py RUN_DIR ARM_FACTORY CONTROL_FACTORY [--json FILE]
-Seat labels are matched by the factory name after the ':'. Truncated / unverified games are left out (counted).
+    python scripts/ck_full_stack_compare.py RUN_DIR [RUN_DIR ...] ARM_FACTORY CONTROL_FACTORY [--json FILE]
+Several run directories are pooled with clusters = (run, board). Seat labels are matched by the factory name after the ':'. Truncated / unverified games are left out (counted).
 """
 import argparse
 from collections import defaultdict
@@ -40,12 +40,13 @@ def side_of(label, arm, control):
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument('run')
+    parser.add_argument('run', nargs='+')
     parser.add_argument('arm')
     parser.add_argument('control')
     parser.add_argument('--json')
     args = parser.parse_args()
-    rows = [json.loads(line) for line in gzip.open(Path(args.run) / 'games.jsonl.gz', 'rt')]
+    rows = [dict(json.loads(line), _run=run) for run in args.run
+            for line in gzip.open(Path(run) / 'games.jsonl.gz', 'rt')]
     boards = defaultdict(lambda: {side: defaultdict(lambda: [0.0, 0]) for side in ('arm', 'control')})
     turns = {'all': [], 'arm_won': [], 'control_won': []}
     skipped = 0
@@ -63,7 +64,7 @@ def main():
                 continue
             s = r['stats']['seats'][seat]
             for metric, read in METRICS.items():
-                cell = boards[r['board_index']][side][metric]
+                cell = boards[(r['_run'], r['board_index'])][side][metric]
                 cell[0] += read(r, seat, s)
                 cell[1] += 1
     cells = list(boards.values())
@@ -78,7 +79,7 @@ def main():
               'skipped_games': skipped, 'games': len(rows) - skipped, 'metrics': {},
               'turns': {k: dict(n=len(v), mean=statistics.fmean(v) if v else None,
                                 median=statistics.median(v) if v else None) for k, v in turns.items()}}
-    print(f"{args.run}: {len(rows) - skipped} games on {len(cells)} boards ({skipped} skipped)")
+    print(f"{' + '.join(args.run)}: {len(rows) - skipped} games on {len(cells)} boards ({skipped} skipped)")
     print(f"{'metric (per seat-game)':24s} {'arm':>8s} {'control':>8s} {'diff':>8s}  95% board bootstrap")
     for metric in METRICS:
         point = means(cells, metric)
