@@ -28,7 +28,7 @@ while read -r name; do
   done
   log "start $name load=$load"
   (cd "$ROOT" && PYTHONPATH=src "${NICE[@]}" python -m catan_engine.experiments run "$SPECS/$name.json" \
-      --output "$OUT/$name" --workers 2) > "$OUT/logs/$name.log" 2>&1
+      --output "$OUT/$name" --workers "${WORKERS:-2}") > "$OUT/logs/$name.log" 2>&1
   status=$?
   log "end $name exit=$status"
 done < "$SPECS/queue.txt"
