@@ -1,4 +1,6 @@
 """Per-seat bot selection in the lobby: mix Builder, tuned Builder, MCTS and local bots."""
+import json
+
 import pytest
 
 from catan_engine.builder import BuildPolicy
@@ -180,14 +182,44 @@ def test_lookahead_builder_is_offered_for_seafarers_only_and_searches(tmp_path):
         if 0 in room.view(host)['game']['acting_players']:
             room.act(host, human.choose_action(bot_observation(room.game, 0)), room.revision)
     assert not room.bot_error
-    assert isinstance(room._builder_policies[1], SearchBuilder)
+    assert isinstance(room._builder_policies[1].policy, SearchBuilder)  # wrapped in the learned setup
     assert sum(p.stats['decisions'] for p in room._builder_policies.values()) > 0
     # Autosave works with search bots (the first room test hit 'Match saving failed') and restores them.
     code, stats = room.code, dict(room._builder_policies[1].stats)
     app.close()
     again = RoomApplication(jev_available=False, save_dir=tmp_path)
     restored = again.rooms[code]
-    assert isinstance(restored._builder_policies[1], SearchBuilder)
+    assert isinstance(restored._builder_policies[1].policy, SearchBuilder)
     assert dict(restored._builder_policies[1].stats) == stats
     assert restored._builder_policies[1].time_budget_s == 2.0
     again.close()
+
+
+def test_lookahead_room_bot_uses_learned_setup_except_on_fog():
+    """Room wiring (integration-20261202): the Look-ahead Builder option is seafarers_search_learned_setup
+    (islands as printed regions) on every supported map but Fog Islands, which keeps the look-ahead's setup."""
+    from catan_engine.builder_models import playable_bot
+    from catan_engine.initial_placement_learned import LearnedSetup
+    from catan_engine.seafarers_search import SUPPORTED, SearchBuilder, seafarers_search_learned_setup
+    for scenario in SUPPORTED:
+        bot = playable_bot('lookahead', scenario, ['seafarers'], 5)
+        search = bot if scenario == 'fog-islands' else bot.policy
+        assert type(search) is SearchBuilder and search.time_budget_s == 2.0
+        assert search.island_regions == 'scenario'
+        if scenario == 'fog-islands':
+            assert not isinstance(bot, LearnedSetup)
+        else:
+            assert type(bot) is LearnedSetup and bot.weights == seafarers_search_learned_setup(5).weights
+
+
+def test_plain_lookahead_save_restores_into_the_wrapped_bot():
+    """A save made before the look-ahead was wrapped (branch play-lookahead) restores its search state."""
+    from catan_engine import seafarers_saves
+    from catan_engine.builder_models import playable_bot
+    from catan_engine.seafarers_search import seafarers_search_capped
+    old = seafarers_search_capped(9)
+    old.stats['decisions'] = 7
+    state = json.loads(json.dumps(seafarers_saves.policy_state(old)))
+    bot = playable_bot('lookahead', 'new-shores', ['seafarers'], 9)
+    seafarers_saves.restore_policy_state(bot, state)
+    assert bot.policy.stats['decisions'] == 7

@@ -132,6 +132,8 @@ def policy_state(policy):
 
 def restore_policy_state(policy, state):
     if isinstance(state, dict) and 'search' in state:
+        if 'policy' in vars(policy):  # a plain look-ahead save, now wrapped (LearnedSetup): restore the search
+            return restore_policy_state(policy.policy, state)
         policy.__dict__.update(decode(state['search']))
         return restore_policy_state(policy.rollout_policy, state['rollout'])
     wrapped = 'policy' in vars(policy)

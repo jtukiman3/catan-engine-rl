@@ -259,7 +259,7 @@ class Room:
             raise ValueError("Classic Builder supports Base games with 3–4 players and no expansions")
         if policy == "lookahead" and not self.lookahead_available:
             raise ValueError("Look-ahead Builder needs the native engine, Seafarers only (New Shores, Four Islands, "
-                             "Fog Islands, Oceania), and 3–4 players")
+                             "Fog Islands, Oceania, Through the Desert), and 3–4 players")
         if policy == "mcts" and not self.mcts_available:
             raise ValueError("MCTS requires the native engine, Base or New Shores, 3–6 players, and paired turns")
         if policy == "jev" and not self.jev_available:

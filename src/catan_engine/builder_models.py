@@ -60,9 +60,14 @@ def playable_bot(kind, scenario, expansions, seed):
         from .builder_params import tuned_fixed
         return tuned_fixed(seed)
     if kind == 'lookahead':
-        # Seafarers rollout search with a 2 s cap per searched decision (branch overnight-seafarers-search).
-        from .seafarers_search import seafarers_search_capped
-        return seafarers_search_capped(seed)
+        # Seafarers rollout search with a 2 s cap per searched decision, islands as printed scoring regions, and
+        # the learned 'seafarers-builder-random' setup: +15.0 pp [+11.8, +18.1] pooled over the five maps
+        # (docs/benchmarks/lookahead-setup-2026-12-02.md). Fog Islands was null (+1.4 pp [-5.0, +7.3]), so it
+        # keeps the look-ahead's own setup there.
+        from .seafarers_search import seafarers_search_capped_islands, seafarers_search_learned_setup
+        if scenario == 'fog-islands':
+            return seafarers_search_capped_islands(seed)
+        return seafarers_search_learned_setup(seed)
     if kind != 'builder':
         raise ValueError(f'unknown Builder kind {kind!r}')
     return playable_builder(scenario, expansions, seed)
