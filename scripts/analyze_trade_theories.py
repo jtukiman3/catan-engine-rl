@@ -14,7 +14,13 @@ Box-score metrics (always): pace (game turn reaching 5/7/9/target VP, censored a
 share; VP after rounds 5/10/15, final VP carried forward), build tempo (paid builds per 10 own turns), efficiency
 (bank/port cards given, cards lost to 7-discards and to steals, idle own turns share), player trades, offers made
 and accepted, win rate (secondary) and game shape (turns, final VP spread = leader minus mean of the others,
-max opponent VP at rounds 10/15 = leader pace).
+max opponent VP at rounds 10/15 = leader pace; with no non-candidate seat, as in the -4c specs, each candidate's
+max over the other seats, averaged over the candidates).
+Acceptance rate: offers accepted / offers made by the candidate; in stage d (human proxy) it is the candidate's own
+responses (responses_accepted / (accepted + rejected)), i.e. how often it accepted the naive human's offers, and the
+offer-based ratio is reported as candidate.offer_acceptance_rate.
+Partially finished runs: spec directories without games.jsonl.gz (still running, missing) or unreadable are skipped
+and listed under "skipped" in the report (and on stderr); games whose control or replay is missing are excluded.
 --replay adds per-trade metrics by re-playing candidate and control games: at each completed trade, both sides'
 TTB scalar ETB gain (min + 0.5 x second-best, from each side's own observation; "turns saved"), the TTB-predicted
 rolls to the next build vs the realised rolls to the next paid build, and both sides' realised VP gain over the
@@ -44,11 +50,34 @@ HORIZON = 12  # game turns for the realised VP gain after a trade
 # ----------------------------------------------------------------------------- loading
 
 def load(directory: Path):
+    """Finished rows of a spec directory, or None if it has none yet (missing / still running / unreadable)."""
     path = directory / "games.jsonl.gz"
-    if not path.exists():
+    if not path.exists() or (directory / "games.partial.jsonl").exists():   # a resumed run keeps both
         return None
-    with gzip.open(path, "rt") as handle:
-        return [json.loads(line) for line in handle]
+    try:
+        with gzip.open(path, "rt") as handle:
+            return [json.loads(line) for line in handle if line.strip()]
+    except (OSError, EOFError, ValueError):
+        return None
+
+
+def skip_reason(directory: Path) -> str:
+    if not directory.exists():
+        return "missing"
+    if not (directory / "games.jsonl.gz").exists():
+        return "unfinished (no games.jsonl.gz)"
+    if (directory / "games.partial.jsonl").exists():
+        return "unfinished (resumed, games.partial.jsonl present)"
+    if not (directory / "spec.json").exists():
+        return "no spec.json"
+    return "unreadable"
+
+
+def load_lineup(directory: Path):
+    try:
+        return json.loads((directory / "spec.json").read_text())["lineup"]
+    except (OSError, ValueError, KeyError):
+        return None
 
 
 def complete(row) -> bool:
@@ -91,6 +120,8 @@ def seat_metrics(row, seat: int) -> dict[str, float]:
     player = s["trading"]["player"]
     out["offers_made"] = player["offers_made"]
     out["offers_accepted"] = player["offers_accepted"]
+    out["responses_accepted"] = player.get("responses_accepted", 0)
+    out["responses_rejected"] = player.get("responses_rejected", 0)
     out["player_trades"] = len(s["trading"]["detail"]["player_trades"])
     out["player_cards_given"] = s["trading"]["player_cards_given"]
     out["player_cards_received"] = s["trading"]["player_cards_received"]
@@ -116,7 +147,35 @@ def partners_of(row, seats: list[int]) -> set[int]:
 
 
 def max_opponent(row, seats: list[int], key: str) -> float:
-    return max(seat_metrics(row, o)[key] for o in range(len(row["seats"])) if o not in seats)
+    """Leader pace seen by the candidate seats: max over the non-candidate seats. When every seat is a candidate
+    (-4c), each candidate's max over the other seats, averaged over the candidates."""
+    values = [seat_metrics(row, o)[key] for o in range(len(row["seats"]))]
+    others = [v for o, v in enumerate(values) if o not in seats]
+    if others:
+        return max(others)
+    return sum(max(v for o, v in enumerate(values) if o != s) for s in seats) / len(seats)
+
+
+def acceptance_cells(metrics: dict, stage_d: bool) -> dict[str, tuple[float, float]]:
+    """(numerator, denominator) per acceptance metric for one candidate seat. Stage d asks how often the candidate
+    accepted the naive human's offers, so its acceptance rate uses the candidate's responses."""
+    offers = (metrics["offers_accepted"], metrics["offers_made"])
+    if not stage_d:
+        return {"acceptance_rate": offers}
+    responses = metrics["responses_accepted"] + metrics["responses_rejected"]
+    return {"acceptance_rate": (metrics["responses_accepted"], responses), "offer_acceptance_rate": offers}
+
+
+def settle_latency(open_watch: list, player: int, kind: str, pre_phase: str, rolls: int) -> None:
+    """Close the trade-to-build watches of ``player`` on a paid build. Routes built outside the action phase
+    (Road Building, gold/diplomat free routes) are free and do not count."""
+    if kind not in BUILD_ACTIONS or (kind == "build_route" and pre_phase != "action"):
+        return
+    for item in list(open_watch):
+        entry, side, seat, start = item
+        if seat == player and f"{side}_real_rolls" not in entry:
+            entry[f"{side}_real_rolls"] = rolls - start
+            open_watch.remove(item)
 
 
 # ----------------------------------------------------------------------------- replay metrics
@@ -165,15 +224,11 @@ def _replay_trades(args):
             trades.append(entry)
             for side in ("proposer", "responder"):
                 open_watch.append((entry, side, entry[side], rolls))
+        pre_phase = env.game.phase
         env.step(player, action)
         if kind == "roll":
             rolls += 1
-        if kind in BUILD_ACTIONS:
-            for item in list(open_watch):
-                entry, side, seat, start = item
-                if seat == player and f"{side}_real_rolls" not in entry:
-                    entry[f"{side}_real_rolls"] = rolls - start
-                    open_watch.remove(item)
+        settle_latency(open_watch, player, kind, pre_phase, rolls)
         for entry in trades:
             if "proposer_vp_h" not in entry and (env.game.turn >= entry["turn"] + HORIZON or env.game.winner is not None):
                 for side in ("proposer", "responder"):
@@ -254,29 +309,37 @@ class Acc:
 
 def analyze_arm(root: Path, stage: str, arm: str, maps, replay: bool, workers: int):
     acc = Acc()
-    info = {"games": 0, "incomplete_pairs_excluded": 0}
+    info = {"games": 0, "incomplete_pairs_excluded": 0, "skipped": {}}
     pending_replays = []
     pairs = []
     for short in maps:
         directory = root / f"trade-theories-{stage}-{short}-{arm}"
         rows = load(directory)
-        if rows is None:
+        lineup = load_lineup(directory) if rows is not None else None
+        if rows is None or lineup is None:
+            info["skipped"][directory.name] = skip_reason(directory)
             continue
-        lineup = json.loads((directory / "spec.json").read_text())["lineup"]
         stage_d = lineup[0] == NAIVE
-        ctl_rows = None if stage_d else load(root / f"trade-theories-ctl-{short}")
+        ctl_dir = root / f"trade-theories-ctl-{short}"
+        ctl_rows = None if stage_d else load(ctl_dir)
+        if not stage_d and ctl_rows is None:
+            info["skipped"][directory.name] = f"control {ctl_dir.name} {skip_reason(ctl_dir)}"
+            continue
         ctl = {(r["board_index"], r["dice_index"]): r for r in ctl_rows or []}
         for row in rows:
             control = ctl.get((row["board_index"], row["dice_index"]))
             if not complete(row) or (not stage_d and not complete(control)):
                 info["incomplete_pairs_excluded"] += 1
                 continue
+            files = [directory / row["replay_file"]] if replay else []
+            if replay and control is not None:
+                files.append(ctl_dir / control["replay_file"])
+            if not all(f.exists() for f in files):
+                info["incomplete_pairs_excluded"] += 1
+                continue
             info["games"] += 1
             pairs.append((short, directory, row, control, lineup))
-            if replay:
-                pending_replays.append(directory / row["replay_file"])
-                if control is not None:
-                    pending_replays.append(root / f"trade-theories-ctl-{short}" / control["replay_file"])
+            pending_replays.extend(files)
     replays = replay_all(sorted(set(map(str, pending_replays))), workers) if replay else {}
     for short, directory, row, control, lineup in pairs:
         cluster = (short, row["board_index"])
@@ -304,13 +367,13 @@ def analyze_arm(root: Path, stage: str, arm: str, maps, replay: bool, workers: i
             for key in ("vp_r10", "vp_r15", "vp"):
                 acc.add(f"leader.max_opponent_{key}.change", cluster,
                         max_opponent(row, cands, key) - max_opponent(control, cands, key))
-        # candidate offers: acceptance (pooled ratio) and its paired change vs the same seats in control
+        # candidate acceptance (pooled ratio) and, outside stage d, the same seats in control
         for seat in cands:
-            m = seat_metrics(row, seat)
-            acc.add("candidate.acceptance_rate", cluster, m["offers_accepted"], m["offers_made"])
+            for name, (num, den) in acceptance_cells(seat_metrics(row, seat), lineup[0] == NAIVE).items():
+                acc.add(f"candidate.{name}", cluster, num, den)
             if control is not None:
-                b = seat_metrics(control, seat)
-                acc.add("control_same_seat.acceptance_rate", cluster, b["offers_accepted"], b["offers_made"])
+                for name, (num, den) in acceptance_cells(seat_metrics(control, seat), False).items():
+                    acc.add(f"control_same_seat.{name}", cluster, num, den)
         if replay:
             for label, game_row, game_dir in (("cand", row, directory),
                                               ("ctl", control, root / f"trade-theories-ctl-{short}")):
@@ -377,9 +440,25 @@ def arms_in(root: Path, stage: str, maps) -> list[str]:
     return sorted(arms)
 
 
+def expected_skips(specs: Path, root: Path, stages, maps) -> dict[str, str]:
+    """Pre-registered spec names (from the specs directory) whose results are not readable under ``root``."""
+    out = {}
+    for spec in sorted(specs.glob("trade-theories-*.json")):
+        name = spec.stem
+        parts = name[len("trade-theories-"):].split("-")
+        if len(parts) < 2 or parts[1] not in maps or (parts[0] != "ctl" and parts[0] not in stages):
+            continue
+        if load(root / name) is None:
+            out[name] = skip_reason(root / name)
+    return out
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("root", type=Path)
+    parser.add_argument("--specs", type=Path, default=Path(__file__).resolve().parents[1]
+                        / "experiments" / "specs" / "trade-theories",
+                        help="pre-registered specs, to list the ones not finished yet")
     parser.add_argument("--stages", nargs="+", default=["r1", "b", "a", "c", "d"])
     parser.add_argument("--maps", nargs="+", default=["base", "ns", "fi"])
     parser.add_argument("--replay", action="store_true", help="per-trade ETB gains and latencies (slower)")
@@ -396,6 +475,12 @@ def main():
             report[key] = {"pooled": pooled, "per_map": per_map,
                            "verdict": verdict(key, pooled["metrics"]) if stage != "d" else None}
             print(key, json.dumps(report[key]["verdict"]), file=sys.stderr)
+    skipped = expected_skips(args.specs, args.root, args.stages, args.maps)
+    for arm in report.values():
+        skipped.update(arm["pooled"]["skipped"])
+    report["skipped"] = dict(sorted(skipped.items()))
+    for name, reason in report["skipped"].items():
+        print(f"skipped {name}: {reason}", file=sys.stderr)
     text = json.dumps(report, indent=1, sort_keys=True)
     if args.json:
         args.json.write_text(text + "\n")
