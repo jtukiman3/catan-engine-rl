@@ -41,6 +41,12 @@ Code: `src/catan_engine/trade_bank.py`, `trade_rules.py`, `trade_bank_score.py`;
   answer (give, get, partner). TTB, T1 λ0 0.5 / 1.0 (tested equal to TheoryNegotiator on live decisions),
   A, B, C, D, F, G, W (race), T1-fitted (OLS of ΔW_self on ETB gains, fitted on dev).
 
+- **For later learners (M2).** Each point stores the deciding seat's compact observation, tracker hands,
+  public and own VP, phase, the logged action and its branch (the logging policies are deterministic, so the
+  logged propensity is 1 for the chosen alternative), and per alternative the swap, partner, public/exact ETB
+  deltas, race deltas and the per-seat play-out labels: usable for contextual-bandit / doubly robust fits
+  with full-information (all-arm) labels.
+
 ## Results
 
 Pending (pilot and full labelling below).
