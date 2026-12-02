@@ -141,4 +141,22 @@ hurt there. Branch `combined-ck-stack` (from `integration-20261202`); the factor
 
 ### 3-player results
 
-(pending)
+Official runs 2 December 2026, 20:25-20:33, from commit 4a0b0bd (clean `src/` and specs), 2 workers, launched at
+load 3.6 / 4.2 / 4.0. Integrity (run `report.md`): 1,350 of 1,350 games completed, 0 truncated, 0 errored, all box
+scores ok. Run directories `work/combined-ck-stack/runs/seafarers-room-setup-{ns,fi,oc}3p/` on branch
+`combined-ck-stack` (not committed); pooled `work/combined-ck-stack/runs/b-pooled.json`, pace `b-pace.json`.
+
+**Guard: holds (clearly).** Pooled over 450 boards (1,350 arm and 2,700 control seat-games): arm 42.2%, control
+28.9%, **arm − control = +13.3pp [+9.2, +17.4]**; lower bound far above −3pp (and above 0).
+
+| map (150 boards, 450 games) | arm win | control win | arm − control [95% CI] | final VP (arm / control) | settled new island | setup pips | mean rounds of wins (arm / control) |
+|---|---|---|---|---|---|---|---|
+| New Shores (random) | 40.7% (183/450) | 29.7% | +11.0 [+4.0, +18.3] | 11.05 / 10.03, +1.01 | 62.4% / 53.7% (+8.8) | 19.0 / 21.8 | 35.3 / 34.3 |
+| Four Islands (random) | 46.2% (208/450) | 26.9% | +19.3 [+11.7, +26.7] | 10.42 / 9.12, +1.30 | 37.6% / 30.8% (+6.8) | 19.1 / 21.6 | 31.7 / 31.7 |
+| Oceania (printed) | 39.8% (179/450) | 30.1% | +9.7 [+3.0, +16.7] | 8.75 / 8.15, +0.60 | 74.9% / 48.4% (+26.4) | 16.5 / 20.6 | 31.3 / 30.0 |
+| pooled | 42.2% | 28.9% | **+13.3 [+9.2, +17.4]** | 10.07 / 9.10, +0.97 [+0.73, +1.23] | 58.3% / 44.3% (+14.0) | 18.2 / 21.4 | 32.7 / 32.0 |
+
+Pace metrics from `scripts/seafarers_room_setup_report.py` (2,000 draws). Same pattern as at 4 players: fewer setup
+pips (about −3), more new-island settlement, higher final VP. At 3 players the per-seat gain is not smaller than at
+4 (+13.3pp vs +15.2pp, with a fair share of 33.3% instead of 25%). Not measured at 3 players: Through the Desert,
+Fog Islands.

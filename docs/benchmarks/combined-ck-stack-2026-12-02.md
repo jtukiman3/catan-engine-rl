@@ -60,4 +60,46 @@ with every secondary metric below.
 
 ## Results
 
-(pending)
+Official runs 2 December 2026, 20:07-20:25, from commit 4a0b0bd (clean `src/` and specs), 2 workers, each launched
+at load < 6 (4.8, 5.3, 5.9). Integrity (run `report.md`): 1800 of 1800 games completed, 0 truncated, 0 errored,
+1800 box scores ok. Run directories `work/combined-ck-stack/runs/combined-ck-stack-{ns,fi,fog}4p/` (not committed);
+pooled primary `work/combined-ck-stack/runs/a-pooled.json`, secondaries `a-secondary-{pooled,ns,fi,fog}.json`.
+
+### Primary: PASS
+
+| | boards | arm win | control win | arm − control [95% CI] | verdict |
+|---|---|---|---|---|---|
+| pooled NS + FI + Fog | 450 (3600 seat-games per side) | 27.6% | 22.4% | **+5.3pp [+3.3, +7.2]** | **PASS** |
+| New Shores (random) | 150 | 28.4% (341/1200) | 21.6% (259/1200) | +6.8pp [+3.5, +10.0] | |
+| Four Islands (random) | 150 | 28.0% (336/1200) | 22.0% (264/1200) | +6.0pp [+2.7, +9.2] | |
+| Fog Islands (printed) | 150 | 26.5% (318/1200) | 23.5% (282/1200) | +3.0pp [−0.3, +6.3] | |
+
+Per-map rows are secondary (not tests). The gain is about the Base + C&K result (+5.2pp [+3.9, +6.5]).
+
+### Secondary (per seat-game, arm / control, diff [board-bootstrap 95% CI], `scripts/ck_full_stack_compare.py`)
+
+| metric | pooled | New Shores | Four Islands | Fog Islands |
+|---|---|---|---|---|
+| final VP | 10.01 / 9.49, +0.52 [+0.37, +0.66] | 10.84 / 10.28, +0.56 | 10.20 / 9.57, +0.63 | 8.98 / 8.62, +0.37 |
+| knight activations | 8.51 / 6.74, +1.77 [+1.64, +1.91] | +2.04 | +1.85 | +1.43 |
+| robber chases | 1.25 / 0 | 1.40 / 0 | 1.21 / 0 | 1.14 / 0 |
+| cities lost to barbarians | 0.768 / 0.743, +0.025 [+0.002, +0.049] | +0.044 | +0.031 | +0.001 |
+| cards taken by Monopolies | 4.91 / 3.34, +1.57 [+1.41, +1.72] | +1.56 | +1.46 | +1.68 |
+| Monopoly plays | 1.78 / 1.77, +0.02 [−0.04, +0.07] | | | |
+| blocked rolls | 3.57 / 4.13, −0.56 [−0.66, −0.46] | | | |
+| barbarian defence | 10.3 / 9.0, +1.3 [+1.1, +1.5] | | | |
+
+Game length (turns, mean; all games / arm-won / control-won): pooled 95.4 / 94.2 / 97.0 (median 94); NS 94.5 /
+94.0 / 95.0; FI 93.5 / 92.7 / 94.5; Fog 98.4 / 95.9 / 101.2. Knights never move except to chase (0 / 0).
+
+### Reading
+
+- The C&K full stack carries over to combined games intact: the same channels move as in Base + C&K (Monopolies
+  take ~1.6 more cards with the same number of plays, knights chase the robber ~1.25 times per seat-game with
+  ~0.56 fewer blocked rolls, ~1.8 more activations) and the win gain is the same size (+5.3 vs +5.2pp).
+- Cities lost rise slightly (+0.025), as in Base + C&K: chasing knights add defence but do not save cities.
+- Fog Islands gains least (+3.0pp, CI touches 0); not a test, and no sign of harm.
+- Arm wins are 1-5 turns faster than control wins.
+- Not measured: 3 players, 5-6 players, Oceania / TD with C&K. **Not promoted**; the combined room Builder stays
+  `combined_all_fixes`. Promoting it would mean `playable_builder` returning `combined_all_fixes_ckstack` for
+  combined rooms (user's call).
