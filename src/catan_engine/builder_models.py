@@ -127,3 +127,17 @@ def ck_room_mcts_aqueduct(seed):
     policy = playable_mcts('base', ['cities_knights'], seed)
     policy.policy.choice_policy = 'aqueduct'
     return policy
+
+
+def seafarers_room_control(seed):
+    """Experiment factory: the current Seafarers-only room Builder, exactly as ``playable_builder`` builds it
+    (marginal routes + fog exploration, plain Builder setup). Scenario-independent for Seafarers-only maps."""
+    return playable_builder('new-shores', ['seafarers'], seed)
+
+
+def seafarers_room_learned_setup(seed):
+    """Experiment factory: ``seafarers_room_control`` with setup settlements chosen by ``LearnedSetup``
+    (weights 'seafarers-builder-random', fitted on random New Shores boards); setup routes and every later
+    decision are the room Builder's (docs/benchmarks/seafarers-room-setup-2026-12-02.md, branch seafarers-room-setup)."""
+    from .initial_placement_learned import LearnedSetup
+    return LearnedSetup(seafarers_room_control(seed), seed, 'seafarers-builder-random', mode='seafarers')
