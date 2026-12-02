@@ -83,3 +83,45 @@ Seafarers room Builder) in every run.
   board-clustered CIs.
 - Workers: 4 (another experiment uses 3 of the 8 cores). The look-ahead's 2 s cap is wall-clock, so its
   play depends on machine load.
+
+## Results (2026-12-02)
+
+Both runs are official (clean `src/`, committed specs, git aac239e). 0 truncated, 0 errored, box scores reproduce.
+Raw data is in `work/td-islands/runs/td-islands-{a,b}` (gitignored). Mechanism stats are in `work/td-islands/stats-{a,b}.json`.
+
+**(A) PRIMARY: PASS.** `seafarers_islands` (1 seat vs 3 room Builders, 4000 games, 1000 seeds):
+
+| | seat win rate | excess (board bootstrap 95%) | mean VP |
+|---|---|---|---|
+| `seafarers_islands` | 28.8% | **+3.9 pp [+2.8, +4.9]** | 10.27 |
+| `seafarers_explore` (control) | 23.7% | -1.3 pp [-1.6, -0.9] | 9.72 |
+
+Arm minus control is +5.1 pp [+3.7, +6.5].
+
+**(B) SECONDARY (reported only).** `seafarers_search_capped_islands` (2 seats vs 2 room Builders, 1000 games, 250 seeds):
+
+| | seat win rate | excess (board bootstrap 95%) | mean VP |
+|---|---|---|---|
+| look-ahead + islands | 30.1% | +5.1 pp [+3.7, +6.6] | 10.39 |
+| `seafarers_explore` (control) | 19.9% | -5.1 pp [-6.6, -3.7] | 9.33 |
+
+Arm minus control is **+10.3 pp [+7.4, +13.2]**. This is in line with the look-ahead's gains on the other maps
+(New Shores +10.8, Oceania +7.2, Four Islands +5.8), so Through the Desert is no longer a weak or unsupported map
+for the look-ahead. B mixes the search effect with the islands option (no plain look-ahead arm ran on TD).
+Decision time: mean 113 ms, p95 756 ms (median game), max 2.25 s.
+
+**Mechanism** (`scripts/td_islands_stats.py`; arm minus control per seat-game, board-clustered 95%):
+
+| | strip built: arm vs control | bonus VP diff | any-bonus diff | bonus regions diff |
+|---|---|---|---|---|
+| A | 53.6% vs 22.0% (+31.6 pp [+30.2, +32.9]) | +0.31 [+0.29, +0.34] | +12.8 pp [+11.7, +13.8] | +0.16 [+0.14, +0.17] |
+| B | 52.8% vs 20.3% (+32.5 pp [+30.1, +35.0]) | +0.45 [+0.39, +0.51] | +17.0 pp [+14.6, +19.3] | +0.23 [+0.20, +0.26] |
+
+The fix does what it was built for: a bot that sees the strip as a separate island crosses the desert to it about
+2.5 times as often and collects the 2 VP bonus.
+
+**Codex review** of aac239e: "No actionable correctness defects were identified"; the relevant test suites pass.
+
+**Recommendation (the user decides):** make `island_regions='scenario'` the Seafarers room default. It changes
+play only on Through the Desert (identical decisions on New Shores, Four Islands, Fog and Oceania). When the
+look-ahead is merged, ship it with the option on and `through-the-desert` in `SUPPORTED`.
