@@ -810,6 +810,14 @@ class Room:
             game_view = source.view(perspective) if source else None
             if game_view is not None and self.test_draft is not None:
                 game_view["legal_actions"] = []
+            if (game_view is not None and game_view.get("phase") == "progress_choice"
+                    and isinstance(game_view.get("progress_choice"), dict) and game_view.get("legal_actions")):
+                # Spy / Master Merchant: say whose hand is revealed (and Spy's full progress hand),
+                # the same rule-sanctioned facts bot observations carry.
+                revealed = bot_observation(source, perspective)["view"].get("progress_choice") or {}
+                if revealed.get("kind") in ("spy", "master_merchant"):
+                    game_view["progress_choice"].update({k: revealed[k] for k in
+                        ("kind", "actor", "target", "revealed_progress_cards") if k in revealed})
             test_view = {"enabled": self.test_enabled, "editing": self.test_draft is not None}
             if host_testing:
                 test_view.update({"player": self.test_seat, "checkpoint": self.test_checkpoint is not None,

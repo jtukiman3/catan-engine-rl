@@ -54,8 +54,8 @@ const scenarios=[
     ["Deserter · pick a player",()=>{const g=load(baseGame());g.legal_actions=prog("DESERTER",[{player:1},{player:3}]);showProgressCard("DESERTER")}],
   ]],
   ["Follow-up choices (C&K)",[
-    ["Spy · take one of Ana's cards",()=>{const g=load(baseGame({phase:"progress_choice"}));g.legal_actions=["BISHOP","INVENTOR","WEDDING"].map(card=>({type:"progress_choice",card}));choose(g.legal_actions)}],
-    ["Master Merchant · take 2 from Ana",()=>{const g=load(baseGame({phase:"progress_choice",progress_choice:{cards:{BRICK:0,LUMBER:1,WOOL:2,GRAIN:0,ORE:3,CLOTH:0,PAPER:1,COIN:0}}}));const a={type:"progress_choice",choice:"take",count:2};g.legal_actions=[a];parameterizeProgressChoice(a,g)}],
+    ["Spy · take one of Ana's cards",()=>{const g=load(baseGame({phase:"progress_choice",progress_choice:{kind:"spy",actor:0,target:1,cards:{},revealed_progress_cards:["INVENTOR","BISHOP","WEDDING","INVENTOR"]}}));g.legal_actions=["BISHOP","INVENTOR","WEDDING"].map(card=>({type:"progress_choice",card}));choose(g.legal_actions)}],
+    ["Master Merchant · take 2 from Ana",()=>{const g=load(baseGame({phase:"progress_choice",progress_choice:{kind:"master_merchant",actor:0,target:1,cards:{BRICK:0,LUMBER:1,WOOL:2,GRAIN:0,ORE:3,CLOTH:0,PAPER:1,COIN:0}}}));const a={type:"progress_choice",choice:"take",count:2};g.legal_actions=[a];parameterizeProgressChoice(a,g)}],
     ["Wedding · give 2",()=>{const g=load(baseGame({phase:"progress_choice"}));g.progress_choice={cards:{...g.you.resources,...g.you.commodities}};const a={type:"progress_choice",choice:"give",count:2};g.legal_actions=[a];parameterizeProgressChoice(a,g)}],
     ["Saboteur · discard half (8)",()=>{const g=load(baseGame({phase:"progress_choice"}));g.progress_choice={cards:{...g.you.resources,...g.you.commodities}};const a={type:"progress_choice",choice:"discard",count:8};g.legal_actions=[a];parameterizeProgressChoice(a,g)}],
     ["Commercial Harbor · return a commodity",()=>{const g=load(baseGame({phase:"progress_choice"}));g.legal_actions=["CLOTH","COIN"].map(commodity=>({type:"progress_choice",commodity}));choose(g.legal_actions)}],

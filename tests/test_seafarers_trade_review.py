@@ -147,3 +147,35 @@ def test_stats_and_log_follow_the_confirmed_terms():
     game.act(0, confirm)
     text = action_description(before, confirm, game.view(0))
     assert text["summary"] == "Completed a trade." and "2 grain" in text["details"][0].lower()
+
+
+@pytest.mark.parametrize("card", ["SPY", "MASTER_MERCHANT"])
+def test_room_view_names_whose_hand_spy_and_master_merchant_reveal(card):
+    from catan_engine.seafarers_server import RoomApplication
+
+    app = RoomApplication()
+    room, host = app.create({"name": "Host", "scenario_id": "base", "player_count": 3,
+                             "expansions": ["cities_knights"]})
+    room.fill_bots(host, room.revision)
+    room.configure(host, {"revision": room.revision, "ready": True})
+    room.start(host, room.revision)
+    room.bot_control(host, {"command": "pause", "revision": room.revision})
+    game = room.game
+    _finish_setup(game)
+    game.phase, game.acting_players, game.current_player = "action", [0], 0
+    game.barbarians_have_attacked = True
+    game.players[0].progress_cards = [card]
+    game.players[1].progress_cards = ["INVENTOR", "INVENTOR", "BISHOP"]
+    game.players[1].resources[Resource.ORE] += 2
+    game.players[1].progress_vp = 3  # Master Merchant targets a player with more VP
+    play = next((a for a in game.view(0)["legal_actions"]
+                 if a["type"] == "play_progress" and a.get("card") == card and a.get("player") == 1), None)
+    assert play is not None, [a for a in game.view(0)["legal_actions"] if a["type"] == "play_progress"]
+    room.act(host, play, room.revision)
+    choice = room.view(host)["game"]["progress_choice"]
+    assert choice["kind"] == card.lower() and choice["target"] == 1
+    if card == "SPY":
+        assert sorted(choice["revealed_progress_cards"]) == ["BISHOP", "INVENTOR", "INVENTOR"]
+    else:
+        assert choice["cards"]["ORE"] >= 2 and "revealed_progress_cards" not in choice
+    app.close()

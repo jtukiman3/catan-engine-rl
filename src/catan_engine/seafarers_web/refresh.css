@@ -967,3 +967,24 @@ button.pchip:focus-visible {outline:2px solid #e3a93a;outline-offset:1px}
 .trade-terms .trade-chip b {display:inline;font-size:.9rem}
 .trade-terms .trade-chip svg {width:26px;height:26px}
 .trade-terms .trade-chip .sr-only {position:absolute}
+
+/* Spy / Master Merchant: the other player's hand, face up */
+.reveal-head {display:flex;align-items:center;gap:10px;margin:0 0 12px}
+.reveal-head .victim-swatch {width:34px;height:34px;flex:none}
+.reveal-head strong {display:block;font-size:1.05rem}
+.reveal-head small {color:var(--muted,#567);font-size:.82rem}
+.reveal-cards {display:flex;flex-wrap:wrap;gap:10px;justify-content:center;padding:6px 0 4px}
+.reveal-card {position:relative;display:flex;flex-direction:column;align-items:center;gap:4px;border-radius:12px;border:2px solid var(--line,#ccd);background:var(--surface,#fff);transition:transform .12s,box-shadow .12s,border-color .12s;cursor:pointer}
+.reveal-card:hover:not(:disabled) {transform:translateY(-3px)}
+.reveal-card.picked {transform:translateY(-8px);border-color:var(--deep,#2a6);box-shadow:0 6px 16px #0004}
+.reveal-card.picked::after {content:"✓";position:absolute;top:-9px;right:-9px;width:22px;height:22px;border-radius:50%;background:var(--deep,#2a6);color:#fff;font-size:.8rem;display:grid;place-items:center}
+.reveal-card:disabled {opacity:.45;cursor:default}
+.progress-face {width:150px;min-height:190px;padding:10px 8px;border-top:6px solid var(--track)}
+.progress-face svg {width:72px;height:58px}
+.progress-face strong {font-size:.95rem}
+.reveal-track {font-size:.72rem;color:var(--track);font-weight:700;text-transform:uppercase;letter-spacing:.04em}
+.reveal-blurb {font-size:.74rem;line-height:1.3;color:var(--muted,#567);text-align:center}
+.material-face {width:76px;height:104px;justify-content:center;padding:6px}
+.material-face svg {width:46px;height:46px}
+.material-face strong {font-size:.75rem}
+@media(max-width:560px){.progress-face {width:calc(50% - 8px);min-height:170px}.material-face {width:64px;height:92px}}
