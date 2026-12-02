@@ -19,7 +19,7 @@ while read -r name; do
   while true; do
     load=$(cut -d' ' -f1 /proc/loadavg)
     mem_kb=$(awk '/MemAvailable/ {print $2}' /proc/meminfo)
-    if awk -v l="$load" -v m="$mem_kb" 'BEGIN {exit !(l > 9 || m < 4194304)}'; then
+    if awk -v l="$load" -v m="$mem_kb" -v lim="${LOAD_MAX:-9}" 'BEGIN {exit !(l > lim || m < 4194304)}'; then
       log "wait $name load=$load mem_available_kb=$mem_kb"
       sleep 120
     else
