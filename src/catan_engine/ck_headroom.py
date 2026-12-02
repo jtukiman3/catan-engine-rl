@@ -150,18 +150,28 @@ def determinized_state(state, seat, rng, keep_hand=(), keep_progress=()):
     s = json.loads(json.dumps(state)) if not isinstance(state, str) else json.loads(state)
     players = s['players']
     others = [p for p in range(len(players)) if p != seat and p not in keep_hand]
-    # Hands.
+    # Hands. A pending Commercial Harbor offer is public: its actor keeps the offered card (Codex review).
+    choice = s['ck'].get('choice') if s['ck'].get('enabled') else None
+    pinned = {}
+    if choice and choice.get('offered') is not None and choice.get('actor') in others:
+        pinned[choice['actor']] = choice['offered']
     pool = []
     sizes = {}
     for p in others:
         row = players[p]
         cards = [i for i, n in enumerate(row['resources'] + row['commodities']) for _ in range(n)]
+        if p in pinned and pinned[p] in cards:
+            cards.remove(pinned[p])
+        else:
+            pinned.pop(p, None)
         sizes[p] = len(cards)
         pool += cards
     rng.shuffle(pool)
     for p in others:
         take, pool = pool[:sizes[p]], pool[sizes[p]:]
         c = Counter(take)
+        if p in pinned:
+            c[pinned[p]] += 1
         players[p]['resources'] = [c[i] for i in range(5)]
         players[p]['commodities'] = [c[i] for i in range(5, 8)]
     # Progress cards and decks.

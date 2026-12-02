@@ -139,3 +139,23 @@ def test_progress_choice_keeps_only_what_is_revealed():
     assert choice_reveals(state("saboteur"), 0) == ((), ())
     assert choice_reveals(state("spy"), 1) == ((), ())  # only the card's player is shown the cards
     assert choice_reveals({"phase": "action", "ck": {"choice": None}}, 0) == ((), ())
+
+
+def test_determinization_keeps_a_pending_harbor_offer():
+    """Commercial Harbor: the actor's offered card is public, so every redeal leaves it in the actor's hand."""
+    env, obs = _play_until(lambda o: o["view"]["turn"] >= 40 and _phase(o) == "action")
+    seat = obs["view"]["you"]["id"]
+    state = json.loads(env.game.native.state())
+    actor = (seat + 1) % 4
+    hand = state["players"][actor]["resources"] + state["players"][actor]["commodities"]
+    held = [i for i, n in enumerate(hand) if n]
+    if not held:
+        pytest.skip("actor has no cards")
+    # The scarcest held material across all hands: the redeal would often move it away without the pin.
+    offered = min(held, key=lambda i: sum((p["resources"] + p["commodities"])[i] for p in state["players"]))
+    state["ck"]["choice"] = {"kind": "commercial_return", "actor": actor, "queue": [seat], "offered": offered,
+                             "removed": None}
+    for draw in range(40):
+        new = determinized_state(state, seat, random.Random(draw))
+        new_hand = new["players"][actor]["resources"] + new["players"][actor]["commodities"]
+        assert new_hand[offered] >= 1 and sum(new_hand) == sum(hand)
