@@ -1,0 +1,34 @@
+{
+  "name": "ck-knights-chase-safe-4p-2026-11-30",
+  "question": "OFFICIAL secondary, pre-registered in docs/benchmarks/ck-knights-2026-11-30.md: ck_room_builder_chase_safe x2 vs ck_room_builder x2 on the primary's 1000 boards x 4 rotations (same seed). Reported for the defence trade-off; no PASS claim.",
+  "primary_metric": "win_rate",
+  "rules": {
+    "scenario": "base",
+    "players": 4,
+    "cities_knights": true,
+    "target_vp": null,
+    "domestic_trade": true,
+    "turn_rule": "paired",
+    "max_steps": 5000
+  },
+  "boards": {
+    "mode": "random",
+    "count": 1000,
+    "seed": 2026113010
+  },
+  "dice_per_board": 1,
+  "lineup": [
+    "catan_engine.builder_models:ck_room_builder_chase_safe",
+    "catan_engine.builder_models:ck_room_builder_chase_safe",
+    "catan_engine.builder_models:ck_room_builder",
+    "catan_engine.builder_models:ck_room_builder"
+  ],
+  "seating": "all_rotations",
+  "backend": "python",
+  "workers": 2,
+  "record": {
+    "replays": true,
+    "decision_timing": true
+  },
+  "artifacts": []
+}

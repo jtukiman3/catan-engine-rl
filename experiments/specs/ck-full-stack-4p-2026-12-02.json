@@ -1,0 +1,34 @@
+{
+  "name": "ck-full-stack-4p-2026-12-02",
+  "question": "OFFICIAL PRIMARY, pre-registered in docs/benchmarks/ck-full-stack-2026-12-02.md: ck_room_builder_full (ck-stack options + monopoly_policy='holdings') x2 vs ck_room_builder x2, 4 players, 1000 fresh random boards x 4 rotations = 4000 games. Arm - control win share per seat-game, board-clustered 95% bootstrap; PASS if the CI lower bound > 0. Key question: is the point estimate above +3.3pp (monopoly alone)? Nothing is promoted.",
+  "primary_metric": "win_rate",
+  "rules": {
+    "scenario": "base",
+    "players": 4,
+    "cities_knights": true,
+    "target_vp": null,
+    "domestic_trade": true,
+    "turn_rule": "paired",
+    "max_steps": 5000
+  },
+  "boards": {
+    "mode": "random",
+    "count": 1000,
+    "seed": 2026120571
+  },
+  "dice_per_board": 1,
+  "lineup": [
+    "catan_engine.builder_models:ck_room_builder_full",
+    "catan_engine.builder_models:ck_room_builder_full",
+    "catan_engine.builder_models:ck_room_builder",
+    "catan_engine.builder_models:ck_room_builder"
+  ],
+  "seating": "all_rotations",
+  "backend": "rust",
+  "workers": 2,
+  "record": {
+    "replays": false,
+    "decision_timing": false
+  },
+  "artifacts": []
+}

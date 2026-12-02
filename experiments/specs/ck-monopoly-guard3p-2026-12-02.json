@@ -1,0 +1,33 @@
+{
+  "name": "ck-monopoly-guard3p-2026-12-02",
+  "question": "GUARD, pre-registered in docs/benchmarks/ck-progress-rule-2026-12-02.md: ck_room_builder_monopoly x1 vs ck_room_builder x2, 3 players, 600 fresh random boards x 3 rotations = 1800 games. Guard holds if the board-bootstrap 95% CI lower bound > -3pp.",
+  "primary_metric": "win_rate",
+  "rules": {
+    "scenario": "base",
+    "players": 3,
+    "cities_knights": true,
+    "target_vp": null,
+    "domestic_trade": true,
+    "turn_rule": "paired",
+    "max_steps": 5000
+  },
+  "boards": {
+    "mode": "random",
+    "count": 600,
+    "seed": 2026120220
+  },
+  "dice_per_board": 1,
+  "lineup": [
+    "catan_engine.builder_models:ck_room_builder_monopoly",
+    "catan_engine.builder_models:ck_room_builder",
+    "catan_engine.builder_models:ck_room_builder"
+  ],
+  "seating": "all_rotations",
+  "backend": "rust",
+  "workers": 4,
+  "record": {
+    "replays": false,
+    "decision_timing": false
+  },
+  "artifacts": []
+}

@@ -187,3 +187,121 @@ def combined_seafixes_aqueduct(seed):
     """Ablation arm: combined_all_fixes without the learned setup (marginal routes + exploration + Aqueduct pick)."""
     from .expansion_builder import EXPLORE_WEIGHT
     return _combined_builder(seed, route_policy='marginal', explore_weight=EXPLORE_WEIGHT, choice_policy='aqueduct')
+
+
+# Mandatory-choice arms (docs/benchmarks/ck-choices-2026-11-30.md). Each is the C&K room Builder
+# (learned setup, choice_policy='aqueduct') plus the named options; none is the room default.
+def ck_room_builder_discardneed(seed):
+    """Room Builder + need-aware 7-discards (choice_policy='need' = Aqueduct + discard)."""
+    return _ck_room_builder_options(seed, choice_policy='need')
+
+
+def ck_room_builder_cityloss(seed):
+    """Room Builder + barbarian city loss takes the lowest-production city (city_loss_policy='production')."""
+    return _ck_room_builder_options(seed, choice_policy='aqueduct', city_loss_policy='production')
+
+
+def ck_room_builder_progdiscard(seed):
+    """Room Builder + progress-card limit drops the lowest-ranked card (progress_discard_policy='rank')."""
+    return _ck_room_builder_options(seed, choice_policy='aqueduct', progress_discard_policy='rank')
+
+
+def ck_room_builder_hedge05(seed):
+    """Room Builder + discard-risk credit for spending, hand_risk 0.5."""
+    return _ck_room_builder_options(seed, choice_policy='aqueduct', hand_risk=0.5)
+
+
+def ck_room_builder_hedge1(seed):
+    """Room Builder + discard-risk credit for spending, hand_risk 1.0."""
+    return _ck_room_builder_options(seed, choice_policy='aqueduct', hand_risk=1.0)
+
+
+def ck_room_builder_choices(seed, **overrides):
+    """The pre-registered combined arm (docs/benchmarks/ck-choices-2026-11-30.md): need-aware 7-discards (with the
+    room's Aqueduct need-pick), lowest-production city loss, lowest-ranked progress discard. ``overrides`` give the
+    leave-one-out and hedge arms."""
+    options = dict(choice_policy='need', city_loss_policy='production', progress_discard_policy='rank')
+    options.update(overrides)
+    return _ck_room_builder_options(seed, **options)
+
+
+def ck_room_builder_choices_hedge(seed):
+    """Secondary arm: the combined arm plus the discard-risk spending credit (hand_risk 1.0)."""
+    return ck_room_builder_choices(seed, hand_risk=1.0)
+
+
+def ck_room_builder_choices_no_discard(seed):
+    """Leave-one-out: the combined arm with legacy 7-discards (Aqueduct need-pick kept)."""
+    return ck_room_builder_choices(seed, choice_policy='aqueduct')
+
+
+def ck_room_builder_choices_no_cityloss(seed):
+    """Leave-one-out: the combined arm with the legacy (random) city loss."""
+    return ck_room_builder_choices(seed, city_loss_policy='legacy')
+
+
+def ck_room_builder_choices_no_progdiscard(seed):
+    """Leave-one-out: the combined arm with the legacy (random) progress discard."""
+    return ck_room_builder_choices(seed, progress_discard_policy='legacy')
+
+
+def ck_room_builder_chase(seed):
+    """Experiment arm (docs/benchmarks/ck-knights-2026-11-30.md): the room Builder (learned setup, Aqueduct
+    need-pick) whose active knights chase the robber off its production (knight_policy='chase'). Not the room
+    default."""
+    return _ck_room_builder_options(seed, choice_policy='aqueduct', knight_policy='chase')
+
+
+def ck_room_builder_chase_activate(seed):
+    """Experiment arm: ck_room_builder_chase plus activating a knight next to a blocking robber
+    (knight_policy='chase_activate'). Not the room default."""
+    return _ck_room_builder_options(seed, choice_policy='aqueduct', knight_policy='chase_activate')
+
+
+def ck_room_builder_chase_safe(seed):
+    """Experiment arm: ck_room_builder_chase that never chases when the knight's strength cannot be restored
+    near an attack (knight_policy='chase_safe'). Not the room default."""
+    return _ck_room_builder_options(seed, choice_policy='aqueduct', knight_policy='chase_safe')
+
+
+def ck_room_builder_chase_any(seed):
+    """Experiment arm: knights chase the robber wherever it stands when the gain beats the cost
+    (knight_policy='chase_any'). Not the room default."""
+    return _ck_room_builder_options(seed, choice_policy='aqueduct', knight_policy='chase_any')
+
+
+def ck_room_builder_chase_safe2(seed):
+    """Experiment arm: ck_room_builder_chase_safe that reactivates the chasing knight first when an attack is
+    near (knight_policy='chase_safe2', the grain is reserved). Not the room default."""
+    return _ck_room_builder_options(seed, choice_policy='aqueduct', knight_policy='chase_safe2')
+
+
+def ck_room_builder_stack(seed):
+    """Stacking arm (docs/benchmarks/ck-choices-2026-11-30.md): ck_room_builder_choices_hedge plus knights that chase
+    the robber (knight_policy='chase', docs/benchmarks/ck-knights-2026-11-30.md). Not the room default."""
+    return ck_room_builder_choices(seed, hand_risk=1.0, knight_policy='chase')
+
+
+def ck_room_builder_monopoly(seed):
+    """Experiment arm (docs/benchmarks/ck-progress-rule-2026-12-02.md): the room Builder (learned setup, Aqueduct
+    need-picks) whose Resource/Trade Monopoly targets value an upper bound of what the card takes from rivals' known
+    holdings (monopoly_policy='holdings'). Not the room default."""
+    return _ck_room_builder_options(seed, choice_policy='aqueduct', monopoly_policy='holdings')
+
+
+def ck_room_builder_monopoly_expected(seed):
+    """Follow-up arm (same note): as ck_room_builder_monopoly, but the take is an estimate over how the rivals'
+    known holdings are split between them (monopoly_policy='expected'). Not the room default."""
+    return _ck_room_builder_options(seed, choice_policy='aqueduct', monopoly_policy='expected')
+
+
+def ck_room_builder_aqueduct_only(seed):
+    """Control check: _ck_room_builder_options with the room's options only; plays exactly as ck_room_builder."""
+    return _ck_room_builder_options(seed, choice_policy='aqueduct')
+
+
+def ck_room_builder_full(seed):
+    """Full-stack arm (docs/benchmarks/ck-full-stack-2026-12-02.md): ck_room_builder_stack (need-aware 7-discards with
+    the room's Aqueduct need-pick, lowest-production city loss, lowest-ranked progress discard, hand_risk 1.0,
+    knight_policy='chase') plus monopoly_policy='holdings' (ck_room_builder_monopoly). Not the room default."""
+    return ck_room_builder_choices(seed, hand_risk=1.0, knight_policy='chase', monopoly_policy='holdings')
