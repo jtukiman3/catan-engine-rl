@@ -65,4 +65,58 @@ run report's win table) when this was written; no other map had.
 
 ## Results
 
-(Filled in after the runs.)
+All 4,000 games completed (none truncated or errored; every box score analysed). Primary: 1,500 games, 18:58-19:16;
+replication: 2,500 games, 19:17-19:42; 2 workers, load gate passed for every map. Board seeds of the
+replication do not overlap the primary's. Raw rows: `work/experiments/seafarers-room-setup-{,rep-}{ns,fi,td,oc,fog}4p/`
+(not committed); pace JSON: `work/experiments/seafarers-room-setup-pace-{ns,fi,td,oc,fog,all}.json`.
+
+**Primary (pre-registered, 75 boards per map): PASS.** `scripts/seafarers_explore_pooled.py` over the five
+primary directories (375 boards, 3,000 seat-games per arm): arm 32.6%, control 17.4%,
+**arm - control = +15.2 pp [+12.5, +17.9]**. Lower bound > 0.
+
+**Replication (125 new boards per map):** +16.5 pp [+14.4, +18.6] (625 boards). All 1,000 boards: +16.0 pp
+[+14.4, +17.6].
+
+Per map (primary only, then primary + replication = 200 boards / 800 games per map; `seafarers_explore_pooled.py`):
+
+| map | primary 75 boards [95% CI] | arm win (200) | control win (200) | arm - control, 200 boards [95% CI] |
+|---|---|---|---|---|
+| New Shores (random) | +18.7 [+13.0, +24.3] | 33.4% | 16.6% | +16.9 pp [+13.0, +20.6] |
+| Four Islands (random) | +19.3 [+13.7, +25.0] | 34.9% | 15.1% | +19.9 pp [+16.2, +23.4] |
+| Through the Desert (printed) | +8.7 [+3.0, +14.3] | 30.3% | 19.7% | +10.6 pp [+7.4, +13.9] |
+| Oceania (printed) | +26.3 [+21.3, +31.3] | 39.0% | 11.0% | +28.0 pp [+24.8, +31.1] |
+| Fog Islands (printed) | +3.0 [-3.3, +9.3] | 27.4% | 22.6% | +4.7 pp [+0.9, +8.5] |
+
+**Secondary pace metrics** (`scripts/seafarers_room_setup_report.py`, 200 boards per map, arm / control per
+seat-game, difference with board-clustered 95% CI, 2,000 draws). New island = at least one settlement off the
+home islands; island bonus = any island-bonus VP (Oceania and Fog Islands pay none).
+
+| map | final VP | settled new island | earned island bonus | setup pips (2 settlements) | median rounds (all / arm wins / control wins) |
+|---|---|---|---|---|---|
+| New Shores | 10.43 / 8.75 (+1.68 [+1.38, +1.99]) | 54.5% / 35.1% (+19.4) | 54.5% / 35.1% (+19.4) | 18.3 / 21.4 (-3.1) | 26.25 / 26.5 / 26.0 |
+| Four Islands | 9.79 / 8.21 (+1.58 [+1.30, +1.83]) | 53.8% / 39.1% (+14.6) | 53.8% / 39.1% (+14.6) | 17.5 / 20.5 (-3.0) | 25.0 / 25.25 / 24.75 |
+| Through the Desert | 10.42 / 9.72 (+0.70 [+0.46, +0.94]) | 69.8% / 75.5% (-5.8) | 69.8% / 75.5% (-5.8) | 19.4 / 22.2 (-2.9) | 25.25 / 25.25 / 25.0 |
+| Oceania | 9.38 / 7.26 (+2.12 [+1.92, +2.33]) | 58.4% / 45.6% (+12.8) | - | 16.7 / 18.8 (-2.1) | 27.5 / 27.25 / 28.75 |
+| Fog Islands | 8.43 / 8.04 (+0.39 [+0.18, +0.62]) | 37.5% / 57.5% (-20.0) | - | 16.9 / 20.4 (-3.5) | 27.5 / 28.25 / 26.5 |
+| all five | 9.69 / 8.40 (+1.29 [+1.18, +1.41]) | 54.8% / 50.5% (+4.2) | 35.6% / 29.9% (+5.7) | 17.8 / 20.7 (-2.9) | 26.25 / 26.5 / 26.25 |
+
+CIs of the new-island differences (pp): NS [+15.1, +24.0], FI [+10.4, +18.8], TD [-8.7, -2.9], OC [+9.4, +16.6],
+Fog [-23.8, -16.1]; setup-pip CIs are all within +-0.2 of the point estimate.
+
+Reading (no decision beyond the primary):
+
+- The learned setup helps the current room Builder about as much as it helped the plain Builder and the
+  look-ahead: +15-16 pp pooled, on every map with a CI above 0 at 200 boards. Fog exploration in the room bot
+  does not absorb the gain.
+- It wins with **fewer** setup pips (about 3 fewer over the two settlements on every map): it trades raw
+  production for resource spread, ports and island access, as the look-ahead note found.
+- Final VP per seat rises on every map (+0.4 to +2.1). Game length barely moves (median 25-27.5 rounds); these
+  are mixed tables, so a faster-for-everyone effect cannot be read from them (no all-arm table was run).
+- On the bonus maps (NS, FI) the arm settles a new island far more often (+15-19 pp). On Oceania it also
+  settles new land more (+12.8 pp, no bonus). On Fog Islands and Through the Desert it settles new land *less*
+  (-20 / -6 pp) yet still wins more, so its edge there is the home economy, not new land.
+- **Fog Islands**: the pre-registered guard expected a null; at 75 boards it was null (+3.0 [-3.3, +9.3]), at
+  200 boards it is small but positive (+4.7 [+0.9, +8.5]). No sign it hurts Fog.
+
+Not tested: 3-player games; humans at the table; an all-arm table (game pace for everyone); whether
+Fog-specific weights would do better. Promotion to the Seafarers room default is the user's decision.
