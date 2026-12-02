@@ -164,12 +164,10 @@ def test_trained_expansion_builder_completes_room_game(scenario, expansions, pla
             room.act(host, human.choose_action(bot_observation(room.game, 0)), room.revision)
         assert room.game.view(0)['winner'] is not None
         policies = room._builder_policies.values()
-        if expansions == ['cities_knights']:  # C&K and combined rooms: learned setup, Builder play
-            from catan_engine.initial_placement_learned import LearnedSetup
-            assert all(type(p) is LearnedSetup and isinstance(p.policy, ExpansionBuilder) for p in policies)
-            assert all([e['type'] for e in p.log] == ['setup_settlement'] * 2 for p in policies)
-        else:
-            assert all(isinstance(p, ExpansionBuilder) for p in policies)
+        # C&K, combined and Seafarers rooms: learned setup, Builder play
+        from catan_engine.initial_placement_learned import LearnedSetup
+        assert all(type(p) is LearnedSetup and isinstance(p.policy, ExpansionBuilder) for p in policies)
+        assert all([e['type'] for e in p.log] == ['setup_settlement'] * 2 for p in policies)
         assert room.view(host)['jev']['requests'] == 0
     finally:
         room._cancel_bot_timer()

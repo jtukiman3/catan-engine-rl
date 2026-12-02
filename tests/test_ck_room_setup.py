@@ -21,7 +21,8 @@ def test_only_base_ck_rooms_wrap_the_builder():
     assert type(playable_bot('builder', *CK, 7)) is LearnedSetup
     assert type(playable_builder(*CK, 7, learned_setup=False)) is ExpansionBuilder
     assert type(room_ck_builder(7).policy) is ExpansionBuilder  # the initial_placement control arm stays unwrapped
-    assert type(playable_builder('new-shores', ['seafarers'], 7)) is ExpansionBuilder
+    sea = playable_builder('new-shores', ['seafarers'], 7)  # Seafarers learned setup (integration-20261202)
+    assert type(sea) is LearnedSetup and sea.mode == 'seafarers' and type(sea.policy) is ExpansionBuilder
     combined = playable_builder('new-shores', ['seafarers', 'cities_knights'], 7)  # combined_all_fixes (2026-12-02)
     assert type(combined) is LearnedSetup and combined.mode == 'combined'
     assert type(playable_builder('base', [], 7)) is not LearnedSetup

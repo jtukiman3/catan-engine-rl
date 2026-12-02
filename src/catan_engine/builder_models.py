@@ -6,14 +6,16 @@ from .expansion_builder import ExpansionBuilder
 
 # Builder-family kinds that play Base games only (no expansions).
 BASE_ONLY_KINDS = ('builder-tuned', 'builder-classic')
+# Seafarers-only maps whose room Builder uses the learned setup (not Greater Catan: unmeasured).
+SEAFARERS_LEARNED_SETUP_MAPS = ('new-shores', 'four-islands', 'fog-islands', 'oceania', 'through-the-desert')
 # Seafarers-only maps whose room Builder counts islands as printed scoring regions (not Greater Catan:
 # its regions depend on the seed).
 ISLAND_REGION_MAPS = ('new-shores', 'four-islands', 'fog-islands', 'oceania', 'through-the-desert')
 
 
 def playable_builder(scenario, expansions, seed, *, learned_setup=True):
-    """The room Builder. ``learned_setup=False`` returns the Base + C&K Builder without the learned
-    setup wrapper (the pre-2026-10-19 room bot, kept as the control arm in initial_placement)."""
+    """The room Builder. ``learned_setup=False`` returns the Builder without the learned setup wrapper (Base + C&K:
+    the Aqueduct-only checkpoint; Seafarers: the plain room Builder; the initial_placement control arms)."""
     if scenario == 'base' and not expansions:
         # Tuned weights plus port-aware planning: +5.2 pp (4p) and +7.5 pp (3p) over the
         # tuned Builder (docs/benchmarks/port-value-2026-10-17.md). Plain BuildPolicy is
@@ -48,7 +50,14 @@ def playable_builder(scenario, expansions, seed, *, learned_setup=True):
         # ``learned_setup=False`` still returns the unwrapped Aqueduct-only checkpoint (initial_placement control).
         return ck_room_builder_full(seed)
     # (The C&K learned setup, 'ck-builder' weights: +8.7 pp, docs/benchmarks/initial-placement-learned-setup-2026-10-18.md.)
-    return ExpansionBuilder.load(Path(__file__).with_name('models') / f'builder-{mode}.json', seed, **options)
+    builder = ExpansionBuilder.load(Path(__file__).with_name('models') / f'builder-{mode}.json', seed, **options)
+    if learned_setup and mode == 'seafarers' and scenario in SEAFARERS_LEARNED_SETUP_MAPS:
+        # Seafarers-only rooms pick setup settlements with the 'seafarers-builder-random' weights; setup routes and
+        # every later decision are the room Builder's. +15.2 pp [+12.5, +17.9] pooled over NS/FI/TD/OC/Fog, Fog
+        # +4.7 pp (docs/benchmarks/seafarers-room-setup-2026-12-02.md; measured with land islands).
+        from .initial_placement_learned import LearnedSetup
+        return LearnedSetup(builder, seed, 'seafarers-builder-random', mode='seafarers')
+    return builder
 
 
 def playable_bot(kind, scenario, expansions, seed):

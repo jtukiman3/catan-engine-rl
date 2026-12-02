@@ -110,7 +110,7 @@ def test_seafarers_room_builder_uses_printed_regions():
     combined rooms, Greater Catan and the frozen control factories keep land grouping."""
     from catan_engine.builder_models import ISLAND_REGION_MAPS, playable_bot
     for scenario in ISLAND_REGION_MAPS:
-        room = playable_bot('builder', scenario, ['seafarers'], 3)
+        room = playable_bot('builder', scenario, ['seafarers'], 3).policy  # inside the learned setup wrapper
         assert room.island_regions == 'scenario'
         twin = seafarers_islands(3)
         assert (room.weights, room.route_policy, room.explore_weight) == \

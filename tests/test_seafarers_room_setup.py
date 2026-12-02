@@ -9,7 +9,7 @@ from catan_engine.seafarers_bots import bot_observation
 def test_factories_are_the_room_builder_with_and_without_learned_setup():
     control = seafarers_room_control(7)
     assert type(control) is ExpansionBuilder
-    assert type(playable_builder('fog-islands', ['seafarers'], 7)) is ExpansionBuilder  # room bot is unwrapped today
+    assert type(playable_builder('fog-islands', ['seafarers'], 7)) is LearnedSetup  # room default since integration-20261202
     arm = seafarers_room_learned_setup(7)
     assert type(arm) is LearnedSetup and arm.mode == 'seafarers' and type(arm.policy) is ExpansionBuilder
     for policy in (control, arm.policy):
@@ -35,3 +35,18 @@ def test_learned_setup_plays_a_short_game_and_only_setup_settlements_differ():
         game.act(seat, action)
     assert settlements == 8 and post_setup > 50
     assert all(len(p.log) == 2 for p in arm)
+
+
+def test_seafarers_rooms_use_the_learned_setup():
+    """Room wiring (integration-20261202): Seafarers-only rooms on the five measured maps wrap the room Builder in
+    the 'seafarers-builder-random' learned setup; Greater Catan and combined rooms do not; the control is frozen."""
+    from catan_engine.builder_models import SEAFARERS_LEARNED_SETUP_MAPS, playable_bot
+    arm = seafarers_room_learned_setup(7)
+    for scenario in SEAFARERS_LEARNED_SETUP_MAPS:
+        room = playable_bot('builder', scenario, ['seafarers'], 7)
+        assert type(room) is LearnedSetup and room.mode == 'seafarers' and room.weights == arm.weights
+        assert (room.policy.route_policy, room.policy.explore_weight) == ('marginal', EXPLORE_WEIGHT)
+    assert type(playable_bot('builder', 'greater-catan', ['seafarers'], 7)) is ExpansionBuilder
+    assert playable_bot('builder', 'new-shores', ['seafarers', 'cities_knights'], 7).mode == 'combined'
+    assert type(playable_builder('new-shores', ['seafarers'], 7, learned_setup=False)) is ExpansionBuilder
+    assert seafarers_room_control(7).island_regions == 'land'  # frozen as measured
