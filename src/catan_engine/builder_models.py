@@ -40,14 +40,15 @@ def playable_builder(scenario, expansions, seed, *, learned_setup=True):
         # Islands = the engine's printed scoring regions (island_regions='scenario'): +3.9 pp [+2.8, +4.9] excess
         # on Through the Desert, identical decisions on the other four maps (docs/benchmarks/td-islands-2026-12-01.md).
         options['island_regions'] = 'scenario'
-    builder = ExpansionBuilder.load(Path(__file__).with_name('models') / f'builder-{mode}.json', seed, **options)
     if learned_setup and mode == 'cities_knights':
-        # Base + C&K rooms pick setup settlements with the fitted 'ck-builder' weights; every later
-        # decision is the checkpoint Builder's. +8.7 pp [+6.5, +11.0] over 2000 games
-        # (docs/benchmarks/initial-placement-learned-setup-2026-10-18.md).
-        from .initial_placement_learned import LearnedSetup
-        return LearnedSetup(builder, seed, 'ck-builder', mode='ck')
-    return builder
+        # Base + C&K rooms (3-4 players; 5-6 player rooms get no Builder): the full C&K stack, i.e. need-aware
+        # 7-discards, lowest-production city loss, lowest-ranked progress discard, hand_risk 1.0, knights chase the
+        # robber, Monopoly targets from known holdings, plus the learned setup. +5.2 pp [+3.9, +6.5] at 4 players,
+        # +8.5 pp at 3 players vs the previous room Builder (docs/benchmarks/ck-full-stack-2026-12-02.md).
+        # ``learned_setup=False`` still returns the unwrapped Aqueduct-only checkpoint (initial_placement control).
+        return ck_room_builder_full(seed)
+    # (The C&K learned setup, 'ck-builder' weights: +8.7 pp, docs/benchmarks/initial-placement-learned-setup-2026-10-18.md.)
+    return ExpansionBuilder.load(Path(__file__).with_name('models') / f'builder-{mode}.json', seed, **options)
 
 
 def playable_bot(kind, scenario, expansions, seed):
@@ -86,8 +87,9 @@ def playable_mcts(scenario, expansions, seed, *, learned_setup=True):
 
 
 def ck_room_builder(seed):
-    """Experiment factory: the Base + C&K room Builder (learned setup + checkpoint Builder)."""
-    return playable_builder('base', ['cities_knights'], seed)
+    """Experiment control, frozen: the Base + C&K room Builder before ck_room_builder_full became the room default
+    (learned setup + checkpoint Builder with the Aqueduct need-pick)."""
+    return _ck_room_builder_options(seed, choice_policy='aqueduct')
 
 
 def ck_room_mcts(seed):

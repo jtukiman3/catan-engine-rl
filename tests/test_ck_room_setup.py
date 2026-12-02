@@ -4,7 +4,7 @@ import json
 import pytest
 
 from catan_engine import seafarers_saves
-from catan_engine.builder_models import playable_bot, playable_builder
+from catan_engine.builder_models import ck_room_builder, ck_room_builder_full, playable_bot, playable_builder
 from catan_engine.expansion_builder import ExpansionBuilder
 from catan_engine.initial_placement_learned import LearnedSetup, learned_ck_builder, room_ck_builder
 from catan_engine.seafarers import SeafarersGame
@@ -29,7 +29,7 @@ def test_only_base_ck_rooms_wrap_the_builder():
 
 def test_room_bot_is_learned_ck_builder_and_plays_like_the_old_room_bot_after_setup():
     game = SeafarersGame('base', 4, seed=8, cities_knights=True, domestic_trade=False)
-    room = [playable_builder(*CK, seat) for seat in range(4)]
+    room = [ck_room_builder(seat) for seat in range(4)]  # the frozen pre-full-stack room bot
     learned = [learned_ck_builder(seat) for seat in range(4)]
     old = [playable_builder(*CK, seat, learned_setup=False) for seat in range(4)]
     settlements = post_setup = 0
@@ -149,6 +149,35 @@ def test_seafarers_room_builder_explores_fog():
 
 
 def test_ck_room_builder_picks_aqueduct_by_need():
-    assert playable_builder(*CK, 7).policy.choice_policy == 'aqueduct'
+    assert ck_room_builder(7).policy.choice_policy == 'aqueduct'  # frozen control; the room uses 'need' now
     assert playable_builder('new-shores', ['seafarers', 'cities_knights'], 7).policy.choice_policy == 'aqueduct'
     assert playable_builder('fog-islands', ['seafarers'], 7).choice_policy == 'legacy'
+
+
+def test_ck_room_builder_is_the_full_stack():
+    """Room wiring (integration-20261202): Base + C&K rooms use ck_room_builder_full; the frozen control and the
+    unwrapped initial_placement control keep the Aqueduct-only checkpoint; combined rooms keep their C&K options."""
+    full, room = ck_room_builder_full(7), playable_bot('builder', *CK, 7)
+    assert type(room) is LearnedSetup and room.mode == 'ck' and room.weights == full.weights
+    keys = ('choice_policy', 'city_loss_policy', 'progress_discard_policy', 'hand_risk', 'knight_policy',
+            'monopoly_policy', 'route_policy', 'weights')
+    assert {k: getattr(room.policy, k) for k in keys} == {k: getattr(full.policy, k) for k in keys}
+    assert (room.policy.choice_policy, room.policy.knight_policy, room.policy.monopoly_policy) == \
+        ('need', 'chase', 'holdings')
+    control = ck_room_builder(7).policy
+    assert (control.choice_policy, control.knight_policy, control.monopoly_policy, control.hand_risk) == \
+        ('aqueduct', 'none', 'legacy', 0.0)
+    plain = playable_builder(*CK, 7, learned_setup=False)
+    assert type(plain) is ExpansionBuilder and (plain.choice_policy, plain.knight_policy) == ('aqueduct', 'none')
+    combined = playable_builder('new-shores', ['seafarers', 'cities_knights'], 7).policy
+    assert (combined.knight_policy, combined.monopoly_policy, combined.hand_risk) == ('none', 'legacy', 0.0)
+    for players in (3, 4):
+        app = RoomApplication(jev_available=False)
+        r, host = app.create({'scenario_id': 'base', 'player_count': players, 'seed': 5,
+                              'expansions': ['cities_knights'], 'options': {}})
+        assert 'builder' in r.view(host)['bot_policies']
+    for players in (5, 6):  # no Builder in 5-6 player rooms, so no full-stack path there
+        app = RoomApplication(jev_available=False)
+        r, host = app.create({'scenario_id': 'base', 'player_count': players, 'seed': 5,
+                              'expansions': ['cities_knights'], 'options': {}})
+        assert 'builder' not in r.view(host)['bot_policies']
