@@ -643,8 +643,11 @@ def _force(env, agents, obs, point: dict, branch: dict):
 
 
 def run_branch(blob: bytes, point: dict, branch: dict, seed: int | None, *, fingerprint: bool = False,
-               crn: str = "dice") -> dict:
+               crn: str = "dice", capture_rounds: tuple[int, ...] = ()) -> dict:
     """Play one branch to the end. ``seed=None`` keeps the original chance (exact-replay check)."""
+    entered = time.perf_counter() if capture_rounds else None
+    if any(type(h) is not int or h < 0 for h in capture_rounds):
+        raise ValueError("capture rounds must be non-negative integers")
     env, agents, obs = pickle.loads(blob)
     game = env.game
     if seed is not None:
@@ -662,6 +665,15 @@ def run_branch(blob: bytes, point: dict, branch: dict, seed: int | None, *, fing
     vp = {h: None for h in HORIZONS}
     dice_seen = []
     turn = None
+    cap = {}
+    cap_started = time.perf_counter() if capture_rounds else None
+    setup_time = cap_started - entered if capture_rounds else None
+
+    def capture(h: int) -> None:
+        # Import only on the opt-in path: ordinary labels retain their old import and execution path.
+        from .trade_bank_value import features
+        cap[h] = {"x": [features(game, s).tolist() for s in range(n)],
+                  "t": time.perf_counter() - cap_started, "steps": env.steps}
 
     def policy_crn():
         # Policy tie-break RNGs restart at every game turn from (seed, turn, seat): branches whose states
@@ -685,6 +697,9 @@ def run_branch(blob: bytes, point: dict, branch: dict, seed: int | None, *, fing
             trade_partner = (before["from"], point["seat"])
         elif game.pending_trade is not None:
             pending_id = game.pending_trade["id"]
+    for h in capture_rounds:
+        if h == 0 and h not in cap:
+            capture(h)
     last = rolls(game)
     while env.actor is not None:
         policy_crn()
@@ -706,6 +721,9 @@ def run_branch(blob: bytes, point: dict, branch: dict, seed: int | None, *, fing
             for h in HORIZONS:
                 if vp[h] is None and r - r0 >= h * n:
                     vp[h] = true_scores(game)
+            for h in capture_rounds:
+                if h not in cap and r - r0 >= h * n:
+                    capture(h)
     final = true_scores(game)
     for h in HORIZONS:
         if vp[h] is None:
@@ -716,6 +734,12 @@ def run_branch(blob: bytes, point: dict, branch: dict, seed: int | None, *, fing
     if fingerprint:
         out["fp"] = env.fingerprint()
         out["dice"] = dice_seen
+    if capture_rounds:
+        for h in capture_rounds:
+            if h not in cap:
+                capture(h)
+        out["cap"] = {h: cap[h] for h in capture_rounds}
+        out["t_setup"] = setup_time
     return out
 
 
