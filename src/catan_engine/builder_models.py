@@ -307,3 +307,19 @@ def ck_room_builder_full(seed):
     the room's Aqueduct need-pick, lowest-production city loss, lowest-ranked progress discard, hand_risk 1.0,
     knight_policy='chase') plus monopoly_policy='holdings' (ck_room_builder_monopoly). Not the room default."""
     return ck_room_builder_choices(seed, hand_risk=1.0, knight_policy='chase', monopoly_policy='holdings')
+
+
+def seafarers_room_control(seed):
+    """Experiment control, frozen: the Seafarers-only room Builder as measured in seafarers-room-setup (marginal
+    routes + fog exploration, land islands, plain Builder setup). Scenario-independent for Seafarers-only maps.
+    (Frozen on integration-20261202: the room Builder has since gained island_regions='scenario'.)"""
+    from .expansion_builder import EXPLORE_WEIGHT, SEAFARERS_MODEL
+    return ExpansionBuilder.load(SEAFARERS_MODEL, seed, route_policy='marginal', explore_weight=EXPLORE_WEIGHT)
+
+
+def seafarers_room_learned_setup(seed):
+    """Experiment factory: ``seafarers_room_control`` with setup settlements chosen by ``LearnedSetup``
+    (weights 'seafarers-builder-random', fitted on random New Shores boards); setup routes and every later
+    decision are the room Builder's (docs/benchmarks/seafarers-room-setup-2026-12-02.md, branch seafarers-room-setup)."""
+    from .initial_placement_learned import LearnedSetup
+    return LearnedSetup(seafarers_room_control(seed), seed, 'seafarers-builder-random', mode='seafarers')

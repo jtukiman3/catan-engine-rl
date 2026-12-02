@@ -1,0 +1,34 @@
+{
+  "name": "seafarers-room-setup-td4p",
+  "question": "Pre-registered in docs/benchmarks/seafarers-room-setup-2026-12-02.md before running. Arm = builder_models.seafarers_room_learned_setup (the current Seafarers room Builder with setup settlements from LearnedSetup, weights seafarers-builder-random); control = builder_models.seafarers_room_control (the current room Builder). through-the-desert, printed map (game seed varies ports, dice and fog), 4 players, 2 arm vs 2 control seats, every rotation, 75 x 4 = 300 games. Primary = pooled over the five maps (scripts/seafarers_explore_pooled.py, board-clustered bootstrap, clusters = (run, board), 10000 draws, seed 20261006): PASS if the arm-minus-control seat win-rate 95% CI lower bound > 0. Per-map differences and pace metrics are secondary.",
+  "primary_metric": "win_rate_excess",
+  "rules": {
+    "scenario": "through-the-desert",
+    "players": 4,
+    "cities_knights": false,
+    "target_vp": null,
+    "domestic_trade": true,
+    "turn_rule": "paired",
+    "max_steps": 5000
+  },
+  "boards": {
+    "mode": "scenario",
+    "count": 75,
+    "seed": 2026120212
+  },
+  "dice_per_board": 1,
+  "lineup": [
+    "catan_engine.builder_models:seafarers_room_learned_setup",
+    "catan_engine.builder_models:seafarers_room_learned_setup",
+    "catan_engine.builder_models:seafarers_room_control",
+    "catan_engine.builder_models:seafarers_room_control"
+  ],
+  "seating": "all_rotations",
+  "backend": "python",
+  "workers": 2,
+  "record": {
+    "replays": true,
+    "decision_timing": false
+  },
+  "artifacts": []
+}
