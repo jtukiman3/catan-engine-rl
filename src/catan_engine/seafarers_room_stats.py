@@ -29,7 +29,7 @@ from . import game_stats
 from .seafarers import SeafarersGame
 
 POLICY_NAMES = {"local": "local", "builder": "Builder", "builder-tuned": "Tuned Builder",
-                "builder-classic": "Classic Builder", "mcts": "MCTS", "jev": "JEV"}
+                "builder-classic": "Classic Builder", "lookahead": "Look-ahead Builder", "mcts": "MCTS", "jev": "JEV"}
 MAX_ACTION_BYTES = 2048
 NOT_OVER = "The box score appears when the game ends."
 RECOVERED = "This match was recovered after a server restart without its move history."

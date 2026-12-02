@@ -46,6 +46,10 @@ def playable_bot(kind, scenario, expansions, seed):
             return BuildPolicy(seed)
         from .builder_params import tuned_fixed
         return tuned_fixed(seed)
+    if kind == 'lookahead':
+        # Seafarers rollout search with a 2 s cap per searched decision (branch overnight-seafarers-search).
+        from .seafarers_search import seafarers_search_capped
+        return seafarers_search_capped(seed)
     if kind != 'builder':
         raise ValueError(f'unknown Builder kind {kind!r}')
     return playable_builder(scenario, expansions, seed)

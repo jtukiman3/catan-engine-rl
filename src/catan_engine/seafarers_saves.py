@@ -121,6 +121,9 @@ def policy_state(policy):
     """A bot policy's saved state. A wrapper (a ``policy`` attribute, e.g. LearnedSetup) saves its own
     fields plus its wrapped policy's state."""
     state = vars(policy)
+    if 'rollout_policy' in state:  # SearchBuilder (Look-ahead Builder): its rollout Builder is a nested policy
+        return {'search': encode({k: v for k, v in state.items() if k != 'rollout_policy'}),
+                'rollout': policy_state(state['rollout_policy'])}
     if 'policy' not in state:
         return encode(state)
     return {'wrapper': encode({k: v for k, v in state.items() if k != 'policy'}),
@@ -128,6 +131,9 @@ def policy_state(policy):
 
 
 def restore_policy_state(policy, state):
+    if isinstance(state, dict) and 'search' in state:
+        policy.__dict__.update(decode(state['search']))
+        return restore_policy_state(policy.rollout_policy, state['rollout'])
     wrapped = 'policy' in vars(policy)
     if isinstance(state, dict) and 'wrapper' in state:
         if not wrapped:  # saved wrapped, now plain: keep the wrapped policy's state
