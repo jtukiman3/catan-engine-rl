@@ -27,6 +27,12 @@ both branch off main.
 | eed724a | **Seafarers-only rooms:** the Builder counts islands as the printed scoring regions (`island_regions='scenario'`). It now crosses the desert to the bonus strip on Through the Desert. Play on NS, FI, Fog and Oceania is identical (trace-tested). Greater Catan and combined rooms are unchanged. | TD: +3.9 pp excess [+2.8, +4.9] (4000 games); the strip is built in 53.6% of games vs 22.0% | `git revert eed724a` |
 | 8ab3a0d | **Look-ahead Builder option:** it uses the learned Seafarers setup and island regions on NS, FI, Oceania and TD. On Fog Islands it uses the look-ahead's own setup with island regions. Through the Desert is now offered, and the lobby text says so. Look-ahead saves from `play-lookahead` still restore. | +15.0 pp pooled vs the same look-ahead without the learned setup; Fog +1.4 pp [−5.0, +7.3] (null, so excluded) | `git revert 8ab3a0d` |
 
+## Review fix
+
+| commit | what changes | measured | revert |
+|---|---|---|---|
+| 2581177 | Codex P2. The look-ahead's sampled worlds no longer put already-played Monopoly, Year of Plenty or Road Building cards back into opponents' hands or the deck. Rooms see every play; headless runs see the last 64 events. | Not re-measured: it corrects the samples, the search rule is unchanged. Play differs from the measured runs only after a progress card has been played. | `git revert 2581177` |
+
 ## Caveats
 
 - Combined: 3 players, 5–6 players, Oceania and TD with C&K were not measured. A combined game saved before
