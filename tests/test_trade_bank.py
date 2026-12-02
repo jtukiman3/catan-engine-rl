@@ -2,11 +2,14 @@
 import os
 import pickle
 import random
+from collections import Counter
 
 import pytest
 
 from catan_engine.headless import make_env
-from catan_engine.trade_bank import CRNRandom, Responder, neutralize, run_branch, true_scores
+from catan_engine.trade_bank import (CRNRandom, KeyedDeck, Responder, SemanticRandom, neutralize,
+                                     run_branch, true_scores)
+from catan_engine.trade_bank_gold import select_gold
 from catan_engine.trade_rules import (PointView, RuleContext, TTBAcceptor, TTBProposer, RelativeAcceptor,
                                       RelativeProposer, enumerate_swaps, race_win, t1_lambda)
 from catan_engine.trade_theories import HandTracker, TheoryNegotiator
@@ -22,6 +25,57 @@ def test_crn_dice_independent_of_other_draws_and_pickles():
     assert isinstance(c, CRNRandom) and c.die_index == a.die_index and c.getstate() == a.getstate()
     assert [a.randint(1, 6) for _ in range(5)] == [c.randint(1, 6) for _ in range(5)]
     assert CRNRandom(8).randint(1, 6) in range(1, 7)
+
+
+def test_semantic_random_is_deterministic_keyed_and_pickles():
+    def sequence(rng):
+        rng.at(3, 1)
+        values = [rng.random(), rng.randint(1, 6), rng.randrange(20), rng.choice("abcd")]
+        values += [rng.choices(range(5), k=3), rng.sample(range(8), 3), rng.uniform(-1, 1), rng.getrandbits(9)]
+        shuffled = list(range(6)); rng.shuffle(shuffled)
+        return values + [shuffled]
+
+    assert sequence(SemanticRandom(17)) == sequence(SemanticRandom(17))
+    a, b = SemanticRandom(9), SemanticRandom(9)
+    a.at(4, 2); b.at(4, 2)
+    assert a.choice(range(20)) == b.choice(range(20))
+    b.at(4, 3); b.choice(range(20)); b.random()
+    b.at(4, 2)
+    assert a.choice(range(20)) == b.choice(range(20))
+    restored = pickle.loads(pickle.dumps(a))
+    assert (restored.crn_seed, restored.turn, restored.actor, restored.counters) == \
+           (a.crn_seed, a.turn, a.actor, a.counters)
+    assert restored.sample(range(20), 4) == a.sample(range(20), 4)
+
+
+def test_keyed_deck_draws_and_pickles():
+    rng1, rng2 = SemanticRandom(22), SemanticRandom(22)
+    rng1.at(7, 1); rng2.at(7, 1)
+    a, b = KeyedDeck(["k", "m", "v", "r"], rng1), KeyedDeck(["k", "m", "v", "r"], rng2)
+    assert a.pop() == b.pop()
+    assert sorted(a) == sorted(b)
+    restored = pickle.loads(pickle.dumps(a))
+    assert isinstance(restored, KeyedDeck) and sorted(restored) == sorted(a)
+    assert restored.pop() == a.pop()
+    explicit = KeyedDeck([1, 2, 3], SemanticRandom(1))
+    assert explicit.pop(0) == 1 and explicit == [2, 3]
+
+
+def test_select_gold_is_balanced_deterministic_and_gold_only():
+    points = []
+    for board in range(149, 203):
+        for map_name in ("base", "fi"):
+            for kind in ("propose", "respond"):
+                for phase in ("early", "mid", "late"):
+                    points.append({"id": f"{board}-{map_name}-{kind}-{phase}", "board_index": board,
+                                   "map": map_name, "kind": kind, "phase": phase, "run": "r",
+                                   "task_id": f"{board}-{map_name}", "branches": [{"id": "a"}, {"id": "b"}]})
+    selected = select_gold(points, 60)
+    assert selected == select_gold(points, 60)
+    assert len(selected) == 60 and all(p["board_index"] in range(150, 200) for p in selected)
+    assert len({(p["map"], p["run"], p["task_id"]) for p in selected}) == len(selected)
+    counts = Counter((p["map"], p["kind"], p["phase"]) for p in selected)
+    assert max(counts.values()) - min(counts.values()) <= 1
 
 
 def test_race_win_sums_to_one_and_orders():
@@ -116,5 +170,8 @@ def test_branch_is_deterministic_and_responder_matches_play():
         b = run_branch(blob, point, {"id": "reject"}, 123, fingerprint=True)
         m = min(len(a["dice"]), len(b["dice"]))
         assert a["dice"][:m] == b["dice"][:m]
+        a = run_branch(blob, point, {"id": "accept"}, 123, fingerprint=True, crn="semantic")
+        b = run_branch(blob, point, {"id": "accept"}, 123, fingerprint=True, crn="semantic")
+        assert a == b
         return
     pytest.fail("no response point found")

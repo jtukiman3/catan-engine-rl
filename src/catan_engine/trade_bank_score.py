@@ -8,7 +8,8 @@ reported separately, so sum_j W_j(a) = 1 - P(truncated | a).
 Objective of a rule R: ``J(R) = mean_s dW_self(R(s))``; ``regret(R) = mean_s[max_a dW_self(a) - dW_self(R(s))]``
 (over the labelled alternatives, baseline included; the max of noisy means is biased upward, equally for
 every rule). Proposer rules are scored on proposal points, acceptor rules on response points.
-Confidence intervals: bootstrap over boards (map, board index), dev and holdout separately.
+Confidence intervals: bootstrap over boards (map, board index), dev and holdout separately. Boards reserved
+for the gold set are excluded from those tables unless ``--include-gold`` is supplied.
 """
 from __future__ import annotations
 
@@ -21,7 +22,7 @@ from pathlib import Path
 
 import numpy as np
 
-from .trade_bank import load_layouts, load_points, point_view
+from .trade_bank import GOLD_BOARDS, load_layouts, load_points, point_view
 from .trade_rules import (PHASES, RuleContext, acceptor_rules, load_fitted, proposer_rules, swap_features)
 from .trader import offer_key
 
@@ -76,11 +77,18 @@ class Labelled:
         return float(np.mean(arr[bid][:, seat] - arr[self.base][:, seat]))
 
     def paired_unpaired_var(self, bid: str, which: str = "win") -> tuple[float, float]:
-        arr = self.win if which == "win" else self.vp10
+        arr = self.win if which == "win" else self.vp15 if which == "vp15" else self.vp10
         a, b = arr[bid][:, self.seat], arr[self.base][:, self.seat]
         paired = np.var(a - b, ddof=1) / self.k
         unpaired = (np.var(a, ddof=1) + np.var(b, ddof=1)) / self.k
         return float(paired), float(unpaired)
+
+    def paired_se(self, bid: str, seat: int | None = None, which: str = "win") -> float:
+        seat = self.seat if seat is None else seat
+        arr = self.win if which == "win" else self.vp15 if which == "vp15" else self.vp10
+        if self.k < 2:
+            return float("nan")
+        return float(np.sqrt(np.var(arr[bid][:, seat] - arr[self.base][:, seat], ddof=1) / self.k))
 
 
 def cluster_ci(values: list[float], clusters: list, weights: list[float] | None = None,
@@ -222,11 +230,12 @@ def standing(vps: list[int], seat: int) -> str:
     return "middle"
 
 
-def score(bank: Path, labels_path: Path, out: Path | None) -> str:
+def score(bank: Path, labels_path: Path, out: Path | None, include_gold: bool = False) -> str:
     points = {p["id"]: p for p in load_points(bank)}
     labels = load_labels(labels_path)
     layouts = load_layouts(bank)
-    items = [Labelled(points[i], lab) for i, lab in labels.items() if i in points]
+    items = [Labelled(points[i], lab) for i, lab in labels.items()
+             if i in points and (include_gold or points[i]["board_index"] not in GOLD_BOARDS)]
     lines = [f"# Trade bank scores ({len(items)} labelled points, labels {labels_path.name})", ""]
     by_kind = defaultdict(list)
     for it in items:
@@ -447,13 +456,87 @@ def score(bank: Path, labels_path: Path, out: Path | None) -> str:
     return text
 
 
+def _ratio_ci(a, b, clusters, seed=0):
+    """Ratio of means and board-clustered bootstrap interval."""
+    groups = defaultdict(lambda: [[], []])
+    for av, bv, cluster in zip(a, b, clusters):
+        if not (math.isnan(av) or math.isnan(bv)):
+            groups[cluster][0].append(av)
+            groups[cluster][1].append(bv)
+    if not groups:
+        return float("nan"), float("nan"), float("nan")
+    keys = list(groups)
+    rng = np.random.default_rng(seed)
+    ratios = []
+    for _ in range(BOOT):
+        selected = [keys[i] for i in rng.integers(0, len(keys), len(keys))]
+        aa = [v for key in selected for v in groups[key][0]]
+        bb = [v for key in selected for v in groups[key][1]]
+        ratios.append(np.mean(aa) / max(1e-15, np.mean(bb)))
+    ratio = np.mean(a) / max(1e-15, np.mean(b))
+    return float(ratio), float(np.percentile(ratios, 2.5)), float(np.percentile(ratios, 97.5))
+
+
+def crn_compare(bank: Path, a_path: Path, b_path: Path, out: Path | None) -> str:
+    points = {p["id"]: p for p in load_points(bank)}
+    la, lb = load_labels(a_path), load_labels(b_path)
+    common = sorted(set(points) & set(la) & set(lb))
+    pairs = [(Labelled(points[pid], la[pid]), Labelled(points[pid], lb[pid])) for pid in common]
+    lines = [f"# CRN comparison ({len(pairs)} common points)", "",
+             "| kind | label | paired var A | paired var B | A/B (board-bootstrap 95% CI) | unpaired/paired A | unpaired/paired B |",
+             "|---|---|---|---|---|---|---|"]
+    for kind in ("propose", "respond"):
+        for which, title in (("win", "ΔW_self"), ("vp15", "ΔVP@+15_self")):
+            ap, bp, au, bu, clusters = [], [], [], [], []
+            d_a, d_b = [], []
+            for ia, ib in pairs:
+                if ia.point["kind"] != kind:
+                    continue
+                for bid in sorted(set(ia.branches()) & set(ib.branches())):
+                    if bid == ia.base:
+                        continue
+                    pav, uav = ia.paired_unpaired_var(bid, which)
+                    pbv, ubv = ib.paired_unpaired_var(bid, which)
+                    ap.append(pav); bp.append(pbv); au.append(uav); bu.append(ubv)
+                    clusters.append((ia.point["map"], ia.point["board_index"]))
+                    if which == "win":
+                        d_a.append(ia.dW(bid)); d_b.append(ib.dW(bid))
+            if not ap:
+                continue
+            ratio = _ratio_ci(ap, bp, clusters)
+            lines.append(f"| {kind} | {title} | {np.mean(ap):.6f} | {np.mean(bp):.6f} | "
+                         f"{ratio[0]:.3f} [{ratio[1]:.3f}, {ratio[2]:.3f}] | "
+                         f"{np.mean(au) / max(1e-15, np.mean(ap)):.3f} | "
+                         f"{np.mean(bu) / max(1e-15, np.mean(bp)):.3f} |")
+            if which == "win":
+                diff = cluster_ci([x - y for x, y in zip(d_a, d_b)], clusters)
+                lines += ["", f"Mean branch ΔW_self ({kind}): A {np.mean(d_a):+.4f}, B {np.mean(d_b):+.4f}; "
+                          f"paired A−B {fmt(diff)}.", ""]
+    text = "\n".join(lines) + "\n"
+    if out:
+        out.write_text(text)
+    return text
+
+
 def main(argv=None) -> None:
     parser = argparse.ArgumentParser(prog="python -m catan_engine.trade_bank_score")
-    parser.add_argument("--bank", required=True)
-    parser.add_argument("--labels", required=True)
+    sub = parser.add_subparsers(dest="command")
+    compare = sub.add_parser("crn-compare")
+    compare.add_argument("--a", required=True)
+    compare.add_argument("--b", required=True)
+    compare.add_argument("--bank", required=True)
+    compare.add_argument("--out", default="")
+    parser.add_argument("--bank")
+    parser.add_argument("--labels")
     parser.add_argument("--out", default="")
+    parser.add_argument("--include-gold", action="store_true")
     args = parser.parse_args(argv)
-    print(score(Path(args.bank), Path(args.labels), Path(args.out) if args.out else None))
+    if args.command == "crn-compare":
+        print(crn_compare(Path(args.bank), Path(args.a), Path(args.b), Path(args.out) if args.out else None))
+    else:
+        if not args.bank or not args.labels:
+            parser.error("--bank and --labels are required")
+        print(score(Path(args.bank), Path(args.labels), Path(args.out) if args.out else None, args.include_gold))
 
 
 if __name__ == "__main__":

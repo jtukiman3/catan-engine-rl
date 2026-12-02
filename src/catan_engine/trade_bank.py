@@ -53,6 +53,7 @@ MAP_RUNS = {
     "fi": ["ctl-fi", "r1-fi-t1l05", "r1-fi-t1l10"],
 }
 HOLDOUT_FROM_BOARD = 200          # boards 200..249 of every map are the holdout split
+GOLD_BOARDS = range(150, 200)     # reserved for high-precision gold labels
 TOP_OTHER_OFFERS = 4
 MAX_TRADE_BRANCHES = 8
 HORIZONS = (5, 10, 15)
@@ -89,6 +90,74 @@ def _crn_restore(seed, die_index, state):
     rng = CRNRandom(seed, die_index)
     rng.setstate(state)
     return rng
+
+
+class SemanticRandom(random.Random):
+    """Random draws keyed by semantic game context rather than global consumption order."""
+
+    def __init__(self, seed: int = 0):
+        super().__init__(seed)
+        self.crn_seed, self.turn, self.actor = seed, 0, -1
+        self.counters: dict[tuple, int] = {}
+
+    def at(self, turn: int, actor: int | None):
+        if turn != self.turn:
+            self.counters = {}
+        self.turn, self.actor = turn, -1 if actor is None else actor
+        return self
+
+    def _sub(self, method: str) -> random.Random:
+        key = (method, self.turn, self.actor)
+        n = self.counters.get(key, 0)
+        self.counters[key] = n + 1
+        return random.Random(_h(f"sem|{self.crn_seed}|{self.turn}|{self.actor}|{method}|{n}"))
+
+    def random(self): return self._sub("random").random()
+    def randint(self, a, b): return self._sub("randint").randint(a, b)
+    def randrange(self, *args): return self._sub("randrange").randrange(*args)
+    def choice(self, seq): return self._sub("choice").choice(seq)
+    def choices(self, population, weights=None, *, cum_weights=None, k=1):
+        return self._sub("choices").choices(population, weights, cum_weights=cum_weights, k=k)
+    def sample(self, population, k, *, counts=None):
+        return self._sub("sample").sample(population, k, counts=counts)
+    def shuffle(self, x): return self._sub("shuffle").shuffle(x)
+    def uniform(self, a, b): return self._sub("uniform").uniform(a, b)
+    def getrandbits(self, k): return self._sub("getrandbits").getrandbits(k)
+
+    def __reduce__(self):
+        return (_semantic_restore, (self.crn_seed, self.turn, self.actor, self.counters, self.getstate()))
+
+
+def _semantic_restore(seed, turn, actor, counters, state):
+    rng = SemanticRandom(seed)
+    rng.turn, rng.actor, rng.counters = turn, actor, dict(counters)
+    rng.setstate(state)
+    return rng
+
+
+class KeyedDeck(list):
+    """Development deck whose no-argument pop is keyed to the semantic RNG context."""
+
+    def __init__(self, cards=(), rng: SemanticRandom | None = None, counters=None):
+        super().__init__(cards)
+        self.rng = rng if rng is not None else SemanticRandom()
+        self.counters = dict(counters or {})
+
+    def pop(self, index=None):
+        if index is not None:
+            return super().pop(index)
+        key = (self.rng.turn, self.rng.actor)
+        n = self.counters.get(key, 0)
+        self.counters[key] = n + 1
+        sub = random.Random(_h(f"dev|{self.rng.crn_seed}|{key[0]}|{key[1]}|{n}"))
+        return super().pop(sub.randrange(len(self)))
+
+    def __reduce__(self):
+        return (_keyed_deck_restore, (list(self), self.rng, self.counters))
+
+
+def _keyed_deck_restore(cards, rng, counters):
+    return KeyedDeck(cards, rng, counters)
 
 
 # --------------------------------------------------------------------------- helpers
@@ -573,14 +642,21 @@ def _force(env, agents, obs, point: dict, branch: dict):
                            "receive": dict(receive)})["observation"]
 
 
-def run_branch(blob: bytes, point: dict, branch: dict, seed: int | None, *, fingerprint: bool = False) -> dict:
+def run_branch(blob: bytes, point: dict, branch: dict, seed: int | None, *, fingerprint: bool = False,
+               crn: str = "dice") -> dict:
     """Play one branch to the end. ``seed=None`` keeps the original chance (exact-replay check)."""
     env, agents, obs = pickle.loads(blob)
     game = env.game
     if seed is not None:
         neutralize(agents)
         reseed(game, seed, {}, {t: len(d) for t, d in game.progress_decks.items()})
-        game.rng = CRNRandom(seed)
+        if crn == "dice":
+            game.rng = CRNRandom(seed)
+        elif crn == "semantic":
+            game.rng = SemanticRandom(seed)
+            game.development_deck = KeyedDeck(game.development_deck, game.rng)
+        else:
+            raise ValueError(f"unknown CRN mode: {crn}")
     n = len(agents)
     r0 = rolls(game)
     vp = {h: None for h in HORIZONS}
@@ -601,6 +677,8 @@ def run_branch(blob: bytes, point: dict, branch: dict, seed: int | None, *, fing
     pending_id = None
     if branch is not None:
         policy_crn()
+        if seed is not None and crn == "semantic":
+            game.rng.at(game.turn, point["seat"])
         before = game.pending_trade
         obs = _force(env, agents, obs, point, branch)
         if point["kind"] == "respond" and branch["id"] == "accept" and game.pending_trade is None:
@@ -611,6 +689,8 @@ def run_branch(blob: bytes, point: dict, branch: dict, seed: int | None, *, fing
     while env.actor is not None:
         policy_crn()
         actor = env.actor
+        if seed is not None and crn == "semantic":
+            game.rng.at(game.turn, actor)
         action = agents[actor].choose_action(obs)
         if pending_id is not None and action["type"] == "accept_trade" and game.pending_trade \
                 and game.pending_trade["id"] == pending_id:
@@ -639,17 +719,17 @@ def run_branch(blob: bytes, point: dict, branch: dict, seed: int | None, *, fing
     return out
 
 
-def label_point(bank: Path, point: dict, k: int, check: bool = False) -> dict:
+def label_point(bank: Path, point: dict, k: int, check: bool = False, crn: str = "dice") -> dict:
     blob = load_snapshot(bank, point)
     t0 = time.time()
-    result = {"id": point["id"], "map": point["map"], "k": k, "branches": {}}
+    result = {"id": point["id"], "map": point["map"], "k": k, "crn": crn, "branches": {}}
     for branch in point["branches"]:
-        result["branches"][branch["id"]] = [run_branch(blob, point, branch, seed_for(point["id"], j))
+        result["branches"][branch["id"]] = [run_branch(blob, point, branch, seed_for(point["id"], j), crn=crn)
                                             for j in range(k)]
     if check:   # determinism: re-run the first trade branch's first seed and compare with fingerprints
         branch = point["branches"][1]
-        a = run_branch(blob, point, branch, seed_for(point["id"], 0), fingerprint=True)
-        b = run_branch(blob, point, branch, seed_for(point["id"], 0), fingerprint=True)
+        a = run_branch(blob, point, branch, seed_for(point["id"], 0), fingerprint=True, crn=crn)
+        b = run_branch(blob, point, branch, seed_for(point["id"], 0), fingerprint=True, crn=crn)
         first = result["branches"][branch["id"]][0]
         result["determinism"] = {"same_fingerprint": a["fp"] == b["fp"],
                                  "same_as_label": all(a[x] == first[x] for x in first)}
@@ -658,9 +738,9 @@ def label_point(bank: Path, point: dict, k: int, check: bool = False) -> dict:
 
 
 def _label_worker(args):
-    bank, point, k, check = args
+    bank, point, k, check, crn = args
     try:
-        return label_point(Path(bank), point, k, check)
+        return label_point(Path(bank), point, k, check, crn)
     except Exception as error:   # reported per point; retried on resume
         import traceback
         return {"id": point["id"], "error": f"{type(error).__name__}: {error}",
@@ -685,10 +765,42 @@ def label_order(points: list[dict]) -> list[dict]:
     return out
 
 
+def label_selected(bank: Path, out: Path, points: list[dict], *, k: int, workers: int, crn: str,
+                   check: int = 0) -> None:
+    """Label selected points with append-safe resume semantics (shared by bank and gold CLIs)."""
+    done = set()
+    if out.exists():
+        for line in out.read_text().splitlines():
+            try:
+                item = json.loads(line)
+            except json.JSONDecodeError:
+                continue
+            if "error" not in item:
+                existing_crn = item.get("crn", "dice")
+                if existing_crn != crn or item.get("k") != k:
+                    raise SystemExit(f"refusing to append: existing labels use crn={existing_crn}, k={item.get('k')}; "
+                                     f"requested crn={crn}, k={k}")
+                done.add(item["id"])
+    todo = [p for p in points if p["id"] not in done]
+    print(f"{len(points)} points, {len(done)} done, {len(todo)} to label, K={k}, CRN={crn}", flush=True)
+    t0 = time.time()
+    count = 0
+    out.parent.mkdir(parents=True, exist_ok=True)
+    with out.open("a") as handle, _pool(workers) as pool:
+        tasks = [(str(bank), p, k, index < check, crn) for index, p in enumerate(todo)]
+        for result in pool.imap(_label_worker, tasks):
+            handle.write(json.dumps(result) + "\n")
+            handle.flush()
+            count += 1
+            if count % 10 == 0 or count == len(todo):
+                rate = (time.time() - t0) / count
+                print(f"{count}/{len(todo)} labelled, {rate:.1f}s/point wall, ETA {rate * (len(todo) - count) / 3600:.1f}h",
+                      flush=True)
+
+
 def cmd_label(args) -> None:
     check_load(force=args.force)
     bank = Path(args.bank)
-    out = Path(args.out)
     points = label_order(load_points(bank, args.maps.split(",") if args.maps else None))
     if args.per_map:
         seen = Counter()
@@ -698,30 +810,7 @@ def cmd_label(args) -> None:
                 seen[p["map"]] += 1
                 chosen.append(p)
         points = chosen
-    done = set()
-    if out.exists():
-        for line in out.read_text().splitlines():
-            try:
-                item = json.loads(line)
-            except json.JSONDecodeError:
-                continue
-            if "error" not in item:
-                done.add(item["id"])
-    todo = [p for p in points if p["id"] not in done]
-    print(f"{len(points)} points, {len(done)} done, {len(todo)} to label, K={args.k}", flush=True)
-    t0 = time.time()
-    count = 0
-    out.parent.mkdir(parents=True, exist_ok=True)
-    with out.open("a") as handle, _pool(args.workers) as pool:
-        tasks = [(str(bank), p, args.k, index < args.check) for index, p in enumerate(todo)]
-        for result in pool.imap(_label_worker, tasks):
-            handle.write(json.dumps(result) + "\n")
-            handle.flush()
-            count += 1
-            if count % 10 == 0 or count == len(todo):
-                rate = (time.time() - t0) / count
-                print(f"{count}/{len(todo)} labelled, {rate:.1f}s/point wall, ETA {rate * (len(todo) - count) / 3600:.1f}h",
-                      flush=True)
+    label_selected(bank, Path(args.out), points, k=args.k, workers=args.workers, crn=args.crn, check=args.check)
 
 
 # --------------------------------------------------------------------------- validation
@@ -746,11 +835,11 @@ def cmd_validate(args) -> None:
         full = run_branch(blob, p, None, None, fingerprint=True)
         report["original_chance_reproduces_game"] += full["fp"] == record["fingerprint"]
         branch = p["branches"][-1]
-        a = run_branch(blob, p, branch, seed_for(p["id"], 0), fingerprint=True)
-        b = run_branch(blob, p, branch, seed_for(p["id"], 0), fingerprint=True)
+        a = run_branch(blob, p, branch, seed_for(p["id"], 0), fingerprint=True, crn=args.crn)
+        b = run_branch(blob, p, branch, seed_for(p["id"], 0), fingerprint=True, crn=args.crn)
         report["branch_deterministic"] += a == b
         base = p["branches"][0]
-        c = run_branch(blob, p, base, seed_for(p["id"], 0))
+        c = run_branch(blob, p, base, seed_for(p["id"], 0), crn=args.crn)
         report["checked"] += 1
         if p["kind"] == "propose":
             # an offer nobody accepts is identical to "none" (one offer per window)
@@ -758,12 +847,12 @@ def cmd_validate(args) -> None:
             if refused is not None:
                 fake = {"id": "probe", "give": refused["give"], "get": refused["receive"],
                         "partner": next(s for s in range(len(p["public_vp"])) if s != p["seat"])}
-                d = run_branch(blob, p, fake, seed_for(p["id"], 0))
+                d = run_branch(blob, p, fake, seed_for(p["id"], 0), crn=args.crn)
                 keys = ("w", "vp5", "vp10", "vp15", "vpf", "rounds")
                 report["refused_offer_equals_none"] += all(c[x] == d[x] for x in keys)
                 report["refused_offer_checked"] += 1
         # same dice across branches: the roll sequences of two different branches agree
-        e = run_branch(blob, p, base, seed_for(p["id"], 0), fingerprint=True)
+        e = run_branch(blob, p, base, seed_for(p["id"], 0), fingerprint=True, crn=args.crn)
         m = min(len(a["dice"]), len(e["dice"]))
         report["dice_shared"] += a["dice"][:m] == e["dice"][:m]
         report["dice_rolls_compared"] += m
@@ -790,10 +879,12 @@ def main(argv=None) -> None:
     lab.add_argument("--per-map", type=int, default=0, help="label only the first N points of each map (pilot)")
     lab.add_argument("--check", type=int, default=0, help="determinism re-run on the first N points")
     lab.add_argument("--force", action="store_true")
+    lab.add_argument("--crn", choices=("dice", "semantic"), default="dice")
     lab.set_defaults(func=cmd_label)
     v = sub.add_parser("validate")
     v.add_argument("--bank", required=True)
     v.add_argument("--n", type=int, default=6)
+    v.add_argument("--crn", choices=("dice", "semantic"), default="dice")
     v.set_defaults(func=cmd_validate)
     args = parser.parse_args(argv)
     args.func(args)
