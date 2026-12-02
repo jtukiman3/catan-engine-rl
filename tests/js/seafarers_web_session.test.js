@@ -567,6 +567,28 @@ function twoRoundTradePanelShowsAnswersAndLetsTheProposerPick() {
   assert.match(panel.innerHTML,/Accept none/);
 }
 
+function inventorPreviewsTheSwapOnTheBoardWithoutAPopup() {
+  const h = actionHarness(), c = h.context;
+  const start = app.indexOf("// Inventor: the two chosen tiles"), end = app.indexOf("function selectNumberTokenTile", start);
+  vm.runInContext(app.slice(start,end), c);
+  c.view.game = {you:{id:0},layout:{hexes:{a:{terrain:"fields",number:11,vertices:["v1","v2"]},b:{terrain:"pasture",number:4,vertices:["v3"]}}},
+    buildings:{v1:{owner:0,kind:"SETTLEMENT"},v2:{owner:1,kind:"CITY"},v3:{owner:0,kind:"SETTLEMENT"}},
+    legal_actions:[{type:"play_progress",card:"INVENTOR",hex_a:"a",hex_b:"b"}]};
+  vm.runInContext('selectedProgressCard="INVENTOR";selectedInventorHex="a";selectedInventorSecond=null', c);
+  c.view.seats=[{name:"Ana"},{name:"Ben"}];
+  c.renderInventorPanel(c.view.game);
+  const panel=h.elements.get("inventorPanel");
+  assert.equal(panel.hidden,false);
+  assert.match(panel.innerHTML,/Now tap the tile to swap it with/);
+  vm.runInContext('selectedInventorSecond="b"', c);
+  c.renderInventorPanel(c.view.game);
+  // 11 (2 pips) -> 4 (3 pips) on a, 4 -> 11 on b: You +1 -1 = net 0 (hidden), seat 1's city +2.
+  assert.ok(!/>You /.test(panel.innerHTML));
+  assert.match(panel.innerHTML,/Ben \+2 pips/);
+  assert.deepEqual(JSON.parse(JSON.stringify(c.inventorAction(c.view.game))),c.view.game.legal_actions[0]);
+  assert.equal(h.result().confirmed,null,"no confirmation popup");
+}
+
 function tradesStatsAndLogStayClearAndAccurate() {
   const h = actionHarness(), c = h.context;
   const start = app.indexOf("function renderTradeOffer"), end = app.indexOf("function statusText", start);
@@ -944,6 +966,7 @@ async function privateSeatLinkRestoresAndRemovesCredential() {
   capabilityParsingRestrictsLegacyServers();
   tradesStatsAndLogStayClearAndAccurate();
   twoRoundTradePanelShowsAnswersAndLetsTheProposerPick();
+  inventorPreviewsTheSwapOnTheBoardWithoutAPopup();
   tradeStepperAndEveryoneDefault();
   escapeDismissesOneLayerWithoutSubmitting();
   escapeClosesSeatDetailsThenPinnedRoute();

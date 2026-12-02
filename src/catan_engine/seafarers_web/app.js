@@ -1042,7 +1042,7 @@ function showProgressCard(card){
     const actions=humanActions(view.game).filter(a=>a.type==="play_progress"&&a.card===card);if(!actions.length)return showProgressCard(card);
     closeDialog();selectedProgressCard=card;selectedType="play_progress";selectedSource=null;selectedActionTrack=null;selectedInventorHex=null;selectedInventorSecond=null;
     if(card==="CRANE")return chooseImprovement(actions);
-    if(actions.every(hasTarget)){renderGame();toast(`${pretty(card)}: choose a highlighted place on the board`)}else choose(actions);
+    if(actions.every(hasTarget)){renderGame();if(card!=="INVENTOR")toast(`${pretty(card)}: choose a highlighted place on the board`)}else choose(actions);
   };
 }
 function animateDrawnProgress(previous,next){
@@ -1219,7 +1219,7 @@ function renderGame(){renderBarbarianApproach(view.game);$("gameOptionsSummary")
   $("hand").querySelectorAll("[data-progress-card]").forEach(button=>button.onclick=()=>showProgressCard(button.dataset.progressCard));
   $("hand").querySelectorAll("[data-development-card]").forEach(button=>button.onclick=()=>showDevelopmentCard(button.dataset.developmentCard,button.dataset.fresh==="true"));
   $("hand").querySelectorAll("[data-improvement]").forEach(button=>button.onclick=()=>showImprovement(button.dataset.improvement));
-  if(ck)renderCKStatus(g);else $("ckStatus").innerHTML="";$("status").textContent=view.test?.editing?(view.is_host?"Editing position · choose a tool and click the board":"Host is editing · play paused"):selectedProgressCard==="INVENTOR"?(selectedInventorHex?"Inventor: choose the second tile · tap the first again to reset":"Inventor: choose the first tile"):selectedSource?"Now choose the glowing destination":selectedActionTrack?`${pretty(selectedActionTrack)}: choose a highlighted city`:selectedProgressCard?`${pretty(selectedProgressCard)}: choose a highlighted place`:statusText(g);renderGameLog(g);$("botToggle").hidden=$("botStep").hidden=!view.is_host;$("botToggle").textContent=view.bots_paused?"Resume bots":"Pause bots";renderBoard(g);renderActions(g);renderTradeOffer(g);renderRollStats(g);renderTestFeedback();renderJevStatus();renderGameSummary(g);syncRoadChips();renderInfoPopover()}
+  if(ck)renderCKStatus(g);else $("ckStatus").innerHTML="";$("status").textContent=view.test?.editing?(view.is_host?"Editing position · choose a tool and click the board":"Host is editing · play paused"):selectedProgressCard==="INVENTOR"?(selectedInventorSecond?"Inventor: check the swap below":selectedInventorHex?"Inventor: choose the second tile · tap the first again to reset":"Inventor: choose the first tile"):selectedSource?"Now choose the glowing destination":selectedActionTrack?`${pretty(selectedActionTrack)}: choose a highlighted city`:selectedProgressCard?`${pretty(selectedProgressCard)}: choose a highlighted place`:statusText(g);renderGameLog(g);$("botToggle").hidden=$("botStep").hidden=!view.is_host;$("botToggle").textContent=view.bots_paused?"Resume bots":"Pause bots";renderBoard(g);renderActions(g);renderTradeOffer(g);renderInventorPanel(g);renderRollStats(g);renderTestFeedback();renderJevStatus();renderGameSummary(g);syncRoadChips();renderInfoPopover()}
 let popupQueue=[],popupTimer=null,botCueTimer=null,activeBotFocus=null,popupsEnabled=true;
 try{popupsEnabled=localStorage.getItem("catan:event-popups")!=="off"}catch{}
 function resetPresentation(){
@@ -1777,10 +1777,12 @@ function renderBoard(g){
   let {l,hexes,verts,edges}=layoutData(g),svg=$("board"),vb=updateBoardViewport(g),surface=CatanBoard3D.boardSurface(g.layout||l);
   let {legalV,legalE,legalH}=boardTargets(g);
   if(boardMode==="hd2d"){try{ensureBoard3D();board3D.setGame(g,{legalV,legalE,legalH},colors,selectedSource);updateBoardViewport(g);return}catch(error){boardMode="2d";syncBoardMode();toast("HD-2D is unavailable; showing the 2D board.");console.warn(error)}}
+  const swap=inventorSwap(g),inventing=selectedProgressCard==="INVENTOR"&&!view.test?.editing;
+  if(swap)hexes={...hexes,[swap.a]:{...hexes[swap.a],number:swap.nb},[swap.b]:{...hexes[swap.b],number:swap.na}};
   const normalLayout=CatanArt.boardLayout(g,colors);
   let parts=[`<defs><filter id="pieceShadow"><feDropShadow dx="0" dy="2" stdDeviation="1.5" flood-opacity=".38"/></filter><filter id="hexInset"><feDropShadow dx="0" dy="2" stdDeviation="1" flood-color="#174752" flood-opacity=".28"/></filter></defs>`];
   parts.push(CatanBoard3D.boardFrame(g.layout||l)?.svg||'');
-  for(let [id,h] of Object.entries(hexes)){let c=point(h),terrain=(h.terrain||"sea").toLowerCase(),pts=(h.points||(h.vertices||[]).map(x=>point(verts[x])));if(!pts.length)pts=Array.from({length:6},(_,i)=>({x:c.x+52*Math.cos(Math.PI/3*i),y:c.y+52*Math.sin(Math.PI/3*i)}));parts.push(`<g class="hex-tile"><polygon data-kind="hex" data-id="${id}" class="hex ${terrain} ${legalH.has(id)?"legal":""}" points="${pts.map(p=>`${p.x},${p.y}`).join(" ")}"/>${terrain==="hidden"?terrainArt(terrain,c):CatanArt.boardTerrain(h,normalLayout).svg}</g>`);if(h.number){let hot=h.number===6||h.number===8;parts.push(`<g class="number-token ${hot?"hot":""}" transform="translate(${g.robber_hex===id?-12:0} 0)"><circle class="number" cx="${c.x}" cy="${c.y}" r="16"/><text class="number-text" x="${c.x}" y="${c.y-2}">${h.number}</text><text class="number-pips" x="${c.x}" y="${c.y+10}">${probabilityPips(h.number)}</text></g>`)}else{const marker=numberMarker(id,g);if(marker)parts.push(`<g class="number-token ${marker.kind}"><title>${marker.title}</title><circle class="number" cx="${c.x}" cy="${c.y}" r="16"/><text class="number-text" x="${c.x}" y="${c.y+4}">${marker.text}</text></g>`)}}
+  for(let [id,h] of Object.entries(hexes)){let c=point(h),terrain=(h.terrain||"sea").toLowerCase(),pts=(h.points||(h.vertices||[]).map(x=>point(verts[x])));if(!pts.length)pts=Array.from({length:6},(_,i)=>({x:c.x+52*Math.cos(Math.PI/3*i),y:c.y+52*Math.sin(Math.PI/3*i)}));parts.push(`<g class="hex-tile"><polygon data-kind="hex" data-id="${id}" class="hex ${terrain} ${legalH.has(id)?"legal":""}" points="${pts.map(p=>`${p.x},${p.y}`).join(" ")}"/>${terrain==="hidden"?terrainArt(terrain,c):CatanArt.boardTerrain(h,normalLayout).svg}${inventing&&terrain!=="sea"&&!legalH.has(id)?`<polygon class="inventor-dim" points="${pts.map(p=>`${p.x},${p.y}`).join(" ")}"/>`:""}</g>`);if(h.number){let hot=h.number===6||h.number===8;parts.push(`<g class="number-token ${hot?"hot":""}" transform="translate(${g.robber_hex===id?-12:0} 0)"><circle class="number" cx="${c.x}" cy="${c.y}" r="16"/><text class="number-text" x="${c.x}" y="${c.y-2}">${h.number}</text><text class="number-pips" x="${c.x}" y="${c.y+10}">${probabilityPips(h.number)}</text></g>`)}else{const marker=numberMarker(id,g);if(marker)parts.push(`<g class="number-token ${marker.kind}"><title>${marker.title}</title><circle class="number" cx="${c.x}" cy="${c.y}" r="16"/><text class="number-text" x="${c.x}" y="${c.y+4}">${marker.text}</text></g>`)}}
   parts.push(surface.svg);
   let short={BRICK:"Brick",LUMBER:"Lumber",WOOL:"Wool",GRAIN:"Grain",ORE:"Ore"},cx=vb.x+vb.width/2,cy=vb.y+vb.height/2;
   for(let port of l.ports||[]){
@@ -1813,9 +1815,45 @@ function selectInventorTile(id,g){
   const actions=(g.legal_actions||[]).filter(a=>a.type==="play_progress"&&a.card==="INVENTOR");
   if(!selectedInventorHex){if(!actions.some(a=>a.hex_a===id||a.hex_b===id))return;selectedInventorHex=id;selectedInventorSecond=null;renderGame();return}
   if(id===selectedInventorHex){selectedInventorHex=null;selectedInventorSecond=null;renderGame();return}
+  if(id===selectedInventorSecond){selectedInventorSecond=null;renderGame();return}
   const action=actions.find(a=>(a.hex_a===selectedInventorHex&&a.hex_b===id)||(a.hex_b===selectedInventorHex&&a.hex_a===id));
   if(!action)return toast("Choose a highlighted second tile");
-  selectedInventorSecond=id;updateBotFocus();confirmAction(action);
+  selectedInventorSecond=id;renderGame();
+}
+// Inventor: the two chosen tiles with their numbers swapped, for the on-board preview.
+function inventorSwap(g){
+  if(selectedProgressCard!=="INVENTOR"||!selectedInventorHex||!selectedInventorSecond)return null;
+  const hexes=g?.layout?.hexes||{},a=selectedInventorHex,b=selectedInventorSecond;
+  if(!hexes[a]?.number||!hexes[b]?.number)return null;
+  return {a,b,na:hexes[a].number,nb:hexes[b].number};
+}
+function inventorAction(g){const s=inventorSwap(g);return s&&(g.legal_actions||[]).find(x=>x.type==="play_progress"&&x.card==="INVENTOR"&&((x.hex_a===s.a&&x.hex_b===s.b)||(x.hex_a===s.b&&x.hex_b===s.a)))}
+// Pips each seat gains or loses from the swap (settlement 1×, city or metropolis 2×).
+function inventorPipChanges(g,s){
+  const pips=n=>Math.max(0,6-Math.abs(7-n)),change={},hexes=g.layout.hexes;
+  for(const [id,delta] of [[s.a,pips(s.nb)-pips(s.na)],[s.b,pips(s.na)-pips(s.nb)]])
+    for(const v of hexes[id].vertices||[]){const b=g.buildings?.[v];if(!b)continue;change[b.owner]=(change[b.owner]||0)+delta*(b.kind==="SETTLEMENT"?1:2)}
+  return Object.entries(change).filter(([,n])=>n).map(([p,n])=>({player:+p,n}));
+}
+function renderInventorPanel(g){
+  const panel=$("inventorPanel");if(!panel)return;
+  const on=selectedProgressCard==="INVENTOR"&&!view.test?.editing&&(g.legal_actions||[]).some(a=>a.card==="INVENTOR");
+  panel.hidden=!on;if(!on){panel.innerHTML="";return}
+  const hexes=g.layout.hexes,s=inventorSwap(g),name=id=>pretty(hexes[id].terrain),token=n=>`<span class="swap-token${n===6||n===8?" hot":""}">${n}</span>`;
+  let body;
+  if(s){
+    const who=p=>p===g.you?.id?"You":view.seats[p]?.name||`Player ${p+1}`;
+    const changes=inventorPipChanges(g,s).sort((x,y)=>(y.player===g.you?.id)-(x.player===g.you?.id));
+    body=`<div class="inventor-swap"><span><b>1</b>${esc(name(s.a))} ${token(s.na)}→${token(s.nb)}</span><span><b>2</b>${esc(name(s.b))} ${token(s.nb)}→${token(s.na)}</span></div>
+      <p class="inventor-effect">${changes.length?changes.map(c=>`<span class="${c.n>0?"gain":"loss"}" style="--seat-color:${colors[c.player]}">${esc(who(c.player))} ${c.n>0?"+":"−"}${Math.abs(c.n)} pip${Math.abs(c.n)===1?"":"s"}</span>`).join(""):"No settlement or city touches these tiles."}</p>
+      <div class="confirmation-buttons"><button id="inventorReset">Pick again</button><button id="inventorConfirm" class="primary">Swap tokens</button></div>`;
+  }else body=`<p class="inventor-step">${selectedInventorHex?`<b>1</b> ${esc(name(selectedInventorHex))} ${token(hexes[selectedInventorHex].number)} chosen. Now tap the tile to swap it with.`:"Tap the first tile. 2, 6, 8 and 12 can’t be swapped, so they’re dimmed."}</p>
+      <div class="confirmation-buttons"><button id="inventorCancel">Keep the card</button></div>`;
+  panel.innerHTML=`<header><strong>Inventor</strong><small>Swap two number tokens</small></header>${body}`;
+  const cancel=()=>{selectedType=null;selectedProgressCard=null;selectedInventorHex=null;selectedInventorSecond=null;renderGame()};
+  $("inventorCancel")&&($("inventorCancel").onclick=cancel);
+  $("inventorReset")&&($("inventorReset").onclick=()=>{selectedInventorHex=null;selectedInventorSecond=null;renderGame()});
+  if($("inventorConfirm")){const expected={room,token,revision:view.revision,seat:view.seat};$("inventorConfirm").onclick=()=>{const a=inventorAction(view.game);if(!a||room!==expected.room||token!==expected.token||view.revision!==expected.revision||view.seat!==expected.seat){cancel();return toast("Game changed — choose the action again")}submit(a)}}
 }
 function selectNumberTokenTile(id,g){
   const actions=humanActions(g).filter(a=>a.type==="move_number_token");
@@ -2134,7 +2172,7 @@ function countPicker({title,intro,count,available,confirmLabel,onConfirm}){
   $("resourceConfirm").onclick=()=>{if(total()!==count)return;if(!fresh()){closeDialog();return toast("Game changed — choose again")}closeDialog();onConfirm(Object.fromEntries(names.filter(r=>picked[r]).map(r=>[r,picked[r]])))};
   update();
 }
-function choose(actions){if(actions.length&&actions.every(a=>a.card==="INVENTOR")){selectedType="play_progress";selectedProgressCard="INVENTOR";selectedActionTrack=null;selectedInventorHex=null;selectedInventorSecond=null;renderGame();return toast("Inventor: choose the first tile")}if(!actions.length)return toast("That location is not available");if(actions.length===1&&!(actions[0].type==="progress_choice"&&actions[0].card))return confirmAction(actions[0]);if(actions.every(a=>a.type==="progress_choice"&&a.card))return spyPicker(actions,view?.game||{});if(pickChoice(actions))return;const types=new Set(actions.map(a=>a.type)),routes=routeChoices(actions);openDialog(types.size>1?"Choose an action":labels[actions[0].type]||pretty(actions[0].type),routes||actions.map(a=>`<button data-i="${encodeURIComponent(JSON.stringify(a))}">${actionChoiceArt(a)}<span>${esc(actionDetail(a))}</span></button>`).join(""));$("dialogBody").className=routes?"":"choice-grid";$("dialogBody").querySelectorAll("[data-i]").forEach(b=>b.onclick=()=>{const a=JSON.parse(decodeURIComponent(b.dataset.i));closeDialog();if(a.card==="INVENTOR")return showProgressCard(a.card);confirmAction(a)})}
+function choose(actions){if(actions.length&&actions.every(a=>a.card==="INVENTOR")){selectedType="play_progress";selectedProgressCard="INVENTOR";selectedActionTrack=null;selectedInventorHex=null;selectedInventorSecond=null;renderGame();return}if(!actions.length)return toast("That location is not available");if(actions.length===1&&!(actions[0].type==="progress_choice"&&actions[0].card))return confirmAction(actions[0]);if(actions.every(a=>a.type==="progress_choice"&&a.card))return spyPicker(actions,view?.game||{});if(pickChoice(actions))return;const types=new Set(actions.map(a=>a.type)),routes=routeChoices(actions);openDialog(types.size>1?"Choose an action":labels[actions[0].type]||pretty(actions[0].type),routes||actions.map(a=>`<button data-i="${encodeURIComponent(JSON.stringify(a))}">${actionChoiceArt(a)}<span>${esc(actionDetail(a))}</span></button>`).join(""));$("dialogBody").className=routes?"":"choice-grid";$("dialogBody").querySelectorAll("[data-i]").forEach(b=>b.onclick=()=>{const a=JSON.parse(decodeURIComponent(b.dataset.i));closeDialog();if(a.card==="INVENTOR")return showProgressCard(a.card);confirmAction(a)})}
 
 function detailValue(key,value){if(key==="player"||key==="victim")return view.seats[value]?.name||`Player ${Number(value)+1}`;if(Array.isArray(value))return value.map(pretty).join(" + ");if(value&&typeof value==="object")return bundle(value);return pretty(value)}
 function gainsMetropolis(a,g=view.game){
