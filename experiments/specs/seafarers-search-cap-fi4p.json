@@ -1,0 +1,34 @@
+{
+  "name": "seafarers-search-cap-fi4p",
+  "question": "Pre-registered in docs/benchmarks/seafarers-search-2026-11-30.md (confirmation section) before running. Arm = seafarers_search_capped (seafarers_search with a 2.0 s wall-clock cap per searched decision); control = seafarers_explore (Seafarers room Builder). Four Islands, 4 players, 2 arm vs 2 control seats, every rotation, random boards, 120 x 4 = 480 games. PASS if, pooled over Oceania 4p and Four Islands 4p (scripts/seafarers_explore_pooled.py, board-clustered bootstrap, clusters = (run, board), 10000 draws, seed 20261006), the arm-minus-control per-seat win rate 95% CI lower bound is above 0, AND New Shores 3p holds (its board-clustered 95% CI lower bound is above -3pp).",
+  "primary_metric": "win_rate_excess",
+  "rules": {
+    "scenario": "four-islands",
+    "players": 4,
+    "cities_knights": false,
+    "target_vp": null,
+    "domestic_trade": true,
+    "turn_rule": "paired",
+    "max_steps": 5000
+  },
+  "boards": {
+    "mode": "random",
+    "count": 120,
+    "seed": 2026113022
+  },
+  "dice_per_board": 1,
+  "lineup": [
+    "catan_engine.seafarers_search:seafarers_search_capped",
+    "catan_engine.seafarers_search:seafarers_search_capped",
+    "catan_engine.expansion_builder:seafarers_explore",
+    "catan_engine.expansion_builder:seafarers_explore"
+  ],
+  "seating": "all_rotations",
+  "backend": "python",
+  "workers": 1,
+  "record": {
+    "replays": true,
+    "decision_timing": true
+  },
+  "artifacts": []
+}

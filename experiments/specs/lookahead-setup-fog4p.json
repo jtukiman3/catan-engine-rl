@@ -1,0 +1,34 @@
+{
+  "name": "lookahead-setup-fog4p",
+  "question": "Pre-registered in docs/benchmarks/lookahead-setup-2026-12-02.md before running. Arm = seafarers_search_learned_setup (seafarers_search_capped_islands with setup settlements from LearnedSetup, weights seafarers-builder-random); control = seafarers_search_capped_islands. fog-islands, 4 players, 2 arm vs 2 control seats, every rotation, scenario boards, 55 x 4 = 220 games. Primary = pooled over the five maps (scripts/seafarers_explore_pooled.py, board-clustered bootstrap, clusters = (run, board), 10000 draws, seed 20261006): PASS if the arm-minus-control seat win-rate 95% CI lower bound > 0. Per-map differences are secondary.",
+  "primary_metric": "win_rate_excess",
+  "rules": {
+    "scenario": "fog-islands",
+    "players": 4,
+    "cities_knights": false,
+    "target_vp": null,
+    "domestic_trade": true,
+    "turn_rule": "paired",
+    "max_steps": 5000
+  },
+  "boards": {
+    "mode": "scenario",
+    "count": 55,
+    "seed": 2026120204
+  },
+  "dice_per_board": 1,
+  "lineup": [
+    "catan_engine.seafarers_search:seafarers_search_learned_setup",
+    "catan_engine.seafarers_search:seafarers_search_learned_setup",
+    "catan_engine.seafarers_search:seafarers_search_capped_islands",
+    "catan_engine.seafarers_search:seafarers_search_capped_islands"
+  ],
+  "seating": "all_rotations",
+  "backend": "python",
+  "workers": 3,
+  "record": {
+    "replays": true,
+    "decision_timing": true
+  },
+  "artifacts": []
+}

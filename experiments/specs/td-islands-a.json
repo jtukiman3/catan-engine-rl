@@ -1,0 +1,33 @@
+{
+  "name": "td-islands-a",
+  "question": "Pre-registered in docs/benchmarks/td-islands-2026-12-01.md before running. Arm = seafarers_islands (Seafarers room Builder seafarers_explore with island_regions=scenario: islands are the engine printed scoring regions, so the bonus strip beyond the desert is a new island); control = seafarers_explore (Seafarers room Builder). Through the Desert, 4 players, 1 arm vs 3 control seats, every rotation, printed map (the map has no random-board mode; ports and dice follow the game seed), 1000 x 4 = 4000 games. PASS if the arm win_rate_excess board-clustered 95% CI lower bound is above 0; NON-INFERIOR if it is above -2pp; else FAIL.",
+  "primary_metric": "win_rate_excess",
+  "rules": {
+    "scenario": "through-the-desert",
+    "players": 4,
+    "cities_knights": false,
+    "target_vp": null,
+    "domestic_trade": true,
+    "turn_rule": "paired",
+    "max_steps": 5000
+  },
+  "boards": {
+    "mode": "scenario",
+    "count": 1000,
+    "seed": 2026120101
+  },
+  "dice_per_board": 1,
+  "lineup": [
+    "catan_engine.expansion_builder:seafarers_islands",
+    "catan_engine.expansion_builder:seafarers_explore",
+    "catan_engine.expansion_builder:seafarers_explore",
+    "catan_engine.expansion_builder:seafarers_explore"
+  ],
+  "seating": "all_rotations",
+  "backend": "python",
+  "workers": 4,
+  "record": {
+    "replays": true
+  },
+  "artifacts": []
+}
