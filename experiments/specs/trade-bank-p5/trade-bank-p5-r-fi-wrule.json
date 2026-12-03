@@ -1,0 +1,34 @@
+{
+  "name": "trade-bank-p5-r-fi-wrule",
+  "question": "Pre-registered in docs/benchmarks/trade-bank-2026-12-02.md, section M2 Phase 5 pre-registration before running. One wrule candidate and three TTB traders, all rotations. The primary verdict is the candidate's own VP at round 15 paired against the same control seat, pooled over Base, New Shores, and Four Islands: PASS requires a non-negative mean and 95% CI lower bound >= -0.05; IMPROVES requires the lower bound > 0. Win rate, trades per game, per-trade gain split, and strongest-opponent VP are secondary.",
+  "primary_metric": "win_rate_excess",
+  "rules": {
+    "scenario": "four-islands",
+    "players": 4,
+    "cities_knights": false,
+    "target_vp": null,
+    "domestic_trade": true,
+    "turn_rule": "paired",
+    "max_steps": 5000
+  },
+  "boards": {
+    "mode": "random",
+    "count": 250,
+    "seed": 2026120352
+  },
+  "dice_per_board": 1,
+  "lineup": [
+    "catan_engine.trade_bank_live:sea_wrule",
+    "catan_engine.trader:seafarers_trader",
+    "catan_engine.trader:seafarers_trader",
+    "catan_engine.trader:seafarers_trader"
+  ],
+  "seating": "all_rotations",
+  "backend": "python",
+  "workers": 2,
+  "record": {
+    "replays": true,
+    "decision_timing": false
+  },
+  "artifacts": []
+}

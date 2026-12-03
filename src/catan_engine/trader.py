@@ -22,8 +22,13 @@ It is self-contained (no Builder value function) and reads only the acting
 seat's observation: its own hand and ports, public board geometry, public
 scores, and public event history. See docs/TRADER.md.
 
-Base game only. Seafarers maps and Cities & Knights raise ``UnsupportedGame``
-unless the wrapper is built with ``unsupported="passthrough"``.
+Base game by default. ``TurnsToBuildNegotiator(seafarers=True)`` also plays
+Seafarers-only games (no C&K) at 3-4 players on the maps the native engine
+supports: gold hexes count as wildcards, undiscovered fog and sea produce
+nothing, and ships and ship+settlement join the targets. Anything else (C&K,
+Greater Catan, 5-6 player Seafarers, or Seafarers without the opt-in) raises
+``UnsupportedGame`` unless the wrapper is built with
+``unsupported="passthrough"``.
 """
 from __future__ import annotations
 
@@ -35,11 +40,13 @@ from typing import Any, Iterable
 
 from .model import Terrain
 from .seafarers import (CITY_COST, DEVELOPMENT_COST, DEVELOPMENT_DECK, EXTENDED_DEVELOPMENT_DECK,
-                        RESOURCE_NAMES, ROAD_COST, SETTLEMENT_COST, TERRAIN_RESOURCE)
+                        RESOURCE_NAMES, ROAD_COST, SETTLEMENT_COST, SHIP_COST, TERRAIN_RESOURCE)
+from .seafarers_maps import NATIVE_UNSUPPORTED_SCENARIOS
 
 __all__ = ["TradeWrapper", "TurnsToBuildNegotiator", "UnsupportedGame", "Decision", "Target",
            "COSTS", "dice_probability", "expected_production", "maritime_rates", "affordable", "etb",
-           "possible_targets", "trader_factory"]
+           "possible_targets", "trader_factory", "is_seafarers_supported", "gold_production",
+           "seafarers_targets", "seafarers_trader"]
 
 _EPS = 1e-9
 
@@ -56,13 +63,17 @@ COSTS: dict[str, dict[str, int]] = {
 }
 # A settlement whose nearest legal site is one road away costs road + settlement.
 _ROAD_SETTLEMENT = dict(Counter(COSTS["road"]) + Counter(COSTS["settlement"]))
+# Seafarers only: a ship, and a settlement whose nearest legal site is one ship away.
+_SHIP = _named(SHIP_COST)
+_SHIP_SETTLEMENT = dict(Counter(_SHIP) + Counter(COSTS["settlement"]))
 # Equal ETBs are broken toward victory points; the order is otherwise arbitrary.
-_TARGET_ORDER = ("city", "settlement", "road+settlement", "development")
+# The Seafarers-only names keep the base names' relative order, so base rankings are unchanged.
+_TARGET_ORDER = ("city", "settlement", "road+settlement", "ship+settlement", "development", "ship", "road")
 _RESOURCE_TERRAIN = {terrain.name.lower(): resource.name for terrain, resource in TERRAIN_RESOURCE.items()}
 
 
 class UnsupportedGame(NotImplementedError):
-    """The negotiator models base CATAN only (no Seafarers maps, no C&K)."""
+    """The negotiator models base CATAN, and Seafarers-only 3-4 player games when opted in (never C&K)."""
 
 
 def dice_probability(number: int | None) -> float:
@@ -78,6 +89,13 @@ def _view(observation: dict[str, Any]) -> dict[str, Any]:
 
 def is_supported(view: dict[str, Any]) -> bool:
     return view["scenario"]["id"] == "base" and not view.get("expansions")
+
+
+def is_seafarers_supported(view: dict[str, Any]) -> bool:
+    """Seafarers without C&K, 3-4 players, on a map the native engine supports (not Greater Catan)."""
+    scenario = view["scenario"]["id"]
+    return (scenario != "base" and scenario not in NATIVE_UNSUPPORTED_SCENARIOS
+            and list(view.get("expansions") or []) == ["seafarers"] and 3 <= len(view["players"]) <= 4)
 
 
 def expected_production(view: dict[str, Any], seat: int) -> dict[str, float]:
@@ -97,6 +115,22 @@ def expected_production(view: dict[str, Any], seat: int) -> dict[str, float]:
     return production
 
 
+def gold_production(view: dict[str, Any], seat: int) -> float:
+    """Expected gold-field cards per roll (each a resource of the owner's choice); robber tile 0."""
+    total = 0.0
+    buildings = view["buildings"]
+    robber = view.get("robber_hex")
+    for hex_id, tile in view["layout"]["hexes"].items():
+        if tile["terrain"] != "gold" or hex_id == robber:
+            continue
+        probability = dice_probability(tile.get("number"))
+        for vertex in tile["vertices"]:
+            building = buildings.get(vertex)
+            if building and building["owner"] == seat:
+                total += probability * (2 if building["kind"] == "CITY" else 1)
+    return total
+
+
 def maritime_rates(view: dict[str, Any]) -> dict[str, int]:
     """Bank rates from this seat's own ports (4:1 default, 3:1 generic, 2:1 specific)."""
     rates = {r: 4 for r in RESOURCE_NAMES}
@@ -107,15 +141,19 @@ def maritime_rates(view: dict[str, Any]) -> dict[str, int]:
     return rates
 
 
-def affordable(hand: dict[str, float], cost: dict[str, int], rates: dict[str, int]) -> bool:
+def affordable(hand: dict[str, float], cost: dict[str, int], rates: dict[str, int],
+               wild: float = 0.0) -> bool:
     """Payable now, converting whole surplus batches at the bank/port rate.
 
     Expected (fractional) hands count only their whole cards per resource, so
     each missing resource needs its own whole card: 0.6 wool + 0.6 grain still
-    lack two cards. Bank stock is not modelled.
+    lack two cards. ``wild`` is expected gold-field cards (Seafarers): each
+    whole one fills any one missing card. Bank stock is not modelled.
     """
     whole = {r: math.floor(hand.get(r, 0) + _EPS) for r in RESOURCE_NAMES}
     deficit = sum(max(0, cost.get(r, 0) - whole[r]) for r in RESOURCE_NAMES)
+    if wild:
+        deficit = max(0, deficit - math.floor(wild + _EPS))
     if not deficit:
         return True
     capacity = sum(max(0, whole[r] - cost.get(r, 0)) // rates[r] for r in RESOURCE_NAMES)
@@ -123,15 +161,16 @@ def affordable(hand: dict[str, float], cost: dict[str, int], rates: dict[str, in
 
 
 def etb(hand: dict[str, float], production: dict[str, float], cost: dict[str, int],
-        rates: dict[str, int], cap: int = 40) -> int:
+        rates: dict[str, int], cap: int = 40, wild: float = 0.0) -> int:
     """Estimated rolls until ``cost`` is affordable: first t with hand + t*production affordable.
 
-    Monotone: more cards, more production or better rates never increase it.
-    Returns ``cap`` when not affordable within ``cap`` rolls.
+    ``wild`` is gold-field production per roll (wildcards; Seafarers only).
+    Monotone: more cards, more production, more gold or better rates never
+    increase it. Returns ``cap`` when not affordable within ``cap`` rolls.
     """
     for t in range(cap + 1):
         expected = {r: hand.get(r, 0) + t * production.get(r, 0.0) for r in RESOURCE_NAMES}
-        if affordable(expected, cost, rates):
+        if affordable(expected, cost, rates, t * wild):
             return t
     return cap
 
@@ -196,6 +235,91 @@ def possible_targets(view: dict[str, Any], seat: int, *, development_available: 
     return targets
 
 
+_WATER = ("sea", "hidden")  # undiscovered fog is sea in the engine until a ship reveals it
+
+
+def seafarers_targets(view: dict[str, Any], seat: int, *, development_available: bool = True) -> list[Target]:
+    """Seafarers builds reachable now from public geometry and remaining pieces.
+
+    The engine's route rules, read from the public layout: an edge takes a road
+    when it borders a land hex, and a ship when it borders sea, undiscovered fog
+    or the board edge and is not a side of the pirate hex. A road (ship) extends
+    from an own building, or from an own road (ship) end not occupied by an
+    opponent's building. A settlement needs an open land vertex on an own route.
+
+    City: an own settlement and a city piece left. Settlement: a legal site on
+    the own network; otherwise a legal site one new road or one new ship away
+    ("road+settlement", "ship+settlement"; the cost includes the route, and a
+    piece of that kind must remain). With no site within one route but an open
+    site somewhere: a buildable "ship" and/or "road" (the Builder's route
+    targets). Development card: the public deck count is positive.
+    """
+    layout, buildings, routes = view["layout"], view["buildings"], view["routes"]
+    hexes = layout["hexes"]
+    own = {v: b["kind"] for v, b in buildings.items() if b["owner"] == seat}
+    settlements = sum(kind == "SETTLEMENT" for kind in own.values())
+    cities = sum(kind in ("CITY", "METROPOLIS") for kind in own.values())
+    own_kind: dict[str, set[str]] = {"ROAD": set(), "SHIP": set()}
+    for e, r in routes.items():
+        if r["owner"] == seat and r["kind"] in own_kind:
+            own_kind[r["kind"]].add(e)
+    sides: dict[frozenset, list[str]] = {}
+    for tile in hexes.values():
+        vertices = tile["vertices"]
+        for a, b in zip(vertices, vertices[1:] + vertices[:1]):
+            sides.setdefault(frozenset((a, b)), []).append(tile["terrain"])
+    pirate = hexes.get(view.get("pirate_hex"), {}).get("vertices", [])
+    pirate_sides = {frozenset((a, b)) for a, b in zip(pirate, pirate[1:] + pirate[:1])}
+    allows: dict[str, set[str]] = {}
+    incident: dict[str, list[tuple[str, str]]] = {v: [] for v in layout["vertices"]}
+    for edge_id, edge in layout["edges"].items():
+        pair = frozenset((edge["a"], edge["b"]))
+        terrains = sides.get(pair, [])
+        kinds = set()
+        if any(t not in _WATER for t in terrains):
+            kinds.add("ROAD")
+        if (len(terrains) == 1 or any(t in _WATER for t in terrains)) and pair not in pirate_sides:
+            kinds.add("SHIP")
+        allows[edge_id] = kinds
+        incident.setdefault(edge["a"], []).append((edge_id, edge["b"]))
+        incident.setdefault(edge["b"], []).append((edge_id, edge["a"]))
+    land = {v for tile in hexes.values() if tile["terrain"] not in _WATER for v in tile["vertices"]}
+    own_routes = own_kind["ROAD"] | own_kind["SHIP"]
+
+    def open_site(v: str) -> bool:
+        return (v in land and v not in buildings
+                and not any(other in buildings for _, other in incident.get(v, ())))
+
+    def extends(v: str, kind: str) -> bool:
+        building = buildings.get(v)
+        if building:
+            return building["owner"] == seat
+        return any(e in own_kind[kind] for e, _ in incident.get(v, ()))
+
+    def buildable(edge_id: str, a: str, b: str, kind: str) -> bool:
+        return (edge_id not in routes and kind in allows[edge_id] and len(own_kind[kind]) < 15
+                and (extends(a, kind) or extends(b, kind)))
+
+    targets = []
+    if settlements and cities < view["scenario"].get("city_limit", 4):
+        targets.append(Target("city", COSTS["city"]))
+    open_sites = sorted(v for v in land if open_site(v)) if settlements < 5 else []
+    if any(e in own_routes for v in open_sites for e, _ in incident.get(v, ())):
+        targets.append(Target("settlement", COSTS["settlement"]))
+    elif open_sites:
+        one_away = [Target(name, cost) for kind, name, cost in (("ROAD", "road+settlement", _ROAD_SETTLEMENT),
+                                                                 ("SHIP", "ship+settlement", _SHIP_SETTLEMENT))
+                    if any(buildable(e, v, u, kind) for v in open_sites for e, u in incident.get(v, ()))]
+        targets += one_away
+        if not one_away:
+            for kind, name, cost in (("SHIP", "ship", _SHIP), ("ROAD", "road", COSTS["road"])):
+                if any(buildable(e, edge["a"], edge["b"], kind) for e, edge in layout["edges"].items()):
+                    targets.append(Target(name, cost))
+    if development_available:
+        targets.append(Target("development", COSTS["development"]))
+    return targets
+
+
 @dataclass(frozen=True)
 class Decision:
     accept: bool
@@ -207,11 +331,11 @@ class Decision:
 class _Context:
     """Per-observation constants: production, rates and the possible targets."""
 
-    def __init__(self, production, rates, targets, cap):
-        self.production, self.rates, self.targets, self.cap = production, rates, targets, cap
+    def __init__(self, production, rates, targets, cap, wild=0.0):
+        self.production, self.rates, self.targets, self.cap, self.wild = production, rates, targets, cap, wild
 
     def ranked(self, hand: dict[str, float]) -> list[tuple[int, int, Target]]:
-        rows = [(etb(hand, self.production, t.cost, self.rates, self.cap), _TARGET_ORDER.index(t.name), t)
+        rows = [(etb(hand, self.production, t.cost, self.rates, self.cap, self.wild), _TARGET_ORDER.index(t.name), t)
                 for t in self.targets]
         return sorted(rows, key=lambda row: row[:2])
 
@@ -246,13 +370,20 @@ class TurnsToBuildNegotiator:
     and, on ties, the fewest cards given.
     """
 
-    def __init__(self, *, cap: int = 40, threat_margin: int = 2, max_give: int = 2):
+    def __init__(self, *, cap: int = 40, threat_margin: int = 2, max_give: int = 2, seafarers: bool = False):
         if type(cap) is not int or cap < 1:
             raise ValueError("cap must be a positive integer")
         if type(max_give) is not int or max_give not in (1, 2):
             raise ValueError("max_give must be 1 or 2")
+        if type(seafarers) is not bool:
+            raise ValueError("seafarers must be a bool")
         self.cap, self.threat_margin, self.max_give = cap, threat_margin, max_give
+        self.seafarers = seafarers
         self.reset()
+
+    def supports(self, view: dict[str, Any]) -> bool:
+        """Base CATAN; with ``seafarers=True`` also Seafarers-only 3-4 player games (is_seafarers_supported)."""
+        return is_supported(view) or self.seafarers and is_seafarers_supported(view)
 
     def reset(self) -> None:
         self._last_event = -1
@@ -277,8 +408,11 @@ class TurnsToBuildNegotiator:
     # -- evaluation ----------------------------------------------------------
     def context(self, observation: dict[str, Any]) -> _Context:
         view = _view(observation)
-        if not is_supported(view):
-            raise UnsupportedGame("TurnsToBuildNegotiator supports base CATAN without expansions only")
+        seafarers = not is_supported(view)
+        if seafarers and not (self.seafarers and is_seafarers_supported(view)):
+            raise UnsupportedGame("TurnsToBuildNegotiator supports base CATAN without expansions only"
+                                  + (", and Seafarers-only 3-4 player games on native-supported maps"
+                                     if self.seafarers else ""))
         seat = view["you"]["id"]
         available = _remaining_development_upper(view, self.nonknight_plays) > 0
         hand = view["you"]["resources"]
@@ -289,6 +423,10 @@ class TurnsToBuildNegotiator:
                 and all(hand[r] >= n for r, n in COSTS["development"].items())
                 and not any(a["type"] == "buy_development" for a in templates)):
             available = False
+        if seafarers:  # same deck and the same public bound; gold is a wildcard, ships join the targets
+            return _Context(expected_production(view, seat), maritime_rates(view),
+                            seafarers_targets(view, seat, development_available=available), self.cap,
+                            gold_production(view, seat))
         return _Context(expected_production(view, seat), maritime_rates(view),
                         possible_targets(view, seat, development_available=available), self.cap)
 
@@ -427,10 +565,12 @@ class TradeWrapper:
 
     def choose_action(self, observation: dict[str, Any]) -> dict[str, Any]:
         view = _view(observation)
-        if not is_supported(view):
+        if not getattr(self.negotiator, "supports", is_supported)(view):
             if self.unsupported == "passthrough":
                 return self.base.choose_action(observation)
-            raise UnsupportedGame("TradeWrapper supports base CATAN without expansions only")
+            raise UnsupportedGame("TradeWrapper supports base CATAN without expansions only"
+                                  + (", and Seafarers-only games its negotiator opts into"
+                                     if getattr(self.negotiator, "seafarers", False) else ""))
         self._sync(observation)
         self.negotiator.observe(observation)
         me = view["you"]["id"]
@@ -463,13 +603,16 @@ class TradeWrapper:
             offer = self.negotiator.propose(observation, exclude=frozenset(self._offered))
             if offer is not None:
                 _validate_offer(offer, view["you"]["resources"])
-                key = offer_key(offer["give"], offer["receive"])
+                to = offer.get("to", "all")   # optional single recipient; the no-repeat key then includes it
+                if to != "all" and {"type": "propose_trade", "to": to} not in templates:
+                    raise ValueError(f"negotiator addressed an offer to an invalid seat: {offer!r}")
+                key = offer_key(offer["give"], offer["receive"]) + (() if to == "all" else (to,))
                 if key in self._offered:  # defensive: a negotiator must honour ``exclude``
                     raise RuntimeError("negotiator repeated an offer within the same turn")
                 self._offered.add(key)
                 self._offers += 1
                 self.stats["offers"] += 1
-                return {"type": "propose_trade", "to": "all",
+                return {"type": "propose_trade", "to": to,
                         "give": dict(offer["give"]), "receive": dict(offer["receive"])}
             self._closed = True
         if view["phase"] == "action" and view["current_player"] == me and observation.get("actor") == me:
@@ -482,3 +625,13 @@ def trader_factory(seed: int) -> TradeWrapper:
     """Builder base policy wrapped with the default negotiator (headless ``module:factory``)."""
     from .builder import builder_factory  # optional base policy; imported lazily
     return TradeWrapper(builder_factory(seed), TurnsToBuildNegotiator())
+
+
+def seafarers_trader(seed: int) -> TradeWrapper:
+    """The Seafarers room Builder wrapped with the Seafarers-enabled negotiator (headless ``module:factory``).
+
+    The base is ``expansion_builder.seafarers_explore`` (marginal routes + fog exploration at EXPLORE_WEIGHT),
+    the same policy ``builder_models.playable_builder`` returns for Seafarers-only rooms. Fails loudly on C&K,
+    Greater Catan and 5-6 player games."""
+    from .expansion_builder import seafarers_explore
+    return TradeWrapper(seafarers_explore(seed), TurnsToBuildNegotiator(seafarers=True))

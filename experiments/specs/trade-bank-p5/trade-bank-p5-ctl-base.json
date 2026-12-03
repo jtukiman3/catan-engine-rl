@@ -1,0 +1,34 @@
+{
+  "name": "trade-bank-p5-ctl-base",
+  "question": "Pre-registered in docs/benchmarks/trade-bank-2026-12-02.md, section M2 Phase 5 pre-registration before running. Control: four TTB traders. The primary verdict is the candidate's own VP at round 15 paired against the same control seat, pooled over Base, New Shores, and Four Islands: PASS requires a non-negative mean and 95% CI lower bound >= -0.05; IMPROVES requires the lower bound > 0. Win rate, trades per game, per-trade gain split, and strongest-opponent VP are secondary.",
+  "primary_metric": "win_rate_excess",
+  "rules": {
+    "scenario": "base",
+    "players": 4,
+    "cities_knights": false,
+    "target_vp": null,
+    "domestic_trade": true,
+    "turn_rule": "paired",
+    "max_steps": 5000
+  },
+  "boards": {
+    "mode": "random",
+    "count": 250,
+    "seed": 2026120350
+  },
+  "dice_per_board": 1,
+  "lineup": [
+    "catan_engine.trader:trader_factory",
+    "catan_engine.trader:trader_factory",
+    "catan_engine.trader:trader_factory",
+    "catan_engine.trader:trader_factory"
+  ],
+  "seating": "all_rotations",
+  "backend": "python",
+  "workers": 2,
+  "record": {
+    "replays": true,
+    "decision_timing": false
+  },
+  "artifacts": []
+}

@@ -1,0 +1,34 @@
+{
+  "name": "trade-theories-c-base-t1l10-4c",
+  "question": "Pre-registered in docs/benchmarks/trade-theories-2026-12-02.md before running (branch trade-theories). Stage c (ecosystem): 4 candidates (t1l10); control = 4 TTB (ctl, first 100 boards). Primary metrics are the pre-registered game-dynamics metrics (pace, build tempo, efficiency, who gains from each trade, game shape; per seat, split candidate / trade partners / non-partners, paired against the same seat in the control on the same board and dice; scripts/analyze_trade_theories.py). Win-rate change vs the same seat in control (board-clustered bootstrap 95%) is secondary. No default change from this run.",
+  "primary_metric": "win_rate_excess",
+  "rules": {
+    "scenario": "base",
+    "players": 4,
+    "cities_knights": false,
+    "target_vp": null,
+    "domestic_trade": true,
+    "turn_rule": "paired",
+    "max_steps": 5000
+  },
+  "boards": {
+    "mode": "random",
+    "count": 100,
+    "seed": 2026120240
+  },
+  "dice_per_board": 1,
+  "lineup": [
+    "catan_engine.trade_theories:base_t1l10",
+    "catan_engine.trade_theories:base_t1l10",
+    "catan_engine.trade_theories:base_t1l10",
+    "catan_engine.trade_theories:base_t1l10"
+  ],
+  "seating": "all_rotations",
+  "backend": "python",
+  "workers": 2,
+  "record": {
+    "replays": true,
+    "decision_timing": false
+  },
+  "artifacts": []
+}

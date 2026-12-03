@@ -1,0 +1,174 @@
+{
+  "ns": {
+    "trader": {
+      "win_rate": [
+        0.29,
+        0.277,
+        0.303
+      ],
+      "control_same_seats": 0.25,
+      "change": [
+        0.04,
+        0.027,
+        0.053
+      ],
+      "seat_games": 2000
+    },
+    "nontrader": {
+      "win_rate": [
+        0.21,
+        0.197,
+        0.223
+      ],
+      "control_same_seats": 0.25,
+      "change": [
+        -0.04,
+        -0.053,
+        -0.027
+      ],
+      "seat_games": 2000
+    },
+    "incomplete_2t_pairs_excluded": 0,
+    "2t": {
+      "games": 1000,
+      "truncated": 0,
+      "errors": 0,
+      "mean_turns": 102.502,
+      "mean_steps": 600.218,
+      "proposals_per_game": 46.042,
+      "trades_per_game": 4.912,
+      "acceptance_rate": 0.10668520046913688,
+      "cards_moved_per_game": 10.211,
+      "accepted_by_pair": {
+        "T-T": 4912
+      },
+      "max_offers_one_turn": 2,
+      "games_with_trade": 987
+    },
+    "ctl": {
+      "games": 250,
+      "truncated": 0,
+      "errors": 0,
+      "mean_turns": 105.524,
+      "mean_steps": 428.784,
+      "proposals_per_game": 0.0,
+      "trades_per_game": 0.0,
+      "acceptance_rate": null,
+      "cards_moved_per_game": 0.0,
+      "accepted_by_pair": {},
+      "max_offers_one_turn": 0,
+      "games_with_trade": 0
+    },
+    "4t": {
+      "games": 250,
+      "truncated": 0,
+      "errors": 0,
+      "mean_turns": 95.228,
+      "mean_steps": 705.708,
+      "proposals_per_game": 81.52,
+      "trades_per_game": 20.04,
+      "acceptance_rate": 0.24582924435721296,
+      "cards_moved_per_game": 41.508,
+      "accepted_by_pair": {
+        "T-T": 5010
+      },
+      "max_offers_one_turn": 2,
+      "games_with_trade": 250
+    }
+  },
+  "fi": {
+    "trader": {
+      "win_rate": [
+        0.28,
+        0.2665,
+        0.2935
+      ],
+      "control_same_seats": 0.25,
+      "change": [
+        0.03,
+        0.0165,
+        0.0435
+      ],
+      "seat_games": 2000
+    },
+    "nontrader": {
+      "win_rate": [
+        0.22,
+        0.2065,
+        0.2335
+      ],
+      "control_same_seats": 0.25,
+      "change": [
+        -0.03,
+        -0.0435,
+        -0.0165
+      ],
+      "seat_games": 2000
+    },
+    "incomplete_2t_pairs_excluded": 0,
+    "2t": {
+      "games": 1000,
+      "truncated": 0,
+      "errors": 0,
+      "mean_turns": 101.292,
+      "mean_steps": 589.457,
+      "proposals_per_game": 49.413,
+      "trades_per_game": 5.012,
+      "acceptance_rate": 0.10143079756339425,
+      "cards_moved_per_game": 10.414,
+      "accepted_by_pair": {
+        "T-T": 5012
+      },
+      "max_offers_one_turn": 2,
+      "games_with_trade": 991
+    },
+    "ctl": {
+      "games": 250,
+      "truncated": 0,
+      "errors": 0,
+      "mean_turns": 105.564,
+      "mean_steps": 409.284,
+      "proposals_per_game": 0.0,
+      "trades_per_game": 0.0,
+      "acceptance_rate": null,
+      "cards_moved_per_game": 0.0,
+      "accepted_by_pair": {},
+      "max_offers_one_turn": 0,
+      "games_with_trade": 0
+    },
+    "4t": {
+      "games": 250,
+      "truncated": 0,
+      "errors": 0,
+      "mean_turns": 94.308,
+      "mean_steps": 700.38,
+      "proposals_per_game": 85.576,
+      "trades_per_game": 20.236,
+      "acceptance_rate": 0.2364681686454146,
+      "cards_moved_per_game": 41.852,
+      "accepted_by_pair": {
+        "T-T": 5059
+      },
+      "max_offers_one_turn": 2,
+      "games_with_trade": 250
+    }
+  },
+  "pooled": {
+    "trader": {
+      "change": [
+        0.035,
+        0.0255,
+        0.0445
+      ],
+      "seat_games": 4000
+    },
+    "nontrader": {
+      "change": [
+        -0.035,
+        -0.0445,
+        -0.0255
+      ],
+      "seat_games": 4000
+    }
+  }
+}
