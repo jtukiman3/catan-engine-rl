@@ -361,7 +361,9 @@ class RustPlayableGame(RustGame):
                 if all(action.get(k)==v for k,v in template.items() if k not in {"count","ratio"}):
                     action={**template, **action}
                     break
-        return super().act(player,action,step)
+        event = super().act(player,action,step)
+        self._last_event = event
+        return event
 
     def bot_observation(self,player):
         view=self.agent_view(player)

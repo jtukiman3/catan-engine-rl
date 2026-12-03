@@ -454,6 +454,32 @@ class SeafarersGame:
                           "maritime_trade": 2, "move_ship": 1, "end_turn": 14}.get(action["type"], 1)
                 weighted.extend([action] * weight)
             action = self.rng.choice(weighted)
+        elif self.phase == "trade_response" and self.pending_trade:
+            trade = self.pending_trade
+            if self._can_cancel_trade(player_id):
+                responses = trade.get("responses") or {}
+                accepted = [a for a in actions if a["type"] == "confirm_trade"
+                            and (responses.get(a["player"]) or {}).get("status") == "accepted"]
+                if accepted:
+                    action = self.rng.choice(accepted)
+                else:
+                    fair = []
+                    for a in actions:
+                        if a["type"] != "confirm_trade":
+                            continue
+                        terms = self._trade_terms(a["player"])
+                        if terms is None:
+                            continue
+                        give, receive = terms
+                        if (sum(receive.values()) >= sum(give.values())
+                                and any(self._material_hand(player, m) == 0 for m, n in receive.items() if n > 0)):
+                            fair.append(a)
+                    action = self.rng.choice(fair) if fair else {"type": "cancel_trade", "id": trade["id"]}
+            elif sum(trade["receive"].values()) > sum(trade["give"].values()):
+                # Never coin-flip accept lopsided offers demanding more cards than offered.
+                action = next((a for a in actions if a["type"] == "reject_trade"), self.rng.choice(actions))
+            else:
+                action = self.rng.choice(actions)
         else:
             action = self.rng.choice(actions)
         # Parameterized bot actions are completed here.
@@ -473,11 +499,12 @@ class SeafarersGame:
             action["cards"] = dict(Counter(chosen))
         elif action["type"] == "propose_trade":
             mine = [r for r in RESOURCES if player.resources[r]]
-            partners = ([p for p in self.players if p.id != player_id] if action["to"] == "all"
-                        else [self.players[action["to"]]])
-            theirs = [r for r in RESOURCES if r not in mine and any(p.resources[r] for p in partners)]
+            # Use public bank/supply counts only (never peek at private opponent hands).
+            theirs = [r for r in RESOURCES if r not in mine
+                      and self.bank[r] + player.resources[r] < self.resource_supply]
             if not mine or not theirs:
-                action = {"type": "end_turn"}
+                non_trade = [a for a in weighted if a["type"] != "propose_trade"]
+                action = self.rng.choice(non_trade) if non_trade else {"type": "end_turn"}
             else:
                 action["give"] = {self.rng.choice(mine).name: 1}
                 action["receive"] = {self.rng.choice(theirs).name: 1}

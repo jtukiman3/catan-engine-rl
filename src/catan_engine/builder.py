@@ -98,6 +98,15 @@ class _PositionPolicy:
         rejection = next((a for a in actions if a["type"] == "reject_trade"), None)
         if rejection is not None:
             return dict(rejection)
+        cancel = next((a for a in actions if a["type"] == "cancel_trade"), None)
+        if cancel is not None:
+            pending = observation["view"].get("pending_trade") or {}
+            accepted = {r["player"] for r in (pending.get("responses") or ()) if r.get("status") == "accepted"}
+            confirms = [a for a in actions if a["type"] == "confirm_trade" and a.get("player") in accepted]
+            if confirms:
+                scores = position.scores()
+                return dict(min(confirms, key=lambda a: (scores[a["player"]], a["player"])))
+            return dict(cancel)
         if len(actions) == 1 and first["type"] in {"roll", "end_turn", "finish_road_building"}:
             return dict(first)
         ranked = []

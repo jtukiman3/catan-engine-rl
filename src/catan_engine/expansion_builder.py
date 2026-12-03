@@ -249,18 +249,27 @@ class ExpansionBuilder:
         if kind in ('discard', 'choose_gold') or kind == 'progress_choice' and 'count' in action:
             source = dict(context.hand if kind == 'discard' else context.view['bank'] if kind == 'choose_gold'
                           else context.view['progress_choice']['cards'])
+            losing = kind == 'discard' or (kind == 'progress_choice' and action.get('choice') in ('discard', 'give'))
             chosen = []
             for _ in range(action['count']):
                 options = [r for r, n in source.items() if n > 0]
                 if not options:
                     raise ValueError('insufficient visible supply for mandatory choice')
-                # Keep scarce building ingredients, take scarce ones when receiving.
-                if kind == 'discard' and need_discard:  # keep what the targets need; source is the hand left
+                # Keep scarce building ingredients when losing cards; take needed/scarce ones when receiving.
+                if losing and need_discard:  # keep what the targets need; source is the hand left
                     resource = max(options, key=lambda r: (context.target_value({**source, r: source[r] - 1}),
                                                            source[r]))
+                elif losing:
+                    resource = max(options, key=lambda r: source[r])
+                elif context.need_aqueduct:
+                    after_hand = dict(context.hand)
+                    for prev in chosen:
+                        after_hand[prev] = after_hand.get(prev, 0) + 1
+                    resource = max(options, key=lambda r: (
+                        context.target_value({**after_hand, r: after_hand.get(r, 0) + 1}),
+                        -after_hand.get(r, 0)))
                 else:
-                    resource = max(options, key=lambda r: context.hand.get(r, 0)) if kind == 'discard' else min(
-                        options, key=lambda r: context.hand.get(r, 0) + chosen.count(r))
+                    resource = min(options, key=lambda r: context.hand.get(r, 0) + chosen.count(r))
                 source[resource] -= 1
                 chosen.append(resource)
             action['cards' if kind == 'progress_choice' else 'resources'] = chosen if kind == 'choose_gold' else dict(Counter(chosen))
@@ -507,10 +516,25 @@ class _Context:
                     self.fog_hexes.setdefault(x, set()).add(hid)
             self.p_land, self.fog_pips = self.fog_odds()
 
+    def _term_values(self, hand):
+        return [utility / (sum(max(0, n - hand.get(r, 0)) for r, n in cost.items()) + 1)
+                for _, cost, utility in self.targets]
+
     def target_value(self, hand):
-        """Best purchase target's utility / (missing cards + 1) for ``hand`` (maritime_trade's valuation)."""
-        return max((utility / (sum(max(0, n - hand.get(r, 0)) for r, n in cost.items()) + 1)
-                    for _, cost, utility in self.targets), default=0.0)
+        """Portfolio progress of ``hand`` toward ``self.targets``.
+
+        When ``hand`` adds cards over ``self.hand`` (Aqueduct, Treasure, Gold, Master Merchant), already-funded
+        targets in ``self.hand`` have zero gain and never mask unfunded targets. Secondary progress breaks ties
+        so discards do not dump scarce secondary commodities for free.
+        """
+        if not self.targets:
+            return 0.0
+        now = self._term_values(hand)
+        if sum(hand.values()) > sum(self.hand.values()):
+            base = self._term_values(self.hand)
+            gains = [after - before for after, before in zip(now, base)]
+            return max(base, default=0.0) + max(gains, default=0.0) + 0.05 * sum(gains)
+        return max(now, default=0.0) + 0.15 * sum(now)
 
     def _threat_need(self, distance):
         """Active strength this seat must add to keep its cities in an attack at most ``distance`` ship steps
@@ -1148,6 +1172,28 @@ class _Context:
         if t == 'buy_development':
             return w['card']
         if t == 'play_development':
+            card = a.get('card')
+            if card == 'MONOPOLY':
+                r = a['resource']
+                supply = v.get('supply', {}).get('resources', 19)
+                held = max(0, supply - v['bank'][r] - v['you']['resources'][r])
+                rival_cards = sum(p['public_hand_count'] for p in v['players'] if p['id'] != self.seat)
+                take = min(held, rival_cards)
+                if take == 0:
+                    return -1.0
+                short = max((max(0, cost.get(r, 0) - self.hand.get(r, 0)) for _, cost, _ in self.targets), default=0)
+                return w['card'] + min(take, short) + 0.25 * max(0, take - short)
+            if card == 'YEAR_OF_PLENTY':
+                after = dict(self.hand)
+                for r in a['resources']:
+                    after[r] = after.get(r, 0) + 1
+                return w['card'] + (self.target_value(after) - self.target_value(self.hand))
+            if card == 'KNIGHT':
+                robber_verts = self.hexes.get(v.get('robber_hex'), {}).get('vertices', ())
+                robbed = any(x in self.own for x in robber_verts)
+                return w['card'] + (1.0 if robbed else 0.1)
+            if card == 'ROAD_BUILDING':
+                return w['card'] + (0.5 if self.sites else 0.0)
             return w['card']
         if t == 'play_progress':
             if self.card_policy == 'flat':
@@ -1182,12 +1228,22 @@ class _Context:
             return v['players'][a['victim']]['score']
         if t == 'move_number_token':
             # Cards per roll the token moves: own buildings count +1 (cities 2), rivals' -0.5.
+            # When a route first reaches new land, count an open own-connected corner on destination_hex as +1.25.
             def stake(hid):
-                return sum((1 if b['owner'] == self.seat else -0.5) * (1 if b['kind'] == 'SETTLEMENT' else 2)
-                           for x, b in self.buildings.items() if x in self.hexes[hid]['vertices'])
+                own_net = sum((1 if b['owner'] == self.seat else -0.5) * (1 if b['kind'] == 'SETTLEMENT' else 2)
+                              for x, b in self.buildings.items() if x in self.hexes[hid]['vertices'])
+                if hid == a['destination_hex'] and own_net <= 0:
+                    if any(x in self.sites and x in self.connected for x in self.hexes[hid]['vertices']):
+                        own_net += 1.25
+                return own_net
             return (6 - abs(7 - a['number'])) * (stake(a['destination_hex']) - stake(a['hex']))
         if t in ('reject_trade', 'cancel_trade'):
             return 0
+        if t == 'confirm_trade':
+            responses = {r['player']: r['status'] for r in (v.get('pending_trade') or {}).get('responses', ())}
+            if responses.get(a.get('player')) == 'accepted':
+                return 0.2 - 0.01 * _visible(v['players'][a['player']])
+            return -1.0
         if t == 'choose_treasure':
             # The Treasure Islands' grain/wool/brick treasure: the resource that best advances the targets.
             r = a['resource']

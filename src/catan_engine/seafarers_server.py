@@ -14,10 +14,12 @@ from pathlib import Path
 from typing import Any
 from urllib.parse import parse_qs, urlparse
 
-from .seafarers import SeafarersGame
+from .rl import _facts_snapshot
+from .seafarers import SeafarersGame, SeafarersGame as _RealSeafarersGame
 from .seafarers_maps import (NATIVE_UNSUPPORTED_SCENARIOS, SCENARIO_METADATA, SEAFARERS_ONLY_SCENARIOS,
                              supports_random_board, supports_random_desert)
 from .seafarers_logging import action_description
+from .visibility import filter_event, transition_facts
 from .seafarers_testing import edit_position, prepare_play, integer
 from .seafarers_snapshot import export_snapshot, import_snapshot
 from .builder import BuildPolicy
@@ -191,11 +193,37 @@ class Room:
         self.events.append({"revision": self.revision, "message": message, **details})
         self.events = self.events[-160:]
 
+    def _record_public_event(self, facts: dict[str, Any] | None, action: dict[str, Any] | None) -> None:
+        if facts is not None:
+            public_ev = filter_event(facts, None)
+        elif action and action.get("type") == "play_development":
+            public_ev = {"step": self.revision, "action": dict(action)}
+        else:
+            return
+        dev_plays = [e for e in self._builder_events
+                     if (e.get("action") or {}).get("type") == "play_development"]
+        recent = [e for e in self._builder_events
+                  if (e.get("action") or {}).get("type") != "play_development"][-63:]
+        if (public_ev.get("action") or {}).get("type") == "play_development":
+            self._builder_events = [*dev_plays, *recent, public_ev]
+        else:
+            self._builder_events = [*dev_plays, *recent, public_ev]
+
+    def _step_with_facts(self, game: Any, player: int, action: dict[str, Any], step: int) -> dict[str, Any] | None:
+        if isinstance(game, _RealSeafarersGame):
+            snap = _facts_snapshot(game)
+            game.act(player, action)
+            return transition_facts(snap, game, player, action, step)
+        if hasattr(game, "native"):
+            return game.act(player, action, step)
+        game.act(player, action)
+        return None
+
     def _action_event(self, message: str, player: int, before: dict[str, Any],
-                      action: dict[str, Any] | None, after: dict[str, Any], *, chosen_dice: bool = False) -> None:
+                      action: dict[str, Any] | None, after: dict[str, Any], *,
+                      chosen_dice: bool = False, facts: dict[str, Any] | None = None) -> None:
         self.stats.record(self, player, action, chosen_dice=chosen_dice)
-        if action and action.get("type") == "play_development":
-            self._builder_events.append({"step": self.revision, "action": dict(action)})
+        self._record_public_event(facts, action)
         description = action_description(before, action, after)
         if chosen_dice:
             description["details"].insert(0, "Dice chosen in test mode.")
@@ -467,11 +495,11 @@ class Room:
             elif self.seats[seat] and self.seats[seat]["bot"]:
                 raise PermissionError("bot seats cannot submit human actions")
             before = self.game.view(seat)
-            self.game.act(seat, action)
+            facts = self._step_with_facts(self.game, seat, action, self.revision + 1)
             self.revision += 1
             kind = action.get("type", "action") if isinstance(action, dict) else "action"
             self._action_event(f"{self.seats[seat]['name']} chose {str(kind).replace('_', ' ')}",
-                               seat, before, action, self.game.view(seat))
+                               seat, before, action, self.game.view(seat), facts=facts)
             self._pump_bots()
 
     def _acting_players(self) -> list[int]:
@@ -512,6 +540,7 @@ class Room:
                 self._start_jev(player, single_step=not chain)
                 break
             before = self.game.view(player)
+            facts = None
             policy_name = self.seats[player].get("bot_policy")
             if policy_name in ("builder", "builder-tuned", "builder-classic", "lookahead", "mcts"):
                 policies = self._mcts_policies if policy_name == "mcts" else self._builder_policies
@@ -535,7 +564,7 @@ class Room:
                         candidate = self.game
                     else:
                         candidate = deepcopy(self.game)
-                    candidate.act(player, action)
+                    facts = self._step_with_facts(candidate, player, action, self.revision + 1)
                 except Exception:
                     policies.pop(player, None)
                     label = BOT_LABELS[policy_name]
@@ -546,7 +575,10 @@ class Room:
                     break
                 self.game = candidate
             else:
+                snap = _facts_snapshot(self.game) if isinstance(self.game, _RealSeafarersGame) else None
                 action = self.stats.bot_step(self.game, player)
+                facts = (transition_facts(snap, self.game, player, action, self.revision + 1)
+                         if snap is not None else getattr(self.game, "_last_event", None))
             after = self.game.view(player)
             if after == before:
                 # The move was applied even though this seat's view did not change.
@@ -555,7 +587,7 @@ class Room:
                 break
             self.revision += 1
             count += 1
-            self._action_event(f"{self.seats[player]['name']} moved", player, before, action, after)
+            self._action_event(f"{self.seats[player]['name']} moved", player, before, action, after, facts=facts)
             # A stepped bot may create an offer on the final iteration too.
             self._auto_decline_trades()
         if chain and count == limit and any(
@@ -603,11 +635,11 @@ class Room:
                     # Validate transactionally so a malformed external choice
                     # can never leave the live table partially mutated.
                     candidate = deepcopy(self.game)
-                    candidate.act(player, action)
+                    facts = self._step_with_facts(candidate, player, action, self.revision + 1)
                     self.game = candidate
                     self.revision += 1
                     self._action_event(f"{self.seats[player]['name']} moved", player, before, action,
-                                       self.game.view(player))
+                                       self.game.view(player), facts=facts)
                     self._auto_decline_trades()
                 except OSError:
                     raise
@@ -634,10 +666,10 @@ class Room:
                     and player != self.game.current_player):
                 before = self.game.view(player)
                 action = {"type": "reject_trade", "id": trade["id"]}
-                self.game.act(player, action)
+                facts = self._step_with_facts(self.game, player, action, self.revision + 1)
                 self.revision += 1
                 self._action_event(f"{seat['name']} automatically declined a trade", player,
-                                   before, action, self.game.view(player))
+                                   before, action, self.game.view(player), facts=facts)
                 self.events[-1]["details"].append("Auto-decline on other players’ turns is enabled.")
 
     def _cancel_bot_timer(self) -> None:

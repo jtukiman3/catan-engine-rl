@@ -12,7 +12,7 @@ from .seafarers import SeafarersGame
 def immediate_win(observation):
     v = observation['view']
     seat = v['you']['id']
-    if (v['phase'] != 'action' or v['current_player'] != seat
+    if (v['phase'] not in ('action', 'roll') or v['current_player'] != seat
             or (v.get('special_build') or {}).get('is_special')):
         return None
     score = v['players'][seat]['score']  # Includes this player's private VP cards.
@@ -38,6 +38,12 @@ def immediate_win(observation):
             level = v['you']['improvements'][track] + 1
             holder = next((buildings[x].owner for x, t in v.get('metropolis_tracks', {}).items() if t == track), None)
             if level >= 4 and holder != seat and (holder is None or level > v['players'][holder]['improvements'][track]):
+                gain = 2
+        elif kind == 'play_development' and action.get('card') == 'KNIGHT':
+            me = v['players'][seat]
+            after_knights = me.get('played_knights', 0) + 1
+            best_other = max((p.get('played_knights', 0) for p in v['players'] if p['id'] != seat), default=0)
+            if not me.get('has_largest_army') and after_knights >= 3 and after_knights > best_other:
                 gain = 2
         elif kind != 'build_route':
             continue
