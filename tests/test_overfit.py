@@ -293,8 +293,14 @@ def test_audit_specs_are_valid_fresh_holdouts():
     found = dict(overfit.audit_specs(sea, candidate="catan_engine.expansion_builder:seafarers_explore",
                                      opponents=[], used_seeds=set()))
     assert {"map:four-islands", "map:fog-islands", "map:oceania", "map:through-the-desert"} <= set(found)
-    assert found["map:four-islands"]["boards"]["mode"] == "random"
-    assert found["map:fog-islands"]["boards"]["mode"] == "scenario"
+    assert all(found[f"map:{m}"]["boards"]["mode"] == "random"
+               for m in ("four-islands", "fog-islands", "oceania", "through-the-desert"))
+    gc = _spec("gc", 1, lineup=("catan_engine.expansion_builder:seafarers_explore",) * 2 + (BASE,) * 2,
+               scenario="greater-catan")
+    gc["backend"] = "python"
+    gc_holdout = dict(overfit.audit_specs(gc, candidate="catan_engine.expansion_builder:seafarers_explore",
+                                          opponents=[], used_seeds=set()))
+    assert gc_holdout["holdout_boards"]["boards"]["mode"] == "scenario"
 
 
 # ---------------------------------------------------------------------------

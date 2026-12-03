@@ -19,6 +19,8 @@ catan-seafarers = "catan_engine.seafarers_server:main"
 research = ["numpy>=2", "torch>=2.9"]
 # catan_engine.initial_placement_fit (opening-priority model fits).
 analysis = ["numpy>=2", "pandas>=2", "matplotlib>=3.8"]
+# catan_engine.compression (numpy + scipy) and scripts/compression_baselines.py (state-compression M1a).
+compression = ["numpy>=2", "scipy>=1.11", "scikit-learn>=1.5"]
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/catan_engine"]
