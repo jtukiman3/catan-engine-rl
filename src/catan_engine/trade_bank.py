@@ -43,8 +43,8 @@ from typing import Any
 from .counterfactual import Diverged, _setup, reseed
 from .trader import TradeWrapper, TurnsToBuildNegotiator, _view, offer_key
 from .trade_theories import HandTracker, TheoryNegotiator, scalar
-from .trade_rules import (PointView, RaceValuer, RuleContext, enumerate_swaps, generous_candidates, norm,
-                          phase_of, proposer_rules, ttb_candidates)
+from .trade_rules import (PointView, RaceValuer, RuleContext, norm, phase_of, proposal_offer_pool,
+                          select_proposal_offers, ttb_candidates)
 
 RUNS_ROOT = Path("/home/meta_arcuz/code/catan/work/trade-theories-20261202/runs")
 MAP_RUNS = {
@@ -422,11 +422,8 @@ def build_point(task: dict, c: dict, decisions: list[dict], layout: dict, seafar
         return base
 
     # proposal point
-    hand = pv.hand(seat)
-    cands, target_obj, distance = ttb_candidates(pv)
-    pool = enumerate_swaps(hand)
-    if target_obj is not None and distance >= 3:
-        pool += [o for o in generous_candidates(pv, target_obj) if offer_key(*o) not in {offer_key(*p) for p in pool}]
+    cands, _, _ = ttb_candidates(pv)
+    pool = proposal_offer_pool(pv)
     acceptors: dict[tuple, list[int]] = {}
 
     def acc(give, receive):
@@ -441,28 +438,12 @@ def build_point(task: dict, c: dict, decisions: list[dict], layout: dict, seafar
             return a[0] if a else None
         return to if to in a else None
 
-    rules = proposer_rules()
-    choices = {name: rule.choose(rctx, pool) for name, rule in rules.items()}
-    offers: list[tuple[dict, dict]] = []
+    offers, choices = select_proposal_offers(rctx, pool, lambda give, receive: bool(acc(give, receive)),
+                                             TOP_OTHER_OFFERS)
     priority: list[tuple] = []   # (offer, to) whose outcomes must be labelled first
-
-    def add_offer(o):
-        if offer_key(*o) not in {offer_key(*x) for x in offers}:
-            offers.append(({r: k for r, k in o[0].items() if k}, {r: k for r, k in o[1].items() if k}))
-
     for name, choice in choices.items():
         if choice is not None:
-            add_offer(choice[:2])
             priority.append((offer_key(*choice[:2]), choice[2]))
-    acceptable = [o for o in pool if acc(*o)]
-    acceptable.sort(key=lambda o: (-rctx.mine(*o), sum(o[0].values()), offer_key(*o)))
-    extra = 0
-    for o in acceptable:
-        if extra >= TOP_OTHER_OFFERS:
-            break
-        if offer_key(*o) not in {offer_key(*x) for x in offers}:
-            add_offer(o)
-            extra += 1
     if not any(acc(*o) for o in offers):
         return None   # every alternative is "no trade": not a choice
     branches = [{"id": "none"}]

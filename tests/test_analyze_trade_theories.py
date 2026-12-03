@@ -13,6 +13,7 @@ _spec.loader.exec_module(at)
 
 TTB = "catan_engine.trader:trader_factory"
 CAND = "catan_engine.trade_theories:base_t1l10"
+P5 = "catan_engine.trade_bank_live:base_lridge"
 
 
 def seat_stats(vp, *, offers=(0, 0), responses=(0, 0)):
@@ -105,3 +106,14 @@ def test_partial_runs_are_skipped_and_listed(tmp_path):
     for name in ("trade-theories-ctl-ns", "trade-theories-r1-base-t1l10", "trade-theories-d-base-ttb"):
         (specs / f"{name}.json").write_text("{}")
     assert at.expected_skips(specs, tmp_path, ["r1"], ["base", "ns"]) == {"trade-theories-ctl-ns": "missing"}
+
+
+def test_phase5_candidate_detection_and_verdict_thresholds():
+    r = row([P5, TTB, TTB, TTB], [10, 7, 6, 5])
+    assert at.candidate_seats(r, r["seats"], "trade-bank-p5") == [0]
+    base = {"candidate.vp_r15.change": {"mean": 0.01, "ci": [-0.05, 0.08]}}
+    assert at.p5_verdict(base)["primary"] == "PASS"
+    base["candidate.vp_r15.change"] = {"mean": 0.04, "ci": [0.001, 0.08]}
+    assert at.p5_verdict(base)["primary"] == "IMPROVES"
+    base["candidate.vp_r15.change"] = {"mean": 0.02, "ci": [-0.051, 0.08]}
+    assert at.p5_verdict(base)["primary"] == "FAIL"

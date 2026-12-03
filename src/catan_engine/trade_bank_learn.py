@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import argparse
 import hashlib
+import json
 import math
 import time
 from collections import defaultdict
@@ -32,6 +33,27 @@ INTERACTION_NAMES = [f"{name}_x_phase_{phase}"
                      for name in ("static_dv_self", "static_dv_partner", "static_dv_nonparties")
                      for phase in PHASES]
 DESIGN_FEATURE_NAMES = BASE_FEATURE_NAMES + INTERACTION_NAMES
+# These columns are differences from an omniscient afterstate value model. They need hidden hands and
+# therefore cannot be reconstructed by a live deciding seat; every remaining column comes from PointView,
+# the public map/kind/phase, or the offer itself.
+PUBLIC_FEATURE_NAMES = [name for name in DESIGN_FEATURE_NAMES if not name.startswith("static_dv_")]
+
+
+def feature_names(feature_set: str = "all") -> list[str]:
+    if feature_set == "all":
+        return list(DESIGN_FEATURE_NAMES)
+    if feature_set == "public":
+        return list(PUBLIC_FEATURE_NAMES)
+    raise ValueError(f"unknown feature set {feature_set!r}")
+
+
+def select_features(X: np.ndarray, feature_set: str = "all") -> np.ndarray:
+    """Project full design rows onto a named feature set, preserving column order."""
+    if feature_set == "all":
+        return np.asarray(X)
+    wanted = set(feature_names(feature_set))
+    indices = [i for i, name in enumerate(DESIGN_FEATURE_NAMES) if name in wanted]
+    return np.asarray(X)[..., indices]
 
 
 def decision_features(blob: bytes, point: dict, branch: dict) -> np.ndarray:
@@ -157,9 +179,9 @@ def choose_ridge_lambda(X: np.ndarray, y: np.ndarray, groups) -> float:
     return float(RIDGE_LAMBDAS[int(np.argmin(losses))])
 
 
-def _network(width: int):
+def _network(width: int, n_features: int = len(DESIGN_FEATURE_NAMES)):
     import torch
-    return torch.nn.Sequential(torch.nn.Linear(len(DESIGN_FEATURE_NAMES), width), torch.nn.ReLU(),
+    return torch.nn.Sequential(torch.nn.Linear(n_features, width), torch.nn.ReLU(),
                                torch.nn.Linear(width, 1))
 
 
@@ -167,7 +189,7 @@ def _run_network(X, y, *, epochs: int, seed: int, mean, scale, validation=None):
     import torch
     torch.set_num_threads(1)
     torch.manual_seed(seed)
-    net = _network(32)
+    net = _network(32, X.shape[1])
     optimizer = torch.optim.Adam(net.parameters(), lr=3e-3, weight_decay=1e-3)
     z = torch.tensor((X - mean) / scale, dtype=torch.float32)
     target = torch.tensor(y[:, None], dtype=torch.float32)
@@ -214,9 +236,10 @@ def fit_mlp(X: np.ndarray, y: np.ndarray, groups, seed: int = 0) -> dict:
 
 def predict_mlp(model: dict, X: np.ndarray) -> np.ndarray:
     import torch
-    net = _network(32); net.load_state_dict(model["state"]); net.eval()
+    X = np.asarray(X, np.float32)
+    net = _network(32, X.shape[1]); net.load_state_dict(model["state"]); net.eval()
     with torch.no_grad():
-        z = (np.asarray(X, np.float32) - model["mean"]) / model["scale"]
+        z = (X - model["mean"]) / model["scale"]
         return net(torch.tensor(z, dtype=torch.float32)).numpy()[:, 0]
 
 
@@ -232,8 +255,26 @@ def _branch_partner(point: dict, branch: dict, offer_to_all: bool) -> int | None
     return branch.get("partner")
 
 
+def build_feature_row(ctx: RuleContext, *, kind: str, map_name: str, phase: str, give: dict,
+                      receive: dict, trade_partner: int, attributed_partner: int | None,
+                      feature: dict, offer_to_all: bool, static_dv=(0.0, 0.0, 0.0)) -> list[float]:
+    """The single source of truth for offline and live learner features."""
+    race = ctx.race.value(ctx.pv, ctx.pv.me, give, receive, trade_partner)
+    base_row = [
+        *map(float, static_dv),
+        float(feature.get("g_self", 0)), float(feature.get("g_partner", 0)),
+        float(feature.get("gap", 0)), float(feature.get("partner_is_leader", False)),
+        float(race[ctx.pv.me]), 0.0 if attributed_partner is None else float(race[attributed_partner]),
+        *(float(phase == p) for p in PHASES), *(float(map_name == name) for name in MAPS),
+        float(kind == "respond"), float(sum(give.values())), float(sum(receive.values())),
+        float(offer_to_all), 0.0,
+    ]
+    static = base_row[:3]
+    return base_row + [static[i] * float(phase == p) for i in range(3) for p in PHASES]
+
+
 def build_design(bank: Path, labels_path: Path, feat_path: Path, predictor,
-                 target: str = "v10") -> dict:
+                 target: str = "v10", feature_set: str = "all") -> dict:
     points = {point["id"]: point for point in load_points(bank)}
     labels = load_labels(labels_path)
     layouts = load_layouts(bank)
@@ -264,31 +305,25 @@ def build_design(bank: Path, labels_path: Path, feat_path: Path, predictor,
             nonparties = [s for s in range(item.n) if s != seat and s != partner]
             static_partner = 0.0 if partner is None else float(dv[partner])
             feature = branch.get("features") or point.get("features") or {}
-            race = contexts[point["id"]].race.value(contexts[point["id"]].pv, seat,
-                                                     branch.get("give", {}), branch.get("get", {}),
-                                                     branch.get("partner", point.get("pending", {}).get("from")))
             phase, map_name = point["public_phase"], point["map"]
-            base_row = [
-                float(dv[seat]), static_partner, float(sum(dv[s] for s in nonparties)),
-                float(feature.get("g_self", 0)), float(feature.get("g_partner", 0)),
-                float(feature.get("gap", 0)), float(feature.get("partner_is_leader", False)),
-                float(race[seat]), 0.0 if partner is None else float(race[partner]),
-                *(float(phase == p) for p in PHASES), *(float(map_name == name) for name in MAPS),
-                float(point["kind"] == "respond"), float(sum(branch.get("give", {}).values())),
-                float(sum(branch.get("get", {}).values())), float(offer_all), 0.0,
-            ]
-            static = base_row[:3]
-            interaction = [static[i] * float(phase == p) for i in range(3) for p in PHASES]
+            all_x = build_feature_row(
+                contexts[point["id"]], kind=point["kind"], map_name=map_name, phase=phase,
+                give=branch.get("give", {}), receive=branch.get("get", {}),
+                trade_partner=branch.get("partner", point.get("pending", {}).get("from")),
+                attributed_partner=partner, feature=feature, offer_to_all=offer_all,
+                static_dv=(float(dv[seat]), static_partner, float(sum(dv[s] for s in nonparties))))
             rows.append({"point_id": point["id"], "branch_id": bid, "kind": point["kind"],
                          "split": point["split"], "group": (point["map"], point["board_index"]),
-                         "x": base_row + interaction, "static_self": float(dv[seat]),
+                         "x": select_features(np.asarray(all_x), feature_set).tolist(),
+                         "static_self": float(dv[seat]),
                          "static_partner": static_partner, "partner": partner,
                          "y_self": item.dW(bid),
                          "y_partner": 0.0 if partner is None else item.dW(bid, partner)})
     return {"items": items, "rows": rows, "X": np.asarray([row["x"] for row in rows], np.float32),
             "y_self": np.asarray([row["y_self"] for row in rows], float),
             "y_partner": np.asarray([row["y_partner"] for row in rows], float),
-            "groups": [row["group"] for row in rows]}
+            "groups": [row["group"] for row in rows], "feature_set": feature_set,
+            "feature_names": feature_names(feature_set)}
 
 
 def cross_fit(design: dict) -> dict:
@@ -323,7 +358,10 @@ def policy_choices(design: dict, predictions: dict) -> dict:
     rows_by_point = defaultdict(list)
     for index, row in enumerate(design["rows"]):
         rows_by_point[row["point_id"]].append((index, row))
-    out = {kind: {name: {} for name in ("V1", "V1-margin", "JS-V", "L-ridge", "L-mlp", "JS-L")}
+    learned = (("L-ridge-pub", "L-mlp-pub") if design.get("feature_set") == "public"
+               else ("L-ridge", "L-mlp"))
+    ridge_name, mlp_name = learned
+    out = {kind: {name: {} for name in ("V1", "V1-margin", "JS-V", ridge_name, mlp_name, "JS-L")}
            for kind in ("propose", "respond")}
     for item in design["items"]:
         point, alternatives = item.point, rows_by_point[item.point["id"]]
@@ -345,8 +383,8 @@ def policy_choices(design: dict, predictions: dict) -> dict:
         out[kind]["V1"][point["id"]] = maximum(static_self)
         out[kind]["V1-margin"][point["id"]] = maximum(static_self, .005)
         out[kind]["JS-V"][point["id"]] = joint_surplus_choice(bids, base, static_self, static_partner)
-        out[kind]["L-ridge"][point["id"]] = maximum(ridge)
-        out[kind]["L-mlp"][point["id"]] = maximum(mlp)
+        out[kind][ridge_name][point["id"]] = maximum(ridge)
+        out[kind][mlp_name][point["id"]] = maximum(mlp)
         out[kind]["JS-L"][point["id"]] = joint_surplus_choice(bids, base, ridge, ridge_partner)
     return out
 
@@ -357,7 +395,8 @@ def _quality_lines(design: dict, predictions: dict, choices: dict) -> list[str]:
     for kind in ("propose", "respond"):
         indices = [i for i, row in enumerate(design["rows"]) if row["kind"] == kind]
         items = [item for item in design["items"] if item.point["kind"] == kind]
-        for name, key in (("L-ridge", "ridge"), ("L-mlp", "mlp")):
+        suffix = "-pub" if design.get("feature_set") == "public" else ""
+        for name, key in ((f"L-ridge{suffix}", "ridge"), (f"L-mlp{suffix}", "mlp")):
             y = design["y_self"][indices]; pred = predictions[key][indices]
             corr = float(np.corrcoef(y, pred)[0, 1]) if len(y) > 1 and np.std(y) and np.std(pred) else float("nan")
             denominator = float(np.sum((y - y.mean()) ** 2)) if len(y) else 0.0
@@ -371,11 +410,11 @@ def _quality_lines(design: dict, predictions: dict, choices: dict) -> list[str]:
     return lines + [""]
 
 
-def _coefficient_lines(coef: np.ndarray) -> list[str]:
+def _coefficient_lines(coef: np.ndarray, names=DESIGN_FEATURE_NAMES) -> list[str]:
     order = np.argsort(-np.abs(coef))
     lines = ["## L-ridge standardized coefficients", "",
              "Mean coefficient across the five outer-fold fits.", "", "| feature | coefficient |", "|---|---|"]
-    lines.extend(f"| {DESIGN_FEATURE_NAMES[i]} | {coef[i]:+.6f} |" for i in order)
+    lines.extend(f"| {names[i]} | {coef[i]:+.6f} |" for i in order)
     return lines + [""]
 
 
@@ -412,7 +451,7 @@ def _gold_lines(bank: Path, labels_path: Path, predictor, training: dict, models
     with tempfile.TemporaryDirectory(prefix="trade-bank-gold-") as directory:
         feat_path = Path(directory) / "features.npz"
         _materialize_features(bank, items, feat_path)
-        gold = build_design(bank, labels_path, feat_path, predictor, "win")
+        gold = build_design(bank, labels_path, feat_path, predictor, "win", training.get("feature_set", "all"))
     pred = {"ridge": predict_ridge(models["ridge"], gold["X"]),
             "ridge_partner": predict_ridge(models["ridge_partner"], gold["X"]),
             "mlp": predict_mlp(models["mlp"], gold["X"])}
@@ -442,7 +481,7 @@ def cmd_evaluate(args) -> None:
     import torch
     torch.set_num_threads(1)
     predictor = load_value(labels_path.parent / "v-model.pt", "mlp")
-    design = build_design(bank, labels_path, feat_path, predictor, "v10")
+    design = build_design(bank, labels_path, feat_path, predictor, "v10", args.features)
     if not design["rows"]:
         raise SystemExit("no labelled non-baseline branches have decision features")
     predictions = cross_fit(design)
@@ -450,13 +489,33 @@ def cmd_evaluate(args) -> None:
     report = score(bank, labels_path, None, target="v10", extra_choices=choices,
                    point_ids={item.point["id"] for item in design["items"]})
     lines = [report.rstrip(), "", *_quality_lines(design, predictions, choices),
-             *_coefficient_lines(predictions["ridge_coef"])]
+             *_coefficient_lines(predictions["ridge_coef"], design["feature_names"])]
     models, _ = _fit_full(design)
     gold_path = labels_path.parent / "gold-labels.jsonl"
     lines.extend(_gold_lines(bank, gold_path, predictor, design, models))
     text = "\n".join(lines).rstrip() + "\n"
     out.parent.mkdir(parents=True, exist_ok=True); out.write_text(text)
     print(text)
+
+
+def cmd_export_ridge(args) -> None:
+    bank, labels_path, feat_path, out = map(Path, (args.bank, args.labels, args.feats, args.out))
+    import torch
+    torch.set_num_threads(1)
+    predictor = load_value(labels_path.parent / "v-model.pt", "mlp")
+    design = build_design(bank, labels_path, feat_path, predictor, "v10", args.features)
+    if not design["rows"]:
+        raise SystemExit("no labelled non-baseline branches have decision features")
+    l2 = choose_ridge_lambda(design["X"], design["y_self"], design["groups"])
+    model = fit_ridge(design["X"], design["y_self"], l2)
+    payload = {"features": design["feature_names"],
+               "mean": model["mean"].tolist(), "scale": model["scale"].tolist(),
+               "intercept": model["intercept"], "coef": model["coef"].tolist(), "l2": model["l2"],
+               "n_rows": len(design["rows"]),
+               "labels_sha256": hashlib.sha256(labels_path.read_bytes()).hexdigest()}
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text(json.dumps(payload, indent=2) + "\n")
+    print(f"wrote {payload['n_rows']} rows, l2={l2:g}, to {out}")
 
 
 def main(argv=None) -> None:
@@ -470,7 +529,15 @@ def main(argv=None) -> None:
     evaluate = sub.add_parser("evaluate")
     evaluate.add_argument("--bank", required=True); evaluate.add_argument("--labels", required=True)
     evaluate.add_argument("--feats", required=True); evaluate.add_argument("--out", required=True)
+    evaluate.add_argument("--features", choices=("all", "public"), default="all")
     evaluate.set_defaults(func=cmd_evaluate)
+    export = sub.add_parser("export-ridge")
+    export.add_argument("--bank", default="work/trade-bank/bank")
+    export.add_argument("--labels", default="work/trade-bank/surrogate-labels.jsonl")
+    export.add_argument("--feats", default="work/trade-bank/decision-feats.npz")
+    export.add_argument("--features", choices=("all", "public"), default="public")
+    export.add_argument("--out", default="work/trade-bank/l-ridge-public.json")
+    export.set_defaults(func=cmd_export_ridge)
     args = parser.parse_args(argv); args.func(args)
 
 

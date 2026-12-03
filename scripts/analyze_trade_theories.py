@@ -3,6 +3,7 @@
 Usage:
   python scripts/analyze_trade_theories.py OUT_ROOT [--stages r1 b a c d] [--maps base ns fi]
                                            [--replay] [--workers 2] [--json out.json]
+  python scripts/analyze_trade_theories.py OUT_ROOT --prefix trade-bank-p5
 
 OUT_ROOT holds one experiment directory per spec (trade-theories-<stage>-<map>-<arm>[...]) and the controls
 trade-theories-ctl-<map>. Every candidate game is paired with the control game on the same board and dice; a seat
@@ -39,6 +40,7 @@ import random
 import sys
 
 THEORY = "catan_engine.trade_theories:"
+P5_THEORY = "catan_engine.trade_bank_live:"
 NAIVE = "catan_engine.trade_theories:naive_human"
 VP_LEVELS = (5, 7, 9)
 ROUNDS = (5, 10, 15)
@@ -85,11 +87,13 @@ def complete(row) -> bool:
             and isinstance(row.get("stats"), dict) and row["stats"].get("status") == "ok")
 
 
-def candidate_seats(row, lineup) -> list[int]:
+def candidate_seats(row, lineup, prefix="trade-theories") -> list[int]:
     """Seats holding the stage's candidate policy: theory policies other than the naive human; in stage d the
     candidate is lineup[1] (which may be the plain TTB trader)."""
     if lineup[0] == NAIVE:
         return [s for s, p in enumerate(row["seats"]) if p == lineup[1]]
+    if prefix == "trade-bank-p5":
+        return [s for s, p in enumerate(row["seats"]) if p.startswith(P5_THEORY)]
     return [s for s, p in enumerate(row["seats"]) if p.startswith(THEORY) and p != NAIVE]
 
 
@@ -307,20 +311,21 @@ class Acc:
 
 # ----------------------------------------------------------------------------- analysis
 
-def analyze_arm(root: Path, stage: str, arm: str, maps, replay: bool, workers: int):
+def analyze_arm(root: Path, stage: str, arm: str, maps, replay: bool, workers: int,
+                prefix: str = "trade-theories"):
     acc = Acc()
     info = {"games": 0, "incomplete_pairs_excluded": 0, "skipped": {}}
     pending_replays = []
     pairs = []
     for short in maps:
-        directory = root / f"trade-theories-{stage}-{short}-{arm}"
+        directory = root / f"{prefix}-{stage}-{short}-{arm}"
         rows = load(directory)
         lineup = load_lineup(directory) if rows is not None else None
         if rows is None or lineup is None:
             info["skipped"][directory.name] = skip_reason(directory)
             continue
         stage_d = lineup[0] == NAIVE
-        ctl_dir = root / f"trade-theories-ctl-{short}"
+        ctl_dir = root / f"{prefix}-ctl-{short}"
         ctl_rows = None if stage_d else load(ctl_dir)
         if not stage_d and ctl_rows is None:
             info["skipped"][directory.name] = f"control {ctl_dir.name} {skip_reason(ctl_dir)}"
@@ -343,7 +348,7 @@ def analyze_arm(root: Path, stage: str, arm: str, maps, replay: bool, workers: i
     replays = replay_all(sorted(set(map(str, pending_replays))), workers) if replay else {}
     for short, directory, row, control, lineup in pairs:
         cluster = (short, row["board_index"])
-        cands = candidate_seats(row, lineup)
+        cands = candidate_seats(row, lineup, prefix)
         partners = partners_of(row, cands)
         roles = {"candidate": cands, "partner": sorted(partners),
                  "nonpartner": [s for s in range(len(row["seats"])) if s not in cands and s not in partners]}
@@ -357,6 +362,10 @@ def analyze_arm(root: Path, stage: str, arm: str, maps, replay: bool, workers: i
                     acc.add(f"{role}.{key}", cluster, value)
                     if base is not None:
                         acc.add(f"{role}.{key}.change", cluster, value - base[key])
+        if prefix == "trade-bank-p5" and stage == "sp":
+            for seat in cands:
+                for key, value in seat_metrics(row, seat).items():
+                    acc.add(f"seat{seat}.{key}", cluster, value)
         game = game_metrics(row)
         base_game = game_metrics(control) if control is not None else None
         for key, value in game.items():
@@ -376,7 +385,7 @@ def analyze_arm(root: Path, stage: str, arm: str, maps, replay: bool, workers: i
                     acc.add(f"control_same_seat.{name}", cluster, num, den)
         if replay:
             for label, game_row, game_dir in (("cand", row, directory),
-                                              ("ctl", control, root / f"trade-theories-ctl-{short}")):
+                                              ("ctl", control, root / f"{prefix}-ctl-{short}")):
                 if game_row is None:
                     continue
                 trades = replays[str(game_dir / game_row["replay_file"])]
@@ -397,7 +406,7 @@ def analyze_arm(root: Path, stage: str, arm: str, maps, replay: bool, workers: i
             cand_total = sum(t["gain"] for _, t in trade_rows(replays[str(directory / row["replay_file"])], set(cands)))
             if control is not None:
                 ctl_total = sum(t["gain"] for _, t in trade_rows(
-                    replays[str(root / f"trade-theories-ctl-{short}" / control["replay_file"])], set(cands)))
+                    replays[str(root / f"{prefix}-ctl-{short}" / control["replay_file"])], set(cands)))
                 acc.add("trade.partner_gain_per_game.change", cluster, cand_total - ctl_total)
     return {**info, "metrics": acc.report()}
 
@@ -432,20 +441,45 @@ def verdict(stage_arm: str, metrics: dict) -> dict:
     return out
 
 
-def arms_in(root: Path, stage: str, maps) -> list[str]:
+def p5_verdict(metrics: dict) -> dict:
+    """Phase 5 pooled primary verdict and the pre-registered secondary readouts."""
+    pace = metrics.get("candidate.vp_r15.change") or {}
+    mean, ci = pace.get("mean"), pace.get("ci")
+    if mean is None or not ci:
+        result = "FAIL"
+    elif ci[0] > 0:
+        result = "IMPROVES"
+    elif mean >= 0 and ci[0] >= -0.05:
+        result = "PASS"
+    else:
+        result = "FAIL"
+    def metric(name):
+        item = metrics.get(name) or {}
+        return {"mean": item.get("mean"), "ci": item.get("ci")}
+    return {"primary": result, "own_vp_r15_change": metric("candidate.vp_r15.change"),
+            "win_rate_change": metric("candidate.won.change"),
+            "trades_per_game": metric("game.trades"),
+            "per_trade_candidate_gain": metric("trade.cand.my_gain"),
+            "per_trade_partner_gain": metric("trade.cand.partner_gain"),
+            "partner_vp_r15_change": metric("partner.vp_r15.change"),
+            "nonpartner_vp_r15_change": metric("nonpartner.vp_r15.change"),
+            "strongest_opponent_vp_r15_change": metric("leader.max_opponent_vp_r15.change")}
+
+
+def arms_in(root: Path, stage: str, maps, prefix="trade-theories") -> list[str]:
     arms = set()
     for short in maps:
-        prefix = f"trade-theories-{stage}-{short}-"
-        arms |= {d.name[len(prefix):] for d in root.glob(prefix + "*") if (d / "games.jsonl.gz").exists()}
+        stem = f"{prefix}-{stage}-{short}-"
+        arms |= {d.name[len(stem):] for d in root.glob(stem + "*") if (d / "games.jsonl.gz").exists()}
     return sorted(arms)
 
 
-def expected_skips(specs: Path, root: Path, stages, maps) -> dict[str, str]:
+def expected_skips(specs: Path, root: Path, stages, maps, prefix="trade-theories") -> dict[str, str]:
     """Pre-registered spec names (from the specs directory) whose results are not readable under ``root``."""
     out = {}
-    for spec in sorted(specs.glob("trade-theories-*.json")):
+    for spec in sorted(specs.glob(f"{prefix}-*.json")):
         name = spec.stem
-        parts = name[len("trade-theories-"):].split("-")
+        parts = name[len(prefix) + 1:].split("-")
         if len(parts) < 2 or parts[1] not in maps or (parts[0] != "ctl" and parts[0] not in stages):
             continue
         if load(root / name) is None:
@@ -453,29 +487,65 @@ def expected_skips(specs: Path, root: Path, stages, maps) -> dict[str, str]:
     return out
 
 
+def p5_text(report: dict) -> str:
+    lines = ["Trade-bank Phase 5 analysis", ""]
+    for key, item in report.items():
+        if key == "skipped":
+            continue
+        if key.startswith("r/"):
+            lines.append(f"{key}: {json.dumps(item['verdict'], sort_keys=True)}")
+        else:
+            metrics = item["pooled"]["metrics"]
+            summary = {f"seat{seat}_vp_r15": (metrics.get(f"seat{seat}.vp_r15") or {}).get("mean")
+                       for seat in range(4)}
+            summary["game_length"] = (metrics.get("game.turns") or {}).get("mean")
+            summary["trades_per_game"] = (metrics.get("game.trades") or {}).get("mean")
+            summary["control_changes"] = {
+                "game_length": (metrics.get("game.turns.change") or {}).get("mean"),
+                "trades_per_game": (metrics.get("game.trades.change") or {}).get("mean")}
+            lines.append(f"{key}: {json.dumps(summary, sort_keys=True)}")
+    if report.get("skipped"):
+        lines += ["", "Skipped:"] + [f"{name}: {reason}" for name, reason in report["skipped"].items()]
+    return "\n".join(lines) + "\n"
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("root", type=Path)
-    parser.add_argument("--specs", type=Path, default=Path(__file__).resolve().parents[1]
-                        / "experiments" / "specs" / "trade-theories",
+    parser.add_argument("--prefix", choices=("trade-theories", "trade-bank-p5"), default="trade-theories")
+    parser.add_argument("--specs", type=Path,
                         help="pre-registered specs, to list the ones not finished yet")
-    parser.add_argument("--stages", nargs="+", default=["r1", "b", "a", "c", "d"])
+    parser.add_argument("--stages", nargs="+")
     parser.add_argument("--maps", nargs="+", default=["base", "ns", "fi"])
     parser.add_argument("--replay", action="store_true", help="per-trade ETB gains and latencies (slower)")
     parser.add_argument("--workers", type=int, default=2)
     parser.add_argument("--json", type=Path)
+    parser.add_argument("--txt", type=Path)
     args = parser.parse_args()
+    repo = Path(__file__).resolve().parents[1]
+    args.specs = args.specs or repo / "experiments" / "specs" / args.prefix
+    args.stages = args.stages or (["r", "sp"] if args.prefix == "trade-bank-p5"
+                                  else ["r1", "b", "a", "c", "d"])
+    if args.prefix == "trade-bank-p5":
+        args.json = args.json or repo / "work" / "trade-bank" / "p5-analysis.json"
+        args.txt = args.txt or repo / "work" / "trade-bank" / "p5-analysis.txt"
+        args.replay = True
     report = {}
     for stage in args.stages:
-        for arm in arms_in(args.root, stage, args.maps):
+        for arm in arms_in(args.root, stage, args.maps, args.prefix):
             key = f"{stage}/{arm}"
-            per_map = {short: analyze_arm(args.root, stage, arm, [short], args.replay, args.workers)
+            per_map = {short: analyze_arm(args.root, stage, arm, [short], args.replay, args.workers, args.prefix)
                        for short in args.maps}
-            pooled = analyze_arm(args.root, stage, arm, args.maps, args.replay, args.workers)
+            pooled = analyze_arm(args.root, stage, arm, args.maps, args.replay, args.workers, args.prefix)
+            arm_verdict = (p5_verdict(pooled["metrics"]) if args.prefix == "trade-bank-p5" and stage == "r"
+                           else verdict(key, pooled["metrics"]) if stage != "d" and args.prefix == "trade-theories"
+                           else None)
             report[key] = {"pooled": pooled, "per_map": per_map,
-                           "verdict": verdict(key, pooled["metrics"]) if stage != "d" else None}
+                           "verdict": arm_verdict}
             print(key, json.dumps(report[key]["verdict"]), file=sys.stderr)
-    skipped = expected_skips(args.specs, args.root, args.stages, args.maps)
+            if args.prefix == "trade-bank-p5":
+                print(key, json.dumps(report[key]["verdict"]))
+    skipped = expected_skips(args.specs, args.root, args.stages, args.maps, args.prefix)
     for arm in report.values():
         skipped.update(arm["pooled"]["skipped"])
     report["skipped"] = dict(sorted(skipped.items()))
@@ -483,9 +553,13 @@ def main():
         print(f"skipped {name}: {reason}", file=sys.stderr)
     text = json.dumps(report, indent=1, sort_keys=True)
     if args.json:
+        args.json.parent.mkdir(parents=True, exist_ok=True)
         args.json.write_text(text + "\n")
     else:
         print(text)
+    if args.txt:
+        args.txt.parent.mkdir(parents=True, exist_ok=True)
+        args.txt.write_text(p5_text(report))
 
 
 if __name__ == "__main__":

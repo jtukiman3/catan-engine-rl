@@ -308,6 +308,51 @@ def generous_candidates(pv: PointView, target) -> list[tuple[dict, dict]]:
     return list(TheoryNegotiator(generous=True).generous_offers(pv.hand(pv.me), target))
 
 
+def proposal_offer_pool(pv: PointView) -> list[tuple[dict, dict]]:
+    """The bank/live proposal universe: legal small swaps plus T4's 3-for-1 offers when far away."""
+    hand = pv.hand(pv.me)
+    _, target, distance = ttb_candidates(pv)
+    pool = enumerate_swaps(hand)
+    if target is not None and distance >= 3:
+        seen = {offer_key(*offer) for offer in pool}
+        pool += [offer for offer in generous_candidates(pv, target) if offer_key(*offer) not in seen]
+    return pool
+
+
+def select_proposal_offers(ctx: RuleContext, pool: list[tuple[dict, dict]], acceptable,
+                           extra_limit: int = 4) -> tuple[list[tuple[dict, dict]], dict]:
+    """Bank candidate selection shared by extraction and live play.
+
+    Every registered public rule's choice is retained, then the best remaining acceptable offers by own ETB
+    gain are added. ``acceptable(give, receive)`` supplies either extraction's exact responders or the live
+    tracker's public plausibility model.
+    """
+    choices = {name: rule.choose(ctx, pool) for name, rule in proposer_rules().items()}
+    offers: list[tuple[dict, dict]] = []
+    seen = set()
+
+    def add(offer):
+        key = offer_key(*offer)
+        if key not in seen:
+            seen.add(key)
+            offers.append(({r: k for r, k in offer[0].items() if k},
+                           {r: k for r, k in offer[1].items() if k}))
+
+    for choice in choices.values():
+        if choice is not None:
+            add(choice[:2])
+    acceptable_offers = [offer for offer in pool if acceptable(*offer)]
+    acceptable_offers.sort(key=lambda offer: (-ctx.mine(*offer), sum(offer[0].values()), offer_key(*offer)))
+    extras = 0
+    for offer in acceptable_offers:
+        if extras >= extra_limit:
+            break
+        if offer_key(*offer) not in seen:
+            add(offer)
+            extras += 1
+    return offers, choices
+
+
 def enumerate_swaps(hand: dict[str, int]) -> list[tuple[dict, dict]]:
     """Every legal 1-for-1, 2-for-1 and 2-for-2 swap from ``hand`` (give held, sides disjoint)."""
     held = [r for r in R if hand[r] > 0]
@@ -423,9 +468,10 @@ class ValueProposer(ProposerRule):
     def __init__(self, name: str, fn, require_own_gain: bool = True):
         self.name, self.fn, self.require_own_gain = name, fn, require_own_gain
 
-    def choose(self, ctx, offers):
+    def choose(self, ctx, offers, exclude=()):
         pv = ctx.pv
         threat = pv.is_threat(pv.me)
+        excluded = set(exclude)
         best = None
         for give, receive in offers:
             if self.require_own_gain and ctx.mine(give, receive) <= 0:
@@ -441,6 +487,8 @@ class ValueProposer(ProposerRule):
                 if value <= 0:
                     continue
                 key = base_key if to == "all" else base_key + (to,)
+                if key in excluded:
+                    continue
                 rank = (-value, n_cards(give), key)
                 if best is None or rank < best[0]:
                     best = (rank, give, receive, to)
