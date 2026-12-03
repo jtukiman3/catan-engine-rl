@@ -1,0 +1,232 @@
+"""Setup x play factorial: decision routing, cell factories, crossed seating and the effect estimator."""
+import math
+
+import numpy as np
+import pytest
+
+from catan_engine import experiments, headless
+from catan_engine import setup_play_factorial as spf
+from catan_engine import setup_play_factorial_analysis as spa
+from catan_engine.headless import make_env
+
+MODULE = "catan_engine.setup_play_factorial"
+
+
+class Recorder:
+    """Stub policy: records the phases it is asked about and plays like the random policy."""
+
+    def __init__(self, reports=False):
+        self.phases, self.bound = [], []
+        self.inner = headless.POLICIES["random"](0)
+        if reports:
+            self.game_report = lambda: {"calls": len(self.phases)}
+
+    def choose_action(self, observation):
+        self.phases.append(observation["view"]["phase"])
+        return self.inner.choose_action(observation)
+
+    def bind_env(self, env):
+        self.bound.append(env)
+
+    def cost(self):
+        return {"calls": len(self.phases)}
+
+
+def _play(agents, *, scenario="base", seed=7, board_seed=31, max_decisions=None):
+    env = make_env(scenario, 4, board_seed=board_seed, max_steps=5000)
+    observation = env.reset(seed=seed)
+    actions = []
+    while env.actor is not None and (max_decisions is None or len(actions) < max_decisions):
+        actor = env.actor
+        action = agents[actor].choose_action(observation)
+        actions.append((actor, action))
+        observation = env.step(actor, action)["observation"]
+    return actions, env
+
+
+def test_setup_decisions_go_to_the_setup_policy_and_the_rest_to_the_play_policy():
+    setups, plays = [Recorder() for _ in range(4)], [Recorder() for _ in range(4)]
+    agents = [spf.SetupComposite(s, p) for s, p in zip(setups, plays)]
+    actions, env = _play(agents, max_decisions=60)
+    assert sum(len(s.phases) for s in setups) == 16  # 4 seats x (2 settlements + 2 routes)
+    assert all(set(s.phases) == {"setup_settlement", "setup_route"} for s in setups)
+    assert all(not set(p.phases) & set(spf.SETUP_PHASES) for p in plays)
+    assert plays[actions[16][0]].phases[0] == "roll"  # the first roll is the first normal turn
+    assert [a.decisions["setup"] for a in agents] == [4, 4, 4, 4]
+
+
+def test_is_setup_decision_covers_pre_roll_choices_but_not_the_first_roll():
+    view = {"phase": "choose_gold", "turn": 0, "last_roll": None, "roll_stats": {"total": 0}}
+    assert spf.is_setup_decision({"view": view})
+    assert not spf.is_setup_decision({"view": {**view, "phase": "roll"}})
+    assert not spf.is_setup_decision({"view": {**view, "last_roll": [3, 4], "roll_stats": {"total": 1}}})
+    assert not spf.is_setup_decision({"view": {**view, "turn": 2}})
+    assert spf.is_setup_decision({"view": {**view, "phase": "setup_route", "turn": 5}})
+
+
+def test_hooks_are_forwarded_to_both_policies():
+    setup, play = Recorder(reports=True), Recorder(reports=True)
+    composite = spf.SetupComposite(setup, play)
+    composite.bind_env("env")
+    assert setup.bound == ["env"] and play.bound == ["env"]
+    assert composite.game_report() == {"setup": {"calls": 0}, "play": {"calls": 0}}
+    assert composite.cost() == {"calls": 0}  # other attributes: the play policy's
+    same = Recorder(reports=True)
+    shared = spf.SetupComposite(same, same)
+    shared.bind_env("env")
+    assert same.bound == ["env"] and shared.game_report() == {"calls": 0}
+    assert not hasattr(spf.SetupComposite(Recorder(), Recorder()), "game_report")
+
+
+def test_one_object_as_both_plays_exactly_as_that_object():
+    from catan_engine.builder_params import port_route_tuned
+    alone, _ = _play([port_route_tuned(100 + s) for s in range(4)])
+    wrapped = []
+    for s in range(4):
+        bot = port_route_tuned(100 + s)
+        wrapped.append(spf.SetupComposite(bot, bot, mode="base"))
+    composite, env = _play(wrapped)
+    assert composite == alone and env.game.winner is not None
+
+
+def test_generic_setup_is_exactly_the_setup_mcts_plays():
+    from catan_engine.expansion_builder import ExpansionBuilder
+    from catan_engine.expansion_mcts import SearchPolicy
+    mcts, _ = _play([SearchPolicy(50 + s) for s in range(4)], max_decisions=16)
+    generic, _ = _play([ExpansionBuilder(50 + s) for s in range(4)], max_decisions=16)
+    assert mcts == generic
+
+
+def test_setup_depends_only_on_the_setup_source():
+    learned_tuned, _ = _play([spf.FACTORIES["base_learned__tuned"](9 + s) for s in range(4)], max_decisions=16)
+    learned_mcts, _ = _play([spf.FACTORIES["base_learned__mcts"](9 + s) for s in range(4)], max_decisions=16)
+    generic_tuned, _ = _play([spf.FACTORIES["base_generic__tuned"](9 + s) for s in range(4)], max_decisions=16)
+    assert learned_tuned == learned_mcts
+    assert learned_tuned != generic_tuned
+
+
+def test_cells_are_resolvable_factories_with_a_mode_guard():
+    assert len(spf.cells("base")) == 6 and len(spf.cells("ns")) == 6
+    for name in spf.cells("base") + spf.cells("ns"):
+        factory = headless.resolve_policy(f"{MODULE}:{name}")
+        assert factory.__name__ == name
+        assert spf.parse_cell(f"{MODULE}:{name}")[0] == name.split("_")[0]
+    with pytest.raises(ValueError):
+        spf.parse_cell("base_tuned__random")
+    agent = spf.FACTORIES["ns_generic__room"](1)
+    env = make_env("base", 4, board_seed=3)
+    with pytest.raises(ValueError, match="seafarers"):
+        agent.choose_action(env.reset(seed=3))
+
+
+def test_a_crossed_cell_plays_a_full_game():
+    row = headless.play_game(11, [f"{MODULE}:{c}" for c in spf.cells("base")[:4]], board_seed=12, players=4,
+                             stats=False, keep_replay=True)
+    assert row["outcome"] == "completed" and row["error"] is None
+    seats = spa.game_seats(row["replay"], {**row, "task_id": "t", "board_index": 0})
+    assert [s["won"] for s in seats].count(1) == 1
+    assert all(s["total_pips"] == sum(s["features"][f"pips_{r}"] for r in spa.RESOURCES) + s["features"]["pips_gold"]
+               for s in seats)
+    assert sum(s["longest_road"] for s in seats) <= 1 and all(s["new_island"] is None for s in seats)
+
+
+# ----- crossed seating in the experiment framework -----
+
+def _spec(**overrides):
+    spec = {"name": "spf-test", "question": "q", "primary_metric": "win_rate_excess",
+            "rules": {"scenario": "base", "players": 4}, "boards": {"count": 2, "seed": 5},
+            "lineup": ["random", "weighted", "builder", f"{MODULE}:base_tuned__tuned", f"{MODULE}:base_tuned__mcts",
+                       f"{MODULE}:base_generic__tuned"], "seating": "cyclic_windows"}
+    spec.update(overrides)
+    return spec
+
+
+def test_cyclic_windows_seat_every_pool_policy_in_every_seat_once_per_board():
+    spec = _spec()
+    assert experiments.validate(spec) == []
+    resolved = {"lineup": spec["lineup"], "seating": "cyclic_windows", "rules": {"players": 4},
+                "boards": {"seed": 5, "count": 2, "mode": "random"}, "dice_per_board": 1}
+    tasks = experiments.expand(resolved)
+    assert len(tasks) == 12
+    for board in (0, 1):
+        board_tasks = [t for t in tasks if t["board_index"] == board]
+        assert len({t["seed"] for t in board_tasks}) == 1
+        for seat in range(4):
+            assert sorted(t["seats"][seat] for t in board_tasks) == sorted(spec["lineup"])
+    assert any("at least 4" in e for e in experiments.validate(_spec(lineup=["random", "weighted", "builder"])))
+    assert any("distinct" in e for e in experiments.validate(_spec(lineup=["random"] * 5)))
+    assert any("one per seat" in e for e in experiments.validate(_spec(seating="all_rotations")))
+
+
+# ----- estimator on synthetic data with known effects -----
+
+def _synthetic(theta, positions, boards, seed, mode="base"):
+    """Seat rows from a known model: each board plays the cyclic windows of the cell pool, winner ~ softmax."""
+    setups, plays = list(spf.DESIGNS[mode]["setup"]), list(spf.DESIGNS[mode]["play"])
+    pool = [(s, p) for s in setups for p in plays]
+    rng = np.random.default_rng(seed)
+    seats = []
+    for b in range(boards):
+        for r in range(len(pool)):
+            cells = [pool[(r + k) % len(pool)] for k in range(4)]
+            order = rng.permutation(4)  # setup position per seat
+            u = np.array([theta[setups.index(s), plays.index(p)] + positions[order[k]] for k, (s, p) in enumerate(cells)])
+            prob = np.exp(u - u.max())
+            winner = rng.choice(4, p=prob / prob.sum())
+            for k, (s, p) in enumerate(cells):
+                feats = {f: float(rng.normal()) for f in spa.R2_FEATURES}
+                seats.append({"game": f"b{b}-r{r}", "board": f"b{b}", "seat": k, "setup_position": int(order[k]),
+                              "policy": f"{MODULE}:{spf.cell_name(mode, s, p)}", "outcome": "completed",
+                              "won": int(k == winner), "final_vp": 10 if k == winner else 6, "vp_round19": 7.0,
+                              "turns": 70, "total_pips": 20, "ore_grain_pips": 8, "longest_road": 0,
+                              "largest_army": 0, "new_island": None, "first_new_island_turn": None,
+                              "features": feats})
+    return seats
+
+
+def test_the_estimator_recovers_main_effects_and_the_interaction():
+    # Base: S = generic, tuned, learned; P = tuned, mcts. Learned setup helps under tuned play only.
+    theta = np.array([[-0.2, 0.1], [0.0, 0.3], [0.4, 0.3]])
+    positions = np.array([0.0, 0.1, -0.1, 0.05])
+    seats = _synthetic(theta, positions, boards=700, seed=1)
+    result = spa.analyze_seats(seats, draws=40, seed=3)
+    est, ci = result["estimates"], result["bootstrap"]["ci95"]
+    G, T, L = 0, 1, 2  # setup rows
+    truth = {"S:learned-tuned:logodds": np.mean(theta[L] - theta[T]),
+             "S:tuned-generic:logodds": np.mean(theta[T] - theta[G]),
+             "P:mcts-tuned:logodds": np.mean(theta[:, 1] - theta[:, 0]),
+             "SxP:(learned-generic)x(mcts-tuned):logodds": (theta[L, 1] - theta[G, 1]) - (theta[L, 0] - theta[G, 0]),
+             "SxP:(learned-tuned)x(mcts-tuned):logodds": (theta[L, 1] - theta[T, 1]) - (theta[L, 0] - theta[T, 0])}
+    # Tolerances ~3.5 sampling SDs (checked over 8 seeds: unbiased, SD 0.05 main / 0.11 interaction).
+    tolerance = {"S": 0.2, "P": 0.2, "SxP": 0.4}
+    for name, value in truth.items():
+        assert abs(est[name] - value) < tolerance[name.split(":")[0]], (name, est[name], value)
+        slack = tolerance[name.split(":")[0]] / 2.5  # 40 draws: rough interval ends
+        assert ci[name][0] - slack < value < ci[name][1] + slack, (name, ci[name], value)
+    # The interaction is clearly non-zero and has the right sign.
+    assert ci["SxP:(learned-generic)x(mcts-tuned):logodds"][1] < 0
+    assert result["fit"]["estimable"] and result["bootstrap"]["failed_draws"] == 0
+    assert abs(est["pos_1"] - 0.1) < 0.12
+    # Win-share effects have the log-odds' sign and a sensible size at p ~ 1/4.
+    assert 1 < est["S:learned-tuned:pp"] < 12
+    shares = sum(est[k] for k in est if k.startswith("variance:") and k.endswith("_share"))
+    assert math.isclose(shares, 1.0)
+    # Pure noise features: setup R^2 near zero (held out, so at most tiny, possibly negative).
+    assert all(abs(r["mcfadden_r2"]) < 0.02 for r in result["setup_r2"]["by_play"].values())
+
+
+def test_variance_shares_of_a_pure_main_effect_matrix():
+    only_s = spa.variance_shares(np.array([[1.0, 1.0], [0.0, 0.0], [-1.0, -1.0]]))
+    assert math.isclose(only_s["S_share"], 1.0) and math.isclose(only_s["SxP_share"], 0.0, abs_tol=1e-12)
+    only_sp = spa.variance_shares(np.array([[1.0, -1.0], [-1.0, 1.0]]))
+    assert math.isclose(only_sp["SxP_share"], 1.0)
+
+
+def test_report_writes_every_section():
+    seats = _synthetic(np.zeros((2, 3)), np.zeros(4), boards=30, seed=2, mode="ns")
+    result = spa.analyze_seats(seats, draws=5, seed=1)
+    text = spa.report_md(result, {"runs": [{"name": "synthetic"}], "skipped": {"error": 0, "no_replay": 0}})
+    for heading in ("## Main effects", "## Interaction", "## Variance of cell strengths", "## Cells",
+                    "## How much does setup decide", "## Seat position"):
+        assert heading in text
+    assert result["setups"] == ["generic", "learned"] and result["plays"] == ["room", "lookahead", "mcts"]
