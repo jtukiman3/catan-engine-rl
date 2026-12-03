@@ -36,9 +36,9 @@ AA_RUNS = {name: RV / name for name in ("robber-value-base4p-control", "robber-v
                                          "robber-value-ck4p-control", "robber-value-r2-ck4p-control")}
 REAL_RUNS = {  # name: (directory, focal policy index in the lineup, legal treatment point)
     "b1-pls-vs-builder-3p": (SC / "b1/b1-pls-vs-builder-3p", 0, "play"),
-    "b1-pls-vs-room-3p": (SC / "b1/b1-pls-vs-room-3p", 0, "play"),
+    "b1-pls-vs-room-3p": (SC / "b1/b1-pls-vs-room-3p", 0, "setup"),   # Builder setup vs the room's: run as play on 2026-12-03
     "b1-logit56-vs-builder-3p": (SC / "b1/b1-logit56-vs-builder-3p", 0, "play"),
-    "b1-logit56-vs-room-3p": (SC / "b1/b1-logit56-vs-room-3p", 0, "play"),
+    "b1-logit56-vs-room-3p": (SC / "b1/b1-logit56-vs-room-3p", 0, "setup"),   # Builder setup vs the room's: run as play on 2026-12-03
     "port-route-base-3p": (WORK / "experiments/port-route-base-3p", 0, "setup"),
     "robber-value-base4p-need": (RV / "robber-value-base4p-need", 0, "play"),
     "robber-value-ns4p-need": (RV / "robber-value-ns4p-need", 0, "play"),
