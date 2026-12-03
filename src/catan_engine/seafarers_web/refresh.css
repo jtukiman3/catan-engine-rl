@@ -911,9 +911,10 @@ button.pchip:focus-visible {outline:2px solid #e3a93a;outline-offset:1px}
 .map-legend .knight-legend:first-child {border-left:0;padding-left:0}
 .bank-trade-basket{min-height:52px}
 .bank-trade-basket>div{display:flex;flex-wrap:wrap;gap:5px;justify-content:center}
-.bank-chip{display:inline-flex;align-items:center;gap:3px;padding:3px 7px 3px 3px;min-height:36px;border-radius:999px;font-weight:800;font-size:.8rem}
-.bank-chip svg{width:26px;height:26px}
-.bank-chip::after{content:"✕";margin-left:3px;opacity:.5;font-weight:400}
+/* Bank-trade basket chips (dialog only; the table's bank strip has its own compact style). */
+.bank-trade-basket .bank-chip{display:inline-flex;align-items:center;gap:3px;padding:3px 7px 3px 3px;min-height:36px;border-radius:999px;font-weight:800;font-size:.8rem}
+.bank-trade-basket .bank-chip svg{width:26px;height:26px}
+.bank-trade-basket .bank-chip::after{content:"✕";margin-left:3px;opacity:.5;font-weight:400}
 .compact-trade .bank-material small span:nth-child(3){color:#b54e37;font-weight:800}
 /* option picker (single-choice tiles), Alchemist dice */
 .modal-card:has(.option-choice-dialog){max-width:620px}
@@ -1002,3 +1003,22 @@ button.pchip:focus-visible {outline:2px solid #e3a93a;outline-offset:1px}
 #table .board-panel:has(.inventor-panel:not([hidden]))>.status {display:none}
 .inventor-panel header {display:block}.inventor-panel header small {display:block;margin-top:2px}
 @media (max-width:900px){#table .inventor-panel {top:auto;bottom:8px;left:50%;transform:translateX(-50%);width:calc(100% - 24px)}}
+
+/* Declutter pass (2026-12-03): quieter hand. Progress cards show name + art only (track = accent stripe);
+   unplayable ones are dimmed; more than four switch to wrapping compact chips. */
+#hand .progress-hand .held-card.not-ready {opacity:.62}
+#hand .progress-hand .held-card.not-ready:hover,#hand .progress-hand .held-card.not-ready:focus-visible {opacity:1}
+#hand .progress-hand>b small {font-weight:600;opacity:.7;margin-left:3px}
+#hand:has(.progress-hand.compact) .hand-extras {flex:1 1 auto;min-width:0}
+#hand .progress-hand.compact {flex:1 1 auto;min-width:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(128px,1fr));grid-auto-rows:30px;gap:4px;max-height:117px;overflow-y:auto;scrollbar-width:thin;padding-right:2px}
+#hand .progress-hand.compact .illustrated-card {flex-direction:row;justify-content:flex-start;gap:5px;height:30px;padding:2px 6px 2px 3px;border-bottom:0;border-left:3px solid var(--development-accent);text-align:left}
+#hand .progress-hand.compact .illustrated-card svg {width:30px;height:24px}
+#hand .progress-hand.compact .held-card-name {font-size:.66rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* Declutter pass: the regular turn needs no "Turn: action" card or generic status line (the tray and
+   last-roll box say it); the knight legend recedes until hovered. */
+#table .hand-controls:has(.action-tray[data-layout="stable"]) .turn-card {display:none}
+#table .status.idle {display:none}
+#table .map-legend {background:#19394299;border-color:#ffffff1a;opacity:.72;transition:opacity .15s}
+#table .map-legend:hover {opacity:1}
+#hand:has(.progress-hand.compact) {height:142px}
+@media(min-width:901px){#table .hand-controls .turn-card {display:none}}

@@ -355,27 +355,29 @@ function regularTurnTrayKeepsFixedSlots() {
   const base = {phase:"action", current_player:0, you:{id:0, resources:{BRICK:1, LUMBER:1, WOOL:0, GRAIN:0, ORE:0}}, expansions:[],
     legal_actions:[{type:"build_route", edge:"e1"}, {type:"propose_trade"}, {type:"end_turn"}]};
   h.actions.renderActions(base);
-  const expected = "roll,end_turn,build_route,build_settlement,build_city,buy_development,play_development,maritime_trade,propose_trade";
+  const expected = "end_turn,build_route,build_settlement,build_city,buy_development,play_development,trade";
   assert.equal(order(), expected, "base turn actions keep fixed slots");
   assert.match(tray.html, /data-type="buy_development" title="[^"]*Needs 1 Wool, 1 Grain, 1 Ore more\."/, "unavailable actions explain why");
   // Legality changes must not move or swap the buttons.
   h.actions.renderActions({...base, legal_actions:[{type:"buy_development"}, {type:"end_turn"}]});
   assert.equal(order(), expected, "the tray order does not depend on which actions are legal");
-  tray.buttons.find(b => b.dataset.type === "propose_trade").onclick();
-  assert.equal(h.result().toastText, "No player trade is possible right now.", "clicking an unavailable action explains it instead of acting");
+  tray.buttons.find(b => b.dataset.type === "trade").onclick();
+  assert.match(h.result().toastText, /No player trade is possible right now\./, "clicking an unavailable action explains it instead of acting");
   h.actions.renderActions({...base, you:{id:0, resources:{}}, legal_actions:[{type:"end_turn"}]});
-  tray.buttons.find(b => b.dataset.type === "propose_trade").onclick();
-  assert.equal(h.result().toastText, "You have no cards to offer.");
+  tray.buttons.find(b => b.dataset.type === "trade").onclick();
+  assert.match(h.result().toastText, /You have no cards to offer\./);
   h.actions.renderActions({...base, options:{domestic_trade:false}, legal_actions:[{type:"buy_development"}, {type:"end_turn"}]});
-  tray.buttons.find(b => b.dataset.type === "propose_trade").onclick();
-  assert.equal(h.result().toastText, "Player trades are off in this game.");
+  tray.buttons.find(b => b.dataset.type === "trade").onclick();
+  assert.match(h.result().toastText, /Player trades are off in this game\./);
   assert.equal(h.result().submitted, null);
   h.reset();
   tray.buttons.find(b => b.dataset.type === "buy_development").onclick();
   assert.equal(h.result().submitted.type, "buy_development", "available slots still act");
   // Cities & Knights with Seafarers swaps development cards for knights and walls; extras go last.
   h.actions.renderActions({...base, expansions:["seafarers","cities_knights"], barbarian:{}, legal_actions:[{type:"move_knight", vertex:"v1"}, {type:"end_turn"}]});
-  assert.equal(order(), "roll,end_turn,build_route,move_ship,build_settlement,build_city,build_knight,activate_knight,promote_knight,build_wall,improve_city,play_progress,maritime_trade,propose_trade,move_knight");
+  assert.equal(order(), "end_turn,build_route,move_ship,build_settlement,build_city,build_wall,build_knight,activate_knight,promote_knight,improve_city,play_progress,trade,move_knight");
+  h.actions.renderActions({...base, phase:"roll", legal_actions:[{type:"roll"}]});
+  assert.equal(order().split(",")[0], "roll", "before the roll the turn slot rolls the dice");
   // Phase-specific choices keep the compact list of legal actions.
   h.actions.renderActions({...base, phase:"move_token", legal_actions:[{type:"move_token", hex:"h1"}]});
   assert.equal(order(), "move_token");
