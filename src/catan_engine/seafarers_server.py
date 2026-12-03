@@ -736,6 +736,14 @@ class Room:
                     if self.test_draft is not None:
                         raise ValueError("apply the draft before saving")
                     self.test_checkpoint = deepcopy(self.game)
+                elif command == "card_lab":
+                    if self.test_draft is not None:
+                        raise ValueError("apply or cancel the draft first")
+                    from .seafarers_card_lab import card_lab_position
+                    seat = self.test_seat
+                    self.game = card_lab_position(self.game, seat, before_roll=payload.get("before_roll") is True)
+                    self.test_checkpoint = deepcopy(self.game)
+                    self.bots_paused = True
                 elif command == "restore":
                     if self.test_checkpoint is None:
                         raise ValueError("no checkpoint saved")
