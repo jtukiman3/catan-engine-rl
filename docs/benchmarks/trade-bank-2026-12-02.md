@@ -166,3 +166,42 @@ The run labelled 2271 points: all 1771 holdout points (boards 200–249) plus 50
 - Per-decision rule choice is not where the gain is. All refinements sit within about ±0.003 to 0.007 of TTB.
 - The executed-trade table says the value comes from trades happening, especially early proposals.
 - W goes to the Phase 5 full-game check as the only candidate.
+
+## M2 Phase 4: learned rules and the joint-surplus heuristic (2026-12-03, d646e22)
+
+**Data and method.**
+- Decision-time features cover every labelled branch (2271 points, 9587 branches, 0.013 s per point): the MLP V's
+  static ΔV right after the trade, plus the ETB, race and offer-shape features.
+- The learners are cross-fitted over 5 board-grouped folds. Each point's choice comes from a model that never saw
+  its board, so scoring it on its own labels is unbiased.
+- Outputs: `work/trade-bank/learn-scores.md`, `decision-feats.npz`.
+
+**Holdout, ΔW_self per decision vs TTB (Holm over all 17 rules of a kind):**
+
+| kind | rule | J − J(TTB) | Holm p | trade rate | gold (real wins) J − J(TTB) |
+|---|---|---|---|---|---|
+| propose | **L-ridge** (cross-fitted ridge) | **+0.0168 [+0.0087, +0.0255]** | **<0.001 ✱** | 0.78 | +0.0052 [−0.0070, +0.0173] |
+| propose | L-mlp | +0.0072 [−0.0008, +0.0160] | 1.0 | 0.82 | +0.0029 [−0.0077, +0.0127] |
+| propose | W (race value) | +0.0070 [+0.0011, +0.0133] | 0.27 | 0.24 | −0.0022 (Phase 3) |
+| propose | V1 (argmax static ΔV) | +0.0047 [−0.0010, +0.0107] | 1.0 | 0.31 | +0.0009 [−0.0083, +0.0097] |
+| propose | JS-L (joint surplus, learned) | +0.0054 [−0.0019, +0.0134] | 1.0 | 0.46 | **−0.0118 [−0.0225, −0.0023]** |
+| propose | JS-V (joint surplus, static V) | −0.0028 [−0.0064, +0.0007] | 1.0 | 0.04 | −0.0034 [−0.0091, +0.0016] |
+| respond | best: W | +0.0039 [−0.0003, +0.0093] | 1.0 | 0.21 | |
+| respond | L-ridge | −0.0004 [−0.0035, +0.0026] | 1.0 | 0.21 | +0.0021 [−0.0023, +0.0077] |
+
+- **L-ridge proposals are the first Holm-surviving rule.** Its edge comes mostly from *proposing far more often*
+  (trade rate 0.78 vs TTB's 0.16). Its top standardized coefficients are race_delta_self (+0.011), cards_received
+  (+0.010), g_self (+0.005), gap (−0.004) and cards_given (−0.004).
+  - The partner and non-party terms are small.
+  - The static ΔV terms carry little weight (|coef| ≤ 0.003).
+- The out-of-fold fit is weak (r = 0.14, R² = 0.017), but it ranks well enough to beat TTB. Label noise at K=8
+  dominates the R².
+- On the gold set's real wins, the edge is positive but not significant (+0.005, CI includes 0). The surrogate may
+  overstate it, so a full-game check (Phase 5) is required.
+- Responses: no rule separates from TTB. The response decision barely matters.
+- **The joint-surplus welfare heuristic fails.** Requiring the partner to gain too cuts trades (JS-V trades 4% of
+  the time). JS-L is significantly negative on gold.
+  - This agrees with T1 and T3: conditioning on the partner's gain costs more than it protects.
+- Deployment caveat: V's features are omniscient (they include opponents' hidden hands). L-ridge's weight is mostly on public
+  features. Phase 5 must refit it with public-only features (dropping the static ΔV) and confirm that the holdout
+  edge holds before going live.
