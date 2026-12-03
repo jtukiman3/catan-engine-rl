@@ -1022,3 +1022,58 @@ button.pchip:focus-visible {outline:2px solid #e3a93a;outline-offset:1px}
 #table .map-legend:hover {opacity:1}
 #hand:has(.progress-hand.compact) {height:142px}
 @media(min-width:901px){#table .hand-controls .turn-card {display:none}}
+
+/* Declutter pass 2: board controls live in one View menu; barbarians sit on the map. */
+#table .board-tools {display:flex;justify-content:flex-end;align-items:flex-start;gap:6px}
+#table .board-tools>* {pointer-events:auto}
+.view-menu {position:relative}
+.view-menu>summary {list-style:none;cursor:pointer;display:inline-flex;align-items:center;gap:6px;min-height:36px;padding:6px 12px;border:1px solid #ffffff30;border-radius:9px;background:#203238f0;color:#f2ecd8;font-weight:750;font-size:.85rem;user-select:none}
+.view-menu>summary::-webkit-details-marker {display:none}
+.view-menu>summary::after {content:"▾";font-size:.7rem;opacity:.75}
+.view-menu[open]>summary {border-color:#e5bb73}
+.view-menu-panel {position:absolute;right:0;top:calc(100% + 6px);z-index:12;display:grid;gap:6px;min-width:220px;padding:10px 12px 12px;border:1px solid #ffffff30;border-radius:12px;background:#17303af7;color:#f2ecd8;box-shadow:0 10px 30px #0006}
+.view-menu-panel h4 {margin:2px 0 0;font-size:.66rem;letter-spacing:.06em;text-transform:uppercase;opacity:.7}
+.view-menu-panel .board-mode,.view-menu-panel .board-zoom {display:flex;gap:4px;flex-wrap:wrap}
+.view-menu-panel button {min-height:34px;padding:5px 10px}
+#viewLegend:empty {display:none}
+#viewLegend .map-legend,#table #viewLegend .map-legend {position:static;display:flex;flex-wrap:wrap;gap:8px 12px;transform:none;max-width:none;width:auto;margin-top:4px;padding:8px 0 0;border:0;border-top:1px solid #ffffff26;border-radius:0;background:none;opacity:1;pointer-events:auto;font-size:.7rem}
+#viewLegend .map-legend[hidden] {display:none}
+[data-theme="light"] .view-menu>summary,[data-theme="light"] .view-menu-panel {background:#fffdf5f5;color:#17323a;border-color:#c8d9d2}
+#table .board-panel>.barbarian-approach {position:absolute;top:10px;left:14px;z-index:6;display:flex;align-items:center;gap:8px;width:auto;max-width:calc(100% - 220px);margin:0;padding:5px 10px;border-radius:10px;background:#163942e6;font-size:.7rem;pointer-events:auto}
+#table .board-panel>.barbarian-approach .barbarian-heading {font-size:.7rem}
+#table .board-panel>.barbarian-approach .barbarian-heading span {font-size:.6rem;margin-top:1px;opacity:.85}
+#table .board-panel>.barbarian-approach .barbarian-route {flex:0 1 150px;max-width:150px;gap:2px}
+#table .board-panel>.barbarian-approach .barbarian-stop {width:15px;height:15px;font-size:.62rem}
+#table .board-panel>.barbarian-approach .barbarian-strength {margin-left:0;font-size:.68rem;white-space:nowrap}
+#table .board-panel>.barbarian-approach .barbarian-strength small {display:none}
+#table .board-panel>.barbarian-approach.undefended .barbarian-strength {color:#ffc9a8;font-weight:700}
+#table .board-panel>.barbarian-approach.undefended {border-color:#d98f6b}
+/* Status line goes top-centre so the corners stay for barbarians (left) and View / Log (right). */
+#table .board-panel>.status {top:10px !important;left:50% !important;transform:translateX(-50%) !important;max-width:min(360px,calc(100% - 560px)) !important;text-align:center}
+#table .board-panel:has(.barbarian-approach[hidden])>.status {max-width:min(420px,calc(100% - 300px)) !important}
+#table .inventor-panel {top:58px}
+@media(max-width:900px){
+  #table .board-panel>.barbarian-approach {top:6px;left:8px;max-width:calc(100% - 170px);padding:4px 7px}
+  #table .board-panel>.barbarian-approach .barbarian-route {display:none}
+  #table .board-panel>.status {top:auto !important;bottom:8px;max-width:calc(100% - 24px) !important}
+}
+/* In a game the header keeps only the brand, theme and room badge. */
+body:has(#table:not([hidden])) .studio-link {display:none}
+body:has(#table:not([hidden])) .theme-toggle {margin-left:auto}
+@media(max-width:900px){
+  #table .board-tools {top:6px !important;overflow:visible !important;padding-bottom:0 !important;justify-content:flex-end !important}
+  #table .board-panel {padding-top:52px !important}
+  #table .board-panel>.barbarian-approach {max-width:calc(100% - 200px)}
+  #table .board-panel>.barbarian-approach .barbarian-heading span {display:none}
+  .view-menu>summary,#table .board-tools #toggleSidebar {min-height:36px;padding:6px 10px}
+}
+.barbarian-compact {display:none;font-weight:800;white-space:nowrap}
+@media(max-width:600px){
+  #table .board-panel>.barbarian-approach>:not(.barbarian-compact) {display:none}
+  #table .board-panel>.barbarian-approach .barbarian-compact {display:inline}
+}
+/* Between the phone layout and wide screens, stack the status under the barbarian card instead of centring it beside. */
+@media(min-width:901px) and (max-width:1399px){
+  #table .board-panel:has(.barbarian-approach:not([hidden]))>.status {top:52px !important;left:14px !important;transform:none !important;max-width:min(300px,calc(50% - 40px)) !important;text-align:left}
+  #table .board-panel:has(.barbarian-approach:not([hidden])) .inventor-panel {top:100px}
+}
