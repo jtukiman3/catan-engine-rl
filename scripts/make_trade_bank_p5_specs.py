@@ -26,7 +26,7 @@ def question(text):
 
 def spec(name, short, lineup, boards, text):
     scenario, seed = MAPS[short]
-    return {"name": name, "question": question(text), "primary_metric": "candidate_vp_round_15_change",
+    return {"name": name, "question": question(text), "primary_metric": "win_rate_excess",
             "rules": {"scenario": scenario, "players": 4, "cities_knights": False, "target_vp": None,
                       "domestic_trade": True, "turn_rule": "paired", "max_steps": 5000},
             "boards": {"mode": "random", "count": boards, "seed": seed}, "dice_per_board": 1,

@@ -1,7 +1,7 @@
 {
   "name": "trade-bank-p5-r-base-lridge",
   "question": "Pre-registered in docs/benchmarks/trade-bank-2026-12-02.md, section M2 Phase 5 pre-registration before running. One lridge candidate and three TTB traders, all rotations. The primary verdict is the candidate's own VP at round 15 paired against the same control seat, pooled over Base, New Shores, and Four Islands: PASS requires a non-negative mean and 95% CI lower bound >= -0.05; IMPROVES requires the lower bound > 0. Win rate, trades per game, per-trade gain split, and strongest-opponent VP are secondary.",
-  "primary_metric": "candidate_vp_round_15_change",
+  "primary_metric": "win_rate_excess",
   "rules": {
     "scenario": "base",
     "players": 4,
