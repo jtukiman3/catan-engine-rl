@@ -805,12 +805,22 @@ def relocate_desert(scenario: Scenario, destination: str) -> None:
 # Bump the version when the algorithm changes: a board seed must always mean one layout.
 BOARD_SALT = "terrain-and-numbers-v1"
 # Seafarers maps shuffle within island groups (``randomize_seafarers_board``): its own algorithm, its own salt.
+# One salt for every Seafarers map: a (map, player count, board seed) triple names one layout, and adding a map
+# never changes the layouts of the maps that already had random boards.
 SEAFARERS_BOARD_SALT = "seafarers-island-groups-v1"
-RANDOM_SEAFARERS_BOARDS = frozenset({("new-shores", 3), ("new-shores", 4), ("four-islands", 3), ("four-islands", 4)})
+# The first maps with random boards; their algorithm is frozen (old board seeds must keep their layouts).
+LEGACY_RANDOM_SEAFARERS_BOARDS = frozenset({("new-shores", 3), ("new-shores", 4), ("four-islands", 3), ("four-islands", 4)})
+# Maps added later shuffle region pools (``region_pools``) from a canonical (sorted) inventory, so the layout
+# never depends on the game seed (5-6 player New Shores deals its printed main island from the game seed).
+REGION_POOL_BOARDS = frozenset(
+    {(scenario, players) for scenario in ("through-the-desert", "fog-islands") for players in (3, 4, 5, 6)}
+    | {("oceania", 3), ("oceania", 4)}
+    | {("new-shores", 5), ("new-shores", 6), ("four-islands", 5), ("four-islands", 6)})
+RANDOM_SEAFARERS_BOARDS = LEGACY_RANDOM_SEAFARERS_BOARDS | REGION_POOL_BOARDS
 
 
 def supports_random_board(scenario_id: str, players: int) -> bool:
-    """Maps that accept ``board_seed``: base at any count; New Shores and Four Islands at 3-4 players."""
+    """Maps that accept ``board_seed``: base and every Seafarers map at every player count (not Greater Catan)."""
     return scenario_id == "base" or (scenario_id, players) in RANDOM_SEAFARERS_BOARDS
 
 
@@ -831,15 +841,20 @@ def _initial_robber(board: Board) -> str | None:
     return robber
 
 
-def _shuffle_land(scenario: Scenario, groups: list[list[Hex]], rng: random.Random) -> None:
+def _shuffle_land(scenario: Scenario, groups: list[list[Hex]], rng: random.Random, *, canonical: bool = False) -> None:
     """Shuffle terrain within each group, then numbers within each group until no 6/8 touch anywhere.
 
     Each group keeps its own terrain and number multisets; deserts get no number.
     With one group this is exactly the v1 base algorithm (same RNG draws).
+    ``canonical`` sorts each group's terrains and numbers before shuffling, so the result depends only on the
+    multisets (and the RNG), not on the layout the scenario was built with.
     """
     board = scenario.board
     terrains = [[h.terrain for h in tiles] for tiles in groups]
     numbers = [[h.number for h in tiles if h.number is not None] for tiles in groups]
+    if canonical:
+        terrains = [sorted(group, key=lambda terrain: terrain.name) for group in terrains]
+        numbers = [sorted(group) for group in numbers]
     for group in terrains:
         rng.shuffle(group)
     productive = [[h for h, terrain in zip(tiles, group) if terrain is not Terrain.DESERT]
@@ -878,8 +893,50 @@ def randomize_base_board(scenario: Scenario, board_seed: int) -> None:
     _shuffle_land(scenario, [tiles], _board_rng(board_seed, BOARD_SALT))
 
 
+def _hex_region(scenario: Scenario, tile: Hex) -> str | None:
+    """The printed region all six corners of a land hex belong to (None where regions meet, e.g. TD deserts)."""
+    labels = {scenario.island_by_vertex.get(v) for v in tile.vertices}
+    return labels.pop() if len(labels) == 1 else None
+
+
+def region_pools(scenario: Scenario) -> dict[str, list[Hex]]:
+    """Pool name -> the land hexes a ``REGION_POOL_BOARDS`` random board shuffles together, sorted by hex ID.
+
+    - New Shores (5-6p): the main island, and all outer islands together (as at 3-4 players: gold stays outside,
+      both deserts stay on the main island).
+    - The Six Islands (5-6p): every island is a home island; one pool, as Four Islands at 3-4 players.
+    - Through the Desert: each printed region on its own (main, the strip beyond the desert, each foreign
+      island group), so every bonus region keeps its terrain and tokens and gold stays where printed. The
+      desert hexes stay printed: they form the strip that separates main from the land beyond it.
+    - Fog Islands, Oceania: each home island group as the scenario defines it. Only the face-up land moves;
+      fog hexes stay fog, and what lies under them is drawn from the scenario's pool by the game seed, as before.
+    Sea, harbors and the pirate are never touched.
+    """
+    key = (scenario.scenario_id, scenario.player_count)
+    if key not in REGION_POOL_BOARDS:
+        raise ValueError(f"{scenario.scenario_id} at {scenario.player_count} players has no region-pool random board")
+    pools: dict[str, list[Hex]] = {}
+    for tile in sorted(scenario.board.hexes.values(), key=lambda h: h.id):
+        if tile.terrain is Terrain.SEA:
+            continue
+        if scenario.scenario_id == "through-the-desert" and tile.terrain is Terrain.DESERT:
+            continue  # the printed desert strip
+        region = _hex_region(scenario, tile)
+        if region is None:
+            raise ValueError(f"land hex {tile.id} straddles two regions")
+        if scenario.scenario_id == "new-shores":
+            region = "main" if region == "main" else "outer"
+        elif scenario.scenario_id == "four-islands":
+            region = "all"
+        pools.setdefault(region, []).append(tile)
+    return pools
+
+
 def randomize_seafarers_board(scenario: Scenario, board_seed: int) -> None:
-    """Seeded terrain and numbers for 3-4 player New Shores and Four Islands (``SEAFARERS_BOARD_SALT``).
+    """Seeded terrain and numbers for the Seafarers maps (``SEAFARERS_BOARD_SALT``).
+
+    Maps in ``REGION_POOL_BOARDS`` shuffle the pools of ``region_pools`` (see there for what stays printed).
+    The original four (``LEGACY_RANDOM_SEAFARERS_BOARDS``) keep their frozen algorithm, below:
 
     Sea, island shapes, hex IDs, harbors (the scenario's own seeded tokens) and
     the pirate stay as printed; only land terrain and numbers move.
@@ -889,8 +946,12 @@ def randomize_seafarers_board(scenario: Scenario, board_seed: int) -> None:
     pool. 6/8 never touch; the robber starts by the scenario rule (desert, else the 12).
     The layout depends only on ``board_seed`` (and the map), never on the game seed.
     """
-    if (scenario.scenario_id, scenario.player_count) not in RANDOM_SEAFARERS_BOARDS:
-        raise ValueError("random boards are available for base, and for New Shores and Four Islands at 3-4 players")
+    if (scenario.scenario_id, scenario.player_count) in REGION_POOL_BOARDS:
+        pools = region_pools(scenario)
+        _shuffle_land(scenario, [pools[name] for name in sorted(pools)], _board_rng(board_seed, SEAFARERS_BOARD_SALT), canonical=True)
+        return
+    if (scenario.scenario_id, scenario.player_count) not in LEGACY_RANDOM_SEAFARERS_BOARDS:
+        raise ValueError("random boards are available for base and the Seafarers maps (not Greater Catan)")
     land = sorted((h for h in scenario.board.hexes.values() if h.terrain is not Terrain.SEA), key=lambda h: h.id)
     if scenario.scenario_id == "new-shores":
         main = [h for h in land if scenario.island_by_vertex[h.vertices[0]] == "main"]
@@ -903,7 +964,7 @@ def randomize_seafarers_board(scenario: Scenario, board_seed: int) -> None:
 def randomize_board(scenario: Scenario, board_seed: int) -> None:
     """Apply the seeded random layout for this scenario (see ``supports_random_board``)."""
     if not supports_random_board(scenario.scenario_id, scenario.player_count):
-        raise ValueError("random boards are available for base, and for New Shores and Four Islands at 3-4 players")
+        raise ValueError("random boards are available for base and the Seafarers maps (not Greater Catan)")
     if scenario.scenario_id == "base":
         randomize_base_board(scenario, board_seed)
     else:

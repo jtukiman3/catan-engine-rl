@@ -61,7 +61,7 @@ def make_env(scenario: str = "base", players: int = 3, *, cities_knights: bool =
              board_seed: int | None = None) -> SeafarersEnv:
     """Fast (in-place) env by default: identical results, no rollback on engine errors.
 
-    ``board_seed`` (base; New Shores / Four Islands at 3-4 players) plays on that seeded random board, on either backend.
+    ``board_seed`` (base and the Seafarers maps, not Greater Catan) plays on that seeded random board, on either backend.
     """
     if scenario not in SCENARIOS:
         raise ValueError(f"unknown scenario {scenario!r}; choose from {', '.join(SCENARIOS)}")
@@ -121,7 +121,7 @@ def play_game(seed: int, policies: list[str], *, rotation: int = 0, scenario: st
     completed or truncated game also gets ``stats``, its verified box score
     (``game_stats``); errored games get ``stats: None``. A failed analysis is
     recorded as ``stats: {"status": "error", ...}`` and never fails the game.
-    ``board_seed`` (base; New Shores / Four Islands at 3-4 players) plays on that seeded random board and is added to
+    ``board_seed`` (base and the Seafarers maps, not Greater Catan) plays on that seeded random board and is added to
     the row. ``timing=True`` adds ``timing``: live seconds per policy decision,
     per seat. Timing varies between runs; keep it out of every comparison.
     """

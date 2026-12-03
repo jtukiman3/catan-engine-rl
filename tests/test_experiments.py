@@ -132,9 +132,9 @@ def test_random_boards_match_the_research_randomize_board():
 
 
 def test_board_seed_validation():
-    for scenario, players in (("fog-islands", 3), ("through-the-desert", 4), ("new-shores", 5)):
-        with pytest.raises(ValueError, match="only available for base"):
-            SeafarersGame(scenario, players, seed=1, board_seed=1)
+    for players in (3, 4):  # every map but Greater Catan has random boards
+        with pytest.raises(ValueError, match="not Greater Catan"):
+            SeafarersGame("greater-catan", players, seed=1, board_seed=1)
     with pytest.raises(ValueError, match="integer"):
         SeafarersGame("base", 3, seed=1, board_seed=True)
     with pytest.raises(ValueError, match="random_desert"):
@@ -205,9 +205,9 @@ def test_spec_validation_rejects_problems_before_any_game():
                      "primary_metric must be one of", "boards.count must be a positive integer",
                      "artifact 'no/such/file.npz' is not a file"):
         assert any(expected in error for error in errors), (expected, errors)
-    seafarers = ex.validate(spec(rules={"scenario": "fog-islands", "players": 3},
+    seafarers = ex.validate(spec(rules={"scenario": "greater-catan", "players": 3},
                                  boards={"mode": "random", "count": 1, "seed": 1}))
-    assert any("only available for base" in error for error in seafarers)
+    assert any("not greater-catan" in error for error in seafarers)
     assert ex.validate(spec(rules={"scenario": "new-shores", "players": 3}, boards={"count": 1, "seed": 1})) == []
     assert any("boards.mode must be" in e for e in ex.validate(spec(boards={"mode": "hex", "count": 1, "seed": 1})))
     assert any("question" in e for e in ex.validate({k: v for k, v in spec().items() if k != "question"}))
