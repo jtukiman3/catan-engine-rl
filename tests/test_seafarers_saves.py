@@ -64,8 +64,10 @@ def test_complete_match_survives_restart_with_exact_positions_and_history(tmp_pa
     final, code = deepcopy(room.game), room.code
     records = list(MatchStore.records(app.save_store.path(code)))
     moves = [r for r in records if r['move']]
-    assert len(moves) > 160
-    assert {r['move']['player'] for r in moves} == {0, 1, 2, 3}
+    # Bot moves inside one turn share a record (``prior_moves``); every applied move is still saved.
+    every_move = [m for r in records for m in r.get('prior_moves', []) + ([r['move']] if r['move'] else [])]
+    assert len(every_move) > 160
+    assert {m['player'] for m in every_move} == {0, 1, 2, 3}
     for record in moves:
         # Every saved position is usable independently, including historical legal actions.
         game = unpack_game(record['checkpoint']['game'])

@@ -23,7 +23,7 @@ from .seafarers_snapshot import export_snapshot, import_snapshot
 from .builder import BuildPolicy
 from .builder_models import playable_bot, playable_builder, playable_mcts
 from .seafarers_bots import bot_observation, jev_policies, load_jev_key
-from .model import EventDie
+from .model import EventDie, plain_copy
 from .seafarers_room_stats import INVALIDATED, RoomStats
 
 
@@ -54,10 +54,25 @@ def durable(method):
     return wrapped
 
 
+# At most this many bot moves share one autosave record. Well under the 160-event room log, so the
+# journal still holds every event for the post-game report.
+MAX_COALESCED_MOVES = 40
+
 BOT_POLICIES = ("local", "builder", "builder-tuned", "builder-classic", "lookahead", "mcts", "jev")
 BOT_LABELS = {"local": "Navigator", "builder": "Builder", "builder-tuned": "Tuned Builder",
               "builder-classic": "Classic Builder", "lookahead": "Look-ahead Builder",
               "mcts": "MCTS", "jev": "JEV"}
+
+
+def _listed(action: object, legal: list) -> bool:
+    """Whether ``action`` is exactly one of the engine's listed legal actions (JSON-equal, so True != 1)."""
+    if not isinstance(action, dict):
+        return False
+    try:
+        exact = json.dumps(action, sort_keys=True)
+    except (TypeError, ValueError):
+        return False
+    return any(item == action and json.dumps(item, sort_keys=True) == exact for item in legal)
 
 
 def _name(value: object, default: str = "Player") -> str:
@@ -148,16 +163,25 @@ class Room:
         self.events: list[dict[str, Any]] = []
         self._save_store = None
         self._save_failed = False
+        self._unsaved_moves: list[dict[str, Any]] = []
+        self._bot_burst = False
         self.recovered = False
         self.lock = threading.RLock()
         self._event(f"{host_name} opened the room")
 
     def _persist(self, move=None) -> None:
+        """Write the current position (with any coalesced bot moves since the last write)."""
         if self._save_store is not None:
             try:
-                self._save_store.append(self, move)
+                prior = self._unsaved_moves
+                if move is None and prior:
+                    prior, move = prior[:-1], prior[-1]
+                self._save_store.append(self, move, prior_moves=prior)
+                self._unsaved_moves = []
                 self._save_failed = False
             except Exception:
+                # Keep the unsaved moves (this one too) for the retry's record.
+                self._unsaved_moves = list(prior) + ([move] if move is not None else [])
                 self._save_failed = True
                 self.bots_paused = True
                 self.bot_error = "Match saving failed. Check server logs, disk space and permissions before continuing."
@@ -177,9 +201,17 @@ class Room:
             description["details"].insert(0, "Dice chosen in test mode.")
         self._event(message, player=player, bot=self.seats[player]["bot"],
                     **description)
-        self._persist({"revision": self.revision, "player": player,
-                       "action": deepcopy(action), "before": before,
-                       "chosen_dice": chosen_dice})
+        move = {"revision": self.revision, "player": player, "action": deepcopy(action), "before": before,
+                "chosen_dice": chosen_dice}
+        if (self._bot_burst and self._save_store is not None and self.seats[player]["bot"]
+                and not chosen_dice and before.get("turn") == after.get("turn")
+                and len(self._unsaved_moves) < MAX_COALESCED_MOVES - 1):
+            # A bot move in the middle of a turn: saved with the next write, which comes when a turn ends,
+            # a human's action is saved, or the bot burst stops (``durable`` on _pump_bots writes before
+            # the room lock is released, so nobody can see or act on an unsaved position).
+            self._unsaved_moves.append(move)
+            return
+        self._persist(move)
 
     def _claim(self, seat: int, name: str, *, bot: bool) -> str:
         token = secrets.token_urlsafe(32)
@@ -456,6 +488,13 @@ class Room:
     def _pump_bots(self, limit: int = 100, *, chain: bool = True) -> int:
         if self.test_draft is not None or not self.started or self.game is None:
             return 0
+        outer, self._bot_burst = self._bot_burst, True
+        try:
+            return self._run_bots(limit, chain)
+        finally:
+            self._bot_burst = outer
+
+    def _run_bots(self, limit: int, chain: bool) -> int:
         count = 0
         while count < limit:
             self._auto_decline_trades()
@@ -480,6 +519,8 @@ class Room:
                 observation = bot_observation(self.game, player)
                 observation["step"] = self.revision
                 observation["view"]["visible_events"] = self._builder_events
+                # The policy may change its observation; keep a private copy of the legal actions.
+                legal = plain_copy(observation["action_templates"])
                 try:
                     if policy is None:
                         if policy_name == "mcts":
@@ -488,7 +529,12 @@ class Room:
                             policy = playable_bot(policy_name, self.scenario_id, self.expansions, self.seed + player)
                         policies[player] = policy
                     action = policy.choose_action(observation)
-                    candidate = deepcopy(self.game)
+                    if _listed(action, legal):
+                        # One of the engine's own legal actions: apply it to the table directly, as a
+                        # human's action is. Anything else is checked on a copy first.
+                        candidate = self.game
+                    else:
+                        candidate = deepcopy(self.game)
                     candidate.act(player, action)
                 except Exception:
                     policies.pop(player, None)
