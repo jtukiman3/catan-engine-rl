@@ -643,11 +643,14 @@ def _force(env, agents, obs, point: dict, branch: dict):
 
 
 def run_branch(blob: bytes, point: dict, branch: dict, seed: int | None, *, fingerprint: bool = False,
-               crn: str = "dice", capture_rounds: tuple[int, ...] = ()) -> dict:
+               crn: str = "dice", capture_rounds: tuple[int, ...] = (),
+               stop_after_rounds: int | None = None) -> dict:
     """Play one branch to the end. ``seed=None`` keeps the original chance (exact-replay check)."""
     entered = time.perf_counter() if capture_rounds else None
     if any(type(h) is not int or h < 0 for h in capture_rounds):
         raise ValueError("capture rounds must be non-negative integers")
+    if stop_after_rounds is not None and (type(stop_after_rounds) is not int or stop_after_rounds < 0):
+        raise ValueError("stop_after_rounds must be a non-negative integer or None")
     env, agents, obs = pickle.loads(blob)
     game = env.game
     if seed is not None:
@@ -668,6 +671,7 @@ def run_branch(blob: bytes, point: dict, branch: dict, seed: int | None, *, fing
     cap = {}
     cap_started = time.perf_counter() if capture_rounds else None
     setup_time = cap_started - entered if capture_rounds else None
+    stopped = False
 
     def capture(h: int) -> None:
         # Import only on the opt-in path: ordinary labels retain their old import and execution path.
@@ -724,6 +728,11 @@ def run_branch(blob: bytes, point: dict, branch: dict, seed: int | None, *, fing
             for h in capture_rounds:
                 if h not in cap and r - r0 >= h * n:
                     capture(h)
+            # A natural game ending at this boundary remains an exact outcome.  Otherwise stop only after
+            # recording every capture due at the boundary.
+            if stop_after_rounds is not None and r - r0 >= stop_after_rounds * n and env.actor is not None:
+                stopped = True
+                break
     final = true_scores(game)
     for h in HORIZONS:
         if vp[h] is None:
@@ -731,6 +740,9 @@ def run_branch(blob: bytes, point: dict, branch: dict, seed: int | None, *, fing
     out = {"w": game.winner if game.winner is not None else -1, "tr": bool(env.truncated),
            "vp5": vp[5], "vp10": vp[10], "vp15": vp[15], "vpf": final,
            "rounds": round((rolls(game) - r0) / n, 2), "steps": env.steps, "trade": trade_partner}
+    if stop_after_rounds is not None:
+        out.update({"w": -1 if stopped else out["w"], "tr": False if stopped else out["tr"],
+                    "stopped": stopped})
     if fingerprint:
         out["fp"] = env.fingerprint()
         out["dice"] = dice_seen
@@ -790,7 +802,8 @@ def label_order(points: list[dict]) -> list[dict]:
 
 
 def label_selected(bank: Path, out: Path, points: list[dict], *, k: int, workers: int, crn: str,
-                   check: int = 0) -> None:
+                   check: int = 0, worker=None, task_factory=None,
+                   resume_fields: dict | None = None) -> None:
     """Label selected points with append-safe resume semantics (shared by bank and gold CLIs)."""
     done = set()
     if out.exists():
@@ -800,10 +813,11 @@ def label_selected(bank: Path, out: Path, points: list[dict], *, k: int, workers
             except json.JSONDecodeError:
                 continue
             if "error" not in item:
-                existing_crn = item.get("crn", "dice")
-                if existing_crn != crn or item.get("k") != k:
-                    raise SystemExit(f"refusing to append: existing labels use crn={existing_crn}, k={item.get('k')}; "
-                                     f"requested crn={crn}, k={k}")
+                expected = {"crn": crn, "k": k, **(resume_fields or {})}
+                actual = {"crn": item.get("crn", "dice"), "k": item.get("k"),
+                          **{name: item.get(name) for name in (resume_fields or {})}}
+                if actual != expected:
+                    raise SystemExit(f"refusing to append: existing labels use {actual}; requested {expected}")
                 done.add(item["id"])
     todo = [p for p in points if p["id"] not in done]
     print(f"{len(points)} points, {len(done)} done, {len(todo)} to label, K={k}, CRN={crn}", flush=True)
@@ -811,8 +825,9 @@ def label_selected(bank: Path, out: Path, points: list[dict], *, k: int, workers
     count = 0
     out.parent.mkdir(parents=True, exist_ok=True)
     with out.open("a") as handle, _pool(workers) as pool:
-        tasks = [(str(bank), p, k, index < check, crn) for index, p in enumerate(todo)]
-        for result in pool.imap(_label_worker, tasks):
+        make_task = task_factory or (lambda p, index: (str(bank), p, k, index < check, crn))
+        tasks = [make_task(p, index) for index, p in enumerate(todo)]
+        for result in pool.imap(worker or _label_worker, tasks):
             handle.write(json.dumps(result) + "\n")
             handle.flush()
             count += 1

@@ -172,7 +172,6 @@ def _fit_mlp(X, y, *, seed=0, epochs=200) -> dict:
 
 def _mlp_logits(model: dict, X: np.ndarray) -> np.ndarray:
     import torch
-    torch.set_num_threads(2)
     net = torch.nn.Sequential(torch.nn.Linear(len(FEATURE_NAMES), 64), torch.nn.ReLU(),
                               torch.nn.Linear(64, 64), torch.nn.ReLU(), torch.nn.Linear(64, 1))
     net.load_state_dict(model["state"]); net.eval()
@@ -190,14 +189,27 @@ def load_value(path: str | Path, kind: str):
         raise ValueError(f"unknown value model kind: {kind}")
     base, plain = kind.removesuffix("-sigmoid"), kind.endswith("-sigmoid")
     model = document[base]
-    logits = _logistic_logits if base == "logistic" else _mlp_logits
+    if base == "logistic":
+        logits = lambda X: _logistic_logits(model, X)
+    else:
+        net = torch.nn.Sequential(torch.nn.Linear(len(FEATURE_NAMES), 64), torch.nn.ReLU(),
+                                  torch.nn.Linear(64, 64), torch.nn.ReLU(), torch.nn.Linear(64, 1))
+        net.load_state_dict(model["state"]); net.eval()
+
+        def logits(X):
+            with torch.no_grad():
+                z = (np.asarray(X, np.float32) - model["mean"]) / model["scale"]
+                return net(torch.tensor(z)).numpy()[:, 0]
 
     def predict(states):
-        out = []
-        for matrix in states:
-            scores = logits(model, np.asarray(matrix, np.float32))
-            out.append(_sigmoid(scores) if plain else _softmax(scores))
-        return out
+        matrices = [np.asarray(matrix, np.float32) for matrix in states]
+        if not matrices:
+            return []
+        lengths = [len(matrix) for matrix in matrices]
+        scores = logits(np.concatenate(matrices))
+        offsets = np.cumsum([0] + lengths)
+        return [(_sigmoid(scores[offsets[i]:offsets[i + 1]]) if plain else
+                 _softmax(scores[offsets[i]:offsets[i + 1]])) for i in range(len(matrices))]
     return predict
 
 

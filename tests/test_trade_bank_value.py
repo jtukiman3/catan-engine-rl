@@ -52,6 +52,7 @@ def test_run_branch_capture_does_not_change_existing_output():
     branch = point["branches"][0]
     seed = seed_for(point["id"], 0)
     plain = run_branch(blob, point, branch, seed, crn="semantic")
+    assert run_branch(blob, point, branch, seed, crn="semantic", stop_after_rounds=None) == plain
     captured = run_branch(blob, point, branch, seed, crn="semantic", capture_rounds=(3,))
     cap = captured.pop("cap")
     setup_time = captured.pop("t_setup")
@@ -60,6 +61,20 @@ def test_run_branch_capture_does_not_change_existing_output():
     assert np.asarray(cap[3]["x"]).shape == (4, len(FEATURE_NAMES))
     assert cap[3]["t"] >= 0 and cap[3]["steps"] >= 0
     assert setup_time >= 0
+
+
+def test_run_branch_can_stop_at_a_round_boundary():
+    for point in _bank_or_skip()[:10]:
+        blob = load_snapshot(BANK, point)
+        result = run_branch(blob, point, point["branches"][0], seed_for(point["id"], 0), crn="semantic",
+                            capture_rounds=(1,), stop_after_rounds=1)
+        if result["stopped"]:
+            assert result["w"] == -1 and result["tr"] is False
+            assert result["rounds"] >= 1
+            assert result["vp15"] == result["vpf"]
+            assert set(result["cap"]) == {1}
+            return
+    pytest.fail("the first ten bank points all ended before the one-round stop")
 
 
 def test_multifidelity_is_unbiased_with_biased_value_model():

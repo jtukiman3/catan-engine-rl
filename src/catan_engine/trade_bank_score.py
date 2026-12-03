@@ -46,14 +46,24 @@ def load_labels(path: Path) -> dict[str, dict]:
 class Labelled:
     """Per point: arrays [branch][k][seat] of win indicators and VP at the horizons."""
 
-    def __init__(self, point: dict, label: dict):
+    def __init__(self, point: dict, label: dict, target: str = "win"):
+        if target not in ("win", "v6", "v10"):
+            raise ValueError(f"unknown label target: {target}")
         self.point, self.label = point, label
+        self.target = target
         self.n = len(point["public_vp"])
         self.seat = point["seat"]
         self.base = point["baseline"]
         self.win, self.vp10, self.vp5, self.vp15, self.trunc = {}, {}, {}, {}, {}
         for bid, runs in label["branches"].items():
-            self.win[bid] = np.array([[1.0 if r["w"] == j else 0.0 for j in range(self.n)] for r in runs])
+            values = []
+            for r in runs:
+                exact = not r.get(f"stopped_{target}", r.get("stopped", True))
+                if target == "win" or exact:
+                    values.append([1.0 if r["w"] == j else 0.0 for j in range(self.n)])
+                else:
+                    values.append(r[target])
+            self.win[bid] = np.asarray(values, dtype=float)
             self.vp10[bid] = np.array([r["vp10"] for r in runs], dtype=float)
             self.vp5[bid] = np.array([r["vp5"] for r in runs], dtype=float)
             self.vp15[bid] = np.array([r["vp15"] for r in runs], dtype=float)
@@ -114,6 +124,45 @@ def cluster_ci(values: list[float], clusters: list, weights: list[float] | None 
     return float(sums.sum() / counts.sum()), float(np.percentile(means, 2.5)), float(np.percentile(means, 97.5))
 
 
+def cluster_bootstrap(values: list[float], clusters: list, weights: list[float] | None = None,
+                      seed: int = 0) -> tuple[float, np.ndarray]:
+    """Weighted mean and its board-clustered bootstrap draws."""
+    vals = np.asarray(values, dtype=float)
+    wts = np.ones(len(vals)) if weights is None else np.asarray(weights, dtype=float)
+    ok = np.isfinite(vals)
+    groups = defaultdict(lambda: [0.0, 0.0])
+    for value, weight, cluster in zip(vals[ok], wts[ok], [c for c, keep in zip(clusters, ok) if keep]):
+        groups[cluster][0] += weight * value
+        groups[cluster][1] += weight
+    if not groups:
+        return float("nan"), np.full(BOOT, np.nan)
+    rows = np.asarray(list(groups.values()), dtype=float)
+    rng = np.random.default_rng(seed)
+    selected = rng.integers(0, len(rows), size=(BOOT, len(rows)))
+    draws = rows[selected, 0].sum(1) / rows[selected, 1].sum(1)
+    return float(rows[:, 0].sum() / rows[:, 1].sum()), draws
+
+
+def two_sided_bootstrap_p(draws: np.ndarray) -> float:
+    draws = np.asarray(draws, dtype=float)
+    draws = draws[np.isfinite(draws)]
+    if not len(draws):
+        return float("nan")
+    return float(min(1.0, 2 * min(np.mean(draws <= 0), np.mean(draws >= 0))))
+
+
+def holm_adjust(pvalues: list[float]) -> list[float]:
+    """Holm step-down family-wise adjustment, retaining NaNs in place."""
+    out = [float("nan")] * len(pvalues)
+    order = sorted((float(p), i) for i, p in enumerate(pvalues) if math.isfinite(p))
+    running = 0.0
+    m = len(order)
+    for rank, (pvalue, index) in enumerate(order):
+        running = max(running, (m - rank) * pvalue)
+        out[index] = min(1.0, running)
+    return out
+
+
 def wmean(values, weights) -> float:
     v, w = np.array(values, dtype=float), np.array(weights, dtype=float)
     return float((v * w).sum() / w.sum()) if len(v) else float("nan")
@@ -145,6 +194,32 @@ def choose_branch(pv_ctx: RuleContext, point: dict, rule, role: str) -> str:
         if offer_key(o["give"], o["receive"]) == key:
             return o["routes"].get(str(to), "unlabelled")
     return "unlabelled"
+
+
+def rule_choices(items: list[Labelled], layouts: dict, fitted: dict | None) -> dict:
+    """Choose each rule's branch once; choices depend on public state, never on label values."""
+    out = {"propose": defaultdict(dict), "respond": defaultdict(dict)}
+    registries = (("propose", proposer_rules(fitted)), ("respond", acceptor_rules(fitted)))
+    for kind, rules in registries:
+        for item in items:
+            if item.point["kind"] != kind:
+                continue
+            ctx = RuleContext(point_view(item.point, layouts), fitted)
+            for name, rule in rules.items():
+                out[kind][name][item.point["id"]] = choose_branch(ctx, item.point, rule, kind)
+    return out
+
+
+def rule_point_values(items: list[Labelled], layouts: dict, fitted: dict | None) -> dict:
+    """Per-rule, per-point chosen-branch values used by scoring and surrogate checks."""
+    choices = rule_choices(items, layouts, fitted)
+    values = {"propose": defaultdict(dict), "respond": defaultdict(dict)}
+    for item in items:
+        kind, point_id = item.point["kind"], item.point["id"]
+        for name, selected in choices[kind].items():
+            branch = selected.get(point_id)
+            values[kind][name][point_id] = item.dW(branch) if branch in item.win else float("nan")
+    return values
 
 
 # --------------------------------------------------------------------------- fitted lambda
@@ -230,13 +305,16 @@ def standing(vps: list[int], seat: int) -> str:
     return "middle"
 
 
-def score(bank: Path, labels_path: Path, out: Path | None, include_gold: bool = False) -> str:
+def score(bank: Path, labels_path: Path, out: Path | None, include_gold: bool = False,
+          target: str | None = None) -> str:
     points = {p["id"]: p for p in load_points(bank)}
     labels = load_labels(labels_path)
     layouts = load_layouts(bank)
-    items = [Labelled(points[i], lab) for i, lab in labels.items()
+    items = [Labelled(points[i], lab, target or lab.get("target", "win")) for i, lab in labels.items()
              if i in points and (include_gold or points[i]["board_index"] not in GOLD_BOARDS)]
-    lines = [f"# Trade bank scores ({len(items)} labelled points, labels {labels_path.name})", ""]
+    targets = sorted({item.target for item in items})
+    target_note = f", target {','.join(targets) or target or 'win'}" if target or any("target" in lab for lab in labels.values()) else ""
+    lines = [f"# Trade bank scores ({len(items)} labelled points, labels {labels_path.name}{target_note})", ""]
     by_kind = defaultdict(list)
     for it in items:
         by_kind[it.point["kind"]].append(it)
@@ -286,13 +364,9 @@ def score(bank: Path, labels_path: Path, out: Path | None, include_gold: bool = 
     lines += lambda_table(fitted) + [""]
 
     # rules
-    pr, ar = proposer_rules(fitted if fitted.get("coef") else None), acceptor_rules(fitted if fitted.get("coef") else None)
-    choices = {"propose": defaultdict(dict), "respond": defaultdict(dict)}
-    for kind, rules in (("propose", pr), ("respond", ar)):
-        for it in by_kind.get(kind, []):
-            ctx = RuleContext(point_view(it.point, layouts), fitted)
-            for name, rule in rules.items():
-                choices[kind][name][it.point["id"]] = choose_branch(ctx, it.point, rule, kind)
+    rule_fit = fitted if fitted.get("coef") else None
+    choices = rule_choices(items, layouts, rule_fit)
+    point_values = rule_point_values(items, layouts, rule_fit)
     lines += ["## Rule scores", "",
               "J = mean ΔW_self of the chosen branch, weighted by each point's stratum weight (eligible decisions "
               "it stands for), so the means describe the decision population, not the balanced sample; "
@@ -308,9 +382,16 @@ def score(bank: Path, labels_path: Path, out: Path | None, include_gold: bool = 
             sub = [it for it in its if it.point["split"] == split]
             if not sub:
                 continue
-            lines += [f"### {kind} points, {split} ({len(sub)})", "",
-                      "| rule | J (ΔW_self) | J − J(TTB) | regret | ΔVP@+10 | agree | trade rate | miss | J unweighted |",
-                      "|---|---|---|---|---|---|---|---|---|"]
+            holdout = split == "holdout"
+            header = "| rule | J (ΔW_self) | J − J(TTB) |"
+            divider = "|---|---|---|"
+            if holdout:
+                header += " bootstrap p | Holm p |"
+                divider += "---|---|"
+            header += " regret | ΔVP@+10 | agree | trade rate | miss | J unweighted |"
+            divider += "---|---|---|---|---|---|"
+            lines += [f"### {kind} points, {split} ({len(sub)})", "", header, divider]
+            table_rows = []
             for name in choices[kind]:
                 ch = choices[kind][name]
                 vals, rel, reg, vps, agree, traded, cl, wt, miss = [], [], [], [], [], [], [], [], 0
@@ -321,8 +402,9 @@ def score(bank: Path, labels_path: Path, out: Path | None, include_gold: bool = 
                         continue
                     t = choices[kind]["ttb"][it.point["id"]]
                     best = max(it.dW(x) for x in it.branches())
-                    vals.append(it.dW(b))
-                    rel.append(it.dW(b) - it.dW(t) if t in it.win else float("nan"))
+                    value = point_values[kind][name][it.point["id"]]
+                    vals.append(value)
+                    rel.append(value - point_values[kind]["ttb"][it.point["id"]])
                     reg.append(best - it.dW(b))
                     vps.append(it.dVP(b))
                     agree.append(float(b == it.point["actual"]["branch"]))
@@ -331,8 +413,26 @@ def score(bank: Path, labels_path: Path, out: Path | None, include_gold: bool = 
                     wt.append(it.point["weight"])
                 j, d = cluster_ci(vals, cl, wt), cluster_ci(rel, cl, wt)
                 summary[(kind, split, name)] = (j, d)
-                lines.append(f"| {name} | {fmt(j)} | {fmt(d)} | {wmean(reg, wt):.4f} | {wmean(vps, wt):+.3f} | "
-                             f"{wmean(agree, wt):.2f} | {wmean(traded, wt):.2f} | {miss} | {np.mean(vals):+.4f} |")
+                pvalue = 1.0
+                if holdout and name != "ttb":
+                    _, draws = cluster_bootstrap(rel, cl, wt, seed=17)
+                    pvalue = two_sided_bootstrap_p(draws)
+                table_rows.append({"name": name, "j": j, "d": d, "p": pvalue, "reg": wmean(reg, wt),
+                                   "vp": wmean(vps, wt), "agree": wmean(agree, wt),
+                                   "traded": wmean(traded, wt), "miss": miss,
+                                   "unweighted": float(np.mean(vals))})
+            adjusted = holm_adjust([row["p"] for row in table_rows if row["name"] != "ttb"]) if holdout else []
+            ai = 0
+            for row in table_rows:
+                extra = ""
+                if holdout:
+                    adj = 1.0 if row["name"] == "ttb" else adjusted[ai]
+                    ai += row["name"] != "ttb"
+                    mark = " *" if adj < .05 else ""
+                    extra = f" {row['p']:.3f} | {adj:.3f}{mark} |"
+                lines.append(f"| {row['name']} | {fmt(row['j'])} | {fmt(row['d'])} |{extra} "
+                             f"{row['reg']:.4f} | {row['vp']:+.3f} | {row['agree']:.2f} | "
+                             f"{row['traded']:.2f} | {row['miss']} | {row['unweighted']:+.4f} |")
             lines.append("")
 
     # pairing matrix (per seat per game, additive approximation, vs TTB/TTB)
@@ -530,13 +630,16 @@ def main(argv=None) -> None:
     parser.add_argument("--labels")
     parser.add_argument("--out", default="")
     parser.add_argument("--include-gold", action="store_true")
+    parser.add_argument("--target", choices=("win", "v6", "v10"), default=None,
+                        help="label target; omitted uses each record's target field (default win)")
     args = parser.parse_args(argv)
     if args.command == "crn-compare":
         print(crn_compare(Path(args.bank), Path(args.a), Path(args.b), Path(args.out) if args.out else None))
     else:
         if not args.bank or not args.labels:
             parser.error("--bank and --labels are required")
-        print(score(Path(args.bank), Path(args.labels), Path(args.out) if args.out else None, args.include_gold))
+        print(score(Path(args.bank), Path(args.labels), Path(args.out) if args.out else None,
+                    args.include_gold, args.target))
 
 
 if __name__ == "__main__":
