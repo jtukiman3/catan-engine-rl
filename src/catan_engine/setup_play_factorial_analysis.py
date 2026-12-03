@@ -73,7 +73,7 @@ SECONDARY = ("vp_round19", "turns", "total_pips", "ore_grain_pips", "longest_roa
 
 def game_seats(record: dict[str, Any], row: dict[str, Any]) -> list[dict[str, Any]]:
     """Replay one stored game: per-seat setup features, pace, awards and new-island reach."""
-    from .initial_placement import SETUP_TYPES, _replay_env, setup_features
+    from .initial_placement import _replay_env, setup_features
     env = _replay_env(record)
     game = env.game
     n = record["players"]
@@ -81,7 +81,9 @@ def game_seats(record: dict[str, Any], row: dict[str, Any]) -> list[dict[str, An
     routes: list[list[tuple[str, str]]] = [[] for _ in range(n)]
     decisions = record["decisions"]
     index = 0
-    while index < len(decisions) and game.phase in SETUP_TYPES:
+    # Until every setup piece is down: a setup ship can reveal fog gold mid-setup (phase choose_gold), and the
+    # setup placements after it still belong to the opening.
+    while index < len(decisions) and game.setup_index < len(game.setup_order):
         player, action = decisions[index]["player"], decisions[index]["action"]
         if action["type"] == "setup_settlement":
             placements[player].append(action["vertex"])
@@ -138,6 +140,7 @@ def _seats_from_files(directory: str, row: dict[str, Any]) -> list[dict[str, Any
 def extract(directories: Sequence[str | Path], workers: int = 1) -> tuple[list[dict[str, Any]], dict[str, Any]]:
     """Seat rows of every replayable game in ``directories``; games of different runs never share a board key."""
     jobs, info = [], {"runs": [], "skipped": {"error": 0, "no_replay": 0}}
+    seen: dict[tuple[str, str], str] = {}
     for directory in directories:
         directory = Path(directory)
         spec = json.loads((directory / "spec.json").read_text())
@@ -152,6 +155,11 @@ def extract(directories: Sequence[str | Path], workers: int = 1) -> tuple[list[d
                     info["skipped"]["no_replay"] += 1
                 else:
                     row.pop("replay", None)
+                    key = (spec["identity"], row["task_id"])
+                    if key in seen:
+                        raise ValueError(f"{directory}: task {row['task_id']} of run {spec['identity'][:12]} is "
+                                         f"already in {seen[key]}; pass each run's games once")
+                    seen[key] = str(directory)
                     jobs.append((str(directory), spec["identity"], row))
     if workers > 1:
         with ProcessPoolExecutor(max_workers=workers) as pool:

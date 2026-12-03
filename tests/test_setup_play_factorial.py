@@ -230,3 +230,29 @@ def test_report_writes_every_section():
                     "## How much does setup decide", "## Seat position"):
         assert heading in text
     assert result["setups"] == ["generic", "learned"] and result["plays"] == ["room", "lookahead", "mcts"]
+
+
+def test_setup_features_include_placements_after_a_mid_setup_gold_pick():
+    # Fog Islands, game seed 2: a setup ship reveals gold after three setup picks (found by the Codex review).
+    row = headless.play_game(2, ["weighted"] * 4, scenario="fog-islands", players=4, max_steps=300, stats=False,
+                             keep_replay=True)
+    types = [d["action"]["type"] for d in row["replay"]["decisions"]]
+    first_gold = types.index("choose_gold")
+    assert types[:first_gold].count("setup_route") < 8  # the gold pick interrupts setup
+    seats = spa.game_seats(row["replay"], {**row, "task_id": "t", "board_index": 0})
+    assert all(s["total_pips"] > 0 for s in seats)
+    view = {"phase": "choose_gold", "turn": 0, "last_roll": None, "roll_stats": {"total": 0}}
+    assert spf.is_setup_decision({"view": view})
+
+
+def test_the_same_run_twice_is_refused(tmp_path):
+    import gzip, json
+    run = tmp_path / "run"
+    (run / "replays").mkdir(parents=True)
+    (run / "spec.json").write_text(json.dumps({"name": "r", "identity": "x" * 64, "seating": "cyclic_windows",
+                                               "lineup": [], "rules": {}}))
+    with gzip.open(run / "games.jsonl.gz", "wt") as handle:
+        handle.write(json.dumps({"task_id": "b0-d0-r0", "outcome": "completed", "replay_file": "replays/x.json.gz"})
+                     + "\n")
+    with pytest.raises(ValueError, match="once"):
+        spa.extract([run, run])
