@@ -1,0 +1,38 @@
+{
+  "name": "setup-play-factorial-base4p-2026-12-03",
+  "question": "Setup x play factorial, Base 4p (pre-registered in docs/benchmarks/setup-play-factorial-2026-12-03.md before running). Cells = setup S in {generic, tuned, learned} x play P in {tuned, mcts}; seating cyclic_windows (each board's 6 games seat 4 consecutive cells of the pool, so every cell sits in every seat once per board). Primary: conditional-logit S main effect learned - tuned and tuned - generic, P main effect mcts - tuned, interaction (tuned - generic) under mcts minus under tuned, as win-share pp with board-cluster bootstrap 95% CIs (python -m catan_engine.setup_play_factorial analyze, 2000 draws, seed 20261203). Decision rules in the note.",
+  "primary_metric": "win_rate_excess",
+  "rules": {
+    "scenario": "base",
+    "players": 4,
+    "cities_knights": false,
+    "target_vp": null,
+    "domestic_trade": true,
+    "turn_rule": "paired",
+    "max_steps": 5000
+  },
+  "boards": {
+    "mode": "random",
+    "count": 540,
+    "seed": 2026120361
+  },
+  "dice_per_board": 1,
+  "lineup": [
+    "catan_engine.setup_play_factorial:base_generic__tuned",
+    "catan_engine.setup_play_factorial:base_generic__mcts",
+    "catan_engine.setup_play_factorial:base_tuned__tuned",
+    "catan_engine.setup_play_factorial:base_tuned__mcts",
+    "catan_engine.setup_play_factorial:base_learned__tuned",
+    "catan_engine.setup_play_factorial:base_learned__mcts"
+  ],
+  "seating": "cyclic_windows",
+  "backend": "python",
+  "workers": 2,
+  "record": {
+    "replays": true,
+    "decision_timing": true
+  },
+  "artifacts": [
+    "src/catan_engine/initial_placement_weights/base-builder.json"
+  ]
+}
