@@ -53,8 +53,8 @@ play the same policy, so rotations would be duplicates).
 | ip-seafarers-mcts | Seafarers | New Shores (fixed layout) | `expansion_mcts.SearchPolicy` | 1200 |
 
 Each spec has its own `boards.seed`, so conditions are independent draws.
-Random boards for Seafarers are not supported by the framework, so the
-Seafarers conditions use one layout: their fitted weights describe priorities
+Random boards for Seafarers were not supported by the framework when these
+ran (they are now, on every Seafarers map), so the Seafarers conditions use one layout: their fitted weights describe priorities
 on that board (its home island is short of grain and ore), not Seafarers in
 general. MCTS needs the native backend (`python scripts/build_native.py`).
 

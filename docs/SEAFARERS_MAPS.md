@@ -12,22 +12,47 @@ The accepted IDs are `base`, `new-shores`, `four-islands`,
 `through-the-desert`, `fog-islands`, `oceania`, and `greater-catan` (see
 [Greater Catan](#greater-catan) below). The optional seed controls
 the shuffle of harbor token types. On discovery maps it also controls the two
-face-down stacks; it never changes printed face-up terrain or numbers. A `Port`
+face-down stacks; it never changes printed face-up terrain or numbers (a
+`board_seed` does, see below). A `Port`
 has two coastal vertex IDs, a ratio, and either a resource or `None` for a
 generic 3:1 harbor.
 
 **Random boards.** `SeafarersGame(..., board_seed=n)` builds a seeded random
-layout on `base` and, at 3-4 players, on `new-shores` and `four-islands`
-(`randomize_seafarers_board`, salt `seafarers-island-groups-v1`). Sea, island
-shapes, hex IDs, harbors and the pirate stay printed; land terrain and numbers
-shuffle within groups: New Shores keeps its main island and its outer islands
-as separate pools (gold stays outside, the desert stays on the main island),
-Four Islands shuffles all land as one pool. Each group keeps its own number
-tokens, 6 and 8 never touch, and the robber starts by the scenario rule (the
-desert, else the 12). Web rooms on these maps (base at every player count,
-with or without C&K) start every game this way, with the room seed as the
-board seed, which supersedes the random desert option. Base uses
+layout on `base` and on every Seafarers map at every player count it supports
+(not Greater Catan, which deals its own seeded tiles). Seafarers maps use
+`randomize_seafarers_board`, salt `seafarers-island-groups-v1`; base uses
 `randomize_base_board` (salt `terrain-and-numbers-v1`), one pool over all land.
+Everywhere, sea, island shapes, hex IDs, harbors and the pirate stay printed;
+only face-up land terrain and numbers move, within pools. Each pool keeps its
+own terrain and number multisets, 6 and 8 never touch, and the robber starts
+by the scenario rule (the desert, else the 12). The layout depends only on the
+map and the board seed, never on the game seed. Without `board_seed` every map
+keeps its printed layout exactly (tests pin the layout hashes).
+
+| Map | Pools | Kept printed |
+| --- | --- | --- |
+| New Shores 3-4p (since Oct 2026) | main island; all outer islands together | gold stays outside, the desert stays on (but moves within) the main island |
+| Four Islands 3-4p (since Oct 2026) | all land, one pool | |
+| New Shores 5-6p | main island; all outer islands together | as 3-4p; both deserts stay on the main island. Replaces the game-seeded deal of the main island |
+| Six Islands 5-6p | all land, one pool (every island is a home island, as Four Islands) | |
+| Through the Desert | each printed region on its own: main, the strip beyond the desert, and each foreign island group (5-6p: also each small island) | every desert hex (the strip that divides main from the land beyond), so gold and each bonus region's tiles stay where printed. One-hex regions do not change |
+| Fog Islands | each home island group (3-4p upper / lower; 5-6p west / east) | fog hexes stay fog; what lies under them is still dealt from the scenario's face-down pool by the game seed, as on the printed board |
+| Oceania | each island group (west / east) | as Fog Islands |
+
+The pool rules for the later maps (all but New Shores / Four Islands at 3-4p)
+are `seafarers_maps.region_pools`; they shuffle a sorted inventory, so a board
+seed never depends on how the scenario dealt its printed tiles. Conservative
+choices: deserts on Through the Desert stay put, each foreign region keeps its
+own tiles (rather than pooling all outer islands as New Shores does), and fog
+contents are not tied to the board seed. Red tokens are kept apart only among
+face-up tiles; a revealed fog tile can still land a 6/8 next to one, as on the
+printed board.
+
+Web rooms on all of these maps (base with or without C&K, every Seafarers map
+and player count) start every game on a random board, with the room seed as the
+board seed, which supersedes the random desert option. There is no lobby
+switch back to the printed layout; experiments and headless runs choose with
+`boards.mode` / `board_seed`.
 
 ## Layout provenance
 
