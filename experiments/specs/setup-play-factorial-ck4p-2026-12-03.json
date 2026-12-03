@@ -1,0 +1,38 @@
+{
+  "name": "setup-play-factorial-ck4p-2026-12-03",
+  "question": "Setup x play factorial, Base + Cities & Knights 4p random boards (pre-registered in docs/benchmarks/setup-play-factorial-2026-12-03.md before running). Seating cyclic_windows (each board's 6 games seat 4 consecutive cells of the pool). Cells = setup S in {generic, learned} x play P in {room, full, mcts} (room = Aqueduct need-pick checkpoint Builder, full = ck_room_builder_full's play, mcts = SearchPolicy; learned = LearnedSetup 'ck-builder'). Primary: S main effect learned - generic, P main effects full - room and mcts - room, interaction (learned - generic) under mcts minus under room, as win-share pp with board-cluster bootstrap 95% CIs (python -m catan_engine.setup_play_factorial analyze, 2000 draws, seed 20261203), plus the pick-position comparison across player counts. Decision rules in the note.",
+  "primary_metric": "win_rate_excess",
+  "rules": {
+    "scenario": "base",
+    "players": 4,
+    "cities_knights": true,
+    "target_vp": null,
+    "domestic_trade": true,
+    "turn_rule": "paired",
+    "max_steps": 5000
+  },
+  "boards": {
+    "mode": "random",
+    "count": 360,
+    "seed": 2026120364
+  },
+  "dice_per_board": 1,
+  "lineup": [
+    "catan_engine.setup_play_factorial:ck_generic__room",
+    "catan_engine.setup_play_factorial:ck_generic__full",
+    "catan_engine.setup_play_factorial:ck_generic__mcts",
+    "catan_engine.setup_play_factorial:ck_learned__room",
+    "catan_engine.setup_play_factorial:ck_learned__full",
+    "catan_engine.setup_play_factorial:ck_learned__mcts"
+  ],
+  "seating": "cyclic_windows",
+  "backend": "python",
+  "workers": 2,
+  "record": {
+    "replays": true,
+    "decision_timing": true
+  },
+  "artifacts": [
+    "src/catan_engine/initial_placement_weights/ck-builder.json"
+  ]
+}
