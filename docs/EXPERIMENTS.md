@@ -92,7 +92,12 @@ field is silently defaulted downstream.
 - `lineup`: one policy name per seat, in `headless.resolve_policy` syntax
   (`builder`, `module:factory`, ...). Its length must equal `rules.players`.
 - `seating`: `all_rotations` (default; every cyclic rotation of the lineup on
-  every board and dice seed: a paired design) or `fixed`.
+  every board and dice seed: a paired design) or `fixed`. `cyclic_windows`
+  (added for the setup x play factorial, 2026-12-03): `lineup` is a pool of
+  N >= `rules.players` distinct policies, and rotation r (0..N-1) seats
+  `pool[(r + k) % N]` in seat k, so every board and dice seed plays N games in
+  which each pool policy sits in every seat exactly once (a cyclic Latin
+  rectangle). Row `rotation` is r; policy seeds follow the seat as usual.
 - `artifacts`: extra files (weights, tables) whose sha256 goes into provenance.
 - Validation rejects unknown keys, a lineup/player mismatch, unknown policies
   and unsupported board modes before any game runs.

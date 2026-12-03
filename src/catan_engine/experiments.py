@@ -53,6 +53,7 @@ SPEC_KEYS = {"name", "question", "primary_metric", "rules", "boards", "dice_per_
 RULE_KEYS = {"scenario", "players", "cities_knights", "target_vp", "domestic_trade", "turn_rule", "max_steps"}
 BOARD_KEYS = {"mode", "count", "seed"}
 RECORD_KEYS = {"replays", "decision_timing"}
+SEATINGS = ("all_rotations", "fixed", "cyclic_windows")
 PRIMARY_METRICS = ("win_rate_excess", "win_rate", "mean_vp")
 # Live measurements: reported, never compared (worker count, load and order change them).
 TIMING_FIELDS = ("seconds", "stats_seconds", "timing")
@@ -148,15 +149,21 @@ def validate(spec: Any) -> list[str]:
     if not isinstance(lineup, list) or not lineup or not all(isinstance(n, str) and n for n in lineup):
         errors.append("lineup must be a list of policy names, one per seat")
     else:
-        if players is not None and len(lineup) != players:
+        if spec.get("seating") == "cyclic_windows":
+            # A pool of N >= players distinct policies; game r seats pool[(r + k) % N] in seat k.
+            if players is not None and len(lineup) < players:
+                errors.append(f"cyclic_windows needs at least {players} policies in the lineup pool")
+            if len(set(lineup)) != len(lineup):
+                errors.append("cyclic_windows needs distinct policies in the lineup pool")
+        elif players is not None and len(lineup) != players:
             errors.append(f"lineup has {len(lineup)} policies for {players} players (one per seat)")
         for policy in sorted(set(lineup)):
             try:
                 headless.resolve_policy(policy)
             except ValueError as error:
                 errors.append(str(error))
-    if spec.get("seating", "all_rotations") not in ("all_rotations", "fixed"):
-        errors.append("seating must be all_rotations or fixed")
+    if spec.get("seating", "all_rotations") not in SEATINGS:
+        errors.append("seating must be all_rotations, fixed or cyclic_windows")
     if spec.get("backend", "python") not in ("python", "rust"):
         errors.append("backend must be python or rust")
     elif spec.get("backend") == "rust":
@@ -490,8 +497,8 @@ def expand(resolved: dict[str, Any]) -> list[dict[str, Any]]:
     """Tasks in canonical order. A task's seeds depend only on the spec, never on workers or order."""
     lineup = resolved["lineup"]
     rotations, seen = [], set()
-    for rotation in range(len(lineup) if resolved["seating"] == "all_rotations" else 1):
-        seating = tuple(headless.seat_assignment(lineup, rotation))
+    for rotation in range(len(lineup) if resolved["seating"] in ("all_rotations", "cyclic_windows") else 1):
+        seating = tuple(seats_for(resolved, rotation))
         if seating not in seen:  # all-same lineups: rotations would be identical games
             seen.add(seating)
             rotations.append(rotation)
@@ -505,20 +512,33 @@ def expand(resolved: dict[str, Any]) -> list[dict[str, Any]]:
             for rotation in rotations:
                 tasks.append({"task_id": f"b{board}-d{dice}-r{rotation}", "board_index": board, "dice_index": dice,
                               "rotation": rotation, "seed": seed, "board_seed": board_seed,
-                              "seats": headless.seat_assignment(lineup, rotation)})
+                              "seats": seats_for(resolved, rotation)})
     return tasks
+
+
+def seats_for(resolved: dict[str, Any], rotation: int) -> list[str]:
+    """The policy in each seat of a task. ``cyclic_windows``: seat k gets pool[(rotation + k) % N], so over the N
+    rotations of a board every pool policy sits in every seat exactly once; otherwise headless's cyclic shift."""
+    lineup = resolved["lineup"]
+    if resolved["seating"] == "cyclic_windows":
+        return [lineup[(rotation + seat) % len(lineup)] for seat in range(resolved["rules"]["players"])]
+    return headless.seat_assignment(lineup, rotation)
 
 
 def run_task(task: dict[str, Any], resolved: dict[str, Any]) -> dict[str, Any]:
     """Play one task (worker entry point): the headless row plus the task's coordinates."""
     rules = resolved["rules"]
-    row = headless.play_game(task["seed"], resolved["lineup"], rotation=task["rotation"], scenario=rules["scenario"],
+    windows = resolved["seating"] == "cyclic_windows"  # the task's seats are played as given, rotation 0
+    row = headless.play_game(task["seed"], task["seats"] if windows else resolved["lineup"],
+                             rotation=0 if windows else task["rotation"], scenario=rules["scenario"],
                              players=rules["players"], cities_knights=rules["cities_knights"],
                              target_score=rules["target_vp"], domestic_trade=rules["domestic_trade"],
                              max_steps=rules["max_steps"], turn_rule=rules["turn_rule"], backend=resolved["backend"],
                              board_seed=task["board_seed"], keep_replay=True,
                              timing=resolved["record"]["decision_timing"])
     row.setdefault("board_seed", None)
+    if windows:
+        row["rotation"] = task["rotation"]
     hashes = resolved["code"]["policies"]
     return {"task_id": task["task_id"], "board_index": task["board_index"], "dice_index": task["dice_index"],
             "policy_hashes": [hashes[name]["policy_hash"] for name in row["seats"]], **row}
