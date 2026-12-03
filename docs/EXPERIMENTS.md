@@ -456,3 +456,189 @@ root. `workers` (spec or `--workers`) is not part of the experiment's identity.
   are always covered.
 - `verify` needs `record.replays` (the default); without replays it reports
   every game as skipped.
+
+## Luck and counterfactual dice
+
+Added 2026-11-30 (branch `luck-eval`; results in
+[benchmarks/luck-eval-2026-11-30.md](benchmarks/luck-eval-2026-11-30.md)). Two report tools that use the fact
+that a simulated game can be replayed: one measures each seat's dice luck in a finished game and subtracts it
+from the comparison, the other re-plays games from mid-game snapshots with fresh dice. Neither changes how games
+are played.
+
+### Per-seat luck (`catan_engine.luck`)
+
+Every chance event adds, per seat, `f(S, outcome) - E[f(S, ·)]`, where `S` is the full state just before the
+event and the expectation is over the event's true law given `S`. Summed over a game this is a martingale, so
+its expectation is **exactly zero whatever the policies do**: where a policy built, whom it robbed and when it
+bought are all part of `S`. "Income versus the board average" is *not* such a term (it depends on where the
+policy built) and is not used. `f` need not match the engine (bank shortages, a barbarian attack before
+production): the same `f` gives the outcome and its expectation, so the term stays zero-mean. Fidelity only
+affects how much noise the term removes.
+
+| term | event | unit |
+|---|---|---|
+| `prod` | dice total: cards the seat's buildings produce (cities 2, gold, C&K commodities, aqueduct +1), robber hex excluded | cards |
+| `block` | dice total: minus the cards the robber hex withholds | cards |
+| `seven_discard` | a 7: minus half the hand when over the limit (C&K walls included) | cards |
+| `seven_rob` | a 7 with a live robber: +1 roller, -1 shared by the others holding cards | cards |
+| `steal` | stolen card: its value minus the victim's mean card value (thief +, victim -), fixed values in `STEAL_VALUE` | value |
+| `dev_vp`, `dev_knight` | development draw: drew a VP / Knight minus the share left in the deck | VP, cards |
+| `progress_draw` | C&K event die + red die: progress cards drawn minus their chance (Alchemist: only the event die is random) | cards |
+| `progress_vp` | progress draw: Constitution/Printer minus their share of the still-shuffled block (returned cards sit at the bottom in known order) | VP |
+| `fog_cards`, `fog_pips` | fog reveal: immediate card and number pips minus their expectation over the unrevealed bag | cards, pips |
+| `barbarian` | event die when the next ship attacks: (ship - 1/2) x the attack's VP effect on the seat now | VP |
+
+Only rolls the engine draws are charged; chosen dice (Alchemist) charge only the event die. `luck.replay_luck`
+computes the terms by re-executing a stored replay with instance-level hooks (like `game_stats`) and checks the
+final fingerprint; each game also stores card-unit and VP-unit luck per round (`rounds`, `rounds_vp`).
+
+**Adjusted strength.** For each decided seat-game, features are every term for the seat and the mean of its
+opponents. `beta` comes from OLS of the outcome (win, or final VP) on the features plus intercept, seat dummies
+and the arm dummy (nuisance, not subtracted), fitted on the *other* board folds (5 folds by board hash:
+cross-fitting). The adjusted outcome is `Y - beta · X`; since `E[X] = 0` for every policy and `beta` is
+independent of the fold's games, the adjusted arm - control difference is unbiased. CIs use the board-clustered
+bootstrap (clusters `run|board`, 10000 draws, seed 20261006, the same draws for raw and adjusted). Reported:
+raw and adjusted differences, `ess_multiplier` = (raw SE / adjusted SE)², the adjusted-minus-raw gap with its
+own CI, R² of the luck fit, corr(net card luck, win) and exchange rates (VP and win probability per card of net
+luck, by regression).
+
+```
+PYTHONPATH=src python -m catan_engine.experiments luck DIR [DIR ...] --arm NAME --control NAME \
+    --cache-dir work/luck --json out.json [--workers 4]
+# A-vs-A inside one run: --arm-positions 0 --control-positions 1 (lineup indices)
+```
+
+Pooled directories must share a lineup and have distinct directory names (the name labels the bootstrap
+clusters and the cache). Policy names may be the full lineup entry or the factory name. Per-game luck is cached
+per directory (`<dir name>.luck.jsonl.gz`, owned by one source directory through `<cache>.source`; another
+directory with the same name is refused) and resumes. The replay runs in *this* checkout's engine; for a run
+made on another branch use a code tree of that commit. A replay that does not reproduce its stored fingerprint
+describes another game than the stored winner and VP, so the command refuses to fit if any cached game is
+unverified. With one board the bootstrap interval has zero width and the CI-width ratio is reported as n/a.
+
+### Counterfactual dice (`catan_engine.counterfactual`)
+
+For each sampled task (the first `--boards` boards, all rotations) the game is played live again with the same
+seeds and policies (checked against the stored replay fingerprint). At each snapshot round (0 = the first roll
+after setup; r = before the first roll after r complete rounds) the env and the policies are pickled. Each of
+`k` continuations restores it, re-seeds only what is still random, and plays to the end:
+
+- engine RNG (dice, event die, stolen cards): fresh seed;
+- development deck: reshuffled;
+- C&K progress decks: only the still-shuffled original block;
+- unrevealed fog: terrains re-dealt over hidden hexes, numbers over the hidden numbered ones (the generator's
+  law); a Greater Catan number supply is reshuffled.
+
+Policies keep their state and RNG. With the check on, a continuation that keeps the original RNG and decks must
+end with the live game's exact fingerprint (`exact_replay`). If the live re-play does not reproduce the stored
+fingerprint, the snapshots belong to another game: the task is written as an error (`"diverged": true`, retried
+on resume) before any continuation is played. Time-capped policies (`seafarers_search_capped`) are not
+reproducible from seeds (12 of 32 sampled games diverged in `luck-eval`); `--allow-divergence` keeps such
+games as fresh games of the same policies (`live.reproduced` false). `summarize` leaves unreproduced games out
+unless `include_unreproduced=True`, and never joins them to stored luck. An output file resumes only with the
+same source directory, spec identity, rounds, `k` and divergence setting (stored in `<output>.config.json`; an
+output without it is refused). Pooled result files must have distinct names.
+
+```
+PYTHONPATH=src python -m catan_engine.experiments counterfactual DIR --output cf.jsonl \
+    --boards 25 --k 16 --rounds 0,5,10,15 [--workers 4]
+```
+
+`counterfactual.summarize(read_results([...]), arm=..., control=..., luck_by_task=...)` reports:
+
+- **(a) Rao-Blackwellised strength**: the mean of `P(win | snapshot)` (continuations only, so independent of
+  the real result) instead of the 0/1 win, arm - control with the board bootstrap and the ESS multiplier
+  against the raw wins *of the same games*. Same estimand: `E[P(win | snapshot)] = E[win]`. It is not free:
+  each continuation costs most of a game, so compare the multiplier with `k` before using it for precision.
+- **(b) Decomposition**: `Var(W) = Var(V_t) + E[V_t (1 - V_t)]` with `V_t = P(win | round t)` (a game that
+  already ended has `V_t = W`); `share_decided` is the Monte Carlo-corrected `Var(V_t) / Var(W)`, the part of
+  the outcome already fixed by the state at round t, and `share_open` the part still decided by later dice
+  (and play under them). Mean `V_t` of eventual winners says how much of a typical win was locked in. Per
+  interval, the change in `V` is regressed on that interval's measured luck (`luck_r2`). Both ends carry
+  continuation noise `V(1 - V)/(k - 1)`, which inflates `Var(dV)` (by roughly 5 points of `Var(W)` per end at
+  `k = 16`); `share_of_outcome_var_corrected` and `luck_r2_corrected` subtract it (the noise is independent of
+  the realised luck, so only the denominator changes).
+- **(c) Per board**: `P(an arm seat wins) - P(a control seat wins)` over fresh dice after setup, averaged over
+  the board's rotations, with its spread across boards corrected for Monte Carlo noise.
+
+Cost: from round 0 each continuation is a whole game; budget `k` x (1 + later snapshots' remaining share) games
+per sampled task.
+
+## Overfitting audit
+
+Added 2026-12-01 (branch `overfit-audit`, `catan_engine.overfit`). Three ways a bot gain can be overfitted
+here: the same boards are used to pick a variant and to confirm it (`boards.seed` 20261063 and 20261064
+each back ten tuning/confirmation specs), almost every comparison is against one opponent (the room
+Builder), and the best of several variants is promoted (winner's curse). The tools below measure that; they
+play no games themselves.
+
+**Board ledger.** Seeds are `sha256(boards.seed | label)`, so two specs share boards only through the same
+`boards.seed`. A board key is `<map>|board:<board seed>` for random boards and `<map>|game:<game seed>` for a
+fixed `scenario` layout (there the game seed is what repeats: dice, decks, fog, ports). Keys ignore player
+count and C&K (3 and 4 players share the base layout), so the ledger errs towards reporting overlap.
+Sources: `experiments/specs/**/*.json`, the stored `spec.json` of every run in the run index (with policy
+hashes), and the holdout ledger. Scripts that pick their own seeds (CMA-ES sweeps) are not visible.
+
+```
+PYTHONPATH=src python -m catan_engine.experiments ledger [--reused] [--policy NAME] [--json FILE]
+PYTHONPATH=src python -m catan_engine.experiments ledger --check SPEC [--arm NAME ...] [--no-hash]
+```
+
+`--check` reports, per arm (default: the spec's `candidate`, else every lineup policy), how many of the
+spec's boards were already used by another spec or run involving that policy, matched by name (or the same
+`module:factory` suffix) or by `policy_hash` (probed unless `--no-hash`). Exit 1 when any overlap.
+
+**Reserved holdout boards.** Specs take two optional keys (only present keys enter the resolved spec, so
+older specs keep their identity): `purpose` (`exploration`, `pilot`, `tuning`, `dev`, `official` or
+`holdout`) and `candidate` (a lineup entry). `boards.seed` in [9000000000000, 10000000000000) is reserved:
+validation refuses it unless `purpose` is `holdout`, and a holdout spec must use it and name its candidate.
+Before a holdout spec plays, `run` refuses it if any of its boards were already used with the candidate
+(ledger rules above; the spec's own file and runs, same `name`, are a resume and skipped). Its first
+invocation that plays games appends a line to `experiments/holdout-ledger.jsonl` (commit it): name,
+identity, boards, candidate and its `policy_hash`. A later run of a *changed* candidate on those boards is
+refused, so a holdout cannot be peeked at, tweaked against and re-tested.
+
+**Audit spec templates.** `experiments audit-specs DEV_SPEC --candidate NAME [--baseline NAME] [--boards N]
+[--opponent NAME ...] [--players N ...] [--map NAME ...] [--out-dir DIR]` writes holdout specs (default
+`experiments/specs/audit/<dev name>/`), each on its own fresh reserved seed (the next unused one), plus a
+`generalization.json` skeleton pointing at their default run directories. Variants: the same setting
+(`holdout_boards`); candidate + baseline at a table filled with another opponent (default the expansion
+MCTS `SearchPolicy` and an older Builder: classic `builder` for base, `ExpansionBuilder` for C&K,
+`seafarers_marginal` for Seafarers; skipped when it is the baseline); the other player count (3 <-> 4); for
+Seafarers every other map (random boards where the map has them). Specs failing validation are skipped and
+listed. Nothing runs.
+
+**Generalization report.** `experiments generalization CONFIG [--output DIR] [--no-luck] [--workers N]`
+(default output `work/experiments/generalization/<name>/`, `generalization.md` + `.json`):
+
+```json
+{"name": "port-route-tuned-audit", "candidate": "catan_engine.builder_params:port_route_tuned",
+ "control": "catan_engine.builder_params:tuned_fixed", "luck": true, "cache_dir": "work/luck",
+ "rule": {"metric": "win_raw", "holdout_ci_lower_above": 0.0, "overfit_at_or_below": 0.0},
+ "cells": [{"name": "dev", "axis": "dev", "runs": ["work/experiments/port-route-tuned-4p"]},
+           {"name": "holdout", "axis": "holdout_boards", "runs": ["work/experiments/...-audit-holdout"]},
+           {"name": "mcts", "axis": "opponent:SearchPolicy", "runs": ["..."]},
+           {"name": "3p", "axis": "players:3", "runs": ["..."], "arm_positions": [0], "control_positions": [1]}]}
+```
+
+- Axes: `dev` (where the candidate was developed/selected) and `holdout_boards`, exactly one each, plus any
+  `opponent:<name>`, `players:<n>`, `map:<name>`, `other:<label>`. A cell pools its runs; arm and control
+  default to the top-level `candidate`/`control` (names as `experiments luck` takes them, or lineup
+  positions). Arm and control may sit in different runs on the same boards: records cluster by board key,
+  not by run, so such runs pair.
+- Per cell: raw win-rate difference (arm - control per seat-game) with the board-clustered bootstrap (10000
+  draws, seed 20261006 + cell index, so cells are independent), the luck-adjusted difference (`luck.py`;
+  luck on needs replays that reproduce in this code tree, else use `--no-luck`), final-VP difference,
+  games, boards, and boards shared with the dev cell.
+- Summary: cells where the gain holds (CI lower > 0), null, significantly negative (CI upper < 0); the
+  worst cell; **holdout shrinkage** = holdout effect / dev effect with a percentile CI from the two cells'
+  bootstrap draws (n/a when the dev effect is not positive; no CI when more than 2.5% of dev draws are <= 0;
+  a warning when the holdout shares boards with dev).
+- **Verdict**, printed with its rule in the header (configurable through `rule`, default metric `win_raw`):
+  OVERFIT if the holdout point estimate <= 0; else GENERALIZES if the holdout CI lower bound > 0 and no cell
+  is significantly negative; else FRAGILE. The rule does not look at power: a holdout too small to detect
+  the dev effect gives OVERFIT or FRAGILE by noise, so size it first (at least as many boards as dev).
+
+Smoke check (`experiments/specs/overfit-smoke-{dev,holdout}.json`, 5 boards each, base 4p, `tuned_fixed`
+vs Builder): each runs in ~15 s at 2 workers and the report builds end to end (plumbing only: with 5 boards
+the CIs are about ±30pp). The holdout spec consumed reserved seed 9000000000000 for `tuned_fixed@66ff7dbe6ef2`.

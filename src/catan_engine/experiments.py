@@ -49,7 +49,9 @@ SCHEMA_VERSION = 1
 ROOT = Path(__file__).resolve().parents[2]
 HOME_ENV, INDEX_ENV = "CATAN_EXPERIMENTS_DIR", "CATAN_EXPERIMENTS_INDEX"
 SPEC_KEYS = {"name", "question", "primary_metric", "rules", "boards", "dice_per_board", "lineup", "seating",
-             "backend", "workers", "record", "artifacts"}
+             "backend", "workers", "record", "artifacts", "purpose", "candidate"}
+# Optional keys: part of the resolved spec (and identity) only when given, so older specs keep their identity.
+OPTIONAL_KEYS = ("purpose", "candidate")
 RULE_KEYS = {"scenario", "players", "cities_knights", "target_vp", "domestic_trade", "turn_rule", "max_steps"}
 BOARD_KEYS = {"mode", "count", "seed"}
 RECORD_KEYS = {"replays", "decision_timing"}
@@ -66,7 +68,8 @@ MODELS = Path(__file__).with_name("models")
 ROW_SCHEMA = 1
 STDLIB = tuple(str(Path(sysconfig.get_paths()[key]).resolve()) for key in ("stdlib", "platstdlib"))
 # Tooling around games, never inside a policy's decision: left out of policy hashes.
-ORCHESTRATION = frozenset({"__main__", "catan_engine.experiments", "catan_engine.fingerprints"})
+ORCHESTRATION = frozenset({"__main__", "catan_engine.experiments", "catan_engine.fingerprints",
+                           "catan_engine.overfit"})
 # Per process, re-used only while every probed file is unchanged: key -> probe.
 _PROBES: dict[tuple, dict[str, Any]] = {}
 
@@ -181,6 +184,8 @@ def validate(spec: Any) -> list[str]:
         errors.append("artifacts must be a list of file paths")
     else:
         errors += [f"artifact {path!r} is not a file" for path in artifacts if not _artifact_path(path).is_file()]
+    from . import overfit  # reserved holdout boards (docs/EXPERIMENTS.md, "Overfitting audit")
+    errors += overfit.validate_purpose(spec)
     return errors
 
 
@@ -445,6 +450,7 @@ def resolve(spec: dict[str, Any]) -> dict[str, Any]:
         "backend": backend,
         "record": {"replays": record.get("replays", True), "decision_timing": record.get("decision_timing", True)},
         "artifacts": artifacts,
+        **{key: spec[key] for key in OPTIONAL_KEYS if key in spec},
         "seeds": {"derivation": "sha256('{boards.seed}|board|{i}') and sha256('{boards.seed}|dice|{i}|{j}'), "
                                 "48 bits; a collision is an error",
                   "policy": "game seed * 1009 + seat (headless convention)", "pythonhashseed": "0"},
@@ -725,6 +731,11 @@ def run(spec: dict[str, Any], output: str | Path | None = None, *, workers: int 
     """Run (or resume) an experiment; returns the stored spec plus this run's counts."""
     resolved = resolve(spec)
     directory = Path(output) if output is not None else default_output(resolved["name"])
+    if resolved.get("purpose") == "holdout":
+        from . import overfit
+        conflicts = overfit.holdout_conflicts(resolved)
+        if conflicts:  # refused before anything is written: the boards are not fresh for this candidate
+            raise SpecError(conflicts)
     stored = prepare(resolved, directory, spec=spec, spec_path=spec_path)
     tasks = expand(resolved)
     order = _task_order(tasks)
@@ -757,6 +768,9 @@ def run(spec: dict[str, Any], output: str | Path | None = None, *, workers: int 
     replays = resolved["record"]["replays"]
     if replays:
         (directory / "replays").mkdir(exist_ok=True)
+    if pending and resolved.get("purpose") == "holdout":
+        from . import overfit
+        overfit.record_holdout(stored, directory)  # consumed from the first game on, even if stopped
     with open(directory / "games.partial.jsonl", "a") as partial:
         def done(row: dict[str, Any]) -> None:
             row["invocation"] = entry["id"]  # status follows the invocations that wrote rows, even unfinished
@@ -1756,6 +1770,54 @@ def main(argv: list[str] | None = None) -> int:
     bank_parser.add_argument("rules", help="e.g. base3p")
     bank_parser.add_argument("--output", type=Path, help="default experiments/banks/<rules>.json")
     bank_parser.add_argument("--workers", type=int)
+    luck_parser = commands.add_parser("luck", help="luck-adjusted arm - control comparison (docs/EXPERIMENTS.md)")
+    luck_parser.add_argument("directories", type=Path, nargs="+", help="run directories (pooled; same lineup)")
+    luck_parser.add_argument("--arm", help="arm policy (lineup entry or factory name)")
+    luck_parser.add_argument("--control", help="control policy")
+    luck_parser.add_argument("--arm-positions", help="arm = these lineup indices, e.g. 0,1 (A-vs-A checks)")
+    luck_parser.add_argument("--control-positions", help="control = these lineup indices")
+    luck_parser.add_argument("--cache-dir", type=Path, required=True, help="where per-game luck is cached")
+    luck_parser.add_argument("--json", type=Path, help="also write the result as JSON here")
+    luck_parser.add_argument("--workers", type=int)
+    luck_parser.add_argument("--limit", type=int, help="only the first N games per run")
+    cf_parser = commands.add_parser("counterfactual", help="re-play sampled games from snapshots with fresh dice")
+    cf_parser.add_argument("directory", type=Path)
+    cf_parser.add_argument("--output", type=Path, required=True, help="JSON lines, one per sampled game (resumable)")
+    cf_parser.add_argument("--boards", type=int, default=25, help="first N boards (all their rotations)")
+    cf_parser.add_argument("--k", type=int, default=16, help="continuations per snapshot")
+    cf_parser.add_argument("--rounds", default="0,5,10,15,20", help="snapshot rounds (0 = after setup)")
+    cf_parser.add_argument("--workers", type=int)
+    cf_parser.add_argument("--no-check", action="store_true", help="skip the exact-replay check")
+    cf_parser.add_argument("--allow-divergence", action="store_true",
+                           help="keep games whose re-play does not reproduce the stored game (wall-clock "
+                                "policies); otherwise they are errors")
+    ledger_parser = commands.add_parser("ledger", help="board-seed ledger: which specs and policies used which "
+                                                       "boards; --check SPEC for one spec's overlap")
+    ledger_parser.add_argument("--check", type=Path, help="report this spec's board overlap per arm")
+    ledger_parser.add_argument("--arm", action="append", help="arm policy for --check (repeatable; default: the "
+                                                              "candidate, else every lineup policy)")
+    ledger_parser.add_argument("--no-hash", action="store_true", help="--check by policy name only (no probe)")
+    ledger_parser.add_argument("--reused", action="store_true", help="only board seeds used by several specs")
+    ledger_parser.add_argument("--policy", help="only board seeds used with this policy")
+    ledger_parser.add_argument("--specs-dir", type=Path, help="default experiments/specs")
+    ledger_parser.add_argument("--index", type=Path)
+    ledger_parser.add_argument("--json", type=Path, help="also write the result as JSON here")
+    gen_parser = commands.add_parser("generalization", help="overfitting audit report over dev/holdout/other cells")
+    gen_parser.add_argument("config", type=Path)
+    gen_parser.add_argument("--output", type=Path, help="default work/experiments/generalization/<name>")
+    gen_parser.add_argument("--no-luck", action="store_true", help="raw differences only (no luck replays)")
+    gen_parser.add_argument("--workers", type=int)
+    audit_parser = commands.add_parser("audit-specs", help="write holdout audit specs for one candidate (no runs)")
+    audit_parser.add_argument("spec", type=Path, help="the candidate's dev/official spec")
+    audit_parser.add_argument("--candidate", required=True, help="the candidate's lineup entry")
+    audit_parser.add_argument("--baseline", help="the control (default: the only other lineup policy)")
+    audit_parser.add_argument("--boards", type=int, help="boards per audit spec (default: the dev spec's)")
+    audit_parser.add_argument("--opponent", action="append", help="alternative opponents (default: MCTS and an "
+                                                                  "older Builder for the mode)")
+    audit_parser.add_argument("--players", type=int, action="append", help="other player counts")
+    audit_parser.add_argument("--map", action="append", dest="maps", help="other maps (Seafarers)")
+    audit_parser.add_argument("--dev-run", help="the dev run directory for the generalization config")
+    audit_parser.add_argument("--out-dir", type=Path, help="default experiments/specs/audit/<spec name>")
     index_parser = commands.add_parser("index", help="list finished runs from the run index")
     index_parser.add_argument("--policy", help="only runs with this policy name")
     index_parser.add_argument("--rules", help="only runs with these rules, e.g. base3p")
@@ -1804,6 +1866,60 @@ def main(argv: list[str] | None = None) -> int:
             output.parent.mkdir(parents=True, exist_ok=True)
             output.write_text(json.dumps(bank, indent=1) + "\n")
             print(f"bank {bank['id']}: {len(bank['positions'])} positions -> {output}")
+            return 0
+        if args.command == "luck":
+            from . import luck
+            result = luck.luck_command(args.directories, arm=luck._group_spec(args.arm, args.arm_positions),
+                                       control=luck._group_spec(args.control, args.control_positions),
+                                       cache_dir=args.cache_dir, workers=args.workers or 1, limit=args.limit)
+            if args.json:
+                _write_json(args.json, {k: v for k, v in result.items()})
+            print(luck.format_luck(result), end="")
+            return 0
+        if args.command == "counterfactual":
+            from . import counterfactual
+            summary = counterfactual.run_directory(args.directory, args.output, boards=args.boards, k=args.k,
+                                                   rounds=[int(r) for r in args.rounds.split(",")],
+                                                   workers=args.workers or 1, check=not args.no_check,
+                                                   allow_divergence=args.allow_divergence)
+            print(json.dumps(summary, indent=1))
+            return 0
+        if args.command == "ledger":
+            from . import overfit
+            if args.check:
+                spec = load_spec(args.check)
+                errors = validate(spec)
+                if errors:
+                    raise SpecError(errors)
+                results = overfit.check_spec(spec, arms=args.arm, hashes=not args.no_hash,
+                                             specs_dir=args.specs_dir, index=args.index)
+                if args.json:
+                    _write_json(args.json, results)
+                print(overfit.format_check(spec, results), end="")
+                return 1 if any(r["shared"] for r in results) else 0
+            groups = overfit.ledger_groups(overfit.collect(specs_dir=args.specs_dir, index=args.index))
+            if args.json:
+                _write_json(args.json, groups)
+            print(overfit.format_ledger(groups, reused_only=args.reused, policy=args.policy), end="")
+            return 0
+        if args.command == "generalization":
+            from . import overfit
+            config = load_spec(args.config)
+            if args.no_luck and isinstance(config, dict):
+                config["luck"] = False
+            result = overfit.generalization(config, workers=args.workers or 1)
+            output = args.output or home() / "generalization" / result["name"]
+            overfit.write_generalization(result, output)
+            print(overfit.format_generalization(result), end="")
+            print(f"[generalization] -> {output}", file=sys.stderr)
+            return 0
+        if args.command == "audit-specs":
+            from . import overfit
+            written = overfit.write_audit_specs(args.spec, candidate=args.candidate, baseline=args.baseline,
+                                                boards=args.boards, out_dir=args.out_dir, opponents=args.opponent,
+                                                players=args.players, maps=args.maps, dev_run=args.dev_run)
+            for path in written:
+                print(path)
             return 0
         print(format_index(read_index(), policy=args.policy, rules=args.rules))
         return 0

@@ -1,0 +1,36 @@
+{
+  "name": "overfit-smoke-holdout",
+  "question": "Smoke test of the overfitting audit: tuned_fixed vs the Builder on 5 fresh reserved holdout boards (written by experiments audit-specs). Plumbing only, not a result.",
+  "primary_metric": "win_rate_excess",
+  "purpose": "holdout",
+  "candidate": "catan_engine.builder_params:tuned_fixed",
+  "rules": {
+    "scenario": "base",
+    "players": 4,
+    "cities_knights": false,
+    "target_vp": null,
+    "domestic_trade": true,
+    "turn_rule": "paired",
+    "max_steps": 5000
+  },
+  "boards": {
+    "mode": "random",
+    "count": 5,
+    "seed": 9000000000000
+  },
+  "lineup": [
+    "catan_engine.builder_params:tuned_fixed",
+    "builder",
+    "builder",
+    "builder"
+  ],
+  "dice_per_board": 1,
+  "seating": "all_rotations",
+  "backend": "python",
+  "workers": 2,
+  "record": {
+    "replays": true,
+    "decision_timing": true
+  },
+  "artifacts": []
+}
