@@ -51,8 +51,9 @@ HOME_ENV, INDEX_ENV = "CATAN_EXPERIMENTS_DIR", "CATAN_EXPERIMENTS_INDEX"
 SPEC_KEYS = {"name", "question", "primary_metric", "rules", "boards", "dice_per_board", "lineup", "seating",
              "backend", "workers", "record", "artifacts", "analysis"}
 # Optional post-run analyses: not part of the identity (they never change a game), off unless present.
-ANALYSIS_KEYS = {"compression"}
+ANALYSIS_KEYS = {"compression", "measure"}
 COMPRESSION_KEYS = {"max_games", "rows_per_game", "boots", "sets", "seed"}
+MEASURE_KEYS = {"treatment_point", "policy", "covariates", "metrics", "effects", "draws", "seed", "by_point"}
 RULE_KEYS = {"scenario", "players", "cities_knights", "target_vp", "domestic_trade", "turn_rule", "max_steps"}
 BOARD_KEYS = {"mode", "count", "seed"}
 RECORD_KEYS = {"replays", "decision_timing"}
@@ -180,9 +181,10 @@ def validate(spec: Any) -> list[str]:
         errors += [f"record.{key} must be true or false" for key in RECORD_KEYS
                    if key in record and type(record[key]) is not bool]
     errors += _analysis_errors(spec.get("analysis"))
-    compression = (spec.get("analysis") or {}).get("compression") if isinstance(spec.get("analysis"), dict) else None
-    if compression not in (None, False) and isinstance(record, dict) and record.get("replays") is False:
-        errors.append("analysis.compression needs record.replays (it re-walks the stored replays)")
+    analysis = spec.get("analysis") if isinstance(spec.get("analysis"), dict) else {}
+    for key in ("compression", "measure"):
+        if analysis.get(key) not in (None, False) and isinstance(record, dict) and record.get("replays") is False:
+            errors.append(f"analysis.{key} needs record.replays (it re-walks the stored replays)")
     artifacts = spec.get("artifacts", [])
     if not isinstance(artifacts, list) or not all(isinstance(path, str) for path in artifacts):
         errors.append("artifacts must be a list of file paths")
@@ -425,6 +427,7 @@ def _analysis_errors(analysis: Any) -> list[str]:
     if not isinstance(analysis, dict):
         return ["analysis must be an object, e.g. {\"compression\": {}}"]
     errors = [f"unknown analysis key {key!r}" for key in sorted(set(analysis) - ANALYSIS_KEYS)]
+    errors += _measure_errors(analysis.get("measure"))
     options = analysis.get("compression")
     if options is None or options is False:
         return errors
@@ -444,17 +447,66 @@ def _analysis_errors(analysis: Any) -> list[str]:
     return errors
 
 
+def _measure_errors(options: Any) -> list[str]:
+    """Problems with ``analysis.measure`` (``{"treatment_point": ..., ...}``); leakage is refused here too."""
+    if options is None or options is False:
+        return []
+    if not isinstance(options, dict):
+        return ["analysis.measure must be an object with a treatment_point, e.g. {\"treatment_point\": \"setup\"}"]
+    errors = [f"unknown analysis.measure key {key!r}" for key in sorted(set(options) - MEASURE_KEYS)]
+    if "treatment_point" not in options:
+        return errors + ["analysis.measure.treatment_point is required (board, setup, play or turn:N)"]
+    from .measure import points  # pure Python, no numpy: never part of a policy hash
+    covariates = options.get("covariates", "auto")
+    if not (isinstance(covariates, str) or (isinstance(covariates, list)
+                                            and all(isinstance(c, str) for c in covariates))):
+        return errors + ["analysis.measure.covariates must be auto, none, a comma list or a list of names"]
+    try:
+        point = points.parse_point(options["treatment_point"])
+        points.resolve(point, options.get("covariates", "auto"))
+    except ValueError as error:
+        errors.append(f"analysis.measure: {error}")
+    metrics = options.get("metrics")
+    if metrics is not None and (not isinstance(metrics, list) or not metrics or not set(metrics) <= {"win", "vp"}):
+        errors.append("analysis.measure.metrics must be a non-empty list of win, vp")
+    effects = options.get("effects")
+    if effects is not None and (not isinstance(effects, list) or not all(
+            isinstance(e, (int, float)) and not isinstance(e, bool) and e != 0 for e in effects)):
+        errors.append("analysis.measure.effects must be a list of non-zero numbers")
+    for key in ("draws",):
+        if key in options and (not _is_int(options[key]) or options[key] < 1):
+            errors.append(f"analysis.measure.{key} must be a positive integer")
+    if "seed" in options and not _is_int(options["seed"]):
+        errors.append("analysis.measure.seed must be an integer")
+    if "by_point" in options and type(options["by_point"]) is not bool:
+        errors.append("analysis.measure.by_point must be true or false")
+    if "policy" in options and not isinstance(options["policy"], str):
+        errors.append("analysis.measure.policy must be a lineup policy name")
+    return errors
+
+
 def run_analyses(spec: dict[str, Any], directory: Path) -> dict[str, Any]:
     """Run the spec's optional analyses on a finished directory (lazy import: never part of a policy hash)."""
+    analyses: dict[str, Any] = {}
     options = (spec.get("analysis") or {}).get("compression")
-    if options is None or options is False:
-        return {}
-    from .compression import analyze
-    try:
-        return {"compression": analyze(directory, **({} if options is True else options))}
-    except Exception as error:  # noqa: BLE001 - the games and report are already stored; say so, do not fail
-        print(f"[analysis] compression failed: {type(error).__name__}: {error}", file=sys.stderr)
-        return {"compression": {"error": f"{type(error).__name__}: {error}"}}
+    if options not in (None, False):
+        from .compression import analyze
+        try:
+            analyses["compression"] = analyze(directory, **({} if options is True else options))
+        except Exception as error:  # noqa: BLE001 - the games and report are already stored; say so, do not fail
+            print(f"[analysis] compression failed: {type(error).__name__}: {error}", file=sys.stderr)
+            analyses["compression"] = {"error": f"{type(error).__name__}: {error}"}
+    options = (spec.get("analysis") or {}).get("measure")
+    if options not in (None, False):
+        from .measure import estimate
+        kwargs = {k: v for k, v in options.items() if k != "effects" and k != "metrics"}
+        try:   # writes MEASURE.md + measure.json into the directory
+            analyses["measure"] = estimate(directory, metrics=tuple(options.get("metrics", ["win"])),
+                                           effects=tuple(options.get("effects") or ()), **kwargs)
+        except Exception as error:  # noqa: BLE001
+            print(f"[analysis] measure failed: {type(error).__name__}: {error}", file=sys.stderr)
+            analyses["measure"] = {"error": f"{type(error).__name__}: {error}"}
+    return analyses
 
 
 def resolve(spec: dict[str, Any]) -> dict[str, Any]:

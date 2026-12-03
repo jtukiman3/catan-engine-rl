@@ -325,6 +325,32 @@ not part of the experiment identity or any policy hash, and the package is
 imported only when the block is present. Design:
 docs/superpowers/specs/2026-12-01-compression-module-design.md.
 
+### Measurement: adjusted estimates, power and map axes (optional)
+
+`python -m catan_engine.measure estimate DIR --treatment-point P` reports each
+policy's win-rate excess naive and adjusted by a cross-fitted control variate,
+both with board-bootstrap CIs, plus the variance-reduction factor and the
+equivalent number of naive games (`--metric win vp` adds mean final VP;
+`--versus Q` the paired A - B on the same games; `--paired DIR_B --policy-b Q`
+a board-paired comparison with a second run on the same boards; `--effect 0.02`
+a power table). The treatment point says where the arms first differ: `board`
+(map), `setup`, `play` (identical setup) or `turn:N` (identical before round N).
+Only covariates measured before it are used (seat; board features from `setup`;
+the post-setup state from `play`; the round-N state from `turn:N`); asking for a
+later one is refused with the reason. A balance check (should be 0) flags a
+point declared too late. Dice luck is not used: the dice share the game's random
+stream with steals, so they are not exogenous. In a fully rotated run seat and
+board covariates change nothing (rotation already balances them); the gain
+comes from state covariates. `power DIR --treatment-point P --effect 0.02`
+gives games needed naive vs adjusted; `maps DIR [DIR ...]` names board axes
+(PCA of board features) and how a policy's excess and the first seat's
+advantage vary along them, with stability flags. A spec can ask for it after the
+report with `"analysis": {"measure": {"treatment_point": "play"}}` (options
+`policy`, `covariates`, `metrics`, `effects`, `draws`, `seed`, `by_point`);
+like `compression` it is validated (leakage included) but is not part of the
+identity or any policy hash, and writes `MEASURE.md` + `measure.json`. Design:
+docs/superpowers/specs/2026-12-03-measurement-module-design.md.
+
 ### Output details
 
 - `spec.json`: the resolved spec plus `identity` (sha256 over everything except

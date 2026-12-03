@@ -1,0 +1,98 @@
+"""CLI: ``python -m catan_engine.measure estimate|power|maps`` (see the package docstring)."""
+from __future__ import annotations
+
+import os
+
+for _var in ("OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS", "MKL_NUM_THREADS"):
+    os.environ.setdefault(_var, "4")  # the machine is shared: at most 4 BLAS threads
+
+import argparse  # noqa: E402
+from pathlib import Path  # noqa: E402
+import sys  # noqa: E402
+import time  # noqa: E402
+
+
+def _log(message: str) -> None:
+    print(f"[{time.strftime('%H:%M:%S')}] {message}", file=sys.stderr, flush=True)
+
+
+def main(argv: list[str] | None = None) -> int:
+    from . import estimate, maps, power
+    from .points import LeakageError
+    parser = argparse.ArgumentParser(prog="python -m catan_engine.measure",
+                                     description="Fewer games for the same confidence: pre-treatment control "
+                                                 "variates, power and map axes for any experiments run.")
+    commands = parser.add_subparsers(dest="command", required=True)
+
+    def common(p):
+        p.add_argument("--out", type=Path, help="output directory (default: the (first) run directory)")
+        p.add_argument("--workers", type=int, help="replay workers (at most 4)")
+        p.add_argument("--cache", type=Path, help="extraction cache directory "
+                                                  "(default <experiments home>/.compression-cache)")
+        p.add_argument("--no-cache", action="store_true", help="re-extract and do not store the rows")
+        p.add_argument("--seed", type=int, help="fold / bootstrap seed")
+
+    def point(p):
+        p.add_argument("--treatment-point", required=True,
+                       help="where the arms first differ: board, setup, play or turn:N")
+        p.add_argument("--covariates", default="auto",
+                       help="auto (every legal one), none, or a comma list of seat, board, post_setup, round:N")
+        p.add_argument("--policy", help="only this lineup policy (default: every policy)")
+
+    e = commands.add_parser("estimate", help="naive vs adjusted estimates with board-bootstrap CIs")
+    e.add_argument("run", type=Path)
+    point(e)
+    e.add_argument("--metric", nargs="+", choices=("win", "vp"), default=["win"])
+    e.add_argument("--versus", help="also the paired difference --policy minus this policy (same games)")
+    e.add_argument("--paired", type=Path, help="a second run on the same boards: --policy (run) minus "
+                                               "--policy-b (this run), paired by board")
+    e.add_argument("--policy-b", help="the policy in --paired (default: --policy)")
+    e.add_argument("--effect", type=float, nargs="+", help="also a power table for these excess effects")
+    e.add_argument("--no-by-point", action="store_true", help="skip the per-treatment-point table")
+    common(e)
+    w = commands.add_parser("power", help="games needed to detect an effect, naive vs adjusted")
+    w.add_argument("run", type=Path)
+    point(w)
+    w.add_argument("--effect", type=float, nargs="+", required=True, help="effect(s) on the excess, e.g. 0.02")
+    w.add_argument("--alpha", type=float, default=0.05)
+    w.add_argument("--power", type=float, default=0.8)
+    common(w)
+    m = commands.add_parser("maps", help="board axes and where an effect varies along them")
+    m.add_argument("runs", type=Path, nargs="+")
+    m.add_argument("--policy", help="only this policy's excess (default: every policy)")
+    m.add_argument("--axes", type=int, default=5)
+    m.add_argument("--boots", type=int, default=300)
+    common(m)
+    args = parser.parse_args(argv)
+    if args.workers is not None and args.workers < 1:
+        parser.error("--workers must be positive")
+    cache = False if args.no_cache else args.cache
+    shared = dict(cache=cache, workers=args.workers, seed=args.seed)
+    try:
+        if args.command == "estimate":
+            if args.policy_b and not args.paired:
+                parser.error("--policy-b needs --paired")
+            if (args.versus or args.paired) and not args.policy:
+                parser.error("--versus / --paired need --policy")
+            estimate(args.run, treatment_point=args.treatment_point, policy=args.policy, covariates=args.covariates,
+                     metrics=tuple(args.metric), versus=args.versus, paired=args.paired, policy_b=args.policy_b,
+                     by_point=not args.no_by_point, effects=tuple(args.effect or ()), out=args.out, log=_log,
+                     **shared)
+        elif args.command == "power":
+            power(args.run, treatment_point=args.treatment_point, effects=tuple(args.effect), policy=args.policy,
+                  covariates=args.covariates, alpha=args.alpha, power=args.power, out=args.out, log=_log, **shared)
+        else:
+            maps(args.runs, out=args.out, policy=args.policy, axes=args.axes, boots=args.boots,
+                 **{k: v for k, v in shared.items() if v is not None or k == "cache"})
+    except LeakageError as error:
+        print(f"refused: {error}", file=sys.stderr)
+        return 3
+    except (FileNotFoundError, ValueError) as error:
+        print(f"error: {error}", file=sys.stderr)
+        return 2
+    print(f"wrote {args.out or (args.runs[0] if args.command == 'maps' else args.run)}", file=sys.stderr)
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

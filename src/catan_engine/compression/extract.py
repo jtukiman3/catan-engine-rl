@@ -111,6 +111,12 @@ def sample_turns(turns: int, players: int, rows_per_game: int, seed: int, task_i
     return sorted({int(rng.integers(lo, hi)) for lo, hi in zip(edges[:-1], edges[1:]) if hi > lo})
 
 
+def round_turns(turns: int, players: int, rounds: tuple[int, ...]) -> list[int]:
+    """Turn starts for fixed rounds (``catan_engine.measure``): round r's first turn, or the game's last
+    turn when it ended sooner (a state before round r, so still before any round-r treatment)."""
+    return sorted({min(int(r) * players, turns) for r in rounds})
+
+
 def b56_supported(scenario: str, cities_knights: bool) -> bool:
     return scenario == "base" and not cities_knights
 
@@ -189,11 +195,13 @@ def walk_game(replay: dict, sample: list[int], *, b56: bool) -> dict[str, Any]:
 
 def _walk_task(args: tuple) -> dict[str, Any]:
     """Worker: one stored row -> arrays, or the reason it was dropped."""
-    row, directory, players, rows_per_game, seed, b56 = args
+    row, directory, players, rows_per_game, seed, b56, *rest = args
+    rounds = rest[0] if rest else None
     meta = {"task_id": row["task_id"]}
     try:
         replay = json.loads(gzip.decompress((Path(directory) / row["replay_file"]).read_bytes()))
-        sample = sample_turns(int(row["turns"]), players, rows_per_game, seed, row["task_id"])
+        sample = (round_turns(int(row["turns"]), players, rounds) if rounds is not None
+                  else sample_turns(int(row["turns"]), players, rows_per_game, seed, row["task_id"]))
         result = walk_game(replay, sample, b56=b56)
         if not result["terminated"]:
             raise Mismatch("re-walk did not finish but the stored game completed")
@@ -249,7 +257,7 @@ def _choose_games(rows: list[dict], max_games: int | None, seed: int) -> list[di
 
 
 def cache_key(spec: dict, rows: list[dict], *, rows_per_game: int, max_games: int | None, seed: int,
-              directory: Path | None = None) -> str:
+              directory: Path | None = None, rounds: tuple[int, ...] | None = None) -> str:
     """Run identity + every used row's stored outcome + the bytes of its replay + the settings."""
     from .. import state_tokens as st
     from ..builder_features import FEATURE_VERSION
@@ -264,6 +272,8 @@ def cache_key(spec: dict, rows: list[dict], *, rows_per_game: int, max_games: in
     payload = {"extract": EXTRACT_VERSION, "encoder": st.ENCODER_VERSION, "b56": FEATURE_VERSION,
                "identity": spec.get("identity"), "rows": content.hexdigest(), "rows_per_game": rows_per_game,
                "max_games": max_games, "seed": seed}
+    if rounds is not None:   # fixed-round rows (measure); absent otherwise, so older keys are unchanged
+        payload["rounds"] = sorted(int(r) for r in rounds)
     return hashlib.sha256(json.dumps(payload, sort_keys=True).encode()).hexdigest()[:20]
 
 
@@ -285,20 +295,27 @@ def _load(path: Path) -> Corpus:
 
 def extract(directory: str | Path, *, rows_per_game: int = DEFAULT_ROWS_PER_GAME, max_games: int | None = None,
             seed: int = DEFAULT_SEED, workers: int | None = None, cache: str | Path | None | bool = None,
-            log=None) -> Corpus:
-    """Sampled rows of every completed game in ``directory`` (cached; ``cache=False`` disables the cache)."""
+            log=None, rounds: tuple[int, ...] | None = None) -> Corpus:
+    """Sampled rows of every completed game in ``directory`` (cached; ``cache=False`` disables the cache).
+
+    ``rounds`` replaces the random turn sample by fixed round starts (see ``round_turns``): every seat
+    gets a row at each listed round's first turn start (``rows_per_game`` is then ignored)."""
+    if rounds is not None:
+        rounds = tuple(sorted({int(r) for r in rounds}))
+        if not rounds or rounds[0] < 0:
+            raise ValueError("rounds must be a non-empty list of non-negative round numbers")
     directory = Path(directory)
     spec, rows = _run_rows(directory)
     rules = spec["rules"]
     players = int(rules["players"])
-    if rows_per_game < players:
+    if rounds is None and rows_per_game < players:
         raise ValueError(f"rows_per_game must be at least the player count ({players})")
     completed = [r for r in rows if r.get("outcome") == "completed" and r.get("replay_file")]
     skipped = {"not completed": sum(r.get("outcome") != "completed" for r in rows),
                "no replay": sum(r.get("outcome") == "completed" and not r.get("replay_file") for r in rows)}
     chosen = _choose_games(completed, max_games, seed)
     key = cache_key(spec, chosen, rows_per_game=rows_per_game, max_games=max_games, seed=seed,
-                    directory=directory)
+                    directory=directory, rounds=rounds)
     path = None
     if cache is not False:
         root = Path(cache) if cache not in (None, True) else cache_dir()
@@ -312,7 +329,7 @@ def extract(directory: str | Path, *, rows_per_game: int = DEFAULT_ROWS_PER_GAME
     want_b56 = b56_supported(rules["scenario"], bool(rules.get("cities_knights")))
     workers = max(1, min(workers or MAX_WORKERS, MAX_WORKERS, os.cpu_count() or 1))
     started = time.time()
-    tasks = [(r, str(directory), players, rows_per_game, seed, want_b56) for r in chosen]
+    tasks = [(r, str(directory), players, rows_per_game, seed, want_b56, rounds) for r in chosen]
     context = multiprocessing.get_context("spawn")
     results: list[dict] = []
     with ProcessPoolExecutor(max_workers=workers, mp_context=context) as pool:
@@ -355,7 +372,7 @@ def extract(directory: str | Path, *, rows_per_game: int = DEFAULT_ROWS_PER_GAME
         meta={"run": str(directory), "name": spec.get("name"), "identity": spec.get("identity"),
               "rules": rules, "players": players, "lineup": spec.get("lineup"),
               "board_mode": spec.get("boards", {}).get("mode"), "rows_per_game": rows_per_game,
-              "max_games": max_games, "seed": seed, "extract_version": EXTRACT_VERSION,
+              "max_games": max_games, "seed": seed, "extract_version": EXTRACT_VERSION, "rounds": rounds,
               "finished_games": len(rows), "skipped": skipped, "chosen_games": len(chosen),
               "games": len(games), "dropped": dropped, "seconds": round(time.time() - started, 1),
               "workers": workers, "key": key})
