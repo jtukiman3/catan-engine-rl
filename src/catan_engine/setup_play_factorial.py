@@ -21,6 +21,18 @@ Cells:
   fog exploration, printed island regions), ``lookahead`` = the room look-ahead
   (``seafarers_search_capped_islands``: 2 s wall-clock cap per searched
   decision), ``mcts`` = SearchPolicy}.
+- Base + Cities & Knights (``ck_*``): S in {``generic`` = the C&K checkpoint
+  Builder's own setup, without LearnedSetup (identical to the default-weight
+  ExpansionBuilder setup SearchPolicy plays; tested), ``learned`` = LearnedSetup
+  'ck-builder' weights (setup routes by the checkpoint Builder)}; P in
+  {``room`` = the checkpoint Builder with the room's Aqueduct need-pick, no
+  setup wrapper (the play of the frozen ``ck_room_builder``), ``full`` = the
+  play of ``ck_room_builder_full`` (the full C&K stack), ``mcts`` =
+  SearchPolicy}. Every C&K cell is an existing bot: ``generic__room`` /
+  ``generic__full`` = the room / full-stack Builder unwrapped,
+  ``learned__room`` = ``ck_room_builder``, ``learned__full`` =
+  ``ck_room_builder_full``, ``generic__mcts`` = SearchPolicy,
+  ``learned__mcts`` = ``ck_room_mcts``.
 
 Native cells. A cell whose setup and play are one existing bot is that bot,
 one instance handling every decision (``tuned__tuned`` = port_route_tuned,
@@ -159,6 +171,32 @@ def _lookahead(seed: int):
     return seafarers_search_capped_islands(seed)
 
 
+def _ck_room_learned(seed: int):
+    """The frozen Base + C&K room Builder: LearnedSetup 'ck-builder' over the Aqueduct need-pick checkpoint."""
+    from .builder_models import ck_room_builder
+    return ck_room_builder(seed)
+
+
+def _ck_room(seed: int):
+    """``_ck_room_learned`` without its setup wrapper: the checkpoint Builder with the Aqueduct need-pick."""
+    return _ck_room_learned(seed).policy
+
+
+def _ck_full_learned(seed: int):
+    from .builder_models import ck_room_builder_full
+    return ck_room_builder_full(seed)
+
+
+def _ck_full(seed: int):
+    """``ck_room_builder_full`` without its setup wrapper: the full C&K stack's play (own checkpoint setup)."""
+    return _ck_full_learned(seed).policy
+
+
+def _ck_mcts_learned(seed: int):
+    from .builder_models import ck_room_mcts
+    return ck_room_mcts(seed)
+
+
 Factory = Callable[[int], Any]
 # mode -> (game_mode name, setup sources, play sources, native cells (S, P) -> one-instance bot)
 DESIGNS: dict[str, dict[str, Any]] = {
@@ -174,6 +212,14 @@ DESIGNS: dict[str, dict[str, Any]] = {
         "setup": {"generic": _ns_room, "learned": _ns_room_learned},
         "play": {"room": _ns_room, "lookahead": _lookahead, "mcts": _search},
         "native": {("generic", "room"): _ns_room, ("learned", "room"): _ns_room_learned},
+    },
+    "ck": {
+        "game_mode": "ck",
+        "setup": {"generic": _ck_room, "learned": _ck_room_learned},
+        "play": {"room": _ck_room, "full": _ck_full, "mcts": _search},
+        "native": {("generic", "room"): _ck_room, ("generic", "full"): _ck_full, ("generic", "mcts"): _search,
+                   ("learned", "room"): _ck_room_learned, ("learned", "full"): _ck_full_learned,
+                   ("learned", "mcts"): _ck_mcts_learned},
     },
 }
 

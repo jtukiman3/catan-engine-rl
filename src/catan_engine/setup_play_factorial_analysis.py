@@ -38,6 +38,18 @@ pseudo-R^2 of a per-seat logistic model of winning on the seat's end-of-setup
 features relative to the mean of its opponents' (board-grouped k-fold; null =
 intercept only, fitted on the same training folds).
 
+Pick position (the setup-order question: is the last picker punished, and does
+a setup logic help more from some pick positions?): raw win rate per (setup
+pick position, S, P) with its excess over the fair share 1/n (n = players, 3 or
+4), the setup gain (raw win-rate difference) per pick position under each P and
+pooled over P, all with board-cluster bootstrap intervals; and a model check:
+the win model plus S x position dummies, likelihood-ratio test against the main
+model (chi^2, df = (nS - 1)(positions - 1); games treated as independent, so
+read it next to the bootstrap intervals). Positions come from the stored game's
+setup order (0 = first pick), never from the seat number, and every n-specific
+quantity uses the run's own player count; runs of different player counts are
+refused.
+
 Usage::
 
     PYTHONPATH=src python -m catan_engine.setup_play_factorial analyze RUN_DIR [RUN_DIR...] --output DIR
@@ -248,6 +260,14 @@ def games_from_seats(seats: list[dict[str, Any]]) -> list[dict[str, Any]]:
                       "cells": [parse_cell(r["policy"])[1:] for r in rows],
                       "positions": [r["setup_position"] for r in rows]})
     return games
+
+
+def players_of(games: list[dict[str, Any]]) -> int:
+    """The one player count of the decided games (positions, fair share and choice sets depend on it)."""
+    counts = {len(g["cells"]) for g in games}
+    if len(counts) != 1:
+        raise ValueError(f"runs mix player counts {sorted(counts)}; analyze one player count at a time")
+    return counts.pop()
 
 
 def design_matrix(design: Design, games: list[dict[str, Any]]) -> tuple[np.ndarray, np.ndarray]:
@@ -465,6 +485,129 @@ def setup_r2(design: Design, seats: list[dict[str, Any]], folds: int = 5, seed: 
 
 
 # ---------------------------------------------------------------------------
+# Pick position x setup x play
+
+
+def _chi2_sf(x: float, df: int) -> float:
+    """Upper tail of the chi^2 distribution: regularized upper incomplete gamma Q(df/2, x/2)."""
+    a, z = df / 2.0, x / 2.0
+    if z <= 0:
+        return 1.0
+    log_front = a * math.log(z) - z - math.lgamma(a)
+    if z < a + 1:  # series for P(a, z)
+        term = total = 1.0 / a
+        k = a
+        for _ in range(10000):
+            k += 1
+            term *= z / k
+            total += term
+            if abs(term) < abs(total) * 1e-15:
+                break
+        return max(0.0, 1.0 - math.exp(log_front) * total)
+    # Continued fraction for Q(a, z) (modified Lentz).
+    tiny = 1e-300
+    b = z + 1 - a
+    c, d = 1 / tiny, 1 / b
+    h = d
+    for i in range(1, 10000):
+        an = -i * (i - a)
+        b += 2
+        d = an * d + b
+        d = tiny if abs(d) < tiny else d
+        c = b + an / c
+        c = tiny if abs(c) < tiny else c
+        d = 1 / d
+        delta = d * c
+        h *= delta
+        if abs(delta - 1) < 1e-15:
+            break
+    return math.exp(log_front) * h
+
+
+def _position_counts(design: Design, games: list[dict[str, Any]]) -> tuple[list[str], np.ndarray, np.ndarray]:
+    """Per board: seat-games and wins by (S, P, setup position), shape (boards, nS, nP, positions)."""
+    boards = sorted({g["board"] for g in games})
+    index = {b: i for i, b in enumerate(boards)}
+    shape = (len(boards), len(design.setups), len(design.plays), design.positions)
+    seat_games, wins = np.zeros(shape), np.zeros(shape)
+    for g in games:
+        b = index[g["board"]]
+        for seat, ((s, p), pos) in enumerate(zip(g["cells"], g["positions"])):
+            i, j = design.setups.index(s), design.plays.index(p)
+            seat_games[b, i, j, pos] += 1
+            wins[b, i, j, pos] += seat == g["winner"]
+    return boards, seat_games, wins
+
+
+def _position_stats(design: Design, n: np.ndarray, wins: np.ndarray) -> dict[str, float]:
+    """Raw win rates by (position, S, P) and setup gains by position (per P and pooled over P), flat names."""
+    with np.errstate(invalid="ignore", divide="ignore"):
+        rate = wins / n  # (nS, nP, positions)
+    out: dict[str, float] = {}
+    S, P = design.setups, design.plays
+    for k in range(design.positions):
+        for i, s in enumerate(S):
+            for j, p in enumerate(P):
+                out[f"pos{k}:rate[{s},{p}]"] = float(rate[i, j, k])
+        for a, b in _pairs(S):
+            gains = rate[S.index(a), :, k] - rate[S.index(b), :, k]
+            for j, p in enumerate(P):
+                out[f"pos{k}:S:{a}-{b}|P={p}:pp"] = 100 * float(gains[j])
+            out[f"pos{k}:S:{a}-{b}:pp"] = 100 * float(np.mean(gains))
+    for k in range(design.positions):  # pick-position effect itself, pooled over every cell
+        with np.errstate(invalid="ignore", divide="ignore"):
+            out[f"pos{k}:rate"] = float(wins[..., k].sum() / n[..., k].sum())
+    return out
+
+
+def pick_positions(design: Design, games: list[dict[str, Any]], X: np.ndarray, winner: np.ndarray,
+                   beta: np.ndarray, draws: int, seed: int) -> dict[str, Any]:
+    """Win share by setup pick position x S x P (raw, board bootstrap) and the S x position model test."""
+    players = players_of(games)
+    boards, n, wins = _position_counts(design, games)
+    point = _position_stats(design, n.sum(axis=0), wins.sum(axis=0))
+    ci: dict[str, list[float]] = {}
+    if draws:
+        rng = np.random.default_rng(seed + 1)
+        values: dict[str, list[float]] = {}
+        for _ in range(draws):
+            counts = np.bincount(rng.integers(0, len(boards), len(boards)), minlength=len(boards)).astype(float)
+            stats = _position_stats(design, np.tensordot(counts, n, axes=1), np.tensordot(counts, wins, axes=1))
+            for name, value in stats.items():
+                values.setdefault(name, []).append(value)
+        for name, v in values.items():
+            v = np.array(v)
+            v = v[np.isfinite(v)]
+            if len(v):
+                ci[name] = [float(np.percentile(v, 2.5)), float(np.percentile(v, 97.5))]
+    # Model check: S x position dummies on top of the main win model.
+    from .initial_placement_fit import clogit_loglik
+    S = design.setups
+    extra = [(i, k) for i in range(1, len(S)) for k in range(1, design.positions)]
+    model: dict[str, Any] = {"df": len(extra)}
+    if extra:
+        positions = np.array([g["positions"] for g in games])
+        setup_idx = np.array([[S.index(s) for s, _ in g["cells"]] for g in games])
+        Z = np.stack([((setup_idx == i) & (positions == k)).astype(float) for i, k in extra], axis=2)
+        X_ext = np.concatenate([X, Z], axis=2)
+        try:
+            b_ext, info = fit(design, X_ext, winner, b0=np.concatenate([beta, np.zeros(len(extra))]))
+            ll0, ll1 = clogit_loglik(X, winner, beta), clogit_loglik(X_ext, winner, b_ext)
+            lr = max(0.0, 2 * (ll1 - ll0))
+            se = info["se"][-len(extra):]
+            model.update({"converged": info["converged"], "lr": lr, "p_value": _chi2_sf(lr, len(extra)),
+                          "terms": {f"S={S[i]}:pos{k}": {"logodds": float(b_ext[X.shape[2] + m]), "se": float(se[m])}
+                                    for m, (i, k) in enumerate(extra)}})
+        except np.linalg.LinAlgError:
+            model.update({"converged": False, "lr": None, "p_value": None, "terms": {}})
+    return {"players": players, "fair_share": 1 / players, "estimates": point, "ci95": ci,
+            "seat_games": {f"pos{k}:[{s},{p}]": int(n.sum(axis=0)[i, j, k])
+                           for k in range(design.positions) for i, s in enumerate(S)
+                           for j, p in enumerate(design.plays)},
+            "setup_by_position_model": model}
+
+
+# ---------------------------------------------------------------------------
 # Driver and report
 
 
@@ -473,12 +616,14 @@ def analyze_seats(seats: list[dict[str, Any]], *, draws: int = 1000, seed: int =
     games = games_from_seats(seats)
     if not games:
         raise ValueError("no decided games")
+    players = players_of(games)
     X, winner = design_matrix(design, games)
     beta, info = fit(design, X, winner)
     point = effects(design, beta, X, games)
     boot = bootstrap(design, X, winner, games, beta, draws, seed) if draws else None
     return {
         "mode": design.mode, "setups": design.setups, "plays": design.plays, "positions": design.positions,
+        "players": players, "fair_share": 1 / players,
         "games": len({s["game"] for s in seats}), "decided_games": len(games),
         "boards": len({g["board"] for g in games}),
         "fit": {"parameters": dict(zip(design.names(), map(float, beta))),
@@ -488,6 +633,7 @@ def analyze_seats(seats: list[dict[str, Any]], *, draws: int = 1000, seed: int =
         "estimates": point, "bootstrap": boot,
         "secondaries": secondaries(design, seats),
         "setup_r2": setup_r2(design, seats),
+        "pick_positions": pick_positions(design, games, X, winner, beta, draws, seed),
     }
 
 
@@ -512,6 +658,7 @@ def report_md(result: dict[str, Any], info: dict[str, Any]) -> str:
              f"Runs: {', '.join(r['name'] for r in info['runs'])}. {result['games']} games "
              f"({result['decided_games']} decided) on {result['boards']} boards; skipped "
              f"{info['skipped']['error']} errored, {info['skipped']['no_replay']} without replay.",
+             f"Players: {result['players']} (fair share {result['fair_share']:.3f}). "
              f"Setup levels S: {', '.join(S)}; play levels P: {', '.join(P)}; "
              f"setup positions: {result['positions']}.",
              f"Fit: converged {result['fit']['converged']}, max |beta| {result['fit']['max_abs_beta']:.2f}"
@@ -575,7 +722,54 @@ def report_md(result: dict[str, Any], info: dict[str, Any]) -> str:
     lines += ["", "## Seat position (log-odds vs setup position 0)", "", "| position | log-odds [95%] |", "|---|---|"]
     for k in range(1, result["positions"]):
         lines.append(f"| {k} | {_fmt(est[f'pos_{k}'])} {_ci(result, f'pos_{k}')} |")
+    lines += _pick_position_md(result)
     return "\n".join(lines) + "\n"
+
+
+def _pick_position_md(result: dict[str, Any]) -> list[str]:
+    pp = result["pick_positions"]
+    est, ci, S, P = pp["estimates"], pp["ci95"], result["setups"], result["plays"]
+    fair = pp["fair_share"]
+
+    def cell(name: str, scale: float = 1.0, digits: int = 3, sign: bool = False) -> str:
+        value = est.get(name)
+        if value is None or not math.isfinite(value):
+            return "-"
+        interval = ci.get(name)
+        text = _fmt(value * scale, digits, sign)
+        return text + (f" [{_fmt(interval[0] * scale, digits, sign)}, {_fmt(interval[1] * scale, digits, sign)}]"
+                       if interval else "")
+
+    lines = ["", "## Pick position x setup x play", "",
+             f"Raw win rate by setup pick position (0 = first pick; {result['players']} players, fair share "
+             f"{fair:.3f}), board-cluster bootstrap 95% intervals. Seating balances cells over seats, so the raw "
+             "rates are comparable across positions; opponents differ by cell.", "",
+             "| position | all cells | excess vs fair share pp |", "|---|---|---|"]
+    for k in range(result["positions"]):
+        rate = est.get(f"pos{k}:rate")
+        lines.append(f"| {k} | {cell(f'pos{k}:rate')} | {_fmt(None if rate is None else 100 * (rate - fair), 1)} |")
+    lines += ["", "| position | S | " + " | ".join(f"P={p}: win rate [95%] (n)" for p in P) + " |",
+              "|---" * (len(P) + 2) + "|"]
+    for k in range(result["positions"]):
+        for s in S:
+            lines.append(f"| {k} | {s} | " + " | ".join(
+                f"{cell(f'pos{k}:rate[{s},{p}]')} ({pp['seat_games'][f'pos{k}:[{s},{p}]']})" for p in P) + " |")
+    lines += ["", "Setup gain (raw win-rate difference, pp) by pick position:", "",
+              "| setup contrast | position | " + " | ".join(f"P={p}" for p in P) + " | pooled over P |",
+              "|---" * (len(P) + 3) + "|"]
+    for a, b in _pairs(S):
+        for k in range(result["positions"]):
+            lines.append(f"| {a} - {b} | {k} | " + " | ".join(
+                cell(f"pos{k}:S:{a}-{b}|P={p}:pp", digits=1, sign=True) for p in P)
+                + f" | {cell(f'pos{k}:S:{a}-{b}:pp', digits=1, sign=True)} |")
+    model = pp["setup_by_position_model"]
+    if model.get("lr") is not None:
+        lines += ["", f"Model check (win model + S x position dummies): LR {model['lr']:.2f} on {model['df']} df, "
+                  f"p = {model['p_value']:.3g} (games treated as independent; converged {model['converged']}).", "",
+                  "| term (log-odds, vs position 0 and the reference setup) | estimate | SE |", "|---|---|---|"]
+        for name, term in model["terms"].items():
+            lines.append(f"| {name} | {_fmt(term['logodds'])} | {_fmt(term['se'], 3, False)} |")
+    return lines
 
 
 def analyze(directories: Sequence[str | Path], output: str | Path, *, draws: int = 1000, seed: int = 20261203,
