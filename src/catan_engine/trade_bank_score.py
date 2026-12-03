@@ -196,7 +196,8 @@ def choose_branch(pv_ctx: RuleContext, point: dict, rule, role: str) -> str:
     return "unlabelled"
 
 
-def rule_choices(items: list[Labelled], layouts: dict, fitted: dict | None) -> dict:
+def rule_choices(items: list[Labelled], layouts: dict, fitted: dict | None,
+                 extra_choices: dict | None = None) -> dict:
     """Choose each rule's branch once; choices depend on public state, never on label values."""
     out = {"propose": defaultdict(dict), "respond": defaultdict(dict)}
     registries = (("propose", proposer_rules(fitted)), ("respond", acceptor_rules(fitted)))
@@ -207,12 +208,18 @@ def rule_choices(items: list[Labelled], layouts: dict, fitted: dict | None) -> d
             ctx = RuleContext(point_view(item.point, layouts), fitted)
             for name, rule in rules.items():
                 out[kind][name][item.point["id"]] = choose_branch(ctx, item.point, rule, kind)
+    for kind, rules in (extra_choices or {}).items():
+        if kind not in out:
+            continue
+        for name, selected in rules.items():
+            out[kind][name].update(selected)
     return out
 
 
-def rule_point_values(items: list[Labelled], layouts: dict, fitted: dict | None) -> dict:
+def rule_point_values(items: list[Labelled], layouts: dict, fitted: dict | None,
+                      extra_choices: dict | None = None) -> dict:
     """Per-rule, per-point chosen-branch values used by scoring and surrogate checks."""
-    choices = rule_choices(items, layouts, fitted)
+    choices = rule_choices(items, layouts, fitted, extra_choices)
     values = {"propose": defaultdict(dict), "respond": defaultdict(dict)}
     for item in items:
         kind, point_id = item.point["kind"], item.point["id"]
@@ -306,12 +313,16 @@ def standing(vps: list[int], seat: int) -> str:
 
 
 def score(bank: Path, labels_path: Path, out: Path | None, include_gold: bool = False,
-          target: str | None = None) -> str:
+          target: str | None = None, extra_choices: dict | None = None,
+          point_ids: set[str] | None = None) -> str:
     points = {p["id"]: p for p in load_points(bank)}
     labels = load_labels(labels_path)
+    if point_ids is not None:
+        labels = {point_id: label for point_id, label in labels.items() if point_id in point_ids}
     layouts = load_layouts(bank)
     items = [Labelled(points[i], lab, target or lab.get("target", "win")) for i, lab in labels.items()
-             if i in points and (include_gold or points[i]["board_index"] not in GOLD_BOARDS)]
+             if i in points and (point_ids is None or i in point_ids)
+             and (include_gold or points[i]["board_index"] not in GOLD_BOARDS)]
     targets = sorted({item.target for item in items})
     target_note = f", target {','.join(targets) or target or 'win'}" if target or any("target" in lab for lab in labels.values()) else ""
     lines = [f"# Trade bank scores ({len(items)} labelled points, labels {labels_path.name}{target_note})", ""]
@@ -365,8 +376,8 @@ def score(bank: Path, labels_path: Path, out: Path | None, include_gold: bool = 
 
     # rules
     rule_fit = fitted if fitted.get("coef") else None
-    choices = rule_choices(items, layouts, rule_fit)
-    point_values = rule_point_values(items, layouts, rule_fit)
+    choices = rule_choices(items, layouts, rule_fit, extra_choices)
+    point_values = rule_point_values(items, layouts, rule_fit, extra_choices)
     lines += ["## Rule scores", "",
               "J = mean ΔW_self of the chosen branch, weighted by each point's stratum weight (eligible decisions "
               "it stands for), so the means describe the decision population, not the balanced sample; "
@@ -396,7 +407,7 @@ def score(bank: Path, labels_path: Path, out: Path | None, include_gold: bool = 
                 ch = choices[kind][name]
                 vals, rel, reg, vps, agree, traded, cl, wt, miss = [], [], [], [], [], [], [], [], 0
                 for it in sub:
-                    b = ch[it.point["id"]]
+                    b = ch.get(it.point["id"])
                     if b not in it.win:
                         miss += 1
                         continue
@@ -453,7 +464,8 @@ def score(bank: Path, labels_path: Path, out: Path | None, include_gold: bool = 
         for name in choices.get(kind, {}):
             num = den = 0.0
             for it in by_kind.get(kind, []):
-                b, t = choices[kind][name][it.point["id"]], choices[kind]["ttb"][it.point["id"]]
+                b = choices[kind][name].get(it.point["id"])
+                t = choices[kind]["ttb"][it.point["id"]]
                 if b in it.win and t in it.win:
                     num += it.point["weight"] * (it.dW(b) - it.dW(t))
                     den += it.point["weight"]

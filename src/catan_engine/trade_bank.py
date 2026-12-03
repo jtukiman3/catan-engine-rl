@@ -642,6 +642,21 @@ def _force(env, agents, obs, point: dict, branch: dict):
                            "receive": dict(receive)})["observation"]
 
 
+def _force_branch(env, agents, obs, point: dict, branch: dict | None):
+    """Apply a branch, retaining the pre-decision pending trade for play-out accounting."""
+    before = env.game.pending_trade
+    if branch is not None:
+        obs = _force(env, agents, obs, point, branch)
+    return obs, before
+
+
+def restore_branch_state(blob: bytes, point: dict, branch: dict):
+    """Restore a bank snapshot and apply only ``branch``'s forced decision actions."""
+    env, agents, obs = pickle.loads(blob)
+    obs, _ = _force_branch(env, agents, obs, point, branch)
+    return env, agents, obs
+
+
 def run_branch(blob: bytes, point: dict, branch: dict, seed: int | None, *, fingerprint: bool = False,
                crn: str = "dice", capture_rounds: tuple[int, ...] = (),
                stop_after_rounds: int | None = None) -> dict:
@@ -695,8 +710,7 @@ def run_branch(blob: bytes, point: dict, branch: dict, seed: int | None, *, fing
         policy_crn()
         if seed is not None and crn == "semantic":
             game.rng.at(game.turn, point["seat"])
-        before = game.pending_trade
-        obs = _force(env, agents, obs, point, branch)
+        obs, before = _force_branch(env, agents, obs, point, branch)
         if point["kind"] == "respond" and branch["id"] == "accept" and game.pending_trade is None:
             trade_partner = (before["from"], point["seat"])
         elif game.pending_trade is not None:
