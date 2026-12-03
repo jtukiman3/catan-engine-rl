@@ -77,3 +77,46 @@ to come from the outcome side (Phase 2: a value model on truncated playouts).
 - Self vs partner ΔW for the same trade is negatively correlated (−0.55 proposals, −0.37 responses). Both means
   are slightly positive (partner +0.010/+0.011), so at the win level the two parties gain mostly at the
   non-parties' expense, and a trade's split between the two parties is close to zero-sum.
+
+## M2 Phase 2 — value model + truncated play-outs (2026-12-03, 65d4081)
+
+Run: `work/trade-bank/phase2.sh` → `v-fit.txt`, `gold-cap/` (200 gold points × all branches × 64 seeds, features
+at +3/+6/+10 rounds; 0 determinism mismatches vs the gold labels), `mf-eval.md`.
+
+**V (board-grouped 5-fold OOF, 293k rows from 1500 baseline play-outs on boards < 150):**
+
+| model | log loss | Brier |
+|---|---|---|
+| VP share | 0.519 | 0.171 |
+| logistic | 0.441 | 0.139 |
+| MLP 2×64 | **0.418** | **0.132** |
+
+The logistic model is over-confident at the extremes; the MLP is better on every map and round bucket.
+
+**On the gold set (566 proposal + 99 response alternatives), the MLP surrogate:**
+
+| H | per-seed var ΔV / ΔW | cheap-only bias vs gold (95% CI) | branch corr with gold ΔW | propose top-choice agreement |
+|---|---|---|---|---|
+| 3 | 0.12 | −0.001 [−0.008, +0.006] | 0.60 | 0.33 |
+| 6 | 0.23 | −0.001 [−0.007, +0.006] | 0.63 | 0.38 |
+| 10 | 0.37 | −0.001 [−0.007, +0.005] | **0.68** | **0.46** |
+
+- Ceiling for top-choice agreement: two independent K=32 halves of the gold labels agree only 0.38. So the
+  surrogate mean at H=10 picks the best alternative as reliably as 32 full play-outs.
+- Correlation ceiling: the gold labels are noisy (true SD 0.049 vs SE 0.040), which caps the correlation at
+  ≈ sqrt(0.6) = 0.77. 0.68 is close to that.
+- No mean bias is detectable overall or by map, kind or phase, at about ±0.007.
+
+**The unbiased multi-fidelity correction does NOT pay.**
+- Per-seed ΔV and ΔW are weakly correlated, so Var(ΔW − ΔV) ≈ Var(ΔW).
+- A truncated play-out still costs 0.23 / 0.41 / 0.64 of a full one at H = 3 / 6 / 10, because snapshot setup
+  and early rounds dominate.
+- The best debiased mix only matches plain full play-outs (SE ratio ≥ 1.0 in every configuration).
+- The report's automatic "recommendation" line just restates n_full = 8, i.e. plain play-outs.
+
+**Decision for Phase 3 (deviation from SPEC):**
+- Screen with the cheap-only MLP surrogate at H=10. Per-seed variance is 0.37× and cost 0.64× a full play-out,
+  so it is ≈4× cheaper per unit of variance.
+- It is biased in principle, so guard it in two ways:
+  1. a rule-level bias check on the gold set (J_V vs J_W for every rule);
+  2. Phase 5 full-game validation.
