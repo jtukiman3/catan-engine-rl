@@ -120,3 +120,49 @@ The logistic model is over-confident at the extremes; the MLP is better on every
 - It is biased in principle, so guard it in two ways:
   1. a rule-level bias check on the gold set (J_V vs J_W for every rule);
   2. Phase 5 full-game validation.
+
+## M2 Phase 3 — surrogate labels on the bank, sizing, ranked holdout (2026-12-03, 24320ac)
+
+The run labelled 2271 points: all 1771 holdout points (boards 200–249) plus 500 dev points. Each point got K=8 play-outs per alternative, stopped at +10 rounds and scored by the MLP V (target v10). Cost was 14 s per point, 0.42 s per play-out, about 4.5 h wall at 2 workers. Outputs: `work/trade-bank/surrogate-scores.md`, `sizing.md`, `goldcheck.md`.
+
+**Gold rule-bias check (200 gold points, real win labels vs surrogate):**
+- On real wins, every rule is within ±0.003 win per decision of TTB.
+- At v10, every rule−TTB contrast-bias CI includes 0. The v6 surrogate overstates rule W by 0.007, so v6 is not used.
+
+**Ranked holdout (ΔW_self per decision vs TTB, stratum-weighted, board-clustered CI, Holm across rules of a kind):**
+
+| kind | best rule | J − J(TTB) | raw p | Holm p | other rules |
+|---|---|---|---|---|---|
+| propose (896) | W (race-estimator value) | +0.0070 [+0.0011, +0.0133] | 0.018 | 0.18 | all within [−0.003, +0.0004]; T1 λ0.5 −0.0015, λ1.0 −0.0020 |
+| respond (875) | W | +0.0039 [−0.0003, +0.0093] | 0.084 | 0.84 | all within [−0.0016, 0] |
+
+- **No rule beats TTB after Holm adjustment.** The SPEC acceptance ("any winner survives Holm") gives no winner.
+- W is the only candidate. Treat it with caution:
+  - on gold real-win labels, W−TTB for proposals was −0.0022;
+  - its v10 contrast bias on gold was +0.0030 [−0.0016, +0.0073], so up to about half its surrogate edge may be bias;
+  - on the dev split its proposal contrast was −0.0018.
+- The additive pairing table projects W/W at +0.16 win per seat-game. That implausible number is just 22 decisions × a per-decision edge. Interactions are ignored, so do not read it as a forecast.
+- The T1 relative-advantage rules lose a little on every split (−0.0015 to −0.002 per proposal decision). This matches the full-game FAIL.
+- The fitted λ is noise: its holdout MSE equals that of predicting zero.
+
+**Sizing (dev, method of moments):**
+- Monte Carlo variance at K=8 dominates. Board and point components are mostly about 0.
+- A pooled half-width of 0.005 needs about 100–550 points for most rules, and 850–990 for W and t1fit.
+- The 875–896 holdout points per kind reach about that precision. Effects of 0.005 or more per decision are ruled out for every rule except W.
+
+**Who gains from an executed trade (562 accepted trades, accept vs reject, shared dice):**
+
+| role | ΔW | ΔVP@+10 |
+|---|---|---|
+| proposer | +0.0085 [−0.0003, +0.0176] | +0.150 [+0.098, +0.203] |
+| acceptor | +0.0075 [−0.0033, +0.0184] | +0.022 [−0.026, +0.072] |
+| non-party | −0.0080 [−0.0140, −0.0019] | −0.049 [−0.088, −0.011] |
+
+- Under TTB, the proposer captures most of the tempo surplus.
+- Early trades matter most: proposer +0.022 W.
+- When the acceptor is the leader, non-parties lose the most (−0.016 W). This is the effect the user's relative-advantage idea targets, but it is small per trade, and refusing costs more (round 1).
+
+**Conclusion:**
+- Per-decision rule choice is not where the gain is. All refinements sit within about ±0.003 to 0.007 of TTB.
+- The executed-trade table says the value comes from trades happening, especially early proposals.
+- W goes to the Phase 5 full-game check as the only candidate.
