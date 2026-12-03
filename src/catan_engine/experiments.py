@@ -49,7 +49,7 @@ SCHEMA_VERSION = 1
 ROOT = Path(__file__).resolve().parents[2]
 HOME_ENV, INDEX_ENV = "CATAN_EXPERIMENTS_DIR", "CATAN_EXPERIMENTS_INDEX"
 SPEC_KEYS = {"name", "question", "primary_metric", "rules", "boards", "dice_per_board", "lineup", "seating",
-             "backend", "workers", "record", "artifacts"}
+             "window_offsets", "backend", "workers", "record", "artifacts"}
 RULE_KEYS = {"scenario", "players", "cities_knights", "target_vp", "domestic_trade", "turn_rule", "max_steps"}
 BOARD_KEYS = {"mode", "count", "seed"}
 RECORD_KEYS = {"replays", "decision_timing"}
@@ -155,6 +155,12 @@ def validate(spec: Any) -> list[str]:
                 errors.append(f"cyclic_windows needs at least {players} policies in the lineup pool")
             if len(set(lineup)) != len(lineup):
                 errors.append("cyclic_windows needs distinct policies in the lineup pool")
+            offsets = spec.get("window_offsets")
+            if "window_offsets" in spec and not (
+                    isinstance(offsets, list) and all(_is_int(o) and 0 <= o < len(lineup) for o in offsets)
+                    and len(set(offsets)) == len(offsets) == players and offsets[0] == 0):
+                errors.append(f"window_offsets must be {players} distinct integers in [0, {len(lineup)}), "
+                              "starting with 0")
         elif players is not None and len(lineup) != players:
             errors.append(f"lineup has {len(lineup)} policies for {players} players (one per seat)")
         for policy in sorted(set(lineup)):
@@ -164,6 +170,8 @@ def validate(spec: Any) -> list[str]:
                 errors.append(str(error))
     if spec.get("seating", "all_rotations") not in SEATINGS:
         errors.append("seating must be all_rotations, fixed or cyclic_windows")
+    if "window_offsets" in spec and spec.get("seating") != "cyclic_windows":
+        errors.append("window_offsets needs seating cyclic_windows")
     if spec.get("backend", "python") not in ("python", "rust"):
         errors.append("backend must be python or rust")
     elif spec.get("backend") == "rust":
@@ -449,6 +457,7 @@ def resolve(spec: dict[str, Any]) -> dict[str, Any]:
         "dice_per_board": spec.get("dice_per_board", 1),
         "lineup": list(spec["lineup"]),
         "seating": spec.get("seating", "all_rotations"),
+        **({"window_offsets": list(spec["window_offsets"])} if "window_offsets" in spec else {}),
         "backend": backend,
         "record": {"replays": record.get("replays", True), "decision_timing": record.get("decision_timing", True)},
         "artifacts": artifacts,
@@ -517,11 +526,13 @@ def expand(resolved: dict[str, Any]) -> list[dict[str, Any]]:
 
 
 def seats_for(resolved: dict[str, Any], rotation: int) -> list[str]:
-    """The policy in each seat of a task. ``cyclic_windows``: seat k gets pool[(rotation + k) % N], so over the N
-    rotations of a board every pool policy sits in every seat exactly once; otherwise headless's cyclic shift."""
+    """The policy in each seat of a task. ``cyclic_windows``: seat k gets pool[(rotation + offset_k) % N] (offsets
+    ``window_offsets``, default 0..players-1), so over the N rotations of a board every pool policy sits in every
+    seat exactly once; otherwise headless's cyclic shift."""
     lineup = resolved["lineup"]
     if resolved["seating"] == "cyclic_windows":
-        return [lineup[(rotation + seat) % len(lineup)] for seat in range(resolved["rules"]["players"])]
+        offsets = resolved.get("window_offsets") or range(resolved["rules"]["players"])
+        return [lineup[(rotation + offset) % len(lineup)] for offset in offsets]
     return headless.seat_assignment(lineup, rotation)
 
 
