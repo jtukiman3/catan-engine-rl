@@ -992,7 +992,7 @@ button.pchip:focus-visible {outline:2px solid #e3a93a;outline-offset:1px}
 /* Inventor: dim tiles that can't be swapped; the swap is previewed on the board and confirmed in a docked panel. */
 #board .inventor-dim {fill:#0d2830;opacity:.55;pointer-events:none}
 .inventor-panel header {display:flex;align-items:baseline;gap:10px;margin-bottom:8px}.inventor-panel header small {color:#6b7c78}
-.inventor-panel .swap-token {display:inline-grid;place-items:center;width:28px;height:28px;border-radius:50%;background:#fff1ce;border:1.5px solid #866542;font-weight:900;margin:0 3px}.inventor-panel .swap-token.hot {color:#b8352a}
+.inventor-panel .swap-token {display:inline-grid;place-items:center;width:28px;height:28px;border-radius:50%;background:#fff1ce;border:1.5px solid #866542;color:#322d21;font-size:.85rem;font-weight:900;margin:0 3px}.inventor-panel .swap-token.hot {color:#b8352a}
 .inventor-swap {display:flex;gap:18px;flex-wrap:wrap}.inventor-swap span,.inventor-step {display:flex;align-items:center;gap:4px;font-weight:700}
 .inventor-panel b {display:inline-grid;place-items:center;width:20px;height:20px;border-radius:50%;background:#fff7d5;border:2px solid #286e81;color:#173d4b;font-size:.75rem}
 .inventor-effect {display:flex;gap:8px;flex-wrap:wrap;margin:10px 0;font-size:.85rem}.inventor-effect span {padding:3px 9px;border-radius:99px;border-left:4px solid var(--seat-color);background:#f2efe4;font-weight:700}

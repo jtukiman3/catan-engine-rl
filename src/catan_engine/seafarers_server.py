@@ -1036,6 +1036,10 @@ def make_handler(app: RoomApplication) -> type[BaseHTTPRequestHandler]:
                     return self._json(404, {"error": "HD-2D visual study is unavailable"})
                 if len(parts) == 2 and parts[0] == "assets" and parts[1] in {"app.js", "style.css", "fixes.css", "art.js", "board3d.js", "studio.js", "studio.css", "refresh.css", "study.js", "study.css", "lab.js"}:
                     return self._file(parts[1], "text/javascript; charset=utf-8" if parts[1].endswith("js") else "text/css; charset=utf-8")
+                if parts == ["api", "lab", "states"]:
+                    # UI lab (/#lab): real positions built on demand; nothing here touches a room.
+                    from .seafarers_lab_states import lab_bundle
+                    return self._json(200, lab_bundle())
                 if parts == ["api", "scenarios"]:
                     # A native server omits maps its engine does not implement.
                     return self._json(200, {"scenarios": [{"id": k, **v, "random_desert_players": [p for p in v["players"] if supports_random_desert(k, p) and not supports_random_board(k, p)], "random_board_players": [p for p in v["players"] if supports_random_board(k, p)]} for k, v in SCENARIOS.items() if app.backend != "rust" or k not in NATIVE_UNSUPPORTED_SCENARIOS], "expansions": ["seafarers", "cities_knights"], "game_options": ["random_desert", "friendly_robber", "random_start", "seed", "turn_rule", "domestic_trade"]})

@@ -68,7 +68,28 @@ const scenarios=[
 ];
 const store=(k,v)=>{try{localStorage.setItem(k,v)}catch{}},read=k=>{try{return localStorage.getItem(k)}catch{return null}};
 submit=async action=>{log(action);return true};
-post=async()=>true;renderGame=()=>{};
+post=async()=>true;
+// Real positions run the real client; mocked scenarios only draw what they need.
+const realRenderGame=renderGame;let liveOn=false;
+renderGame=()=>{if(liveOn)realRenderGame()};
+function liveState(state,layouts){
+  const v=structuredClone(state.view);v.game.layout=layouts[state.layout];v.room="LAB";view=v;room="LAB";token="lab";liveOn=true;
+  render();$("labHint").textContent=state.hint||"";$("labHint").hidden=!state.hint;
+  const o=state.open||{},legal=v.game.legal_actions||[];
+  if(o.select){selectedType="play_progress";selectedProgressCard=o.select;[selectedInventorHex=null,selectedInventorSecond=null]=o.hexes||[];renderGame()}
+  else if(o.progress)showProgressCard(o.progress);
+  else if(o.development)showDevelopmentCard(o.development);
+  else if(o.improve)chooseImprovement(legal.filter(a=>a.type==="improve_city"));
+}
+// Served by the lab server; the published artifact bakes the same bundle into window.LAB_STATES.
+async function realStates(){
+  let bundle=window.LAB_STATES;
+  if(!bundle)try{const r=await fetch("/api/lab/states");if(r.ok)bundle=await r.json()}catch{}
+  if(!bundle?.states?.length)return [];
+  const groups=new Map();
+  for(const st of bundle.states){if(!groups.has(st.group))groups.set(st.group,[]);groups.get(st.group).push([st.label,()=>liveState(st,bundle.layouts)])}
+  return [...groups];
+}
 function log(action){
   const li=document.createElement("li");li.textContent=JSON.stringify(action);
   $("labLog").prepend(li);$("labLogEmpty").hidden=true;toast("Would send: "+(action.type||"action"));
@@ -79,18 +100,23 @@ const style=document.createElement("style");style.textContent=`
 #lab p{margin:0 0 8px;font-size:.8rem;color:var(--muted,#567)}
 #lab button.scn{display:block;width:100%;text-align:left;margin:0 0 5px;padding:8px 10px;min-height:38px;border-radius:8px;font-size:.85rem}
 #lab button.scn.on{outline:2px solid var(--deep,#2a6);}
+#lab .lab-hint{background:#fff3c4;color:#4a3a00;padding:6px 8px;border-radius:6px}
 #lab ol{padding-left:18px;margin:6px 0;font:11px/1.35 ui-monospace,monospace;word-break:break-all}#lab ol li{margin-bottom:6px}
 #lab .row{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}#lab .row button{min-height:36px;padding:6px 10px;font-size:.8rem;border-radius:8px}
-body.lab-on main,body.lab-on header{margin-left:300px}
+body.lab-on main,body.lab-on #gameHeader{margin-left:300px}
 .modal{z-index:6}body.lab-on .modal{left:300px}
-@media(max-width:700px){#lab{position:static;width:auto;border:0;border-bottom:1px solid var(--line,#ccd)}body.lab-on main,body.lab-on header{margin-left:0}body.lab-on .modal{left:0}}`;
+@media(max-width:700px){#lab{position:static;width:auto;border:0;border-bottom:1px solid var(--line,#ccd)}body.lab-on main,body.lab-on #gameHeader{margin-left:0}body.lab-on .modal{left:0}}`;
 document.head.appendChild(style);
 const panel=document.createElement("aside");panel.id="lab";
-panel.innerHTML=`<h1>UI lab</h1><p>Mocked game state, nothing is sent. Pick a scenario; the dialog opens over the page.</p>${scenarios.map(([group,items],gi)=>`<h2>${group}</h2>${items.map(([label],i)=>`<button class="scn" data-g="${gi}" data-i="${i}">${label}</button>`).join("")}`).join("")}<div class="row"><button id="labPhone" type="button">Open phone-size window</button><button id="labTheme" type="button">Toggle dark/light</button></div><h2>Would send</h2><p id="labLogEmpty">Confirm a dialog to see the exact action here.</p><ol id="labLog"></ol>`;
+(async()=>{
+scenarios.unshift(...await realStates());
+panel.innerHTML=`<h1>UI lab</h1><p>Nothing is sent. “Real board” groups are real game positions running the full client; the rest are mocked dialogs.</p><p id="labHint" class="lab-hint" hidden></p>${scenarios.map(([group,items],gi)=>`<h2>${group}</h2>${items.map(([label],i)=>`<button class="scn" data-g="${gi}" data-i="${i}">${label}</button>`).join("")}`).join("")}<div class="row"><button id="labPhone" type="button">Open phone-size window</button><button id="labTheme" type="button">Toggle dark/light</button></div><h2>Would send</h2><p id="labLogEmpty">Confirm a dialog to see the exact action here.</p><ol id="labLog"></ol>`;
 document.body.prepend(panel);document.body.classList.add("lab-on");
-panel.querySelectorAll(".scn").forEach(b=>b.onclick=()=>{panel.querySelectorAll(".scn").forEach(x=>x.classList.toggle("on",x===b));closeDialog();$("tradeOffer").hidden=true;$("table").hidden=true;scenarios[b.dataset.g][1][b.dataset.i][1]();store("lab:last",b.dataset.g+","+b.dataset.i)});
+const key=b=>scenarios[b.dataset.g][0]+"/"+scenarios[b.dataset.g][1][b.dataset.i][0];
+panel.querySelectorAll(".scn").forEach(b=>b.onclick=()=>{panel.querySelectorAll(".scn").forEach(x=>x.classList.toggle("on",x===b));closeDialog();$("tradeOffer").hidden=true;$("table").hidden=true;$("inventorPanel").hidden=true;$("labHint").hidden=true;liveOn=false;selectedType=selectedProgressCard=selectedInventorHex=selectedInventorSecond=selectedSource=selectedActionTrack=null;scenarios[b.dataset.g][1][b.dataset.i][1]();store("lab:last",key(b))});
 $("labPhone").onclick=()=>window.open(location.href,"catanlab","width=400,height=860");
 $("labTheme").onclick=()=>{const r=document.documentElement,next=r.dataset.theme==="dark"?"light":"dark";r.dataset.theme=next;try{localStorage.setItem("catan:theme",next)}catch{}};
-const last=(read("lab:last")||"").split(",");
-panel.querySelector(`.scn[data-g="${last[0]}"][data-i="${last[1]}"]`)?.click();
+const last=read("lab:last");
+[...panel.querySelectorAll(".scn")].find(b=>key(b)===last)?.click();
+})();
 }
