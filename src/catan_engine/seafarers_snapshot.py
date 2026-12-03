@@ -561,8 +561,9 @@ def import_snapshot(document):
         game = deepcopy(baseline)
         game.__dict__.update(state)
         _require(game.scenario.scenario_id == document["scenario"] and len(game.players) == document["players"], "metadata/state mismatch")
-        if document["scenario"] == "new-shores" and document["players"] >= 5:
-            # This map has a variable main island, but fixed satellite islands.
+        if document["scenario"] == "new-shores" and document["players"] >= 5 and "board_seed" not in state:
+            # This map has a variable main island, but fixed satellite islands (a seeded random board was
+            # rebuilt from its board seed above instead).
             # Validate its terrain inventory and regenerate the alphabetical
             # number spiral before the usual topology/layout checks.
             from .seafarers_extended_maps import MAIN_SPIRAL, new_shores_main

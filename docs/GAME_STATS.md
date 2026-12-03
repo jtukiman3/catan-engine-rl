@@ -25,7 +25,7 @@ routine reports. They should not need a one-off audit.
 `src/catan_engine/game_stats.py` holds one analyzer. Engine and bot code are
 untouched, so frozen experiment fingerprints stay valid.
 
-- **`GameRecord.board_seed`.** A seeded random board (base, or 3-4 player New Shores / Four Islands; `SeafarersGame(board_seed=...)`)
+- **`GameRecord.board_seed`.** A seeded random board (base, or any Seafarers map but Greater Catan; `SeafarersGame(board_seed=...)`)
   is part of the game: it comes from the replay record, rebuilds the board on
   replay and is in the record key only when set (older keys are unchanged).
   Such records also name their `board_algorithm`; a record made by another

@@ -406,7 +406,7 @@ class Room:
 
     @property
     def random_board(self) -> bool:
-        """Base rooms, and 3-4 player New Shores and Four Islands rooms, start on a freshly randomized board."""
+        """Base and Seafarers rooms (every map but Greater Catan) start on a freshly randomized board."""
         return supports_random_board(self.scenario_id, self.player_count)
 
     @durable

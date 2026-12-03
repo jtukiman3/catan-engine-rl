@@ -136,8 +136,8 @@ def validate(spec: Any) -> list[str]:
             errors.append("boards.mode must be random or scenario")
         elif (mode == "random" and isinstance(scenario, str) and _is_int(players)
               and not supports_random_board(scenario, players)):
-            errors.append("boards.mode random is only available for base, and for new-shores and "
-                          "four-islands at 3-4 players; use mode scenario")
+            errors.append("boards.mode random is available for base and the Seafarers maps "
+                          "(not greater-catan); use mode scenario")
         if not _is_int(boards.get("count")) or boards["count"] < 1:
             errors.append("boards.count must be a positive integer")
         if not _is_int(boards.get("seed")):

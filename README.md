@@ -134,7 +134,11 @@ New Shores has a seeded variable main island, Six Islands has six starting
 islands, Fog Islands has eighteen hidden tiles, and Through the Desert has a
 five-desert barrier. All have eleven harbors. Base and Seafarers test-case files
 preserve these larger boards and special turns; C&K files remain unsupported.
-The separate random-desert option is available only on supported 3–4 player maps.
+Rooms on base and every Seafarers map (not Greater Catan) start on a seeded
+random board: land terrain and numbers shuffle within the map's island groups,
+while sea, harbors, fog and the Through the Desert deserts stay printed (see
+[docs/SEAFARERS_MAPS.md](docs/SEAFARERS_MAPS.md)). That supersedes the separate
+random-desert option.
 
 **Game options** also includes random
 first player (on by default in the browser), friendly robber/pirate, an optional

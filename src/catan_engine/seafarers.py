@@ -129,7 +129,7 @@ class SeafarersGame:
 
     ``act`` is intentionally the only mutation entry point.  Resource names,
     route kinds and development card names in actions are uppercase enum names.
-    ``board_seed`` (base, and New Shores / Four Islands at 3-4 players) builds a
+    ``board_seed`` (base and every Seafarers map, not Greater Catan) builds a
     seeded random terrain/number layout (``randomize_board``); it is game state
     only when set, so games without it keep their exact fingerprints.
     """
@@ -155,8 +155,7 @@ class SeafarersGame:
             if type(board_seed) is not int:
                 raise ValueError("board_seed must be an integer")
             if not supports_random_board(scenario_id, player_count):
-                raise ValueError("random boards are only available for base, and for New Shores and "
-                                 "Four Islands at 3-4 players")
+                raise ValueError("random boards are available for base and the Seafarers maps (not Greater Catan)")
             if random_desert:
                 raise ValueError("a random board already places the desert; drop random_desert")
         self.random_start = random_start

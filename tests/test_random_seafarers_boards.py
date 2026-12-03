@@ -188,11 +188,12 @@ def test_rooms_start_on_a_random_board_that_survives_save_and_restore(tmp_path, 
     app.close()
 
 
-def test_other_rooms_keep_their_fixed_board_and_random_desert():
-    for scenario, players in (("through-the-desert", 3), ("new-shores", 5), ("fog-islands", 4)):
-        room = Room("FIXED", scenario, players, "Host", seed=7)
+def test_greater_catan_rooms_keep_their_own_board():
+    # Every other map has a random board now; Greater Catan deals its own seeded tiles (no board_seed).
+    for players in (3, 4):
+        room = Room("FIXED", "greater-catan", players, "Host", seed=7)
         assert not room.random_board
-    room = Room("DESERT", "new-shores", 5, "Host", seed=7)
+    room = Room("GCROOM", "greater-catan", 3, "Host", seed=7)
     room.fill_bots(room.host_token, room.revision)
     room.configure(room.host_token, {"revision": room.revision, "ready": True})
     room.start(room.host_token, room.revision)
@@ -241,8 +242,9 @@ def test_scenario_catalog_hides_the_random_desert_where_the_board_is_random():
         server.server_close()
     assert catalog["base"]["random_desert_players"] == [] and catalog["base"]["random_board_players"] == [3, 4, 5, 6]
     assert catalog["new-shores"]["random_desert_players"] == []
-    assert catalog["new-shores"]["random_board_players"] == catalog["four-islands"]["random_board_players"] == [3, 4]
-    assert catalog["fog-islands"]["random_board_players"] == []
+    for scenario in ("new-shores", "four-islands", "through-the-desert", "fog-islands"):
+        assert catalog[scenario]["random_board_players"] == [3, 4, 5, 6], scenario
+    assert catalog["oceania"]["random_board_players"] == [3, 4]
 
 
 def test_test_case_export_and_import_keep_the_random_board():
@@ -274,5 +276,5 @@ def test_experiments_accept_random_boards_on_these_maps(scenario, players):
     assert resolved["boards"]["algorithm"] == SEAFARERS_BOARD_SALT
     tasks = ex.expand(resolved)
     assert len({t["board_seed"] for t in tasks}) == 2 and all(t["board_seed"] is not None for t in tasks)
-    five = {**spec, "rules": {"scenario": scenario, "players": 5}, "lineup": ["random"] * 5}
-    assert any("only available for base" in error for error in ex.validate(five))
+    greater = {**spec, "rules": {"scenario": "greater-catan", "players": 3}, "lineup": ["random"] * 3}
+    assert any("not greater-catan" in error for error in ex.validate(greater))
