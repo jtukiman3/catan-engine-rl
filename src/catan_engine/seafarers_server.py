@@ -54,9 +54,9 @@ def durable(method):
     return wrapped
 
 
-BOT_POLICIES = ("local", "builder", "builder-tuned", "builder-classic", "mcts", "jev")
+BOT_POLICIES = ("local", "builder", "builder-tuned", "builder-classic", "lookahead", "mcts", "jev")
 BOT_LABELS = {"local": "Navigator", "builder": "Builder", "builder-tuned": "Tuned Builder",
-              "builder-classic": "Classic Builder",
+              "builder-classic": "Classic Builder", "lookahead": "Look-ahead Builder",
               "mcts": "MCTS", "jev": "JEV"}
 
 
@@ -253,22 +253,35 @@ class Room:
     def available_bot_policies(self) -> list[str]:
         return (["local"] + (["builder"] if self.builder_available else [])
                 + (["builder-tuned", "builder-classic"] if self.tuned_builder_available else [])
+                + (["lookahead"] if self.lookahead_available else [])
                 + (["mcts"] if self.mcts_available else []) + (["jev"] if self.jev_available else []))
 
     def _check_bot_policy(self, policy: object) -> str:
         if policy not in BOT_POLICIES:
-            raise ValueError("bot policy must be local, builder, builder-tuned, builder-classic, mcts, or jev")
+            raise ValueError("bot policy must be local, builder, builder-tuned, builder-classic, lookahead, mcts, or jev")
         if policy == "builder" and not self.builder_available:
             raise ValueError("Builder supports games with 3–4 players")
         if policy == "builder-tuned" and not self.tuned_builder_available:
             raise ValueError("Tuned Builder supports Base games with 3–4 players and no expansions")
         if policy == "builder-classic" and not self.tuned_builder_available:
             raise ValueError("Classic Builder supports Base games with 3–4 players and no expansions")
+        if policy == "lookahead" and not self.lookahead_available:
+            raise ValueError("Look-ahead Builder needs the native engine, Seafarers only (New Shores, Four Islands, "
+                             "Fog Islands, Oceania, Through the Desert), and 3–4 players")
         if policy == "mcts" and not self.mcts_available:
             raise ValueError("MCTS requires the native engine, Base or New Shores, 3–6 players, and paired turns")
         if policy == "jev" and not self.jev_available:
             raise ValueError("JEV needs TYPESAFE_API_KEY on the server")
         return policy
+
+    @property
+    def lookahead_available(self) -> bool:
+        # Seafarers rollout search (seafarers_search_capped): Builder + 2-round look-ahead, 2 s cap per decision.
+        from importlib.util import find_spec
+        from .seafarers_search import SUPPORTED
+        return (self.builder_available and list(self.expansions) == ["seafarers"]
+                and self.scenario_id in SUPPORTED
+                and find_spec("catan_engine._catan_native") is not None)
 
     @property
     def mcts_available(self) -> bool:
@@ -461,7 +474,7 @@ class Room:
                 break
             before = self.game.view(player)
             policy_name = self.seats[player].get("bot_policy")
-            if policy_name in ("builder", "builder-tuned", "builder-classic", "mcts"):
+            if policy_name in ("builder", "builder-tuned", "builder-classic", "lookahead", "mcts"):
                 policies = self._mcts_policies if policy_name == "mcts" else self._builder_policies
                 policy = policies.get(player)
                 observation = bot_observation(self.game, player)

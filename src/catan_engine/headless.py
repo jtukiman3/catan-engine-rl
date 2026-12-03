@@ -131,6 +131,7 @@ def play_game(seed: int, policies: list[str], *, rotation: int = 0, scenario: st
     actions: Counter = Counter()
     decision_seconds: list[list[float]] = [[] for _ in seats]
     env, ready, error, stage, actor = None, False, None, "setup", None
+    agents: list[Any] = []
     started = time.perf_counter()
     try:
         env = make_env(scenario, len(seats), cities_knights=cities_knights, target_score=target_score,
@@ -140,6 +141,10 @@ def play_game(seed: int, policies: list[str], *, rotation: int = 0, scenario: st
         ready = True
         agents = [resolve_policy(name, jev_max_requests=jev_max_requests, jev_state_format=jev_state_format)(
             seed * 1009 + seat) for seat, name in enumerate(seats)]
+        for agent in agents:  # research oracles (ck_headroom) read the live game; ordinary policies do not
+            bind = getattr(agent, "bind_env", None)
+            if bind is not None:
+                bind(env)
         while env.actor is not None:
             actor, stage = env.actor, "policy"
             if timing:
@@ -171,6 +176,9 @@ def play_game(seed: int, policies: list[str], *, rotation: int = 0, scenario: st
         row["engine"] = "rust-catan-v1"
     if board_seed is not None:
         row["board_seed"] = board_seed
+    reports = [getattr(agent, "game_report", None) for agent in agents]
+    if any(report is not None for report in reports):
+        row["policy_reports"] = [report() if report is not None else None for report in reports]
     if timing:
         row["timing"] = [_timing(values) for values in decision_seconds]
     if keep_replay:

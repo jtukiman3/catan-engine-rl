@@ -235,7 +235,7 @@ def test_expansion_factories_match_room_bots_plus_port():
     assert control.weights == sea and arm.weights == {**sea, 'port': sea['production']}
     assert (arm.route_policy, arm.token_policy, arm.card_policy, arm.port_routes) == ('marginal', 'legacy', 'scored', True)
     for scenario in ('new-shores', 'four-islands'):
-        room = playable_builder(scenario, ['seafarers'], 3)
+        room = playable_builder(scenario, ['seafarers'], 3, learned_setup=False)  # post-setup room Builder
         assert (room.weights, room.route_policy, room.token_policy, room.card_policy) == \
             (control.weights, control.route_policy, control.token_policy, control.card_policy)
     assert not eb.port_aware_ck(3).port_routes and not eb.port_aware_seafarers(3).port_routes

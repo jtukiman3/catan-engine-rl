@@ -1,0 +1,33 @@
+{
+  "name": "seafarers-room-setup-ns3p",
+  "question": "Pre-registered 3-player guard (addendum of docs/benchmarks/seafarers-room-setup-2026-12-02.md) before running. Arm = seafarers_room_learned_setup x1; control = seafarers_room_control x2. New Shores, 3 players, random boards, every rotation, 150 x 3 = 450 games. Primary: arm-minus-control seat win share pooled over NS/FI/Oceania (scripts/seafarers_explore_pooled.py); guard holds if the pooled 95% CI lower bound > -3pp.",
+  "primary_metric": "win_rate_excess",
+  "rules": {
+    "scenario": "new-shores",
+    "players": 3,
+    "cities_knights": false,
+    "target_vp": null,
+    "domestic_trade": true,
+    "turn_rule": "paired",
+    "max_steps": 5000
+  },
+  "boards": {
+    "mode": "random",
+    "count": 150,
+    "seed": 2026120631
+  },
+  "dice_per_board": 1,
+  "lineup": [
+    "catan_engine.builder_models:seafarers_room_learned_setup",
+    "catan_engine.builder_models:seafarers_room_control",
+    "catan_engine.builder_models:seafarers_room_control"
+  ],
+  "seating": "all_rotations",
+  "backend": "python",
+  "workers": 2,
+  "record": {
+    "replays": true,
+    "decision_timing": false
+  },
+  "artifacts": []
+}

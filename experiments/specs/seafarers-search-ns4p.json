@@ -1,0 +1,34 @@
+{
+  "name": "seafarers-search-ns4p",
+  "question": "Pre-registered in docs/benchmarks/seafarers-search-2026-11-30.md before running. Arm = seafarers_search (room Builder plus top-4 rollout search over determinized public states at the first acting decision of each own action phase); control = seafarers_explore (the Seafarers room Builder). New Shores PRIMARY, 4 players, 2 arm seats vs 2 control seats, every rotation, random boards, 100 boards x 4 = 400 games. PASS if the arm-minus-control per-seat win rate board-clustered bootstrap 95% CI lower bound is above 0 AND the Fog Islands guard holds.",
+  "primary_metric": "win_rate_excess",
+  "rules": {
+    "scenario": "new-shores",
+    "players": 4,
+    "cities_knights": false,
+    "target_vp": null,
+    "domestic_trade": true,
+    "turn_rule": "paired",
+    "max_steps": 5000
+  },
+  "boards": {
+    "mode": "random",
+    "count": 100,
+    "seed": 2026113011
+  },
+  "dice_per_board": 1,
+  "lineup": [
+    "catan_engine.seafarers_search:seafarers_search",
+    "catan_engine.seafarers_search:seafarers_search",
+    "catan_engine.expansion_builder:seafarers_explore",
+    "catan_engine.expansion_builder:seafarers_explore"
+  ],
+  "seating": "all_rotations",
+  "backend": "python",
+  "workers": 2,
+  "record": {
+    "replays": true,
+    "decision_timing": true
+  },
+  "artifacts": []
+}

@@ -134,7 +134,7 @@ def _trace(scenario, ck, factory, seed=8):
 def test_zero_sea_full_game_traces_match_room_bot(scenario):
     zero = lambda s: eb.ExpansionBuilder.load(eb.MODELS / 'builder-seafarers.json', s, route_policy='marginal',  # noqa: E731
                                               sea=0.0)
-    room = lambda s: playable_builder(scenario, ['seafarers'], s)  # noqa: E731
+    room = lambda s: playable_builder(scenario, ['seafarers'], s, learned_setup=False)  # noqa: E731
     assert _trace(scenario, False, room) == _trace(scenario, False, eb.seafarers_marginal) \
         == _trace(scenario, False, zero)
 

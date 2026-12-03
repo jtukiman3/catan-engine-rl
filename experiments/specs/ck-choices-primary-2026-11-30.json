@@ -1,0 +1,34 @@
+{
+  "name": "ck-choices-primary-2026-11-30",
+  "question": "OFFICIAL, pre-registered in docs/benchmarks/ck-choices-2026-11-30.md. Statistic: arm - control win share per seat-game, 95% board-clustered bootstrap (scripts/ck_leaks_compare.py). PRIMARY: combined mandatory-choice arm (need-aware 7-discards + lowest-production city loss + lowest-ranked progress discard) x2 vs ck_room_builder x2, 1000 random boards x 4 rotations. PASS if the CI lower bound > 0.",
+  "primary_metric": "win_rate",
+  "rules": {
+    "scenario": "base",
+    "players": 4,
+    "cities_knights": true,
+    "target_vp": null,
+    "domestic_trade": true,
+    "turn_rule": "paired",
+    "max_steps": 5000
+  },
+  "boards": {
+    "mode": "random",
+    "count": 1000,
+    "seed": 2026113030
+  },
+  "dice_per_board": 1,
+  "lineup": [
+    "catan_engine.builder_models:ck_room_builder_choices",
+    "catan_engine.builder_models:ck_room_builder_choices",
+    "catan_engine.builder_models:ck_room_builder",
+    "catan_engine.builder_models:ck_room_builder"
+  ],
+  "seating": "all_rotations",
+  "backend": "python",
+  "workers": 2,
+  "record": {
+    "replays": true,
+    "decision_timing": false
+  },
+  "artifacts": []
+}

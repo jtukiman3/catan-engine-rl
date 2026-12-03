@@ -1,0 +1,34 @@
+{
+  "name": "ck-full-stack-vs-monopoly-4p-2026-12-02",
+  "question": "SECONDARY, pre-registered in docs/benchmarks/ck-full-stack-2026-12-02.md: ck_room_builder_full x2 vs ck_room_builder_monopoly x2, 4 players, 600 fresh random boards x 4 rotations = 2400 games: what the ck-stack options add on top of monopoly_policy='holdings'. Reported with its board-bootstrap 95% CI.",
+  "primary_metric": "win_rate",
+  "rules": {
+    "scenario": "base",
+    "players": 4,
+    "cities_knights": true,
+    "target_vp": null,
+    "domestic_trade": true,
+    "turn_rule": "paired",
+    "max_steps": 5000
+  },
+  "boards": {
+    "mode": "random",
+    "count": 600,
+    "seed": 2026120581
+  },
+  "dice_per_board": 1,
+  "lineup": [
+    "catan_engine.builder_models:ck_room_builder_full",
+    "catan_engine.builder_models:ck_room_builder_full",
+    "catan_engine.builder_models:ck_room_builder_monopoly",
+    "catan_engine.builder_models:ck_room_builder_monopoly"
+  ],
+  "seating": "all_rotations",
+  "backend": "rust",
+  "workers": 2,
+  "record": {
+    "replays": false,
+    "decision_timing": false
+  },
+  "artifacts": []
+}

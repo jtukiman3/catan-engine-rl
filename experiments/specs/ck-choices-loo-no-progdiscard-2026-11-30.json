@@ -1,0 +1,34 @@
+{
+  "name": "ck-choices-loo-no-progdiscard-2026-11-30",
+  "question": "OFFICIAL, pre-registered in docs/benchmarks/ck-choices-2026-11-30.md. Statistic: arm - control win share per seat-game, 95% board-clustered bootstrap (scripts/ck_leaks_compare.py). LEAVE-ONE-OUT (run only if the primary passes; no pass rule): ck_room_builder_choices_no_progdiscard x2 vs ck_room_builder_choices x2, 600 random boards x 4 rotations. A piece matters if removing it loses (CI upper bound < 0).",
+  "primary_metric": "win_rate",
+  "rules": {
+    "scenario": "base",
+    "players": 4,
+    "cities_knights": true,
+    "target_vp": null,
+    "domestic_trade": true,
+    "turn_rule": "paired",
+    "max_steps": 5000
+  },
+  "boards": {
+    "mode": "random",
+    "count": 600,
+    "seed": 2026113072
+  },
+  "dice_per_board": 1,
+  "lineup": [
+    "catan_engine.builder_models:ck_room_builder_choices_no_progdiscard",
+    "catan_engine.builder_models:ck_room_builder_choices_no_progdiscard",
+    "catan_engine.builder_models:ck_room_builder_choices",
+    "catan_engine.builder_models:ck_room_builder_choices"
+  ],
+  "seating": "all_rotations",
+  "backend": "python",
+  "workers": 2,
+  "record": {
+    "replays": true,
+    "decision_timing": false
+  },
+  "artifacts": []
+}

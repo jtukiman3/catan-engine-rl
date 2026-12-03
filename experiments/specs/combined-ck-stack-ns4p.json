@@ -1,0 +1,34 @@
+{
+  "name": "combined-ck-stack-ns4p",
+  "question": "Pre-registered in docs/benchmarks/combined-ck-stack-2026-12-02.md before running. Arm = combined_all_fixes_ckstack (combined_all_fixes + the ck_room_builder_full C&K options); control = combined_all_fixes (the combined room Builder). New Shores with Cities & Knights, 4 players, random boards, 2 arm vs 2 control seats, every rotation, 150 x 4 = 600 games. Primary: arm-minus-control seat win share pooled over NS/FI/Fog (scripts/seafarers_explore_pooled.py, board-clustered bootstrap); PASS if the pooled 95% CI lower bound > 0.",
+  "primary_metric": "win_rate_excess",
+  "rules": {
+    "scenario": "new-shores",
+    "players": 4,
+    "cities_knights": true,
+    "target_vp": null,
+    "domestic_trade": true,
+    "turn_rule": "paired",
+    "max_steps": 5000
+  },
+  "boards": {
+    "mode": "random",
+    "count": 150,
+    "seed": 2026120621
+  },
+  "dice_per_board": 1,
+  "lineup": [
+    "catan_engine.builder_models:combined_all_fixes_ckstack",
+    "catan_engine.builder_models:combined_all_fixes_ckstack",
+    "catan_engine.builder_models:combined_all_fixes",
+    "catan_engine.builder_models:combined_all_fixes"
+  ],
+  "seating": "all_rotations",
+  "backend": "python",
+  "workers": 2,
+  "record": {
+    "replays": true,
+    "decision_timing": false
+  },
+  "artifacts": []
+}

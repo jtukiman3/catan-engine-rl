@@ -1,0 +1,34 @@
+{
+  "name": "ck-headroom-trade-2026-12-02",
+  "question": "Pre-registered in docs/benchmarks/ck-headroom-2026-12-02.md (exploratory ranking): oracle substitution for the 'trade' decision category. ck_headroom.hybrid_trade (room Builder; Builder rollouts may overrule it only on trade decisions) x2 vs ck_room_builder x2, 80 random boards x 4 rotations. Primary: hybrid - control win share, board-clustered 95% bootstrap. Nothing is promoted.",
+  "primary_metric": "win_rate",
+  "rules": {
+    "scenario": "base",
+    "players": 4,
+    "cities_knights": true,
+    "target_vp": null,
+    "domestic_trade": true,
+    "turn_rule": "paired",
+    "max_steps": 5000
+  },
+  "boards": {
+    "mode": "random",
+    "count": 80,
+    "seed": 2026120201
+  },
+  "dice_per_board": 1,
+  "lineup": [
+    "catan_engine.ck_headroom:hybrid_trade",
+    "catan_engine.ck_headroom:hybrid_trade",
+    "catan_engine.builder_models:ck_room_builder",
+    "catan_engine.builder_models:ck_room_builder"
+  ],
+  "seating": "all_rotations",
+  "backend": "rust",
+  "workers": 3,
+  "record": {
+    "replays": false,
+    "decision_timing": true
+  },
+  "artifacts": []
+}
