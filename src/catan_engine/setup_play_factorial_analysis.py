@@ -772,15 +772,54 @@ def _pick_position_md(result: dict[str, Any]) -> list[str]:
     return lines
 
 
+def opponent_adjusted(directories: Sequence[str | Path], *, draws: int, seed: int) -> list[dict[str, Any]]:
+    """Model-based per-position setup gains (``measure.decouple.position_gains``) per run directory: the
+    conditional logit with every seat's cell, its pick position and S x position, so a cell's gain at a
+    position is read against the actual opponents. Raw per-position rates in a ``cyclic_windows`` design tie
+    each (cell, position) to one opponent set; this table does not depend on it."""
+    out = []
+    for directory in directories:
+        from .measure import decouple as dc
+        run = dc.load_run(directory)
+        if not run.factors:
+            continue
+        space = dc.Keyspace(run.keys, seed)
+        out.append({"run": run.name, **dc.position_gains(run, space, draws=max(draws, 20))})
+    return out
+
+
+def _opponent_adjusted_md(result: dict[str, Any]) -> list[str]:
+    lines: list[str] = []
+    for block in result.get("opponent_adjusted") or []:
+        design = block["design"]
+        lines += ["", f"## Opponent-adjusted setup gain by pick position ({block['run']})", "",
+                  ("**Opponent-confounded design**: each (cell, position) met "
+                   f"{design['min_distinct_opponent_sets']}-{design['max_distinct_opponent_sets']} opponent set(s) "
+                   f"(mean top-set share {design['mean_top_share']:.2f}); the raw per-position gains above mix the "
+                   "setup gain with who sat opposite. " if design["confounded"] else
+                   "Opponents balanced across (cell, position). ")
+                  + "Adjusted = conditional logit with every seat's cell, position and S x position, gain at a "
+                    "table of otherwise equal seats (AME_sym, pp), averaged over P; board-bootstrap 95%.",
+                  f"S x position Wald test (board bootstrap): {block['wald_tau']}", "",
+                  "| setup contrast | position | raw pp | adjusted pp [95%] |", "|---|---|---|---|"]
+        for g in block["gains"]:
+            a = g["adjusted"]["ame_sym"]
+            ci = a.get("ci95") or [float("nan")] * 2
+            lines.append(f"| {g['a']} - {g['b']} | {g['position']} | {100 * g['raw_rate_diff']:+.1f} | "
+                         f"{100 * a['point']:+.1f} [{100 * ci[0]:+.1f}, {100 * ci[1]:+.1f}] |")
+    return lines
+
+
 def analyze(directories: Sequence[str | Path], output: str | Path, *, draws: int = 1000, seed: int = 20261203,
             workers: int = 1) -> dict[str, Any]:
     seats, info = extract(directories, workers=workers)
     result = analyze_seats(seats, draws=draws, seed=seed)
     result["runs"] = info
+    result["opponent_adjusted"] = opponent_adjusted(directories, draws=min(draws, 500), seed=seed)
     output = Path(output)
     output.mkdir(parents=True, exist_ok=True)
     (output / "summary.json").write_text(json.dumps(result, indent=2, sort_keys=True))
-    (output / "report.md").write_text(report_md(result, info))
+    (output / "report.md").write_text(report_md(result, info) + "\n".join(_opponent_adjusted_md(result)) + "\n")
     return result
 
 
