@@ -1,0 +1,32 @@
+{
+  "name": "bias-c2-base-homo-5pc-2026-12-04",
+  "question": "Study C2 player-count physics grid (base, 5p classic, board seed 2026120442 shared across the 5p/6p 30-hex cells): homogeneous seat-order cell: seat inequality (Legendre L1/L2, debiased RMS I_n) and dynamics. Contrasts: classic - paired at 5p and 6p, 5p paired - 3p, 6p paired - 4p, 4p - 3p, 6p paired - 5p paired.",
+  "primary_metric": "win_rate_excess",
+  "rules": {
+    "scenario": "base",
+    "players": 5,
+    "cities_knights": false,
+    "domestic_trade": true,
+    "turn_rule": "classic",
+    "max_steps": 8000
+  },
+  "boards": {
+    "mode": "random",
+    "count": 400,
+    "seed": 2026120442
+  },
+  "lineup": [
+    "catan_engine.builder_params:port_route_tuned",
+    "catan_engine.builder_params:port_route_tuned",
+    "catan_engine.builder_params:port_route_tuned",
+    "catan_engine.builder_params:port_route_tuned",
+    "catan_engine.builder_params:port_route_tuned"
+  ],
+  "seating": "all_rotations",
+  "backend": "python",
+  "workers": 4,
+  "record": {
+    "replays": false,
+    "decision_timing": false
+  }
+}

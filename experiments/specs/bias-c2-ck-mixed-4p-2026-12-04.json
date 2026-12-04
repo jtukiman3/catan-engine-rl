@@ -1,0 +1,31 @@
+{
+  "name": "bias-c2-ck-mixed-4p-2026-12-04",
+  "question": "Study C2 player-count physics grid (ck, 4p paired, board seed 2026120441 shared across the 3p/4p 19-hex cells): algorithm gap ck_room_builder_full vs ck_room_builder (alternating seats, all rotations): conditional-logit log-odds/Elo gap. Contrasts: classic - paired at 5p and 6p, 5p paired - 3p, 6p paired - 4p, 4p - 3p, 6p paired - 5p paired.",
+  "primary_metric": "win_rate_excess",
+  "rules": {
+    "scenario": "base",
+    "players": 4,
+    "cities_knights": true,
+    "domestic_trade": true,
+    "turn_rule": "paired",
+    "max_steps": 8000
+  },
+  "boards": {
+    "mode": "random",
+    "count": 200,
+    "seed": 2026120441
+  },
+  "lineup": [
+    "catan_engine.builder_models:ck_room_builder_full",
+    "catan_engine.builder_models:ck_room_builder",
+    "catan_engine.builder_models:ck_room_builder_full",
+    "catan_engine.builder_models:ck_room_builder"
+  ],
+  "seating": "all_rotations",
+  "backend": "python",
+  "workers": 4,
+  "record": {
+    "replays": false,
+    "decision_timing": false
+  }
+}
