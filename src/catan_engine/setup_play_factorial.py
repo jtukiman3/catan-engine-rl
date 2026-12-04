@@ -21,6 +21,10 @@ Cells:
   fog exploration, printed island regions), ``lookahead`` = the room look-ahead
   (``seafarers_search_capped_islands``: 2 s wall-clock cap per searched
   decision), ``mcts`` = SearchPolicy}.
+- Fast New Shores (``nsfast_*``): the ``ns`` setup sources crossed with P in
+  {``greedy`` = the Seafarers Builder with greedy routes and no fog options,
+  ``room`` = the room Builder, ``mcts`` = SearchPolicy}; no wall-clock-capped
+  look-ahead, so its games are deterministic given the seeds.
 - Base + Cities & Knights (``ck_*``): S in {``generic`` = the C&K checkpoint
   Builder's own setup, without LearnedSetup (identical to the default-weight
   ExpansionBuilder setup SearchPolicy plays; tested), ``learned`` = LearnedSetup
@@ -166,6 +170,14 @@ def _ns_room_learned(seed: int):
     return LearnedSetup(_ns_room(seed), seed, "seafarers-builder-random", mode="seafarers")
 
 
+def _ns_greedy(seed: int):
+    """The Seafarers Builder (builder-seafarers.json) with the default greedy route scoring and no fog/explore
+    options: the room Builder before the marginal-routes change (docs/benchmarks/seafarers-routes-2026-10-17.md)."""
+    from pathlib import Path
+    from .expansion_builder import ExpansionBuilder
+    return ExpansionBuilder.load(Path(__file__).with_name("models") / "builder-seafarers.json", seed)
+
+
 def _lookahead(seed: int):
     from .seafarers_search import seafarers_search_capped_islands
     return seafarers_search_capped_islands(seed)
@@ -211,6 +223,14 @@ DESIGNS: dict[str, dict[str, Any]] = {
         "game_mode": "seafarers",
         "setup": {"generic": _ns_room, "learned": _ns_room_learned},
         "play": {"room": _ns_room, "lookahead": _lookahead, "mcts": _search},
+        "native": {("generic", "room"): _ns_room, ("learned", "room"): _ns_room_learned},
+    },
+    # The fast New Shores design (no 2 s look-ahead): P in {greedy, room, mcts}. A separate mode so the
+    # pre-registered ``ns_*`` cell names and factories stay unchanged.
+    "nsfast": {
+        "game_mode": "seafarers",
+        "setup": {"generic": _ns_room, "learned": _ns_room_learned},
+        "play": {"greedy": _ns_greedy, "room": _ns_room, "mcts": _search},
         "native": {("generic", "room"): _ns_room, ("learned", "room"): _ns_room_learned},
     },
     "ck": {

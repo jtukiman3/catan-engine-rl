@@ -23,6 +23,7 @@ from contextlib import contextmanager
 import datetime
 import gzip
 import hashlib
+import itertools
 import importlib
 import importlib.metadata
 import json
@@ -61,7 +62,8 @@ RULE_KEYS = {"scenario", "players", "cities_knights", "target_vp", "domestic_tra
              "isolated_dice_rng"}
 BOARD_KEYS = {"mode", "count", "seed"}
 RECORD_KEYS = {"replays", "decision_timing"}
-SEATINGS = ("all_rotations", "fixed", "cyclic_windows")
+SEATINGS = ("all_rotations", "fixed", "cyclic_windows", "balanced_subsets")
+POOL_SEATINGS = ("cyclic_windows", "balanced_subsets")  # a pool of policies larger than the table
 PRIMARY_METRICS = ("win_rate_excess", "win_rate", "mean_vp")
 # Live measurements: reported, never compared (worker count, load and order change them).
 TIMING_FIELDS = ("seconds", "stats_seconds", "timing")
@@ -158,12 +160,15 @@ def validate(spec: Any) -> list[str]:
     if not isinstance(lineup, list) or not lineup or not all(isinstance(n, str) and n for n in lineup):
         errors.append("lineup must be a list of policy names, one per seat")
     else:
-        if spec.get("seating") == "cyclic_windows":
-            # A pool of N >= players distinct policies; game r seats pool[(r + k) % N] in seat k.
+        if spec.get("seating") in POOL_SEATINGS:
+            # cyclic_windows: a pool of N >= players distinct policies; game r seats pool[(r + k) % N] in seat k.
+            # balanced_subsets: board b plays one players-subset of the pool in all its seat rotations, the
+            # subsets and their cyclic orders cycling over boards (balanced_table).
+            name = spec["seating"]
             if players is not None and len(lineup) < players:
-                errors.append(f"cyclic_windows needs at least {players} policies in the lineup pool")
+                errors.append(f"{name} needs at least {players} policies in the lineup pool")
             if len(set(lineup)) != len(lineup):
-                errors.append("cyclic_windows needs distinct policies in the lineup pool")
+                errors.append(f"{name} needs distinct policies in the lineup pool")
             offsets = spec.get("window_offsets")
             if "window_offsets" in spec and not (
                     isinstance(offsets, list) and all(_is_int(o) and 0 <= o < len(lineup) for o in offsets)
@@ -178,7 +183,7 @@ def validate(spec: Any) -> list[str]:
             except ValueError as error:
                 errors.append(str(error))
     if spec.get("seating", "all_rotations") not in SEATINGS:
-        errors.append("seating must be all_rotations, fixed or cyclic_windows")
+        errors.append("seating must be all_rotations, fixed, cyclic_windows or balanced_subsets")
     if "window_offsets" in spec and spec.get("seating") != "cyclic_windows":
         errors.append("window_offsets needs seating cyclic_windows")
     if spec.get("backend", "python") not in ("python", "rust"):
@@ -644,11 +649,15 @@ def expand(resolved: dict[str, Any]) -> list[dict[str, Any]]:
     """Tasks in canonical order. A task's seeds depend only on the spec, never on workers or order."""
     lineup = resolved["lineup"]
     rotations, seen = [], set()
-    for rotation in range(len(lineup) if resolved["seating"] in ("all_rotations", "cyclic_windows") else 1):
+    if resolved["seating"] == "balanced_subsets":  # distinct pool: every rotation of a board's table is a game
+        rotations = list(range(resolved["rules"]["players"]))
+    for rotation in range(len(lineup) if resolved["seating"] in ("all_rotations", "cyclic_windows") else 0):
         seating = tuple(seats_for(resolved, rotation))
         if seating not in seen:  # all-same lineups: rotations would be identical games
             seen.add(seating)
             rotations.append(rotation)
+    if resolved["seating"] == "fixed":
+        rotations = [0]
     base, random_boards = resolved["boards"]["seed"], resolved["boards"]["mode"] == "random"
     board_seeds, game_seeds = set(), set()
     tasks = []
@@ -659,15 +668,36 @@ def expand(resolved: dict[str, Any]) -> list[dict[str, Any]]:
             for rotation in rotations:
                 tasks.append({"task_id": f"b{board}-d{dice}-r{rotation}", "board_index": board, "dice_index": dice,
                               "rotation": rotation, "seed": seed, "board_seed": board_seed,
-                              "seats": seats_for(resolved, rotation)})
+                              "seats": seats_for(resolved, rotation, board)})
     return tasks
 
 
-def seats_for(resolved: dict[str, Any], rotation: int) -> list[str]:
+def balanced_table(pool_size: int, players: int, board_index: int) -> list[int]:
+    """Pool indices seated at board ``board_index`` under ``balanced_subsets``, in seat order for rotation 0.
+
+    Boards cycle through all C(pool_size, players) subsets (lexicographic); the c-th pass over the subsets
+    uses the c-th cyclic order of each subset (its first member fixed, the rest permuted:
+    (players - 1)! orders). A board plays its table in all ``players`` cyclic rotations, so within a board
+    every member sits in every seat once. Over any multiple of C(pool_size, players) boards every pool member
+    sits in every seat equally often against every opponent subset; over C(pool_size, players) *
+    (players - 1)! boards also against every cyclic arrangement of those opponents.
+    """
+    subsets = list(itertools.combinations(range(pool_size), players))
+    orders = list(itertools.permutations(range(1, players)))
+    subset = subsets[board_index % len(subsets)]
+    order = orders[(board_index // len(subsets)) % len(orders)]
+    return [subset[0]] + [subset[i] for i in order]
+
+
+def seats_for(resolved: dict[str, Any], rotation: int, board_index: int = 0) -> list[str]:
     """The policy in each seat of a task. ``cyclic_windows``: seat k gets pool[(rotation + offset_k) % N] (offsets
     ``window_offsets``, default 0..players-1), so over the N rotations of a board every pool policy sits in every
     seat exactly once; otherwise headless's cyclic shift."""
     lineup = resolved["lineup"]
+    if resolved["seating"] == "balanced_subsets":
+        players = resolved["rules"]["players"]
+        table = balanced_table(len(lineup), players, board_index)
+        return [lineup[table[(rotation + k) % players]] for k in range(players)]
     if resolved["seating"] == "cyclic_windows":
         offsets = resolved.get("window_offsets") or range(resolved["rules"]["players"])
         return [lineup[(rotation + offset) % len(lineup)] for offset in offsets]
@@ -677,7 +707,7 @@ def seats_for(resolved: dict[str, Any], rotation: int) -> list[str]:
 def run_task(task: dict[str, Any], resolved: dict[str, Any]) -> dict[str, Any]:
     """Play one task (worker entry point): the headless row plus the task's coordinates."""
     rules = resolved["rules"]
-    windows = resolved["seating"] == "cyclic_windows"  # the task's seats are played as given, rotation 0
+    windows = resolved["seating"] in POOL_SEATINGS  # the task's seats are played as given, rotation 0
     row = headless.play_game(task["seed"], task["seats"] if windows else resolved["lineup"],
                              rotation=0 if windows else task["rotation"], scenario=rules["scenario"],
                              players=rules["players"], cities_knights=rules["cities_knights"],
