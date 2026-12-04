@@ -1,17 +1,21 @@
 """Treatment points and the one rule: a covariate may adjust an estimate only if the treatment cannot
-have affected it.
+have affected it, or (martingales) if its expectation is exactly zero whatever the treatment did.
 
-| point     | arms first differ at          | legal covariates                                    |
+| point     | arms first differ at          | legal static covariates                             |
 |-----------|-------------------------------|-----------------------------------------------------|
 | board     | the map (e.g. a generator)    | seat                                                |
 | setup     | initial placement             | seat, board                                         |
 | play      | the first main-phase decision | seat, board, post_setup (state at round 0)          |
 | turn:N    | round N                       | seat, board, post_setup, round:M for 1 <= M <= N    |
 
-``turn:0`` is ``play``. Dice luck is not offered: in this engine the dice share one random stream
-with steals and other draws, so after the first steal the dice a seat sees depend on the policies,
-and the luck-eval accounting (``luck.py``, branch luck-eval) measures production, which depends on
-placement. Asking for ``dice`` is refused with that reason.
+Martingale covariates are legal at EVERY point (``martingale``): ``luck`` (the zero-mean chance terms of
+``catan_engine.luck``, total and per round window) and ``state_luck`` / ``state_luck:pls`` /
+``state_luck:ridge`` (the same windows weighted by a compressed-state win-probability slope taken at the
+window's start). Each is a sum of ``f(S, outcome) - E[f(S, .) | S]`` over chance events (times a weight
+known before the window), so its mean is 0 for every seat under any policies; it is never subtracted as a
+fitted mean and the adjustment has no intercept. ``auto`` still means the static legal covariates only; list
+a family explicitly (``seat,board,luck``) to add it. Raw ``dice`` (realised production) is still refused: it
+depends on where a policy built; use ``luck``.
 """
 from __future__ import annotations
 
@@ -68,11 +72,14 @@ def legal(point: Point) -> list[str]:
     return out
 
 
+MARTINGALES = ("luck", "state_luck", "state_luck:pls", "state_luck:ridge")
+
+
 def _why(point: Point, name: str) -> str:
     if name == "dice":
-        return ("dice luck is not exogenous in this engine: the dice share one random stream with steals and "
-                "card draws, so the rolls a game sees depend on the policies after the first steal, and the "
-                "luck-eval terms measure production, which depends on placement")
+        return ("raw dice production is not exogenous: the cards a roll pays depend on where the policies built "
+                "(and, without isolated_dice_rng, the rolls themselves depend on earlier steals and draws); use "
+                "the zero-mean martingale family 'luck' (or 'state_luck'), legal at every point")
     r = state_round(name)
     if name == "board" and point.kind == "board":
         return "the arms differ in the map itself, so board features are part of the treatment"
@@ -84,7 +91,7 @@ def _why(point: Point, name: str) -> str:
                     "contains the treatment's effect and adjusting for it would absorb (bias) the effect")
         return (f"{when} is measured after the treatment point {point} (the arms differ from round "
                 f"{point.round or 0} on), so it already contains part of the treatment's effect")
-    return f"unknown covariate {name!r} (known: seat, board, post_setup, round:N)"
+    return f"unknown covariate {name!r} (known: seat, board, post_setup, round:N, {', '.join(MARTINGALES)})"
 
 
 def resolve(point: Point, covariates: str | list[str] | None) -> list[str]:
@@ -94,7 +101,7 @@ def resolve(point: Point, covariates: str | list[str] | None) -> list[str]:
     if covariates == "none" or covariates == []:
         return []
     names = [c.strip() for c in (covariates.split(",") if isinstance(covariates, str) else covariates) if c.strip()]
-    allowed = set(legal(point))
+    allowed = set(legal(point)) | set(MARTINGALES)   # martingales: zero mean at any point
     if point.kind == "turn":
         allowed |= {f"round:{m}" for m in range(1, point.round + 1)}
     bad = [n for n in names if n not in allowed]
@@ -102,7 +109,10 @@ def resolve(point: Point, covariates: str | list[str] | None) -> list[str]:
         reasons = "; ".join(f"{n}: {_why(point, n)}" for n in bad)
         raise LeakageError(f"refused covariate(s) {', '.join(bad)} at treatment point {point} -- {reasons}. "
                            f"Allowed at {point}: {', '.join(legal(point))}"
-                           + (" (and round:M for M <= N)" if point.kind == "turn" else "") + ".")
+                           + (" (and round:M for M <= N)" if point.kind == "turn" else "")
+                           + f", and at any point the martingales {', '.join(MARTINGALES)}.")
+    if sum(n in MARTINGALES for n in names) > 1:
+        raise ValueError("use one martingale family at a time (luck, state_luck, state_luck:pls or state_luck:ridge)")
     return list(dict.fromkeys(names))
 
 

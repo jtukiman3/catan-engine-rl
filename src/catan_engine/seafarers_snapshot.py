@@ -66,7 +66,8 @@ GREATER_CATAN_TYPES = {"number_supply": list[int], "pending_numbering": list[str
 TREASURE_ISLANDS_TYPES = {"treasure_chests": dict[str, str], "treasure_stack": list[str],
                           "treasure_queue": list[tuple[int, str]], "treasure_active": str | None,
                           "treasure_resume": dict[str, Any] | None}
-OPTIONAL_GAME_TYPES = {"board_seed": int, "trade_review": bool, **GREATER_CATAN_TYPES, **TREASURE_ISLANDS_TYPES}
+OPTIONAL_GAME_TYPES = {"board_seed": int, "trade_review": bool, "dice_rng": random.Random,  # dice_rng: experiments only
+                       **GREATER_CATAN_TYPES, **TREASURE_ISLANDS_TYPES}
 
 
 def _require(condition, message):

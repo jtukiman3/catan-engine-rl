@@ -94,7 +94,8 @@ def _env_for(replay: dict):
     env = make_env(replay["scenario"], replay["players"], cities_knights=replay.get("cities_knights", False),
                    target_score=replay.get("target_score"), domestic_trade=replay.get("domestic_trade", True),
                    max_steps=replay["max_steps"], fast=True, turn_rule=replay.get("turn_rule", "paired"),
-                   backend="python", board_seed=replay.get("board_seed"))
+                   backend="python", board_seed=replay.get("board_seed"),
+                   isolated_dice_rng=bool(replay.get("isolated_dice_rng")))
     env.reset(seed=replay["seed"])
     return env
 

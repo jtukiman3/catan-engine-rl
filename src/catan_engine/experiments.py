@@ -56,7 +56,8 @@ OPTIONAL_KEYS = ("purpose", "candidate")
 ANALYSIS_KEYS = {"compression", "measure"}
 COMPRESSION_KEYS = {"max_games", "rows_per_game", "boots", "sets", "seed"}
 MEASURE_KEYS = {"treatment_point", "policy", "covariates", "metrics", "effects", "draws", "seed", "by_point"}
-RULE_KEYS = {"scenario", "players", "cities_knights", "target_vp", "domestic_trade", "turn_rule", "max_steps"}
+RULE_KEYS = {"scenario", "players", "cities_knights", "target_vp", "domestic_trade", "turn_rule", "max_steps",
+             "isolated_dice_rng"}
 BOARD_KEYS = {"mode", "count", "seed"}
 RECORD_KEYS = {"replays", "decision_timing"}
 PRIMARY_METRICS = ("win_rate_excess", "win_rate", "mean_vp")
@@ -122,7 +123,7 @@ def validate(spec: Any) -> list[str]:
         if not _is_int(players) or players not in counts:
             errors.append(f"rules.players must be one of {', '.join(map(str, counts))} for this scenario")
             players = None
-        for key in ("cities_knights", "domestic_trade"):
+        for key in ("cities_knights", "domestic_trade", "isolated_dice_rng"):
             if key in rules and type(rules[key]) is not bool:
                 errors.append(f"rules.{key} must be true or false")
         target = rules.get("target_vp")
@@ -167,6 +168,8 @@ def validate(spec: Any) -> list[str]:
     if spec.get("backend", "python") not in ("python", "rust"):
         errors.append("backend must be python or rust")
     elif spec.get("backend") == "rust":
+        if isinstance(rules, dict) and rules.get("isolated_dice_rng"):
+            errors.append("rules.isolated_dice_rng needs backend python")
         if scenario in NATIVE_UNSUPPORTED_SCENARIOS:
             errors.append(f"backend rust does not implement {scenario}; use backend python")
         try:
@@ -539,7 +542,10 @@ def resolve(spec: dict[str, Any]) -> dict[str, Any]:
         "rules": {"scenario": scenario, "players": players, "cities_knights": cities_knights,
                   "target_vp": rules.get("target_vp") or standard,
                   "domestic_trade": rules.get("domestic_trade", True),
-                  "turn_rule": rules.get("turn_rule", "paired"), "max_steps": rules.get("max_steps", 5000)},
+                  "turn_rule": rules.get("turn_rule", "paired"), "max_steps": rules.get("max_steps", 5000),
+                  # common random numbers (dice on their own stream); written only when on, so every other
+                  # spec's identity is unchanged
+                  **({"isolated_dice_rng": True} if rules.get("isolated_dice_rng") else {})},
         "boards": {"mode": mode, "count": boards["count"], "seed": boards["seed"],
                    "algorithm": board_algorithm(scenario) if mode == "random" else None},
         "dice_per_board": spec.get("dice_per_board", 1),
@@ -621,7 +627,8 @@ def run_task(task: dict[str, Any], resolved: dict[str, Any]) -> dict[str, Any]:
                              target_score=rules["target_vp"], domestic_trade=rules["domestic_trade"],
                              max_steps=rules["max_steps"], turn_rule=rules["turn_rule"], backend=resolved["backend"],
                              board_seed=task["board_seed"], keep_replay=True,
-                             timing=resolved["record"]["decision_timing"])
+                             timing=resolved["record"]["decision_timing"],
+                             **({"isolated_dice_rng": True} if rules.get("isolated_dice_rng") else {}))
     row.setdefault("board_seed", None)
     hashes = resolved["code"]["policies"]
     return {"task_id": task["task_id"], "board_index": task["board_index"], "dice_index": task["dice_index"],
@@ -1005,7 +1012,8 @@ def row_problems(row: dict[str, Any], tasks: list[dict[str, Any]] | dict[str, di
                   "cities_knights": rules["cities_knights"], "target_score": rules["target_vp"],
                   "domestic_trade": rules["domestic_trade"],
                   "turn_rule": rules["turn_rule"] if rules["players"] >= 5 else None,
-                  "engine": "rust-catan-v1" if resolved["backend"] == "rust" else None}
+                  "engine": "rust-catan-v1" if resolved["backend"] == "rust" else None,
+                  "isolated_dice_rng": True if rules.get("isolated_dice_rng") else None}
         actual = {**replay, "domestic_trade": replay.get("domestic_trade", True)}
         problems += [f"{task_id}: replay {key} {actual.get(key)!r}, expected {value!r}"
                      for key, value in config.items() if actual.get(key) != value]

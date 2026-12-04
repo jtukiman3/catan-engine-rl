@@ -282,6 +282,8 @@ def determinize_game(game, mover: int, seed: int, history: list[dict]):
         raise RuntimeError("no development deal keeps every opponent below the target")
     result.development_deck = developments
     result.rng = random.Random(seed_of("dice", seed))
+    if "dice_rng" in vars(result):  # isolated dice stream: never let a determinization see the real future rolls
+        result.dice_rng = random.Random(seed_of("isolated-dice", seed))
     return result
 
 

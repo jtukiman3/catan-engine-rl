@@ -96,9 +96,13 @@ def load_units(directory: str | Path, covariates: list[str], *, cache: Path | bo
     from ..compression import extract as cx
     from ..compression.groups import pool
     directory = Path(directory)
+    from . import martingale as MG
     spec, rows = _completed_rows(directory)
     players = int(spec["rules"]["players"])
     rounds = P.rounds_needed(covariates)
+    mart = [c for c in covariates if MG.is_martingale(c)]
+    if mart:   # windows are cut at the state rows of every standard round
+        rounds = sorted(set(rounds) | set(STANDARD_ROUNDS))
     corpus = None
     dropped: list[dict] = []
     if rounds:
@@ -147,9 +151,39 @@ def load_units(directory: str | Path, covariates: list[str], *, cache: Path | bo
                 pick[u] = min(later, key=lambda i: corpus.turn[i]) if later else max(cand, key=lambda i: corpus.turn[i])
             name = "post_setup" if r == 0 else f"round:{r}"
             units.covariates[name] = (np.asarray(state[pick], dtype=np.float64), [f"{name}.{n}" for n in state_names])
+            units.covariates[f"_turn:{r}"] = (np.asarray(corpus.turn[pick], dtype=np.int64)[:, None], ["turn"])
         units.meta["state_features"] = "b56" if corpus.b56 is not None else "pooled"
         units.meta["extraction"] = {k: corpus.meta.get(k) for k in ("seconds", "cache", "key", "games")}
+    if mart:
+        units = _attach_luck(units, cache=cache, workers=workers, log=log)
     return units
+
+
+def _attach_luck(units: Units, *, cache, workers, log) -> Units:
+    """Replay every game with ``LuckTracker`` (cached) and attach cumulative luck at the state rows."""
+    from . import martingale as MG
+    results = MG.run_luck(units.directory, units.games, cache=None if cache is False else _cache_root(cache),
+                          workers=min(workers or 4, 4), log=log)
+    turns = {r: units.covariates[f"_turn:{r}"][0][:, 0] for r in STANDARD_ROUNDS}
+    cum, steps, bad = MG.luck_blocks(units.games, units.game, units.seat, units.players, turns, results)
+    R = len(STANDARD_ROUNDS) + 1
+    units.covariates["_luck_cum"] = (cum.reshape(len(cum), -1), [f"cum.{k}.{t}" for k in range(R) for t in MG.TERMS])
+    units.covariates["_luck_steps"] = (steps, [f"steps.{k}" for k in range(R)])
+    if bad:
+        keep = sorted(set(range(len(units.games))) - set(bad))
+        dropped = [{"task_id": units.games[g]["task_id"], "reason": "luck replay failed or turn start missing"}
+                   for g in bad]
+        units = units.subset(games=keep)
+        units.meta["dropped"] = list(units.meta.get("dropped", [])) + dropped
+    units.meta["luck"] = {"games": len(units.games), "dropped": len(bad), "version": MG.LUCK_VERSION}
+    return units
+
+
+def luck_cum(units: Units) -> np.ndarray:
+    """[U, len(STANDARD_ROUNDS)+1, 12] cumulative luck at the state rows and at the end."""
+    from . import martingale as MG
+    a = units.covariates["_luck_cum"][0]
+    return a.reshape(len(a), len(STANDARD_ROUNDS) + 1, len(MG.TERMS))
 
 
 def _cache_root(cache) -> Path:
@@ -170,13 +204,18 @@ def _linear_fit(X: np.ndarray, y: np.ndarray, w: np.ndarray, lam: float) -> np.n
 
 
 def crossfit(X: np.ndarray, names: list[str], y: np.ndarray, game: np.ndarray, board_of_game: np.ndarray,
-             *, metric: str, seed: int = SEED) -> tuple[np.ndarray, dict[str, Any]]:
+             *, metric: str, seed: int = SEED, by_fold: list | None = None) -> tuple[np.ndarray, dict[str, Any]]:
     """Out-of-fold predictions of ``y`` (one per row, original order) and fit notes.
 
     Folds by board (``compression.fit.make_data``); for fold f the model trains on the folds other than
     f and f+1, picks its ridge strength on f+1 and predicts f. Win: ridge logistic (``fit.ridge_on_val``);
-    VP: weighted ridge regression. Games weigh equally."""
+    VP: weighted ridge regression. Games weigh equally. ``by_fold`` (a list) receives, per fold f, the fold-f
+    model's predictions for every row (original order), for the martingale stage."""
     if X.shape[1] == 0:
+        if by_fold is not None:
+            from ..compression.fit import assign_folds
+            k = max(assign_folds(board_of_game, seed).values()) + 1
+            by_fold.extend(np.zeros(len(y)) for _ in range(k))
         return np.zeros(len(y)), {"model": "none"}
     data = F.make_data(X.astype(np.float32), names, y, game, np.zeros(len(y), dtype=np.int32), board_of_game, seed=seed)
     out = np.full(len(y), np.nan)
@@ -187,6 +226,7 @@ def crossfit(X: np.ndarray, names: list[str], y: np.ndarray, game: np.ndarray, b
         if metric == "win":
             lam, beta, _ = F.ridge_on_val(data.whole(), w, val)
             pred = F.predict_ridge(test.X, beta)
+            whole = F.predict_ridge(data.X, beta) if by_fold is not None else None
         else:
             use = w > 0
             best = None
@@ -197,7 +237,12 @@ def crossfit(X: np.ndarray, names: list[str], y: np.ndarray, game: np.ndarray, b
                     best = (loss, lam_try, beta)
             _, lam, beta = best
             pred = test.X.astype(np.float64) @ beta[1:] + beta[0]
+            whole = data.X.astype(np.float64) @ beta[1:] + beta[0] if by_fold is not None else None
         out[data.rows[a:b]] = pred
+        if by_fold is not None:
+            full = np.full(len(y), np.nan)
+            full[data.rows] = whole
+            by_fold.append(full)
         lams.append(lam)
     return out, {"model": "ridge-logistic" if metric == "win" else "ridge-linear", "folds": data.folds,
                  "lambdas": lams, "fields": len(data.names), "dropped_constant": len(data.dropped)}
@@ -264,14 +309,58 @@ class Fitted:
 
 
 def fit(units: Units, point: P.Point, covariates: list[str], metric: str = "win", *, seed: int = SEED) -> Fitted:
+    """Cross-fitted ``m``: the static model of the legal pre-treatment covariates, plus (when a martingale family,
+    ``luck`` / ``state_luck[:pls|:ridge]``, is listed) the zero-intercept martingale part (``martingale``)."""
+    from . import martingale as MG
     if metric not in METRICS:
         raise ValueError(f"metric must be one of {', '.join(METRICS)}")
-    X, names = design(units, covariates)
-    m, notes = crossfit(X, names, units.y(metric), units.game, units.board_of_game, metric=metric, seed=seed)
+    mart = [c for c in covariates if MG.is_martingale(c)]
+    static = [c for c in covariates if not MG.is_martingale(c)]
+    if len(mart) > 1:
+        raise ValueError(f"use one martingale family at a time, got {', '.join(mart)}")
+    X, names = design(units, static)
+    by_fold: list | None = [] if mart else None
+    m, notes = crossfit(X, names, units.y(metric), units.game, units.board_of_game, metric=metric, seed=seed,
+                        by_fold=by_fold)
     y = units.y(metric)
+    if mart:
+        m_mart, mnotes = martingale_part(units, mart[0], y, by_fold, seed=seed)
+        notes["martingale"] = {"family": mart[0], **mnotes}
+        notes["oos_r2_static"] = float(1 - np.mean((y - m) ** 2) / np.var(y)) if np.var(y) > 0 else None
+        m = m + m_mart
     resid = y - m
     notes["oos_r2"] = float(1 - np.mean(resid ** 2) / np.var(y)) if np.var(y) > 0 else None
     return Fitted(units, point, covariates, metric, m, notes)
+
+
+def martingale_part(units: Units, name: str, y: np.ndarray, pre_by_fold: list[np.ndarray], *,
+                    seed: int = SEED) -> tuple[np.ndarray, dict[str, Any]]:
+    """Out-of-fold ``M @ beta`` for martingale family ``name`` (see ``martingale``)."""
+    from . import martingale as MG
+    if "_luck_cum" not in units.covariates:
+        raise ValueError(f"{name} needs the run loaded with it (load_units(..., [{name!r}, ...]))")
+    kind, model = MG.family(name)
+    cum = luck_cum(units)
+    fold, k = MG.fold_of_rows(units.game, units.board_of_game, seed)
+    if len(pre_by_fold) != k:
+        raise RuntimeError("static and martingale folds disagree")
+    L, lnames = MG.luck_matrix(cum, units.game, units.players)
+    won = units.won
+
+    def build(f: int) -> np.ndarray:
+        if kind == "luck":
+            return L
+        train = fold != f
+        p = np.zeros((len(won), len(STANDARD_ROUNDS)))
+        phi = np.zeros((len(won), len(STANDARD_ROUNDS), 2))
+        for j, r in enumerate(STANDARD_ROUNDS):
+            S = units.covariates["post_setup" if r == 0 else f"round:{r}"][0]
+            p[:, j], phi[:, j] = MG.value_model(S, won, train, model)
+        Sm, _ = MG.state_matrix(cum, units.game, p, phi)
+        return np.hstack([L, Sm])
+
+    m_mart, notes = MG.crossfit_martingale(y, pre_by_fold, fold, k, build)
+    return m_mart, notes
 
 
 def policy_estimate(fitted: Fitted, policy: str, *, draws: int = DRAWS, seed: int = SEED) -> dict[str, Any]:
