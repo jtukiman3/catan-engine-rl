@@ -1,4 +1,4 @@
-"""CLI: ``python -m catan_engine.measure estimate|power|maps|decouple`` (see the package docstring)."""
+"""CLI: ``python -m catan_engine.measure estimate|power|maps|decouple|setup-anatomy`` (see the package docstring)."""
 from __future__ import annotations
 
 import os
@@ -79,12 +79,25 @@ def main(argv: list[str] | None = None) -> int:
     dc.add_argument("--contrast", nargs="*", help="cross-run contrasts as A-B run indices (default: every pair "
                                                   "of runs sharing board seeds)")
     common(dc)
+    sa = commands.add_parser("setup-anatomy", help="polar opening decomposition: block Shapley (OOF), bottleneck, "
+                                                   "profiles + blockwise KHB, dot equivalents")
+    sa.add_argument("runs", type=Path, nargs="+", help="run directories and/or per-seat CSVs (ip-*-rows.csv)")
+    sa.add_argument("--factor-map", help="as decouple: JSON {policy: [S, P]} or policy=S/P,...")
+    sa.add_argument("--draws", type=int, default=200, help="board-bootstrap draws for KHB and dot equivalents")
+    common(sa)
     args = parser.parse_args(argv)
     if args.workers is not None and args.workers < 1:
         parser.error("--workers must be positive")
     cache = False if args.no_cache else args.cache
     shared = dict(cache=cache, workers=args.workers, seed=args.seed)
     try:
+        if args.command == "setup-anatomy":
+            from .setup_anatomy import SEED as ANATOMY_SEED, setup_anatomy
+            target = args.out or (args.runs[0] if args.runs[0].is_dir() else args.runs[0].parent)
+            setup_anatomy(args.runs, out=target, factor_map=args.factor_map, draws=args.draws,
+                          seed=ANATOMY_SEED if args.seed is None else args.seed, log=_log)
+            print(f"wrote {target}/SETUP_ANATOMY.md", file=sys.stderr)
+            return 0
         if args.command == "decouple":
             from .decouple import SEED, decouple
             pairs = None

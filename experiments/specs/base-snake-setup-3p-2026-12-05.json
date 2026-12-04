@@ -1,0 +1,30 @@
+{
+  "name": "base-snake-setup-3p-2026-12-05",
+  "question": "Study D4a (docs/benchmarks/ck-setup-v2-and-anatomy-2026-12-05.md (pre-registered on branch ck-setup-and-anatomy before running)): Base 3p SnakeSetup probe, all arms play port_route_tuned (setup routes too): port_route_tuned (control, own setup), learned_base_builder (myopic LearnedSetup 'base-builder'), base_v1_snake ('base-builder' + SnakeSetup). balanced_subsets 1 subset x 2 cyclic orders; 200 boards x 3 rotations = 600 games. Primary: base_v1_snake - learned_base_builder and - port_route_tuned (log-odds/Elo, win share). Analysis: measure decouple --luck, setup-anatomy, dynamics.",
+  "primary_metric": "win_rate_excess",
+  "rules": {
+    "scenario": "base",
+    "players": 3,
+    "cities_knights": false,
+    "domestic_trade": true,
+    "turn_rule": "paired",
+    "max_steps": 8000
+  },
+  "boards": {
+    "mode": "random",
+    "count": 200,
+    "seed": 2026120504
+  },
+  "lineup": [
+    "catan_engine.builder_params:port_route_tuned",
+    "catan_engine.initial_placement_learned:learned_base_builder",
+    "catan_engine.initial_placement_snake:base_v1_snake"
+  ],
+  "seating": "balanced_subsets",
+  "backend": "python",
+  "workers": 4,
+  "record": {
+    "replays": true,
+    "decision_timing": true
+  }
+}

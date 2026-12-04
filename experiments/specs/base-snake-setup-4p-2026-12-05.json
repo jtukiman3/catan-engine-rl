@@ -1,0 +1,31 @@
+{
+  "name": "base-snake-setup-4p-2026-12-05",
+  "question": "Study D4b (docs/benchmarks/ck-setup-v2-and-anatomy-2026-12-05.md (pre-registered on branch ck-setup-and-anatomy before running)): Base 4p SnakeSetup probe with a 4th arm so balanced_subsets fills the table: base_generic__tuned (ExpansionBuilder default-weight setup scorer + port_route_tuned play), port_route_tuned, learned_base_builder, base_v1_snake. 240 boards x 4 rotations = 960 games (40 passes over the 6 cyclic orders). Primary as D4a. Analysis: measure decouple --luck, setup-anatomy, dynamics.",
+  "primary_metric": "win_rate_excess",
+  "rules": {
+    "scenario": "base",
+    "players": 4,
+    "cities_knights": false,
+    "domestic_trade": true,
+    "turn_rule": "paired",
+    "max_steps": 8000
+  },
+  "boards": {
+    "mode": "random",
+    "count": 240,
+    "seed": 2026120505
+  },
+  "lineup": [
+    "catan_engine.setup_play_factorial:base_generic__tuned",
+    "catan_engine.builder_params:port_route_tuned",
+    "catan_engine.initial_placement_learned:learned_base_builder",
+    "catan_engine.initial_placement_snake:base_v1_snake"
+  ],
+  "seating": "balanced_subsets",
+  "backend": "python",
+  "workers": 4,
+  "record": {
+    "replays": true,
+    "decision_timing": true
+  }
+}
