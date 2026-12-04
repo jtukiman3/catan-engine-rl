@@ -53,9 +53,10 @@ SPEC_KEYS = {"name", "question", "primary_metric", "rules", "boards", "dice_per_
 # Optional keys: part of the resolved spec (and identity) only when given, so older specs keep their identity.
 OPTIONAL_KEYS = ("purpose", "candidate")
 # Optional post-run analyses: not part of the identity (they never change a game), off unless present.
-ANALYSIS_KEYS = {"compression", "measure"}
+ANALYSIS_KEYS = {"compression", "measure", "dynamics"}
 COMPRESSION_KEYS = {"max_games", "rows_per_game", "boots", "sets", "seed"}
 MEASURE_KEYS = {"treatment_point", "policy", "covariates", "metrics", "effects", "draws", "seed", "by_point"}
+DYNAMICS_KEYS = {"candidate", "reference", "draws", "seed"}
 RULE_KEYS = {"scenario", "players", "cities_knights", "target_vp", "domestic_trade", "turn_rule", "max_steps",
              "isolated_dice_rng"}
 BOARD_KEYS = {"mode", "count", "seed"}
@@ -75,7 +76,7 @@ ROW_SCHEMA = 1
 STDLIB = tuple(str(Path(sysconfig.get_paths()[key]).resolve()) for key in ("stdlib", "platstdlib"))
 # Tooling around games, never inside a policy's decision: left out of policy hashes.
 ORCHESTRATION = frozenset({"__main__", "catan_engine.experiments", "catan_engine.fingerprints",
-                           "catan_engine.overfit"})
+                           "catan_engine.overfit", "catan_engine.dynamics"})
 # Per process, re-used only while every probed file is unchanged: key -> probe.
 _PROBES: dict[tuple, dict[str, Any]] = {}
 
@@ -451,6 +452,7 @@ def _analysis_errors(analysis: Any) -> list[str]:
         return ["analysis must be an object, e.g. {\"compression\": {}}"]
     errors = [f"unknown analysis key {key!r}" for key in sorted(set(analysis) - ANALYSIS_KEYS)]
     errors += _measure_errors(analysis.get("measure"))
+    errors += _dynamics_errors(analysis.get("dynamics"))
     options = analysis.get("compression")
     if options is None or options is False:
         return errors
@@ -508,6 +510,23 @@ def _measure_errors(options: Any) -> list[str]:
     return errors
 
 
+def _dynamics_errors(options: Any) -> list[str]:
+    """Problems with ``analysis.dynamics`` (``true`` or ``{"candidate": ..., "draws": ...}``)."""
+    if options is None or options is False or options is True:
+        return []
+    if not isinstance(options, dict):
+        return ["analysis.dynamics must be true, false or an object of options"]
+    errors = [f"unknown analysis.dynamics key {key!r}" for key in sorted(set(options) - DYNAMICS_KEYS)]
+    for key in ("candidate", "reference"):
+        if key in options and (not isinstance(options[key], str) or not options[key].strip()):
+            errors.append(f"analysis.dynamics.{key} must be a non-empty policy name")
+    if "draws" in options and (not _is_int(options["draws"]) or options["draws"] < 1):
+        errors.append("analysis.dynamics.draws must be a positive integer")
+    if "seed" in options and not _is_int(options["seed"]):
+        errors.append("analysis.dynamics.seed must be an integer")
+    return errors
+
+
 def run_analyses(spec: dict[str, Any], directory: Path) -> dict[str, Any]:
     """Run the spec's optional analyses on a finished directory (lazy import: never part of a policy hash)."""
     analyses: dict[str, Any] = {}
@@ -529,6 +548,15 @@ def run_analyses(spec: dict[str, Any], directory: Path) -> dict[str, Any]:
         except Exception as error:  # noqa: BLE001
             print(f"[analysis] measure failed: {type(error).__name__}: {error}", file=sys.stderr)
             analyses["measure"] = {"error": f"{type(error).__name__}: {error}"}
+    options = (spec.get("analysis") or {}).get("dynamics")
+    if options not in (None, False):
+        from .dynamics import analyze_runs
+        kwargs = {} if options is True else dict(options)
+        try:  # writes DYNAMICS.md + dynamics.json into the directory
+            analyses["dynamics"] = analyze_runs(directory, **kwargs)
+        except Exception as error:  # noqa: BLE001
+            print(f"[analysis] dynamics failed: {type(error).__name__}: {error}", file=sys.stderr)
+            analyses["dynamics"] = {"error": f"{type(error).__name__}: {error}"}
     return analyses
 
 
@@ -1960,6 +1988,14 @@ def main(argv: list[str] | None = None) -> int:
     index_parser.add_argument("--policy", help="only runs with this policy name")
     index_parser.add_argument("--rules", help="only runs with these rules, e.g. base3p")
     index_parser.add_argument("--index", type=Path)
+    dyn_parser = commands.add_parser("dynamics", help="win/loss capitalization, comebacks and strategy archetypes")
+    dyn_parser.add_argument("directories", type=Path, nargs="+")
+    dyn_parser.add_argument("--candidate")
+    dyn_parser.add_argument("--reference")
+    dyn_parser.add_argument("--paired", type=Path)
+    dyn_parser.add_argument("--draws", type=int, default=5000)
+    dyn_parser.add_argument("--seed", type=int, default=BOOTSTRAP_SEED)
+    dyn_parser.add_argument("--out", type=Path, help="output directory for DYNAMICS.md + dynamics.json")
     args = parser.parse_args(argv)
     if getattr(args, "workers", None) is not None and args.workers < 1:
         parser.error("--workers must be positive")
@@ -2058,6 +2094,15 @@ def main(argv: list[str] | None = None) -> int:
                                                 players=args.players, maps=args.maps, dev_run=args.dev_run)
             for path in written:
                 print(path)
+            return 0
+        if args.command == "dynamics":
+            from . import dynamics
+            should_write = args.out is not None or len(args.directories) == 1
+            result = dynamics.analyze_runs(
+                args.directories, candidate=args.candidate, reference=args.reference,
+                paired=args.paired, draws=args.draws, seed=args.seed, out=args.out, write=should_write,
+            )
+            print(dynamics.format_dynamics(result), end="")
             return 0
         print(format_index(read_index(), policy=args.policy, rules=args.rules))
         return 0
