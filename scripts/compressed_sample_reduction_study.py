@@ -174,7 +174,12 @@ def stage_mlmc(name, d, index, args, out):
                 key = f"R{R}-a{alpha}-{'luck' if luck else 'plain'}"
                 res["settings"][key] = {
                     "R": R, "alpha": alpha, "luck_after": luck, "reps": args.mlmc_reps,
-                    "mean_theta": float(th.mean()), "bias_vs_full_naive": float(th.mean() - naive["mean"]),
+                    # conditional on this dataset E[theta | data] is the alpha = 1 estimate with the same
+                    # correction (= the full naive without luck; with luck it also carries the realised,
+                    # zero-mean, martingale average of this dataset)
+                    "reference": ref["theta"], "mean_theta": float(th.mean()),
+                    "bias_vs_reference": float(th.mean() - ref["theta"]),
+                    "bias_vs_full_naive": float(th.mean() - naive["mean"]),
                     "bias_mc_se": float(th.std(ddof=1) / np.sqrt(len(th))),
                     "sd_over_subsets": float(np.sqrt(var_s)), "mean_analytic_se": float(np.mean(se)),
                     "total_se": float(np.sqrt(total)), "cost_fraction": c,
@@ -185,9 +190,48 @@ def stage_mlmc(name, d, index, args, out):
                     "alpha_star": alpha_star, "c_early": ref["c_early"], "c_late": ref["c_late"],
                     "var_v": ref["var_v"], "var_d": ref["var_d"], "cov_vd": ref["cov_vd"]}
                 s = res["settings"][key]
-                log(f"MLMC {name} {key}: bias {s['bias_vs_full_naive']:+.4f} (mc se {s['bias_mc_se']:.4f}), "
+                log(f"MLMC {name} {key}: bias {s['bias_vs_reference']:+.4f} (mc se {s['bias_mc_se']:.4f}), "
                     f"surrogate bias {s['surrogate_only_bias']:+.4f}, cost {c:.2f}, eff {s['efficiency_vs_naive_same_compute']:.2f}")
     save(out, "mlmc", name, res)
+
+
+def stage_zero(name, d, index, args, out):
+    """Empirical check of the martingale property: per window, the mean card / VP luck (and each state_luck
+    column, with fold-0's state model) over the focal policy's seats and over the other seats, as z-scores
+    (board-clustered SE). Every |z| should look like a draw from N(0, 1)."""
+    from catan_engine.measure import martingale as MG
+    units = E.load_units(d, LOAD, cache=args.cache, workers=args.workers, log=log)
+    policy = units.spec["lineup"][index]
+    cum = E.luck_cum(units)
+    L, lnames = MG.luck_matrix(cum, units.game, units.players)
+    fold, _ = MG.fold_of_rows(units.game, units.board_of_game, E.SEED)
+    p = np.zeros((len(units.game), len(E.STANDARD_ROUNDS)))
+    phi = np.zeros(p.shape + (2,))
+    for j, r in enumerate(E.STANDARD_ROUNDS):
+        S = units.covariates["post_setup" if r == 0 else f"round:{r}"][0]
+        p[:, j], phi[:, j] = MG.value_model(S, units.won, fold != 0, "pls")
+    Sm, snames = MG.state_matrix(cum, units.game, p, phi)
+    test = fold == 0     # state columns: only rows the state model never saw are a fair check
+    res = {"policy": policy, "groups": {}}
+    for label, mask in (("focal", units.policy == policy), ("others", units.policy != policy)):
+        zs = {}
+        for M, names, rows in ((L, lnames, mask), (Sm, snames, mask & test)):
+            board = units.board_of_game[units.game[rows]]
+            for j, n in enumerate(names):
+                v = M[rows, j]
+                if not np.any(v):
+                    continue
+                var = E.cluster_var(v, board)
+                zs[n] = float(v.mean() / np.sqrt(var)) if var > 0 else 0.0
+        z = np.array(list(zs.values()))
+        res["groups"][label] = {"columns": len(z), "max_abs_z": float(np.abs(z).max()),
+                                "share_abs_z_gt_1.96": float(np.mean(np.abs(z) > 1.96)),
+                                "mean_z2": float(np.mean(z ** 2)),
+                                "window_z": {k: v for k, v in zs.items() if k.startswith(("luck.own.card", "luck.own.vp",
+                                                                                         "state.w.card"))}}
+    save(out, "zero", name, res)
+    log(f"zero {name}: " + ", ".join(f"{g} max|z| {v['max_abs_z']:.2f} share>1.96 {v['share_abs_z_gt_1.96']:.2f}"
+                                    for g, v in res["groups"].items()))
 
 
 def stage_live(args, out):
@@ -200,12 +244,29 @@ def stage_live(args, out):
             log(f"skip live {scen}: runs missing")
             continue
         res = {}
+        board_values = {}   # (label, method) -> {board: mean per-game value}
         for label, run in (("shared", shared), ("isolated", iso)):
             units = E.load_units(live / run, LOAD, cache=args.cache, workers=args.workers, log=log)
             policy = units.spec["lineup"][0]
             res[label] = {"run": run, "games": len(units.games), "policy": policy,
                           "methods": {m: method_estimate(units, "setup", m, policy, draws=args.draws)
                                       for m in ("naive", *METHODS)}}
+            for m in ("naive", *METHODS):
+                fitted = E.fit(units, P.parse_point("setup"), covariates("setup", m), "win")
+                n_, a_, _ = E.per_game(units.won, fitted.m, units.policy == policy, units.game, len(units.games))
+                board_values[(label, m)] = E._board_means(a_, units.board_of_game)
+        # joint board bootstrap (the two runs share their boards) of Var(shared naive) / Var(label + method)
+        common = sorted(set(board_values[("shared", "naive")]) & set(board_values[("isolated", "naive")]))
+        rng = np.random.default_rng(20261204)
+        picks = rng.integers(0, len(common), size=(2000, len(common)))
+        base_b = np.array([board_values[("shared", "naive")][b] for b in common])
+        res["multiplier_ci"] = {}
+        for (label, m), vals in board_values.items():
+            v = np.array([vals[b] for b in common])
+            ratio = [np.var(base_b[pk], ddof=1) / np.var(v[pk], ddof=1) for pk in picks]
+            res["multiplier_ci"][f"{label}+{m}"] = {
+                "point": float(np.var(base_b, ddof=1) / np.var(v, ddof=1)),
+                "lo": float(np.percentile(ratio, 2.5)), "hi": float(np.percentile(ratio, 97.5))}
         base = res["shared"]["methods"]["naive"]["naive"]["var"]
         res["multipliers"] = {
             f"{label}+{m}": base / res[label]["methods"][m]["adjusted"]["var"]
@@ -226,7 +287,7 @@ def main() -> int:
     parser.add_argument("--aa-draws", type=int, default=400)
     parser.add_argument("--subsets", type=int, default=40)
     parser.add_argument("--mlmc-reps", type=int, default=200)
-    parser.add_argument("--stage", nargs="+", default=["real", "aa", "mlmc", "live"])
+    parser.add_argument("--stage", nargs="+", default=["real", "zero", "aa", "mlmc", "live"])
     parser.add_argument("--only", nargs="*")
     args = parser.parse_args()
     args.out.mkdir(parents=True, exist_ok=True)
@@ -236,6 +297,8 @@ def main() -> int:
             stage_live(args, out)
             continue
         runs = AA_RUNS if stage == "aa" else REAL_RUNS
+        if stage == "zero":   # every run: A/A controls (focal = first lineup entry) and the real runs
+            runs = {**{k: (v, 0, "setup") for k, v in AA_RUNS.items()}, **REAL_RUNS}
         for name, value in runs.items():
             d = value if stage == "aa" else value[0]
             if (args.only and name not in args.only) or done(out, stage, name):
@@ -251,6 +314,8 @@ def main() -> int:
                 stage_aa(name, d, args, out)
             elif stage == "mlmc":
                 stage_mlmc(name, d, value[1], args, out)
+            elif stage == "zero":
+                stage_zero(name, d, value[1], args, out)
             log(f"{stage} {name} done in {time.time() - started:.0f}s")
     return 0
 

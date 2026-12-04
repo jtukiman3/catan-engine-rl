@@ -10,10 +10,13 @@ DURING the window is still zero-mean (``E[w(S_a) dL_[a,b)] = E[w(S_a) E[dL_[a,b)
 
 Windows. A game is replayed with ``LuckTracker`` installed and the cumulative per-seat luck is recorded at
 every turn start (the same moment, phase ``roll`` before any decision of the turn, at which
-``compression.extract`` records the compressed state). The state covariate for round r is the extract's row
-at turn ``T_r`` (first turn start at or after round r, or the game's last row when it ended sooner); window
-k is the luck accrued between ``T_{r_k}`` and ``T_{r_{k+1}}`` (``STANDARD_ROUNDS``: [0,5), [5,10),
-[10,15), [15,20), [20,end)). A game that ended before ``r`` has ``T_r = T_{r'}`` and a zero window.
+``compression.extract`` records the compressed state). Window boundaries are stopping times: ``T_r`` is the
+first turn start at or after round r, or the END of the game when it ended sooner; window k is the luck
+accrued between ``T_{r_k}`` and ``T_{r_{k+1}}`` (``STANDARD_ROUNDS``: [0,5), [5,10), [10,15), [15,20),
+[20,end)). A game that ended before ``r_k`` has an empty window k (0, the brief's convention); when it reached
+``r_k`` the state row for round ``r_k`` is exactly the one at ``T_{r_k}``. (Cutting instead at "the last turn
+start before the end" peeks at the future: the game-ending turn's luck, e.g. the winning VP card, would get
+a window of its own with a positive mean. Measured: VP-luck window z = +3.7 on robber-value-base4p-need.)
 
 Families (per seat ``i`` of game ``g``; ``own`` = the seat, ``opp`` = mean (luck) or sum (state) over the
 other seats):
@@ -168,35 +171,42 @@ def run_luck(directory: str | Path, games: list[dict[str, Any]], *, cache: Path 
 def luck_blocks(games: list[dict[str, Any]], game: np.ndarray, seat: np.ndarray, players: int,
                 state_turn: dict[int, np.ndarray], results: dict[str, dict[str, Any]]
                 ) -> tuple[np.ndarray, np.ndarray, list[int]]:
-    """Per unit: cumulative luck at the state turns of ``ROUNDS`` and at the end ``[U, len(ROUNDS)+1, 12]`` and
-    decisions played by then ``[U, len(ROUNDS)+1]``; plus the game indices whose replay failed or lacks a
-    turn start the state extraction used (drop them)."""
+    """Per unit: cumulative luck at the window boundaries ``T_r`` of ``ROUNDS`` and at the end
+    ``[U, len(ROUNDS)+1, 12]``, decisions played by then ``[U, len(ROUNDS)+1]``, and the game indices to drop
+    (replay failed, or its round-r turn start is not the state row's).
+
+    ``T_r`` is a stopping time: the first turn start at or after round r (``r * players``), or the end of the
+    game when it never got there (then every later window is empty). A boundary chosen with hindsight (e.g.
+    "the last turn start before the end") would not be: the final turn's luck, which ends the game, would land
+    in its own window and that window's mean would not be 0. When the game reached round r, ``T_r`` is exactly
+    the turn of the extract's state row for round r, so a window's weight is known at its start."""
     U = len(game)
     R = len(ROUNDS)
     cum = np.zeros((U, R + 1, len(TERMS)))
     steps = np.zeros((U, R + 1))
     bad: set[int] = set()
-    lookup: dict[int, tuple[dict[int, int], dict[str, Any]]] = {}
-    for gi, g in enumerate(games):
-        res = results.get(g["task_id"])
-        if res is None or "error" in res or not res.get("verified"):
-            bad.add(gi)
-            continue
-        lookup[gi] = ({t: k for k, t in enumerate(res["turns"])}, res)
     for u in range(U):
         gi, s = int(game[u]), int(seat[u])
         if gi in bad:
             continue
-        index, res = lookup[gi]
+        res = results.get(games[gi]["task_id"])
+        if res is None or "error" in res or not res.get("verified"):
+            bad.add(gi)
+            continue
+        turns = res["turns"]
+        final = np.asarray(res["final"])[:, s]
         for k, r in enumerate(ROUNDS):
-            t = int(state_turn[r][u])
-            if t not in index:
+            idx = next((i for i, t in enumerate(turns) if t >= r * players), None)
+            if idx is None:                      # never reached round r: the boundary is the end
+                cum[u, k], steps[u, k] = final, res["final_steps"]
+                continue
+            if int(state_turn[r][u]) != turns[idx]:
                 bad.add(gi)
                 break
-            cum[u, k] = np.asarray(res["cum"][index[t]])[:, s]
-            steps[u, k] = res["steps"][index[t]]
+            cum[u, k] = np.asarray(res["cum"][idx])[:, s]
+            steps[u, k] = res["steps"][idx]
         else:
-            cum[u, R] = np.asarray(res["final"])[:, s]
+            cum[u, R] = final
             steps[u, R] = res["final_steps"]
     return cum, steps, sorted(bad)
 

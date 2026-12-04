@@ -314,3 +314,31 @@ def test_isolated_run_task_records_and_verifies(tmp_path):
     task = ex.expand(resolved)[0]
     row = ex.run_task(task, resolved)
     assert row["outcome"] in ("completed", "truncated") and row["replay"]["isolated_dice_rng"] is True
+
+
+def test_window_boundaries_are_stopping_times():
+    """A game that ended before round 10 (3 players: turn 30) puts everything after its last boundary into
+    the window that was running when it ended; later windows are empty. The boundary is never 'the last turn
+    start before the end' (that would give the game-ending turn its own, biased, window)."""
+    n = 3
+    snap_turns = [0, 3, 6, 9, 12, 15, 18, 21, 24, 27]          # turn starts; the game ends during turn 28
+    cum = [[[float(t)] * n for _ in TERMS] for t in snap_turns]
+    results = {"g0": {"verified": True, "turns": snap_turns, "steps": [10 * t for t in snap_turns], "cum": cum,
+                      "final": [[100.0] * n for _ in TERMS], "final_steps": 999}}
+    game = np.zeros(n, dtype=int)
+    seat = np.arange(n)
+    # the extract's state rows: round 0 -> turn 0, round 5 -> turn 15, later rounds -> its last row (turn 27)
+    state_turn = {0: np.zeros(n), 5: np.full(n, 15), 10: np.full(n, 27), 15: np.full(n, 27), 20: np.full(n, 27)}
+    c, steps, bad = MG.luck_blocks([{"task_id": "g0"}], game, seat, n, state_turn, results)
+    assert bad == []
+    prod = TERMS.index("prod")
+    assert c[0, :, prod].tolist() == [0.0, 15.0, 100.0, 100.0, 100.0, 100.0]
+    card, _ = MG.windows(c)
+    assert card[0, 1] == pytest.approx(85 * len([t for t in TERMS if t in ("prod", "block", "seven_discard",
+                                                                          "seven_rob", "steal", "dev_knight",
+                                                                          "progress_draw", "fog_cards")]))
+    assert np.all(card[0, 2:] == 0)
+    assert steps[0].tolist() == [0, 150, 999, 999, 999, 999]
+    # a state row that is not the round's first turn start is a mismatch: the game is dropped
+    bad_turns = {**state_turn, 5: np.full(n, 18)}
+    assert MG.luck_blocks([{"task_id": "g0"}], game, seat, n, bad_turns, results)[2] == [0]

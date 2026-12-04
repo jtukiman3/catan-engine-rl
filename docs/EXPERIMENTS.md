@@ -76,7 +76,14 @@ field is silently defaulted downstream.
 ```
 
 - `rules`: exactly the `headless` game options. `target_vp: null` resolves to the
-  scenario standard and the resolved value is written out.
+  scenario standard and the resolved value is written out. Optional
+  `isolated_dice_rng: true` (python backend only) draws the dice and the C&K event
+  die from their own stream (`seed ^ 0xD1CE5EED`, three draws per roll), so the
+  k-th roll of a board's game is the same in every rotation and arm whatever the
+  policies did (common random numbers); determinizations (`counterfactual.reseed`,
+  `decision_bank.determinize_game`) reseed it, so search never sees future rolls.
+  It is written to the resolved rules only when true, so other specs keep their
+  identity; replays record it (`"isolated_dice_rng": true`).
 - `boards.mode`:
   - `random` (the default for `base`): a seeded terrain + number shuffle per
     board, red tokens (6/8) never adjacent. Board *i* uses a board seed derived
@@ -343,10 +350,18 @@ a power table). The treatment point says where the arms first differ: `board`
 Only covariates measured before it are used (seat; board features from `setup`;
 the post-setup state from `play`; the round-N state from `turn:N`); asking for a
 later one is refused with the reason. A balance check (should be 0) flags a
-point declared too late. Dice luck is not used: the dice share the game's random
-stream with steals, so they are not exogenous. In a fully rotated run seat and
-board covariates change nothing (rotation already balances them); the gain
-comes from state covariates. `power DIR --treatment-point P --effect 0.02`
+point declared too late. Raw dice production is refused (it depends on where a
+policy built), but the zero-mean martingale families are legal at every point and
+must be listed explicitly: `--covariates seat,board,luck` (the `catan_engine.luck`
+terms, total and per round window) or `state_luck` / `state_luck:ridge` (the same
+windows weighted by a compressed-state win-probability slope taken at each
+window's start: state-compressed AIVAT). They are fitted with no intercept and
+replayed once per run (cached as `luck-<run>-<key>.json.gz` next to the
+extraction cache). In a fully rotated run seat and board covariates change
+nothing (rotation already balances them); state covariates help only after the
+treatment point, and luck at any point. `catan_engine.measure.mlmc` gives the
+early-truncation (multi-level) estimator. Measured gains:
+docs/benchmarks/compressed-sample-reduction-2026-12-04.md. `power DIR --treatment-point P --effect 0.02`
 gives games needed naive vs adjusted; `maps DIR [DIR ...]` names board axes
 (PCA of board features) and how a policy's excess and the first seat's
 advantage vary along them, with stability flags. A spec can ask for it after the

@@ -6,6 +6,9 @@
     PYTHONPATH=src python -m catan_engine.measure power RUN --treatment-point P --effect 0.02 [0.03 ...]
     PYTHONPATH=src python -m catan_engine.measure maps RUN [RUN ...] [--policy P] [--axes K]
 
+``--covariates`` may add ONE zero-mean martingale family, legal at every point: ``luck`` or ``state_luck``
+(``:pls`` default, ``:ridge``), see ``martingale``; ``mlmc`` is the early-truncation estimator.
+
 ``estimate`` reports, per policy, the naive and the covariate-adjusted win-rate excess (and mean final
 VP with ``--metric vp``), both with board-bootstrap CIs, the variance-reduction factor and the
 equivalent number of naive games, plus a balance check. Covariates must be pre-treatment: the user
