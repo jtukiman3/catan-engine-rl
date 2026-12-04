@@ -176,7 +176,7 @@ def physics_lines(r: dict) -> list[str]:
               "| cell | games | beta_lin | beta_quad | I_n Elo (debiased) | last-first AME pp | "
               + ("algo gap Elo | algo gap AME pp | " if kind == "mixed" else "")
               + "discards/seat | 3:1+4:1 trades/seat | rounds |",
-              "|---" * (9 if kind == "mixed" else 7) + "|"]
+              "|---" * (11 if kind == "mixed" else 9) + "|"]
         for c, cell in blk["cells"].items():
             f = blk["flow_cells"][c]
             row = [c, cell["games"], _ci(cell["beta_lin"]), _ci(cell["beta_quad"]) if cell["beta_quad"] else "n/a",
