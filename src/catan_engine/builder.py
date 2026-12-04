@@ -251,10 +251,18 @@ class _TacticalPolicy(_PositionPolicy):
                         continue
                     candidates.append((self._build_value(after, build), self.rng.random(), [card, build]))
             if candidates:
-                return self._commit(max(candidates, key=lambda c: c[:2])[2], position.turn)
+                plan = max(candidates, key=lambda c: c[:2])[2]
+                if plan[0] in actions:
+                    return self._commit(plan, position.turn)
             plan = self._extra_plan(position)
-            if plan:
+            # A plan is committed only when its first step is legal now. The 5-6 player
+            # ``classic`` special building phase offers builds but no maritime trades, so a
+            # bank-to-build plan cannot start there; everywhere else a plan's first step was
+            # always available (otherwise the engine raised IllegalAction), so 3-4 player and
+            # ``paired`` decisions are unchanged.
+            if plan and plan[0] in actions:
                 return self._commit(plan, position.turn)
+            self.plan = []
         return self._fallback(observation)
 
 

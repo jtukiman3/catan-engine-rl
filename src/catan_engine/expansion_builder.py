@@ -1176,9 +1176,11 @@ class _Context:
             if card == 'MONOPOLY':
                 r = a['resource']
                 supply = v.get('supply', {}).get('resources', 19)
-                held = max(0, supply - v['bank'][r] - v['you']['resources'][r])
+                # Not ``held``: a local of that name would shadow expansion_cards.held (used below) for the
+                # whole method and raise UnboundLocalError on the ``timed`` card path.
+                outside = max(0, supply - v['bank'][r] - v['you']['resources'][r])
                 rival_cards = sum(p['public_hand_count'] for p in v['players'] if p['id'] != self.seat)
-                take = min(held, rival_cards)
+                take = min(outside, rival_cards)
                 if take == 0:
                     return -1.0
                 short = max((max(0, cost.get(r, 0) - self.hand.get(r, 0)) for _, cost, _ in self.targets), default=0)
