@@ -127,6 +127,7 @@ class SFPlayer:
 EVENT_DIE_FACES = (EventDie.BARBARIAN,) * 3 + (EventDie.SCIENCE, EventDie.TRADE, EventDie.POLITICS)
 DICE_SEED_SALT = 0xD1CE5EED  # isolated_dice_rng: dice stream seed = game seed ^ salt
 
+
 class SeafarersGame:
     """Playable CATAN with optional Seafarers and Cities & Knights.
 
