@@ -92,6 +92,13 @@ survives seat rotation.
   expected at 95%; the static `round:10` forced past the treatment point fails balance on 5 of 9 runs and moves
   the four b1 estimates by 1.5-3.5 pp (e.g. +7.7 -> +5.0 pp), which `state_luck` leaves at +7.7.
 
+- **Test suite**: full `pytest tests` on system Python 3.14 (native module built with
+  `scripts/build_native.py`): 2128 passed, 14 skipped, 14 failed; the same 14 fail identically on an untouched
+  export of the base commit 2ef76fc (`expansion_builder.py:1201` UnboundLocalError `held` in the C&K card
+  tests and the speed/island identity tests that play those bots, plus `seafarers_testing` step), so none
+  comes from this branch. The scipy-dependent modules (`test_measure*`, `test_luck`, all `test_compression_*`)
+  pass under `uv run --with scipy --with scikit-learn`.
+
 ## Why MLMC does not pay here
 
 MLMC beats naive only if the round-R surrogate explains more of the board-level outcome variance than the
