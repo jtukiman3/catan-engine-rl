@@ -1,4 +1,4 @@
-"""CLI: ``python -m catan_engine.measure estimate|power|maps`` (see the package docstring)."""
+"""CLI: ``python -m catan_engine.measure estimate|power|maps|decouple`` (see the package docstring)."""
 from __future__ import annotations
 
 import os
@@ -14,6 +14,11 @@ import time  # noqa: E402
 
 def _log(message: str) -> None:
     print(f"[{time.strftime('%H:%M:%S')}] {message}", file=sys.stderr, flush=True)
+
+
+def _default_cache() -> Path:
+    from ..compression.extract import cache_dir
+    return cache_dir()
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -63,12 +68,34 @@ def main(argv: list[str] | None = None) -> int:
     m.add_argument("--axes", type=int, default=5)
     m.add_argument("--boots", type=int, default=300)
     common(m)
+    dc = commands.add_parser("decouple", help="policy / seat / board decomposition: conditional logit, Elo, "
+                                              "debiased variance shares, Legendre seat bias, KHB mediation")
+    dc.add_argument("runs", type=Path, nargs="+")
+    dc.add_argument("--factor-map", help="JSON {policy: [S, P]} (file or inline) or policy=S/P,...; default: "
+                                         "setup_play_factorial cell names")
+    dc.add_argument("--luck", action="store_true", help="luck-adjusted pseudo-outcomes (replays every game)")
+    dc.add_argument("--draws", type=int, default=2000)
+    dc.add_argument("--khb-draws", type=int, default=300)
+    dc.add_argument("--contrast", nargs="*", help="cross-run contrasts as A-B run indices (default: every pair "
+                                                  "of runs sharing board seeds)")
+    common(dc)
     args = parser.parse_args(argv)
     if args.workers is not None and args.workers < 1:
         parser.error("--workers must be positive")
     cache = False if args.no_cache else args.cache
     shared = dict(cache=cache, workers=args.workers, seed=args.seed)
     try:
+        if args.command == "decouple":
+            from .decouple import SEED, decouple
+            pairs = None
+            if args.contrast is not None:
+                pairs = [tuple(int(x) for x in c.split("-")) for c in args.contrast]
+            decouple(args.runs, out=args.out, factor_map=args.factor_map, luck=args.luck, draws=args.draws,
+                     khb_draws=args.khb_draws, seed=SEED if args.seed is None else args.seed, contrasts=pairs,
+                     cache=None if args.no_cache else (args.cache or _default_cache()),
+                     workers=min(args.workers or 4, 4), log=_log)
+            print(f"wrote {args.out or args.runs[0]}", file=sys.stderr)
+            return 0
         if args.command == "estimate":
             if args.policy_b and not args.paired:
                 parser.error("--policy-b needs --paired")
