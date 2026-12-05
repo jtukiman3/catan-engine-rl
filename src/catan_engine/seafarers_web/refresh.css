@@ -1175,3 +1175,12 @@ body:has(#gameHeader>.table-topline) #gameHeader .brand {white-space:nowrap}
 /* Errors flash mid-screen, clear of the trade card and the action tray. */
 #toast {bottom:auto;top:40%}
 .trade-offer .trade-response-who:has(.trade-counter-terms) {flex-wrap:wrap;white-space:normal}
+/* Phone: the five tray slots share one row; dividers become plain gaps. */
+@media (max-width:600px){
+  #table .action-tray[data-layout="stable"] {gap:4px}
+  #table .action-tray[data-layout="stable"] .action-group {gap:4px}
+  #table .action-tray[data-layout="stable"] button {padding:4px 7px;font-size:.7rem;min-height:40px}
+  #table .action-tray[data-layout="stable"] .tray-menu-toggle {padding:3px 6px;gap:3px}
+  #table .action-tray[data-layout="stable"] .action-group+.action-group>button:first-child {margin-left:0}
+  #table .action-tray[data-layout="stable"] .action-group+.action-group>button:first-child::before {display:none}
+}
