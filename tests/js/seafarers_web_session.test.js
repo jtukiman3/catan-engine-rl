@@ -97,7 +97,7 @@ function actionHarness() {
     $: basicElement,
     document: {getElementById: basicElement, querySelectorAll: selector => inputs.get(selector) || []},
     view: {seats:[{name:"Host"},{name:'<img src=x onerror="bad()"> & Mate'}], game:{you:{ports:[]}}},
-    room:"TEST",token:"host-token",actionDialog:null,
+    room:"TEST",token:"host-token",actionDialog:null,trayMenu:null,
     selectedType: null,
     selectedSource: null,
     materialSymbols: {},
@@ -182,8 +182,9 @@ function developmentCardPlayUsesOnlyCurrentLegalActionsAndConfirms() {
   assert.equal(h.result().confirmed,g.legal_actions[4]);
   assert.equal(JSON.stringify(h.result().confirmed.resources),'["BRICK","LUMBER"]');
   h.reset();g.legal_actions=[{type:"play_development",card:"KNIGHT"}];
-  c.renderActions(g);h.elements.get("actionTray").buttons.find(b=>b.dataset.type==="play_development").onclick();
-  assert.equal(h.result().dialog.title,"Knight","the action tray opens help even when there is just one card");
+  c.renderActions(g);assert.ok(!h.elements.get("actionTray").buttons.some(b=>b.dataset.type==="play_development"),"cards are played from the hand, not the tray");
+  c.showDevelopmentCard("KNIGHT");
+  assert.equal(h.result().dialog.title,"Knight","the hand opens help even when there is just one card");
   assert.equal(h.result().submitted,null,"a single Knight must not be consumed by the generic action shortcut");
   c.chooseDevelopmentCards([{type:"play_development",card:"MONOPOLY",resource:"ORE"},{type:"play_development",card:"MONOPOLY",resource:"WOOL"},...g.legal_actions]);
   assert.equal((h.result().dialog.html.match(/data-inspect-development=/g)||[]).length,2,"the card picker groups resource variants under one card");
@@ -355,9 +356,14 @@ function regularTurnTrayKeepsFixedSlots() {
   const base = {phase:"action", current_player:0, you:{id:0, resources:{BRICK:1, LUMBER:1, WOOL:0, GRAIN:0, ORE:0}}, expansions:[],
     legal_actions:[{type:"build_route", edge:"e1"}, {type:"propose_trade"}, {type:"end_turn"}]};
   h.actions.renderActions(base);
-  const expected = "end_turn,build_route,build_settlement,build_city,buy_development,play_development,trade";
-  assert.equal(order(), expected, "base turn actions keep fixed slots");
+  assert.equal(order(), "end_turn,buy_development,trade", "closed menus show only the turn slot, single buttons and Trade");
+  assert.match(tray.html, /data-menu="build"[^>]*aria-expanded="false"/);
+  c.trayMenu = "build";
+  h.actions.renderActions(base);
+  const expected = "end_turn,build_route,build_settlement,build_city,buy_development,trade";
+  assert.equal(order(), expected, "an open menu lists its actions in fixed order");
   assert.match(tray.html, /data-type="buy_development" title="[^"]*Needs 1 Wool, 1 Grain, 1 Ore more\."/, "unavailable actions explain why");
+  assert.match(tray.html, /data-type="build_city"[^>]*>.*?<small>Needs 2 Grain, 3 Ore more\.<\/small>/, "menu items explain why inline");
   // Legality changes must not move or swap the buttons.
   h.actions.renderActions({...base, legal_actions:[{type:"buy_development"}, {type:"end_turn"}]});
   assert.equal(order(), expected, "the tray order does not depend on which actions are legal");
@@ -373,9 +379,14 @@ function regularTurnTrayKeepsFixedSlots() {
   h.reset();
   tray.buttons.find(b => b.dataset.type === "buy_development").onclick();
   assert.equal(h.result().submitted.type, "buy_development", "available slots still act");
-  // Cities & Knights with Seafarers swaps development cards for knights and walls; extras go last.
+  assert.equal(c.trayMenu, null, "acting closes the menu");
+  // Cities & Knights with Seafarers swaps development cards for knights and walls; progress cards play from the hand; extras go last.
   h.actions.renderActions({...base, expansions:["seafarers","cities_knights"], barbarian:{}, legal_actions:[{type:"move_knight", vertex:"v1"}, {type:"end_turn"}]});
-  assert.equal(order(), "end_turn,build_route,move_ship,build_settlement,build_city,build_wall,build_knight,activate_knight,promote_knight,improve_city,play_progress,trade,move_knight");
+  assert.equal(order(), "end_turn,improve_city,trade,move_knight");
+  c.trayMenu = "build";
+  h.actions.renderActions({...base, expansions:["seafarers","cities_knights"], barbarian:{}, legal_actions:[{type:"move_knight", vertex:"v1"}, {type:"end_turn"}]});
+  assert.equal(order(), "end_turn,build_route,move_ship,build_settlement,build_city,build_wall,improve_city,trade,move_knight");
+  c.trayMenu = null;
   h.actions.renderActions({...base, phase:"roll", legal_actions:[{type:"roll"}]});
   assert.equal(order().split(",")[0], "roll", "before the roll the turn slot rolls the dice");
   // Phase-specific choices keep the compact list of legal actions.

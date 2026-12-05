@@ -1092,3 +1092,17 @@ body:has(#table:not([hidden])) .theme-toggle {margin-left:auto}
 .inventor-review {flex-wrap:wrap;row-gap:6px}.inventor-review .inventor-swap {gap:12px;font-size:.88rem}
 .inventor-review .inventor-effect {margin:0;flex:1 1 auto}.inventor-review .inventor-effect span {padding:2px 8px;font-size:.8rem}
 .inventor-actions {display:flex;gap:8px;margin-left:auto}
+/* Round 2: grouped tray menus (Build ▾, Knights ▾). */
+#table .action-tray[data-layout="stable"] {overflow:visible}
+.tray-menu-group {display:inline-flex;position:relative}
+#table .action-tray[data-layout="stable"] .tray-menu-toggle {flex-direction:row;gap:6px;padding:3px 10px 3px 12px}
+.tray-count {font-style:normal;display:inline-grid;place-items:center;min-width:18px;height:18px;padding:0 4px;border-radius:9px;background:var(--deep);color:#fff;font-size:.66rem;font-weight:800}
+.tray-caret {font-size:.7rem;opacity:.7}
+.tray-menu {position:absolute;bottom:calc(100% + 8px);left:0;z-index:40;display:flex;flex-direction:column;gap:4px;min-width:220px;padding:6px;border-radius:12px;background:var(--paper,#fffdf5);border:1px solid var(--line);box-shadow:0 12px 32px rgba(10,30,35,.35)}
+[data-theme="dark"] .tray-menu {background:#1b2d31}
+#table .action-tray .tray-menu .tray-menu-item {display:flex;flex-direction:column;align-items:stretch;height:auto;min-height:40px;padding:6px 10px;text-align:left;border-radius:8px;background:transparent;border:1px solid transparent}
+#table .action-tray .tray-menu .tray-menu-item:not(.unavailable):hover {background:rgba(229,187,115,.18);border-color:var(--gold)}
+#table .action-tray .tray-menu .tray-menu-item.unavailable {background:transparent;border:1px solid transparent;opacity:.6}
+.tray-menu-label {display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%}
+#table .action-tray .tray-menu .tray-menu-label>* {flex-direction:row}
+.tray-menu-item small {font-size:.68rem;font-weight:500;line-height:1.25;white-space:normal;margin-top:2px}
