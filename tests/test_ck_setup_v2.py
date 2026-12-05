@@ -220,8 +220,10 @@ def test_v2_weights_file_and_loaders():
     assert data["version"] == 2 and set(data["weights"]) <= set(snake.V2_FEATURES)
     assert set(data["weights"]) - set(learned.SCORED_FEATURES)  # it does use v2 features
     assert set(data["support"]) >= set(learned.SUPPORT_FEATURES)
-    for path in sorted(learned.WEIGHTS_DIR.glob("*.json")):  # every shipped file (v1 and v2) loads here too
-        snake.load_weights_v2(path, json.loads(path.read_text())["mode"])
+    for path in sorted(learned.WEIGHTS_DIR.glob("*.json")):  # every shipped v1 / v2 file loads here too
+        data = json.loads(path.read_text())
+        if data["version"] in snake.WEIGHTS_VERSIONS:  # version 3 (Base v2) files: initial_placement_base_v2
+            snake.load_weights_v2(path, data["mode"])
     with pytest.raises(ValueError):
         learned.load_weights("ck-builder-v2", "ck")  # v1 loader refuses the v2 schema
     with pytest.raises(ValueError):

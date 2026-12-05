@@ -1,0 +1,32 @@
+{
+  "name": "setup-trade-ck4p-alltrade",
+  "question": "Study E4a (docs/benchmarks/setup-v2-and-ck-trading-2026-12-05.md (pre-registered on branch setup-and-trade before running)): C&K 4p all-trading table: 2 ck_v2_snake__trade + 2 ck_v1_myopic__trade (adjacent pairs), all_rotations, 200 boards x 4 = 800 games. Primary: v2_snake - v1_myopic when every seat trades; Attack #1 city-loss rates (overall and by arrival speed, speed-normalized) vs the no-trade D1 baseline.",
+  "primary_metric": "win_rate_excess",
+  "rules": {
+    "scenario": "base",
+    "players": 4,
+    "cities_knights": true,
+    "target_vp": 13,
+    "domestic_trade": true,
+    "turn_rule": "paired",
+    "max_steps": 8000
+  },
+  "boards": {
+    "mode": "random",
+    "count": 200,
+    "seed": 2026120524
+  },
+  "lineup": [
+    "catan_engine.ck_trader:ck_v2_snake__trade",
+    "catan_engine.ck_trader:ck_v2_snake__trade",
+    "catan_engine.ck_trader:ck_v1_myopic__trade",
+    "catan_engine.ck_trader:ck_v1_myopic__trade"
+  ],
+  "seating": "all_rotations",
+  "backend": "python",
+  "workers": 4,
+  "record": {
+    "replays": true,
+    "decision_timing": true
+  }
+}

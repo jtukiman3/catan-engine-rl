@@ -1,0 +1,31 @@
+{
+  "name": "setup-trade-base4p-trade",
+  "question": "Study E2 (docs/benchmarks/setup-v2-and-ck-trading-2026-12-05.md (pre-registered on branch setup-and-trade before running)): the E1a table (same 240 board seeds and dice seeds, 2026120521) with every seat wrapped in TradeWrapper(..., TurnsToBuildNegotiator()). 960 games. Primary: does Base trading change which setup wins or the v2 gap (setup x trade interaction against E1a, board-paired).",
+  "primary_metric": "win_rate_excess",
+  "rules": {
+    "scenario": "base",
+    "players": 4,
+    "cities_knights": false,
+    "domestic_trade": true,
+    "turn_rule": "paired",
+    "max_steps": 8000
+  },
+  "boards": {
+    "mode": "random",
+    "count": 240,
+    "seed": 2026120521
+  },
+  "lineup": [
+    "catan_engine.setup_trade:base_generic__tuned__trade",
+    "catan_engine.setup_trade:port_route_tuned__trade",
+    "catan_engine.setup_trade:base_v1_snake__trade",
+    "catan_engine.setup_trade:base_v2_snake__trade"
+  ],
+  "seating": "balanced_subsets",
+  "backend": "python",
+  "workers": 4,
+  "record": {
+    "replays": true,
+    "decision_timing": true
+  }
+}

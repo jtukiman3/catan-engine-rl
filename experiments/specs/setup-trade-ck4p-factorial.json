@@ -1,0 +1,32 @@
+{
+  "name": "setup-trade-ck4p-factorial",
+  "question": "Study E3 (docs/benchmarks/setup-v2-and-ck-trading-2026-12-05.md (pre-registered on branch setup-and-trade before running)): C&K 4p 2x2 setup x trading factorial: ck_room_builder_full (= v1_myopic, no trade), ck_v2_snake (no trade), ck_v1_myopic__trade and ck_v2_snake__trade (CKTradeWrapper + CKNegotiator). balanced_subsets 240 boards x 4 = 960 games. Primary: trade main effect, setup main effect, setup x trade interaction (decouple --luck --factor-map S=v1/v2, P=notrade/trade); player-trade counts total and before Attack #1; Attack #1 city loss by arrival speed.",
+  "primary_metric": "win_rate_excess",
+  "rules": {
+    "scenario": "base",
+    "players": 4,
+    "cities_knights": true,
+    "target_vp": 13,
+    "domestic_trade": true,
+    "turn_rule": "paired",
+    "max_steps": 8000
+  },
+  "boards": {
+    "mode": "random",
+    "count": 240,
+    "seed": 2026120523
+  },
+  "lineup": [
+    "catan_engine.builder_models:ck_room_builder_full",
+    "catan_engine.initial_placement_snake:ck_v2_snake",
+    "catan_engine.ck_trader:ck_v1_myopic__trade",
+    "catan_engine.ck_trader:ck_v2_snake__trade"
+  ],
+  "seating": "balanced_subsets",
+  "backend": "python",
+  "workers": 4,
+  "record": {
+    "replays": true,
+    "decision_timing": true
+  }
+}

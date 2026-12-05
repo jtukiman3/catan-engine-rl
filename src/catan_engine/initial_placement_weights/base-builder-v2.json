@@ -1,0 +1,85 @@
+{
+  "format": "catan-initial-placement-weights",
+  "version": 3,
+  "name": "base-builder-v2",
+  "mode": "base",
+  "post_setup_policy": "port_route_tuned",
+  "model": "win (conditional logit, ridge lambda=1.0 on standardized features, 5-fold board-grouped OOF forward group selection)",
+  "weights": {
+    "pips_brick": 0.08145397337034982,
+    "pips_lumber": 0.05912326823522279,
+    "pips_wool": -0.06535137326333244,
+    "pips_grain": -0.019819102450719692,
+    "pips_ore": 0.07871559437561712,
+    "distinct_resources": -0.4477148245189282,
+    "duplicate_numbers": 0.048157128797316116,
+    "port_3to1": 0.6514755673094208,
+    "port_2to1_any": -0.04670488175004419,
+    "port_2to1_matching": -0.23045117400615941,
+    "sqrt_pips_brick": 0.5169772304187275,
+    "sqrt_pips_lumber": 0.5430265490311263,
+    "sqrt_pips_wool": 1.1591678172844542,
+    "sqrt_pips_grain": 1.101802481526467,
+    "sqrt_pips_ore": 0.7668386331934977,
+    "expansion_sites": 0.11827163328663318,
+    "has_brick_lumber": 0.4776024794435621,
+    "min_brick_lumber": 0.08449309596237672,
+    "red_68_pips": -0.03956294624509036,
+    "craps_pips": 0.014928971640560767,
+    "has_ore_grain": 0.17553150198154305,
+    "min_ore_grain": 0.1265143313160973,
+    "port_2to1_matching_pips": 0.15849405498367533
+  },
+  "excluded": {
+    "pos_1": -0.012467730375897592,
+    "pos_2": 0.01788402936602433,
+    "pos_3": 0.06822060344529961
+  },
+  "games": 8000,
+  "selection": {
+    "groups": [
+      "sqrt",
+      "expansion",
+      "brick_lumber",
+      "numbers",
+      "ore_grain",
+      "port_pips"
+    ],
+    "oof_vs_v1_millinats": 37.18662045435404,
+    "oof_vs_v1_ci95": [
+      31.387089354825108,
+      43.0671433709674
+    ]
+  },
+  "source": {
+    "rows": "ip-base-builder-v2rows.csv",
+    "rows_sha256": "6a18389e63b1877667f183614fef7e29dbd82903c0e3d45da4a3e85ec5705845",
+    "run": "initial-placement-20261017/runs/full/ip-base-builder"
+  },
+  "support": {
+    "pips_brick": {
+      "p99": 10.0,
+      "max": 17.0
+    },
+    "pips_lumber": {
+      "p99": 12.0,
+      "max": 18.0
+    },
+    "pips_wool": {
+      "p99": 12.0,
+      "max": 18.0
+    },
+    "pips_grain": {
+      "p99": 12.0,
+      "max": 18.0
+    },
+    "pips_ore": {
+      "p99": 10.0,
+      "max": 18.0
+    },
+    "total_pips": {
+      "p99": 24.0,
+      "max": 26.0
+    }
+  }
+}
