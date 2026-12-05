@@ -1099,8 +1099,9 @@ function bankItems(g){
   return items.map(item=>({...item,low:item.count<=3,text:`${item.name}: ${item.count}${Number.isInteger(item.total)?` of ${item.total}`:""} ${item.group==="progress"?"in the deck":"left"}`}));
 }
 function renderBankStrip(g){
-  const strip=$("bankStrip"),items=bankItems(g);let previous=null;
-  const html=items.length?`<span class="bank-title" aria-hidden="true">Bank</span>${items.map(item=>{const gap=previous&&previous!==item.group?'<i class="bank-sep" aria-hidden="true"></i>':"";previous=item.group;return `${gap}<button type="button" class="bank-chip bank-${item.group}${item.low?" low":""}${item.count?"":" empty"}" data-bank="${esc(item.key)}" aria-label="${esc(item.text)}${item.low?" · running low":""}" title="${esc(item.text)}">${item.icon}<b>${item.count}</b></button>`}).join("")}`:"";
+  // Resources always show; commodities and decks only when they run low, the rest sits behind "More".
+  const strip=$("bankStrip"),all=bankItems(g),items=all.filter(item=>item.group==="resources"||item.group==="decks"&&!hasCitiesKnights()||item.low),hidden=all.length-items.length;let previous=null;
+  const html=all.length?`<span class="bank-title" aria-hidden="true">Bank</span>${items.map(item=>{const gap=previous&&previous!==item.group?'<i class="bank-sep" aria-hidden="true"></i>':"";previous=item.group;return `${gap}<button type="button" class="bank-chip bank-${item.group}${item.low?" low":""}${item.count?"":" empty"}" data-bank="${esc(item.key)}" aria-label="${esc(item.text)}${item.low?" · running low":""}" title="${esc(item.text)}">${item.icon}<b>${item.count}</b></button>`}).join("")}${hidden?`<button type="button" class="bank-chip bank-more" data-bank="" aria-label="Show all ${all.length} bank and deck counts" title="Commodities and progress decks">+${hidden}</button>`:""}`:"";
   strip.hidden=!html;if(strip.renderedHTML!==html){strip.innerHTML=html;strip.renderedHTML=html}
 }
 function bankDetailsHTML(g,focus){
@@ -1144,7 +1145,9 @@ function roadStatusText(status,g){
 }
 function renderRoadStatus(g){
   const chip=$("roadStatus"),me=g.you?.id,status=me==null?null:longestRoadStatus(g.players||[],me);
-  chip.hidden=!status;if(!status){chip.innerHTML="";chip.renderedHTML="";return}
+  // Only surface the race when it is about to change hands: one road from taking it, or your lead is one or less.
+  const urgent=status&&(status.state==="hold"?status.lead<=1&&status.bestOther>=4:status.need<=1||status.contested);
+  chip.hidden=!urgent;if(!urgent){chip.innerHTML="";chip.renderedHTML="";return}
   const text=roadStatusText(status,g),icon=chipIcons.road(colors[me]);
   const body=status.state==="hold"?`<b>${status.mine}</b><span class="road-held">Yours</span><span class="road-gap">${status.lead>0?`+${status.lead} lead`:"tied"}</span>`:`<b>${status.mine}</b><span class="road-arrow" aria-hidden="true">→</span><b>${status.target}</b><span class="road-gap">+${status.need}</span>`;
   const html=`<span class="road-caption">Longest road</span>${icon}${body}`;
