@@ -369,7 +369,8 @@ def effects(design: Design, beta: np.ndarray, X: np.ndarray, games: list[dict[st
     # Which factor is the bigger lever: largest |S main effect| minus largest |P main effect| (pp).
     s_main = [abs(v) for k, v in out.items() if k.startswith("S:") and "|" not in k and k.endswith(":pp")]
     p_main = [abs(v) for k, v in out.items() if k.startswith("P:") and k.endswith(":pp")]
-    out["lever:max|S|-max|P|:pp"] = max(s_main) - max(p_main)
+    if s_main and p_main:  # a one-level factor (e.g. a setup-only ablation with a single play policy) has none
+        out["lever:max|S|-max|P|:pp"] = max(s_main) - max(p_main)
     for name, value in variance_shares(theta).items():
         out[f"variance:{name}"] = value
     for k in range(1, design.positions):
@@ -713,7 +714,7 @@ def report_md(result: dict[str, Any], info: dict[str, Any]) -> str:
                          f"{_ci(result, key + ':logodds', 0, ELO_PER_LOGIT)} | "
                          f"{_fmt(est[key + ':pp'], 1)} {_ci(result, key + ':pp', 1)} |")
     lines += ["", f"Bigger lever: largest |S main effect| - largest |P main effect| = "
-              f"{_fmt(est['lever:max|S|-max|P|:pp'], 1)} pp {_ci(result, 'lever:max|S|-max|P|:pp', 1)} "
+              f"{_fmt(est.get('lever:max|S|-max|P|:pp'), 1)} pp {_ci(result, 'lever:max|S|-max|P|:pp', 1)} "
               "(positive: setup moves win share more than play).",
               "", "## Interaction (setup gain under one play policy minus under another)", "",
               "| contrast | log-odds [95%] | win share pp [95%] |", "|---|---|---|"]
