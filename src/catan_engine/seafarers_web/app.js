@@ -1221,7 +1221,10 @@ function renderTradePreferences(){
   if(available)$("autoDeclineTrades").checked=seat.auto_decline_trades;
 }
 $("autoDeclineTrades").onchange=async()=>{const input=$("autoDeclineTrades"),enabled=input.checked;input.disabled=true;try{await post("preferences",{auto_decline_trades:enabled})}finally{input.disabled=false;renderTradePreferences()}};
-function renderGame(){renderBarbarianApproach(view.game);$("gameOptionsSummary").textContent=gameOptionsText();{const title=view.game?.scenario?.title||view.scenario?.title||"";$("tableMap").textContent=title;$("tableMap").hidden=!title||/^catan$/i.test(title.trim())}renderPresentationSettings();$("winTarget").textContent=`Victory target: ${view.game?.scenario?.target_score||view.target_score} VP`;renderTradePreferences();renderTableMode();renderTestPanel();let g=view.game||{},players=g.players||[],ck=hasCitiesKnights();
+// Desktop: the bank/road line sits in the header row instead of taking its own row above the seats.
+function placeTopline(){const line=document.querySelector(".table-topline"),header=$("gameHeader");if(!line||!header?.insertBefore)return;const wide=innerWidth>900,inHeader=line.parentElement===header;if(wide&&!inHeader)header.insertBefore(line,$("themeToggle"));else if(!wide&&inHeader)document.querySelector(".players-panel")?.prepend(line)}
+addEventListener("resize",()=>placeTopline());
+function renderGame(){placeTopline();renderBarbarianApproach(view.game);$("gameOptionsSummary").textContent=gameOptionsText();{const title=view.game?.scenario?.title||view.scenario?.title||"";$("tableMap").textContent=title;$("tableMap").hidden=!title||/^catan$/i.test(title.trim())}renderPresentationSettings();$("winTarget").textContent=`Victory target: ${view.game?.scenario?.target_score||view.target_score} VP`;renderTradePreferences();renderTableMode();renderTestPanel();let g=view.game||{},players=g.players||[],ck=hasCitiesKnights();
   let youId=g.you?.id??view.seat;
   $("players").classList.toggle("extended-table",players.length>=5);
   const pair=g.paired_turn,classic=g.special_build,pairShown=!!(pair||classic)&&!String(g.phase).startsWith("setup_")&&g.winner==null;

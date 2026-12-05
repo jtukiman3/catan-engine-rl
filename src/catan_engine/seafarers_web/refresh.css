@@ -1124,3 +1124,8 @@ button.pchip:not(.award) {border-color:transparent;background:transparent;paddin
 @keyframes rollPop {0%{transform:scale(1.5)}100%{transform:scale(1)}}
 @media (prefers-reduced-motion:reduce){#table .roll-dice.fresh {animation:none}}
 #table .board-panel>.status.duplicate {display:none}
+/* Round 7: on wide screens the bank line lives in the header row. */
+#gameHeader>.table-topline {flex:1 1 auto;justify-content:center;margin:0 12px;max-width:none;min-width:0}
+body:has(#table[hidden]) #gameHeader>.table-topline {display:none}
+#gameHeader>.table-topline .bank-strip {pointer-events:auto}
+body:has(#table:not([hidden])) #gameHeader>.table-topline+.theme-toggle {margin-left:0}
