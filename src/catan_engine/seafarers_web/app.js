@@ -1242,7 +1242,7 @@ function renderGame(){renderBarbarianApproach(view.game);$("gameOptionsSummary")
   $("hand").querySelectorAll("[data-progress-card]").forEach(button=>button.onclick=()=>showProgressCard(button.dataset.progressCard));
   $("hand").querySelectorAll("[data-development-card]").forEach(button=>button.onclick=()=>showDevelopmentCard(button.dataset.developmentCard,button.dataset.fresh==="true"));
   $("hand").querySelectorAll("[data-improvement]").forEach(button=>button.onclick=()=>showImprovement(button.dataset.improvement));
-  if(ck)renderCKStatus(g);else $("ckStatus").innerHTML="";$("status").textContent=view.test?.editing?(view.is_host?"Editing position · choose a tool and click the board":"Host is editing · play paused"):selectedProgressCard==="INVENTOR"?(selectedInventorSecond?"Inventor: check the swap below":selectedInventorHex?"Inventor: choose the second tile · tap the first again to reset":"Inventor: choose the first tile"):selectedSource?"Now choose the glowing destination":selectedActionTrack?`${pretty(selectedActionTrack)}: choose a highlighted city`:selectedProgressCard?`${pretty(selectedProgressCard)}: choose a highlighted place`:statusText(g);$("status").classList.toggle("idle",$("status").textContent===phaseHint("action"));renderGameLog(g);$("botToggle").hidden=$("botStep").hidden=!view.is_host;$("botToggle").textContent=view.bots_paused?"Resume bots":"Pause bots";renderBoard(g);renderActions(g);renderTradeOffer(g);renderInventorPanel(g);renderRollStats(g);renderTestFeedback();renderJevStatus();renderGameSummary(g);syncRoadChips();renderInfoPopover()}
+  if(ck)renderCKStatus(g);else $("ckStatus").innerHTML="";$("status").textContent=view.test?.editing?(view.is_host?"Editing position · choose a tool and click the board":"Host is editing · play paused"):selectedProgressCard==="INVENTOR"?(selectedInventorSecond?"Inventor: check the swap below":selectedInventorHex?"Inventor: choose the second tile · tap the first again to reset":"Inventor: choose the first tile"):selectedSource?"Now choose the glowing destination":selectedActionTrack?`${pretty(selectedActionTrack)}: choose a highlighted city`:selectedProgressCard?`${pretty(selectedProgressCard)}: choose a highlighted place`:statusText(g);$("status").classList.toggle("idle",$("status").textContent===phaseHint("action"));renderGameLog(g);$("botToggle").hidden=$("botStep").hidden=!view.is_host;$("botToggle").textContent=view.bots_paused?"Resume bots":"Pause bots";renderBoard(g);renderActions(g);dedupeStatus();renderTradeOffer(g);renderInventorPanel(g);renderRollStats(g);renderTestFeedback();renderJevStatus();renderGameSummary(g);syncRoadChips();renderInfoPopover()}
 let popupQueue=[],popupTimer=null,botCueTimer=null,activeBotFocus=null,popupsEnabled=true;
 try{popupsEnabled=localStorage.getItem("catan:event-popups")!=="off"}catch{}
 function resetPresentation(){
@@ -1583,13 +1583,16 @@ function gameplayEntries(g){
 // Large dice beside the board: who rolled, both faces and the total (C&K: red die and event).
 const diePips={1:[4],2:[0,8],3:[0,4,8],4:[0,2,6,8],5:[0,2,4,6,8],6:[0,2,3,5,6,8]};
 function dieFace(n,cls=""){return `<span class="die ${cls}">${Array.from({length:9},(_,i)=>diePips[n]?.includes(i)?'<i class="pip"></i>':'<i></i>').join("")}</span>`}
+// The status pill hides when it only repeats the single action button in the tray.
+function dedupeStatus(){const status=$("status"),buttons=[...$("actionTray").querySelectorAll?.("button")||[]],text=status.textContent.trim().toLowerCase();status.classList?.toggle("duplicate",buttons.length===1&&buttons[0].textContent.trim().toLowerCase()===text)}
 function renderRollDice(g){
   const box=$("rollDice"),roll=Array.isArray(g.last_roll)&&g.last_roll.length?g.last_roll:null;
   box.hidden=!roll;if(!roll)return;
   const total=roll.reduce((a,b)=>a+b,0),entry=gameplayEntries(g).findLast(e=>e.category==="roll"),who=entry?.player!=null?view.seats[entry.player]?.name:null;
   const html=`<span class="roll-dice-label">${who?`${esc(who)} rolled`:"Last roll"}</span><span class="roll-dice-faces">${roll.map((n,i)=>dieFace(n,g.event_die&&i===0?"red":"")).join("")}</span><strong class="roll-dice-total${total===7?" seven":""}">${total}</strong>${g.event_die?`<span class="roll-dice-event">${esc(pretty(g.event_die))}</span>`:""}`;
   if(box.renderedHTML===html)return;
-  box.innerHTML=html;box.renderedHTML=html;
+  const isNew=box.renderedHTML!=null;box.innerHTML=html;box.renderedHTML=html;box.title=`${who?`${who} rolled`:"Last roll"} ${total}`;
+  if(isNew&&box.classList){box.classList.remove("fresh");void box.offsetWidth;box.classList.add("fresh")}
   box.setAttribute("aria-label",`${who?`${who} rolled`:"Last roll"} ${roll.join(" and ")}, total ${total}${g.event_die?`, event ${pretty(g.event_die)}`:""}`);
 }
 function vpChangesHTML(changes){

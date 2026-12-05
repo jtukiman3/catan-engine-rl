@@ -1111,3 +1111,16 @@ body:has(#table:not([hidden])) .theme-toggle {margin-left:auto}
 .pchip:not(.award):not(button) {border-color:transparent;background:transparent;padding:1px 0}
 button.pchip:not(.award) {border-color:transparent;background:transparent;padding:1px 2px}
 .pchip svg {width:15px;height:15px}
+/* Round 6: last roll is a small pill under the board tools; the board keeps the space. */
+#table .roll-dice {display:flex;align-items:center;gap:7px;min-width:0;padding:4px 10px 4px 5px;border-radius:99px;top:58px;right:14px;bottom:auto}
+#table .roll-dice .roll-dice-label {display:none}
+#table .roll-dice .roll-dice-faces {gap:4px}
+#table .roll-dice .die {width:24px;height:24px;padding:3px;border-radius:6px;box-shadow:inset 0 -2px 0 #c9b98f,0 1px 3px #0005}
+#table .roll-dice .die.red {box-shadow:inset 0 -2px 0 #8e2f21,0 1px 3px #0005}
+#table .roll-dice .die .pip {width:4.5px;height:4.5px}
+#table .roll-dice .roll-dice-total {font-size:1.15rem}
+#table .roll-dice .roll-dice-event {font-size:.62rem;padding:1px 7px}
+#table .roll-dice.fresh {animation:rollPop .5s ease-out}
+@keyframes rollPop {0%{transform:scale(1.5)}100%{transform:scale(1)}}
+@media (prefers-reduced-motion:reduce){#table .roll-dice.fresh {animation:none}}
+#table .board-panel>.status.duplicate {display:none}
