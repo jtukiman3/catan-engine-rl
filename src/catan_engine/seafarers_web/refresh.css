@@ -1077,3 +1077,18 @@ body:has(#table:not([hidden])) .theme-toggle {margin-left:auto}
   #table .board-panel:has(.barbarian-approach:not([hidden]))>.status {top:52px !important;left:14px !important;transform:none !important;max-width:min(300px,calc(50% - 40px)) !important;text-align:left}
   #table .board-panel:has(.barbarian-approach:not([hidden])) .inventor-panel {top:100px}
 }
+/* Hex choices (Inventor, robber, Bishop…): outline eligible tiles above the terrain art. */
+#board .hex-choice {fill:none;stroke:#ffe26a;stroke-width:4;stroke-linejoin:round;filter:drop-shadow(0 0 4px rgba(255,214,80,.85))}
+#board .hex-choice.picked {stroke:#fff;stroke-width:5;stroke-dasharray:10 6}
+#board .inventor-dim {fill:#0b2229;opacity:.62}
+#board .number-token.choice .number {stroke:#ffd23f;stroke-width:3.5;filter:drop-shadow(0 0 5px rgba(255,210,63,.9))}
+#board .number-token.locked {opacity:.45}
+/* Inventor panel docks at the bottom of the board so it never covers tiles. */
+#table .inventor-panel {top:auto;bottom:10px;left:50%;transform:translateX(-50%);width:min(440px,calc(100% - 24px))}
+#table .board-panel:has(.barbarian-approach:not([hidden])) .inventor-panel {top:auto}
+#table .inventor-panel.compact {padding:8px 10px 8px 14px;width:min(560px,calc(100% - 24px))}
+.inventor-panel.compact .inventor-title {display:block;font-size:.78rem;letter-spacing:.04em;text-transform:uppercase;opacity:.75}
+.inventor-row {display:flex;align-items:center;gap:12px}.inventor-row .inventor-step {flex:1;margin:0;font-size:.9rem}.inventor-row button {flex:none}
+.inventor-review {flex-wrap:wrap;row-gap:6px}.inventor-review .inventor-swap {gap:12px;font-size:.88rem}
+.inventor-review .inventor-effect {margin:0;flex:1 1 auto}.inventor-review .inventor-effect span {padding:2px 8px;font-size:.8rem}
+.inventor-actions {display:flex;gap:8px;margin-left:auto}

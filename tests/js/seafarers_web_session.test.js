@@ -581,7 +581,7 @@ function inventorPreviewsTheSwapOnTheBoardWithoutAPopup() {
   c.renderInventorPanel(c.view.game);
   const panel=h.elements.get("inventorPanel");
   assert.equal(panel.hidden,false);
-  assert.match(panel.innerHTML,/Now tap the tile to swap it with/);
+  assert.match(panel.innerHTML,/now tap the tile to swap with/);
   vm.runInContext('selectedInventorSecond="b"', c);
   c.renderInventorPanel(c.view.game);
   // 11 (2 pips) -> 4 (3 pips) on a, 4 -> 11 on b: You +1 -1 = net 0 (hidden), seat 1's city +2.
