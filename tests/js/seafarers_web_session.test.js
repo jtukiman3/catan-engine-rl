@@ -627,6 +627,8 @@ function tradesStatsAndLogStayClearAndAccurate() {
   c.renderTradeOffer(c.view.game);assert.match(panel.innerHTML,/everyone/);assert.match(panel.innerHTML,/You give<\/span><span class="trade-chips"><span class="trade-chip material-grain" title="1 /);
   c.view.game.legal_actions=[];c.view.game.acting_players=[2];
   c.renderTradeOffer(c.view.game);assert.match(panel.innerHTML,/You declined/);assert.match(panel.innerHTML,/Waiting for Player 3/);
+  c.view.game.pending_trade={...c.view.game.pending_trade,from:2,to:3};c.renderTradeOffer(c.view.game);
+  assert.equal(panel.hidden,true,"a trade between two other players shows no card");
   c.view.game.pending_trade=null;c.renderTradeOffer(c.view.game);
   assert.equal(panel.hidden,true);assert.equal(panel.innerHTML,"");
 

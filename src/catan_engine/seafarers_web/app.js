@@ -1528,6 +1528,8 @@ function renderTradeOffer(g){
   if(panel.hidden){panel.innerHTML="";return}
   let name=id=>view.seats[id]?.name||`Player ${id+1}`,you=g.you?.id,sender=you===trade.from,all=trade.to==="all",legal=g.legal_actions||[];
   let recipient=all?!sender:you===trade.to,pending=recipient&&legal.some(a=>a.type==="reject_trade"&&a.id===trade.id);
+  // A trade between two other players is news, not a decision: the caption and log carry it.
+  if(!sender&&!recipient){panel.hidden=true;panel.innerHTML="";return}
   let review=Array.isArray(trade.responses),open=!Object.values(trade.receive||{}).some(n=>n>0);
   let ask=open?`<b class="trade-open">Open: ${sender?"waiting for offers":"name your price"}</b>`:null;
   let terms=recipient?[["You give",ask||tradeChips(trade.receive)],["You receive",tradeChips(trade.give)]]:sender?[["You give",tradeChips(trade.give)],["You receive",ask||tradeChips(trade.receive)]]:[[`${name(trade.from)} gives`,tradeChips(trade.give)],[all?"In return":`${name(trade.to)} gives`,ask||tradeChips(trade.receive)]];
@@ -1604,7 +1606,7 @@ function dedupeStatus(g=view?.game){
   // a forced choice whose buttons name the step, or the trade card.
   const status=$("status"),buttons=[...$("actionTray").querySelectorAll?.("button")||[]],text=status.textContent.trim().toLowerCase(),phase=String(g?.phase||"").toLowerCase();
   const mine=(g?.acting_players||[g?.current_player]).includes(g?.you?.id),forced=mine&&!["action","roll"].includes(phase)&&buttons.length>0&&buttons.length<=2&&text===phaseHint(phase).toLowerCase();
-  const trade=phase==="trade_response"&&!!g?.pending_trade&&!view?.test?.editing;
+  const t=g?.pending_trade,trade=phase==="trade_response"&&!!t&&!view?.test?.editing&&(t.from===g?.you?.id||t.to===g?.you?.id||t.to==="all");
   status.classList?.toggle("duplicate",trade||forced||buttons.length===1&&buttons[0].textContent.trim().toLowerCase()===text)}
 function renderRollDice(g){
   const box=$("rollDice"),roll=Array.isArray(g.last_roll)&&g.last_roll.length?g.last_roll:null;

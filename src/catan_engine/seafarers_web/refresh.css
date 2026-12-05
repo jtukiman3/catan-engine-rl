@@ -1184,3 +1184,9 @@ body:has(#gameHeader>.table-topline) #gameHeader .brand {white-space:nowrap}
   #table .action-tray[data-layout="stable"] .action-group+.action-group>button:first-child {margin-left:0}
   #table .action-tray[data-layout="stable"] .action-group+.action-group>button:first-child::before {display:none}
 }
+/* A docked decision card (trade, Inventor) keeps the bottom: the bot caption moves to the top of the board. */
+.board-panel:has(#inventorPanel:not([hidden])) .bot-action-caption {bottom:auto;top:52px}
+/* While your trade card is up it already shows every answer: the caption would only repeat it. */
+.board-panel:has(#tradeOffer:not([hidden])) .bot-action-caption {display:none}
+/* Phone: when you have a button to press, the raw phase line above it only repeats it. */
+@media (max-width:600px){#table .hand-controls:has(.action-tray button) .turn-card {display:none}}
