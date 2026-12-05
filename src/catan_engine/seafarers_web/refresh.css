@@ -1106,3 +1106,8 @@ body:has(#table:not([hidden])) .theme-toggle {margin-left:auto}
 .tray-menu-label {display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%}
 #table .action-tray .tray-menu .tray-menu-label>* {flex-direction:row}
 .tray-menu-item small {font-size:.68rem;font-weight:500;line-height:1.25;white-space:normal;margin-top:2px}
+/* Round 3: player cards show passive counts unboxed, on one row. */
+.player-chips {gap:2px 10px;margin-top:5px;flex-wrap:nowrap;overflow:hidden}
+.pchip:not(.award):not(button) {border-color:transparent;background:transparent;padding:1px 0}
+button.pchip:not(.award) {border-color:transparent;background:transparent;padding:1px 2px}
+.pchip svg {width:15px;height:15px}

@@ -944,11 +944,9 @@ function topPlayerCardsShowOwnPrivateTotalAndPublicOpponentTotals() {
   const ck=c.playerCard({id:1,visible_score:5,public_hand_count:6,progress_count:2,played_knights:0,longest_route:3,improvements:{SCIENCE:2,TRADE:3,POLITICS:0},defender_points:1,walls:2},g,false);
   assert.match(ck,/data-chip="progress"[^>]*aria-label="2 progress cards"/);
   assert.ok(!ck.includes('data-chip="knights"')&&!ck.includes('data-chip="development"'),"C&K has no development cards or Largest Army");
-  assert.match(ck,/aria-label="City improvements: Science 2, Trade 3, Politics 0"/);
-  assert.equal((ck.match(/<i class="on"><\/i>/g)||[]).length,5,"one pip per improvement level");
-  assert.match(ck,/data-chip="defense"[^>]*aria-label="Defense 2 · 1 of 2 knights active"[^>]*>.*<b>2<\/b><small>1\/2<\/small>/);
+  assert.ok(!ck.includes('data-chip="improvements"')&&!ck.includes('data-chip="walls"'),"improvements and walls live in the seat details");
+  assert.match(ck,/data-chip="defense"[^>]*aria-label="Defense 2 · 1 of 2 knights active"[^>]*>.*<b>2<\/b>/);
   assert.match(ck,/data-chip="defender"[^>]*aria-label="Defender of Catan · 1 VP"/);
-  assert.match(ck,/data-chip="walls"[^>]*aria-label="2 city walls"/);
 }
 
 async function privateSeatLinkRestoresAndRemovesCredential() {
