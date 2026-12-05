@@ -1129,3 +1129,4 @@ button.pchip:not(.award) {border-color:transparent;background:transparent;paddin
 body:has(#table[hidden]) #gameHeader>.table-topline {display:none}
 #gameHeader>.table-topline .bank-strip {pointer-events:auto}
 body:has(#table:not([hidden])) #gameHeader>.table-topline+.theme-toggle {margin-left:0}
+@media (max-width:900px){#table .action-tray[data-layout="stable"] {flex-wrap:wrap;row-gap:6px;max-height:none}}
