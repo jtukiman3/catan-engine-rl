@@ -1,0 +1,3308 @@
+{
+ "report": "docs/benchmarks/seafarers-base-sxp-2026-12-05.md",
+ "branch": "seafarers-base-sxp",
+ "code_commit": "45a6af1",
+ "analysis_commit": "8677224",
+ "runs": {
+  "f1-ns4p": "work/seafarers-base-sxp-20261205/runs/seafarers-base-sxp-f1-ns4p-2026-12-05",
+  "f2-ns4p": "work/seafarers-base-sxp-20261205/runs/seafarers-base-sxp-f2-ns4p-2026-12-05",
+  "f3-base4p": "work/seafarers-base-sxp-20261205/runs/seafarers-base-sxp-f3-base4p-2026-12-05"
+ },
+ "games": {
+  "f1-ns4p": 1440,
+  "f2-ns4p": 720,
+  "f3-base4p": 1440,
+  "total": 3600,
+  "errors": 0,
+  "truncated": 0
+ },
+ "frozen_policy_hashes": {
+  "before": {
+   "base|catan_engine.builder_params:port_route_tuned": "662b94543212",
+   "base|catan_engine.initial_placement_learned:learned_base_builder": "c426ea1a0e49",
+   "base|catan_engine.setup_play_factorial:base_generic__tuned": "cf58d41d3a76",
+   "base|catan_engine.setup_play_factorial:base_tuned__tuned": "e576b1c24992",
+   "base|catan_engine.setup_play_factorial:base_learned__tuned": "9b5642b42fea",
+   "base|catan_engine.setup_play_factorial:base_generic__mcts": "86348688bc40",
+   "base|catan_engine.builder_models:ck_room_builder": "30769ceef176",
+   "base|catan_engine.builder_models:ck_room_builder_full": "2ec9594eb5e7",
+   "base|catan_engine.builder_models:ck_room_mcts": "b85f5c30ae08",
+   "base|catan_engine.initial_placement_learned:learned_ck_builder": "08622ef030e7",
+   "new-shores|catan_engine.setup_play_factorial:ns_generic__room": "3e8d12e78c08",
+   "new-shores|catan_engine.setup_play_factorial:ns_learned__room": "86be866979b0",
+   "new-shores|catan_engine.setup_play_factorial:nsfast_generic__mcts": "4aea598877a2"
+  },
+  "after": {
+   "base|catan_engine.builder_params:port_route_tuned": "662b94543212",
+   "base|catan_engine.initial_placement_learned:learned_base_builder": "c426ea1a0e49",
+   "base|catan_engine.setup_play_factorial:base_generic__tuned": "cf58d41d3a76",
+   "base|catan_engine.setup_play_factorial:base_tuned__tuned": "e576b1c24992",
+   "base|catan_engine.setup_play_factorial:base_learned__tuned": "9b5642b42fea",
+   "base|catan_engine.setup_play_factorial:base_generic__mcts": "86348688bc40",
+   "base|catan_engine.builder_models:ck_room_builder": "30769ceef176",
+   "base|catan_engine.builder_models:ck_room_builder_full": "2ec9594eb5e7",
+   "base|catan_engine.builder_models:ck_room_mcts": "b85f5c30ae08",
+   "base|catan_engine.initial_placement_learned:learned_ck_builder": "08622ef030e7",
+   "new-shores|catan_engine.setup_play_factorial:ns_generic__room": "3e8d12e78c08",
+   "new-shores|catan_engine.setup_play_factorial:ns_learned__room": "86be866979b0",
+   "new-shores|catan_engine.setup_play_factorial:nsfast_generic__mcts": "4aea598877a2"
+  }
+ },
+ "seafarers_builder_v2_fit": {
+  "rows": "../cache/ip-seafarers-builder-random-v2rows.csv",
+  "games": 4000,
+  "players": 4,
+  "folds": 5,
+  "null_ll": -1.3862943611198906,
+  "dropped": {
+   "sqrt": [],
+   "synergy": [],
+   "coastal": [],
+   "expansion": [],
+   "gold": [],
+   "numbers": [],
+   "port_pips": [],
+   "start": []
+  },
+  "candidates": {
+   "v1": {
+    "features": [
+     "pips_brick",
+     "pips_lumber",
+     "pips_wool",
+     "pips_grain",
+     "pips_ore",
+     "distinct_resources",
+     "duplicate_numbers",
+     "port_3to1",
+     "port_2to1_any",
+     "port_2to1_matching",
+     "sea_access",
+     "island_distance"
+    ],
+    "lambda": 3.0,
+    "oof_ll": -1.1569020214995325,
+    "oof_gain_millinats": 229.3923396203581,
+    "vs_v1_millinats": 0.0,
+    "vs_v1_ci95": [
+     0.0,
+     0.0
+    ]
+   },
+   "v1+sqrt": {
+    "features": [
+     "pips_brick",
+     "pips_lumber",
+     "pips_wool",
+     "pips_grain",
+     "pips_ore",
+     "distinct_resources",
+     "duplicate_numbers",
+     "port_3to1",
+     "port_2to1_any",
+     "port_2to1_matching",
+     "sea_access",
+     "island_distance",
+     "sqrt_pips_brick",
+     "sqrt_pips_lumber",
+     "sqrt_pips_wool",
+     "sqrt_pips_grain",
+     "sqrt_pips_ore"
+    ],
+    "lambda": 0.0,
+    "oof_ll": -1.1313617185226157,
+    "oof_gain_millinats": 254.93264259727488,
+    "vs_v1_millinats": 25.54030297691667,
+    "vs_v1_ci95": [
+     18.534315479821913,
+     32.09584195889846
+    ]
+   },
+   "v1+synergy": {
+    "features": [
+     "pips_brick",
+     "pips_lumber",
+     "pips_wool",
+     "pips_grain",
+     "pips_ore",
+     "distinct_resources",
+     "duplicate_numbers",
+     "port_3to1",
+     "port_2to1_any",
+     "port_2to1_matching",
+     "sea_access",
+     "island_distance",
+     "syn_brick_lumber",
+     "syn_ore_grain",
+     "syn_lumber_wool"
+    ],
+    "lambda": 10.0,
+    "oof_ll": -1.1292966621856635,
+    "oof_gain_millinats": 256.99769893422706,
+    "vs_v1_millinats": 27.60535931386885,
+    "vs_v1_ci95": [
+     20.219369065642567,
+     34.91975685973112
+    ]
+   },
+   "v1+coastal": {
+    "features": [
+     "pips_brick",
+     "pips_lumber",
+     "pips_wool",
+     "pips_grain",
+     "pips_ore",
+     "distinct_resources",
+     "duplicate_numbers",
+     "port_3to1",
+     "port_2to1_any",
+     "port_2to1_matching",
+     "sea_access",
+     "island_distance",
+     "coastal_count",
+     "coastal_lumber_wool"
+    ],
+    "lambda": 3.0,
+    "oof_ll": -1.1562969135445538,
+    "oof_gain_millinats": 229.9974475753368,
+    "vs_v1_millinats": 0.6051079549787,
+    "vs_v1_ci95": [
+     -0.6265718179688072,
+     1.7749353344545362
+    ]
+   },
+   "v1+expansion": {
+    "features": [
+     "pips_brick",
+     "pips_lumber",
+     "pips_wool",
+     "pips_grain",
+     "pips_ore",
+     "distinct_resources",
+     "duplicate_numbers",
+     "port_3to1",
+     "port_2to1_any",
+     "port_2to1_matching",
+     "sea_access",
+     "island_distance",
+     "expansion_space"
+    ],
+    "lambda": 10.0,
+    "oof_ll": -1.1515625464724348,
+    "oof_gain_millinats": 234.73181464745574,
+    "vs_v1_millinats": 5.339475027097481,
+    "vs_v1_ci95": [
+     1.7478246497603782,
+     8.768923462824274
+    ]
+   },
+   "v1+gold": {
+    "features": [
+     "pips_brick",
+     "pips_lumber",
+     "pips_wool",
+     "pips_grain",
+     "pips_ore",
+     "distinct_resources",
+     "duplicate_numbers",
+     "port_3to1",
+     "port_2to1_any",
+     "port_2to1_matching",
+     "sea_access",
+     "island_distance",
+     "gold_distance",
+     "gold_reachable"
+    ],
+    "lambda": 3.0,
+    "oof_ll": -1.1567140588531766,
+    "oof_gain_millinats": 229.580302266714,
+    "vs_v1_millinats": 0.18796264635595428,
+    "vs_v1_ci95": [
+     -0.9552246492862904,
+     1.3039721496113872
+    ]
+   },
+   "v1+numbers": {
+    "features": [
+     "pips_brick",
+     "pips_lumber",
+     "pips_wool",
+     "pips_grain",
+     "pips_ore",
+     "distinct_resources",
+     "duplicate_numbers",
+     "port_3to1",
+     "port_2to1_any",
+     "port_2to1_matching",
+     "sea_access",
+     "island_distance",
+     "distinct_numbers",
+     "red_68_pips",
+     "craps_pips"
+    ],
+    "lambda": 3.0,
+    "oof_ll": -1.1564294585267563,
+    "oof_gain_millinats": 229.8649025931343,
+    "vs_v1_millinats": 0.47256297277645376,
+    "vs_v1_ci95": [
+     -0.9549978685339667,
+     1.882134152391223
+    ]
+   },
+   "v1+port_pips": {
+    "features": [
+     "pips_brick",
+     "pips_lumber",
+     "pips_wool",
+     "pips_grain",
+     "pips_ore",
+     "distinct_resources",
+     "duplicate_numbers",
+     "port_3to1",
+     "port_2to1_any",
+     "port_2to1_matching",
+     "sea_access",
+     "island_distance",
+     "port_pips_matching"
+    ],
+    "lambda": 10.0,
+    "oof_ll": -1.1556176633852373,
+    "oof_gain_millinats": 230.67669773465326,
+    "vs_v1_millinats": 1.2843581142950113,
+    "vs_v1_ci95": [
+     -0.39481506319649995,
+     3.1383184530696937
+    ]
+   },
+   "v1+start": {
+    "features": [
+     "pips_brick",
+     "pips_lumber",
+     "pips_wool",
+     "pips_grain",
+     "pips_ore",
+     "distinct_resources",
+     "duplicate_numbers",
+     "port_3to1",
+     "port_2to1_any",
+     "port_2to1_matching",
+     "sea_access",
+     "island_distance",
+     "start_brick",
+     "start_lumber",
+     "start_wool",
+     "start_grain",
+     "start_ore"
+    ],
+    "lambda": 3.0,
+    "oof_ll": -1.1563143734789365,
+    "oof_gain_millinats": 229.97998764095405,
+    "vs_v1_millinats": 0.5876480205962504,
+    "vs_v1_ci95": [
+     -1.2961664419811523,
+     2.4118524686487706
+    ]
+   },
+   "v1+all": {
+    "features": [
+     "pips_brick",
+     "pips_lumber",
+     "pips_wool",
+     "pips_grain",
+     "pips_ore",
+     "distinct_resources",
+     "duplicate_numbers",
+     "port_3to1",
+     "port_2to1_any",
+     "port_2to1_matching",
+     "sea_access",
+     "island_distance",
+     "sqrt_pips_brick",
+     "sqrt_pips_lumber",
+     "sqrt_pips_wool",
+     "sqrt_pips_grain",
+     "sqrt_pips_ore",
+     "syn_brick_lumber",
+     "syn_ore_grain",
+     "syn_lumber_wool",
+     "coastal_count",
+     "coastal_lumber_wool",
+     "expansion_space",
+     "gold_distance",
+     "gold_reachable",
+     "distinct_numbers",
+     "red_68_pips",
+     "craps_pips",
+     "port_pips_matching",
+     "start_brick",
+     "start_lumber",
+     "start_wool",
+     "start_grain",
+     "start_ore"
+    ],
+    "lambda": 1.0,
+    "oof_ll": -1.1174682590716334,
+    "oof_gain_millinats": 268.8261020482572,
+    "vs_v1_millinats": 39.433762427899225,
+    "vs_v1_ci95": [
+     30.763897707943826,
+     48.508870162596864
+    ]
+   }
+  },
+  "selection": {
+   "groups": [
+    "synergy",
+    "expansion",
+    "sqrt"
+   ],
+   "eligible": [
+    "sqrt",
+    "synergy",
+    "expansion"
+   ],
+   "features": [
+    "pips_brick",
+    "pips_lumber",
+    "pips_wool",
+    "pips_grain",
+    "pips_ore",
+    "distinct_resources",
+    "duplicate_numbers",
+    "port_3to1",
+    "port_2to1_any",
+    "port_2to1_matching",
+    "sea_access",
+    "island_distance",
+    "syn_brick_lumber",
+    "syn_ore_grain",
+    "syn_lumber_wool",
+    "expansion_space",
+    "sqrt_pips_brick",
+    "sqrt_pips_lumber",
+    "sqrt_pips_wool",
+    "sqrt_pips_grain",
+    "sqrt_pips_ore"
+   ],
+   "lambda": 0.3,
+   "oof_ll": -1.1197079701051835,
+   "vs_v1_millinats": 37.19405139434907,
+   "vs_v1_ci95": [
+    28.948155570341044,
+    45.89646066963729
+   ],
+   "path": [
+    {
+     "add": "synergy",
+     "lambda": 10.0,
+     "oof_ll": -1.1292966621856635,
+     "delta_millinats": 27.60535931386885,
+     "ci95": [
+      20.219369065642567,
+      34.91975685973112
+     ],
+     "kept": true
+    },
+    {
+     "add": "expansion",
+     "lambda": 10.0,
+     "oof_ll": -1.123579981389013,
+     "delta_millinats": 5.716680796650623,
+     "ci95": [
+      2.0793961925495137,
+      9.256735518013746
+     ],
+     "kept": true
+    },
+    {
+     "add": "sqrt",
+     "lambda": 0.3,
+     "oof_ll": -1.1197079701051835,
+     "delta_millinats": 3.8720112838296004,
+     "ci95": [
+      0.8616713734123881,
+      6.9988338326629815
+     ],
+     "kept": true
+    }
+   ]
+  },
+  "exported": "/home/meta_arcuz/code/catan/work/seafarers-base-sxp-20261205/tree/src/catan_engine/initial_placement_weights/seafarers-builder-v2.json"
+ },
+ "seafarers_v2_weights": {
+  "format": "catan-initial-placement-weights",
+  "version": 2,
+  "name": "seafarers-builder-v2",
+  "mode": "seafarers",
+  "post_setup_policy": "builder",
+  "model": "win (conditional logit, ridge lambda=0.3 on standardized features, 5-fold board-grouped OOF selection over Seafarers v2 blocks; base = seafarers-builder-random schema)",
+  "weights": {
+   "pips_brick": -0.07481615456126646,
+   "pips_lumber": 0.009410244714320058,
+   "pips_wool": -0.06092424109894438,
+   "pips_grain": -0.07088868933962436,
+   "pips_ore": 0.04213700584383051,
+   "distinct_resources": -0.07016005252544713,
+   "duplicate_numbers": -0.03227044282335528,
+   "port_3to1": 0.4600352546193336,
+   "port_2to1_any": -0.10661135408530441,
+   "port_2to1_matching": 0.529579930379755,
+   "sea_access": -0.1481793969672289,
+   "island_distance": -0.23090160980315516,
+   "syn_brick_lumber": 0.07798169339804335,
+   "syn_ore_grain": 0.18468322237825482,
+   "syn_lumber_wool": -0.012702430361861779,
+   "expansion_space": 0.09397007479184699,
+   "sqrt_pips_brick": 0.5230431928396168,
+   "sqrt_pips_lumber": 0.40694371258380324,
+   "sqrt_pips_wool": 0.6331660070185938,
+   "sqrt_pips_grain": 0.9736779480373677,
+   "sqrt_pips_ore": 0.6698519608744901
+  },
+  "excluded": {
+   "pos_1": -0.02454440888914377,
+   "pos_2": -0.03269775769386154,
+   "pos_3": -0.02310467407147747
+  },
+  "games": 4000,
+  "selection": {
+   "groups": [
+    "synergy",
+    "expansion",
+    "sqrt"
+   ],
+   "oof_vs_v1_millinats": 37.19405139434907,
+   "oof_vs_v1_ci95": [
+    28.948155570341044,
+    45.89646066963729
+   ]
+  },
+  "source": {
+   "rows": "ip-seafarers-builder-random-v2rows.csv",
+   "rows_sha256": "d15985aa57e2b0c059fb7f30db55d46c2c0498386cb7a204911f62073a8f3839"
+  },
+  "support": {
+   "pips_brick": {
+    "p99": 10.0,
+    "max": 14.0
+   },
+   "pips_lumber": {
+    "p99": 12.0,
+    "max": 16.0
+   },
+   "pips_wool": {
+    "p99": 12.0,
+    "max": 17.0
+   },
+   "pips_grain": {
+    "p99": 12.0,
+    "max": 17.0
+   },
+   "pips_ore": {
+    "p99": 10.0,
+    "max": 15.0
+   },
+   "total_pips": {
+    "p99": 24.0,
+    "max": 26.0
+   }
+  }
+ },
+ "snake_timing_ms": {
+  "seafarers v2_snake": {
+   "snake": {
+    "n": 150,
+    "median_ms": 3.3789745066314936,
+    "p95_ms": 5.201938541722484,
+    "max_ms": 18.425066955387592
+   },
+   "second": {
+    "n": 200,
+    "median_ms": 14.485201973002404,
+    "p95_ms": 16.974839835893363,
+    "max_ms": 21.508253004867584
+   },
+   "pair": {
+    "n": 50,
+    "median_ms": 1.6203855047933757,
+    "p95_ms": 1.692218444077298,
+    "max_ms": 1.7619580030441284
+   }
+  },
+  "seafarers v1_snake": {
+   "snake": {
+    "n": 150,
+    "median_ms": 3.3654179715085775,
+    "p95_ms": 5.309945082990453,
+    "max_ms": 5.908766004722565
+   },
+   "second": {
+    "n": 200,
+    "median_ms": 14.659076987300068,
+    "p95_ms": 17.21805596316699,
+    "max_ms": 18.123052024748176
+   },
+   "pair": {
+    "n": 50,
+    "median_ms": 1.6118224884849042,
+    "p95_ms": 1.722343431902118,
+    "max_ms": 1.7616379773244262
+   }
+  },
+  "seafarers v2_myopic": {
+   "myopic": {
+    "n": 200,
+    "median_ms": 18.9246530062519,
+    "p95_ms": 21.626925209420733,
+    "max_ms": 21.855528000742197
+   },
+   "second": {
+    "n": 200,
+    "median_ms": 14.896938984747976,
+    "p95_ms": 17.35394276038278,
+    "max_ms": 17.98619399778545
+   }
+  },
+  "base v1_snake": {
+   "snake": {
+    "n": 150,
+    "median_ms": 2.1977919968776405,
+    "p95_ms": 2.9719648708123714,
+    "max_ms": 3.1110040144994855
+   },
+   "second": {
+    "n": 200,
+    "median_ms": 0.47184049617499113,
+    "p95_ms": 0.5495722114574164,
+    "max_ms": 0.5784290260635316
+   },
+   "pair": {
+    "n": 50,
+    "median_ms": 0.5877070070710033,
+    "p95_ms": 0.6257545959670097,
+    "max_ms": 0.6472819950431585
+   }
+  }
+ },
+ "anatomy_exploration_seafarers": "work/seafarers-base-sxp-20261205/results/anatomy-explore-seafarers/setup_anatomy.json",
+ "studies": {
+  "f1-ns4p": {
+   "tag": "f1-ns4p",
+   "title": "F1 New Shores 4p, S x P",
+   "games": 1440,
+   "boards": 240,
+   "seat_games": 5760,
+   "luck": {
+    "games": 1440,
+    "failed": 0,
+    "terms": [
+     "prod",
+     "block",
+     "seven_discard",
+     "seven_rob",
+     "steal",
+     "dev_vp",
+     "dev_knight",
+     "progress_draw",
+     "progress_vp",
+     "fog_cards",
+     "fog_pips",
+     "barbarian"
+    ],
+    "seat_r2": 0.13297317645780382,
+    "beta_mean": [
+     0.015445652743991761,
+     0.0028854265904425217,
+     0.015677824883565148,
+     0.017160548933894484,
+     0.035219910076752944,
+     -0.008399036781358523,
+     -0.038533612451504176,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0
+    ],
+    "variance_reduction": {
+     "beta_lin": 1.1412337833941446,
+     "beta_quad": 1.117598777928603,
+     "last_first": 1.1458571763503798,
+     "theta_median": 1.1665714499865412
+    }
+   },
+   "decided_games": 1440,
+   "cells": [
+    {
+     "policy": "catan_engine.seafarers_base_sxp:sxpns_generic__room",
+     "S": "generic",
+     "P": "room",
+     "factors": [
+      "generic",
+      "room"
+     ],
+     "seat_games": 960,
+     "raw_win_rate": 0.128125,
+     "theta_logodds": -0.768242700559628,
+     "theta_ci95": [
+      -0.9639644494079029,
+      -0.5977795678902974
+     ],
+     "model_share": 0.1388154713228776,
+     "metrics": {
+      "cities_built": 0.9833333333333333,
+      "decided": 960,
+      "final_vp": 8.38125,
+      "first_new_island_turn": 67.31333333333333,
+      "first_ship_round": 13.106285310734464,
+      "gold_received": 0.5614583333333333,
+      "largest_army": 0.20416666666666666,
+      "longest_road": 0.2708333333333333,
+      "lumber_wool_pips": 10.440625,
+      "new_island": 0.3125,
+      "ore_grain_pips": 6.952083333333333,
+      "port_trade_used": 0.30520833333333336,
+      "port_trades": 2.2270833333333333,
+      "seat_games": 960,
+      "settlements_built": 2.904166666666667,
+      "setup_port": 0.05520833333333333,
+      "ships_built": 4.286458333333333,
+      "total_pips": 21.610416666666666,
+      "turns": 98.928125,
+      "vp_round19": 6.615625,
+      "win_rate": 0.128125
+     }
+    },
+    {
+     "policy": "catan_engine.seafarers_base_sxp:sxpns_generic__mcts",
+     "S": "generic",
+     "P": "mcts",
+     "factors": [
+      "generic",
+      "mcts"
+     ],
+     "seat_games": 960,
+     "raw_win_rate": 0.21041666666666667,
+     "theta_logodds": -0.23153057106212538,
+     "theta_ci95": [
+      -0.36117723432575205,
+      -0.11639795316047404
+     ],
+     "model_share": 0.2076106615762795,
+     "metrics": {
+      "cities_built": 1.7083333333333333,
+      "decided": 960,
+      "final_vp": 9.033333333333333,
+      "first_new_island_turn": 74.74169741697418,
+      "first_ship_round": 15.293119266055045,
+      "gold_received": 0.31666666666666665,
+      "largest_army": 0.14583333333333334,
+      "longest_road": 0.35104166666666664,
+      "lumber_wool_pips": 10.208333333333334,
+      "new_island": 0.28229166666666666,
+      "ore_grain_pips": 7.047916666666667,
+      "port_trade_used": 0.346875,
+      "port_trades": 1.8947916666666667,
+      "seat_games": 960,
+      "settlements_built": 3.090625,
+      "setup_port": 0.05520833333333333,
+      "ships_built": 2.534375,
+      "total_pips": 21.464583333333334,
+      "turns": 98.778125,
+      "vp_round19": 6.913541666666666,
+      "win_rate": 0.21041666666666667
+     }
+    },
+    {
+     "policy": "catan_engine.seafarers_base_sxp:sxpns_v1_myopic__room",
+     "S": "v1_myopic",
+     "P": "room",
+     "factors": [
+      "v1_myopic",
+      "room"
+     ],
+     "seat_games": 960,
+     "raw_win_rate": 0.25104166666666666,
+     "theta_logodds": 0.04373976466527463,
+     "theta_ci95": [
+      -0.07978353294537442,
+      0.16358660313905582
+     ],
+     "model_share": 0.24789189986272386,
+     "metrics": {
+      "cities_built": 1.984375,
+      "decided": 960,
+      "final_vp": 9.846875,
+      "first_new_island_turn": 63.758849557522126,
+      "first_ship_round": 11.84620596205962,
+      "gold_received": 0.8354166666666667,
+      "largest_army": 0.284375,
+      "longest_road": 0.17395833333333333,
+      "lumber_wool_pips": 6.163541666666666,
+      "new_island": 0.4708333333333333,
+      "ore_grain_pips": 10.217708333333333,
+      "port_trade_used": 0.34375,
+      "port_trades": 2.49375,
+      "seat_games": 960,
+      "settlements_built": 2.888541666666667,
+      "setup_port": 0.26979166666666665,
+      "ships_built": 3.14375,
+      "total_pips": 18.810416666666665,
+      "turns": 98.090625,
+      "vp_round19": 7.321875,
+      "win_rate": 0.25104166666666666
+     }
+    },
+    {
+     "policy": "catan_engine.seafarers_base_sxp:sxpns_v1_myopic__mcts",
+     "S": "v1_myopic",
+     "P": "mcts",
+     "factors": [
+      "v1_myopic",
+      "mcts"
+     ],
+     "seat_games": 960,
+     "raw_win_rate": 0.28229166666666666,
+     "theta_logodds": 0.23552870818203275,
+     "theta_ci95": [
+      0.12484471224304379,
+      0.35286976700459355
+     ],
+     "model_share": 0.28389907012209514,
+     "metrics": {
+      "cities_built": 2.361458333333333,
+      "decided": 960,
+      "final_vp": 9.934375,
+      "first_new_island_turn": 64.21219512195123,
+      "first_ship_round": 12.483361774744028,
+      "gold_received": 0.9041666666666667,
+      "largest_army": 0.17395833333333333,
+      "longest_road": 0.2760416666666667,
+      "lumber_wool_pips": 6.34375,
+      "new_island": 0.4270833333333333,
+      "ore_grain_pips": 9.771875,
+      "port_trade_used": 0.3770833333333333,
+      "port_trades": 2.0572916666666665,
+      "seat_games": 960,
+      "settlements_built": 2.915625,
+      "setup_port": 0.28020833333333334,
+      "ships_built": 2.332291666666667,
+      "total_pips": 18.682291666666668,
+      "turns": 97.375,
+      "vp_round19": 7.38125,
+      "win_rate": 0.28229166666666666
+     }
+    },
+    {
+     "policy": "catan_engine.seafarers_base_sxp:sxpns_v2_snake__room",
+     "S": "v2_snake",
+     "P": "room",
+     "factors": [
+      "v2_snake",
+      "room"
+     ],
+     "seat_games": 960,
+     "raw_win_rate": 0.309375,
+     "theta_logodds": 0.3757514313141652,
+     "theta_ci95": [
+      0.2615423266290448,
+      0.49074268090143713
+     ],
+     "model_share": 0.31072069592850293,
+     "metrics": {
+      "cities_built": 2.1729166666666666,
+      "decided": 960,
+      "final_vp": 10.466666666666667,
+      "first_new_island_turn": 58.448028673835125,
+      "first_ship_round": 10.104139715394567,
+      "gold_received": 1.1770833333333333,
+      "largest_army": 0.30833333333333335,
+      "longest_road": 0.15520833333333334,
+      "lumber_wool_pips": 6.186458333333333,
+      "new_island": 0.58125,
+      "ore_grain_pips": 9.920833333333333,
+      "port_trade_used": 0.40729166666666666,
+      "port_trades": 3.2572916666666667,
+      "seat_games": 960,
+      "settlements_built": 2.9927083333333333,
+      "setup_port": 0.415625,
+      "ships_built": 3.091666666666667,
+      "total_pips": 18.720833333333335,
+      "turns": 97.0375,
+      "vp_round19": 7.825,
+      "win_rate": 0.309375
+     }
+    },
+    {
+     "policy": "catan_engine.seafarers_base_sxp:sxpns_v2_snake__mcts",
+     "S": "v2_snake",
+     "P": "mcts",
+     "factors": [
+      "v2_snake",
+      "mcts"
+     ],
+     "seat_games": 960,
+     "raw_win_rate": 0.31875,
+     "theta_logodds": 0.34475336746028074,
+     "theta_ci95": [
+      0.23847704290427488,
+      0.4542971814728861
+     ],
+     "model_share": 0.30362053483056956,
+     "metrics": {
+      "cities_built": 2.56875,
+      "decided": 960,
+      "final_vp": 10.413541666666667,
+      "first_new_island_turn": 58.89121338912134,
+      "first_ship_round": 11.18343653250774,
+      "gold_received": 1.0697916666666667,
+      "largest_army": 0.184375,
+      "longest_road": 0.27291666666666664,
+      "lumber_wool_pips": 6.217708333333333,
+      "new_island": 0.4979166666666667,
+      "ore_grain_pips": 9.733333333333333,
+      "port_trade_used": 0.4166666666666667,
+      "port_trades": 2.607291666666667,
+      "seat_games": 960,
+      "settlements_built": 2.9916666666666667,
+      "setup_port": 0.4114583333333333,
+      "ships_built": 2.472916666666667,
+      "total_pips": 18.415625,
+      "turns": 97.903125,
+      "vp_round19": 7.752083333333333,
+      "win_rate": 0.31875
+     }
+    }
+   ],
+   "factor_levels": {
+    "S": [
+     "generic",
+     "v1_myopic",
+     "v2_snake"
+    ],
+    "P": [
+     "room",
+     "mcts"
+    ]
+   },
+   "main_effects": [
+    {
+     "factor": "S",
+     "a": "generic",
+     "b": "v1_myopic",
+     "raw_a": 0.16927083333333331,
+     "raw_b": 0.26666666666666666,
+     "elo_b_minus_a": {
+      "point": 111.09615434936443,
+      "ci95": [
+       80.33248441581651,
+       144.1898880575979
+      ]
+     },
+     "ame_pp_b_minus_a": {
+      "point": 10.044978694225462,
+      "ci95": [
+       7.650299967818606,
+       12.309836788763361
+      ]
+     },
+     "simple": {
+      "room": {
+       "elo_b_minus_a": {
+        "point": 141.0558016197497,
+        "ci95": [
+         97.22344790632887,
+         189.11918094319813
+        ]
+       }
+      },
+      "mcts": {
+       "elo_b_minus_a": {
+        "point": 81.13650707897915,
+        "ci95": [
+         50.5393754111086,
+         113.9221723867534
+        ]
+       }
+      }
+     }
+    },
+    {
+     "factor": "S",
+     "a": "generic",
+     "b": "v2_snake",
+     "raw_a": 0.16927083333333331,
+     "raw_b": 0.3140625,
+     "elo_b_minus_a": {
+      "point": 149.42145466244864,
+      "ci95": [
+       120.59289137911226,
+       180.96044254673842
+      ]
+     },
+     "ame_pp_b_minus_a": {
+      "point": 12.63977534891882,
+      "ci95": [
+       10.727031463495727,
+       14.475926795181232
+      ]
+     },
+     "simple": {
+      "room": {
+       "elo_b_minus_a": {
+        "point": 198.73213552099574,
+        "ci95": [
+         156.6821772102385,
+         246.23718331142044
+        ]
+       }
+      },
+      "mcts": {
+       "elo_b_minus_a": {
+        "point": 100.11077380390151,
+        "ci95": [
+         68.3540156126214,
+         132.8376772274521
+        ]
+       }
+      }
+     }
+    },
+    {
+     "factor": "S",
+     "a": "v1_myopic",
+     "b": "v2_snake",
+     "raw_a": 0.26666666666666666,
+     "raw_b": 0.3140625,
+     "elo_b_minus_a": {
+      "point": 38.3253003130842,
+      "ci95": [
+       16.28164739193962,
+       61.02051141920417
+      ]
+     },
+     "ame_pp_b_minus_a": {
+      "point": 3.905364523537247,
+      "ci95": [
+       1.7158771476531498,
+       5.997913147949666
+      ]
+     },
+     "simple": {
+      "room": {
+       "elo_b_minus_a": {
+        "point": 57.67633390124604,
+        "ci95": [
+         27.941136928138977,
+         88.75716059015065
+        ]
+       }
+      },
+      "mcts": {
+       "elo_b_minus_a": {
+        "point": 18.974266724922366,
+        "ci95": [
+         -9.898306508860552,
+         48.43515077110293
+        ]
+       }
+      }
+     }
+    },
+    {
+     "factor": "P",
+     "a": "room",
+     "b": "mcts",
+     "raw_a": 0.22951388888888888,
+     "raw_b": 0.2704861111111111,
+     "elo_b_minus_a": {
+      "point": 40.38956106523529,
+      "ci95": [
+       23.135577031706276,
+       57.645741972523794
+      ]
+     },
+     "ame_pp_b_minus_a": {
+      "point": 4.102472666499423,
+      "ci95": [
+       2.4131952985851863,
+       5.697108701819509
+      ]
+     },
+     "simple": {
+      "generic": {
+       "elo_b_minus_a": {
+        "point": 93.23644648452355,
+        "ci95": [
+         55.8259048703597,
+         133.1207094287082
+        ]
+       }
+      },
+      "v1_myopic": {
+       "elo_b_minus_a": {
+        "point": 33.317151943753,
+        "ci95": [
+         6.580277264769263,
+         61.6296522415909
+        ]
+       }
+      },
+      "v2_snake": {
+       "elo_b_minus_a": {
+        "point": -5.3849152325706715,
+        "ci95": [
+         -31.684836265686005,
+         22.160224553882497
+        ]
+       }
+      }
+     }
+    }
+   ],
+   "interactions": [
+    {
+     "S": [
+      "generic",
+      "v1_myopic"
+     ],
+     "P": [
+      "room",
+      "mcts"
+     ],
+     "raw_pp": -5.104166666666668,
+     "elo": {
+      "point": -59.91929454077055,
+      "ci95": [
+       -108.25987166089885,
+       -13.501937533656594
+      ],
+      "se": 24.819278039481123
+     },
+     "logodds": {
+      "point": -0.34492318598074445,
+      "ci95": [
+       -0.6231939166395856,
+       -0.07772340022883616
+      ],
+      "se": 0.1428712490814593
+     },
+     "model_pp": -3.278801999403061,
+     "model_pp_ci95": [
+      -8.020030618111972,
+      1.2643115114498213
+     ]
+    },
+    {
+     "S": [
+      "generic",
+      "v2_snake"
+     ],
+     "P": [
+      "room",
+      "mcts"
+     ],
+     "raw_pp": -7.291666666666671,
+     "elo": {
+      "point": -98.62136171709422,
+      "ci95": [
+       -147.8969658792868,
+       -51.48801623446677
+      ],
+      "se": 24.832604860011944
+     },
+     "logodds": {
+      "point": -0.5677101933513871,
+      "ci95": [
+       -0.851363372331737,
+       -0.2963888466232965
+      ],
+      "se": 0.1429479644271875
+     },
+     "model_pp": -7.589535135133526,
+     "model_pp_ci95": [
+      -12.227740152910913,
+      -2.999065692854698
+     ]
+    },
+    {
+     "S": [
+      "v1_myopic",
+      "v2_snake"
+     ],
+     "P": [
+      "room",
+      "mcts"
+     ],
+     "raw_pp": -2.1875000000000036,
+     "elo": {
+      "point": -38.70206717632367,
+      "ci95": [
+       -80.00699869495915,
+       -0.1746624474412242
+      ],
+      "se": 20.560807003254194
+     },
+     "logodds": {
+      "point": -0.2227870073706426,
+      "ci95": [
+       -0.4605573063255175,
+       -0.0010054378694600472
+      ],
+      "se": 0.1183575192640517
+     },
+     "model_pp": -4.310733135730466,
+     "model_pp_ci95": [
+      -9.114323403756151,
+      0.6165948726300757
+     ]
+    }
+   ],
+   "variance_shares": {
+    "S": {
+     "decouple_debiased": 0.7799404267834158,
+     "sd_elo_debiased": 62.82572705173611,
+     "factorial": 0.8242522937791489,
+     "factorial_ci95": [
+      0.6729165905721933,
+      0.9176648221320037
+     ]
+    },
+    "P": {
+     "decouple_debiased": 0.07664921859853667,
+     "sd_elo_debiased": 19.695212600678037,
+     "factorial": 0.0877192675589863,
+     "factorial_ci95": [
+      0.025941145463463565,
+      0.19294273182908575
+     ]
+    },
+    "SxP": {
+     "decouple_debiased": 0.07222788505543065,
+     "sd_elo_debiased": 19.118739525629042,
+     "factorial": 0.0880284386618648,
+     "factorial_ci95": [
+      0.02687149906524384,
+      0.196449741769508
+     ]
+    },
+    "position": {
+     "decouple_debiased": 0.07118246956261683,
+     "sd_elo_debiased": 18.97987434245062,
+     "factorial": null,
+     "factorial_ci95": null
+    }
+   },
+   "pick_positions": {
+    "by_position": {
+     "0": {
+      "all": 0.26180555555555557,
+      "cells": {
+       "generic,room": {
+        "rate": 0.175,
+        "n": 240
+       },
+       "generic,mcts": {
+        "rate": 0.2125,
+        "n": 240
+       },
+       "v1_myopic,room": {
+        "rate": 0.19166666666666668,
+        "n": 240
+       },
+       "v1_myopic,mcts": {
+        "rate": 0.26666666666666666,
+        "n": 240
+       },
+       "v2_snake,room": {
+        "rate": 0.325,
+        "n": 240
+       },
+       "v2_snake,mcts": {
+        "rate": 0.4,
+        "n": 240
+       }
+      }
+     },
+     "1": {
+      "all": 0.2833333333333333,
+      "cells": {
+       "generic,room": {
+        "rate": 0.14583333333333334,
+        "n": 240
+       },
+       "generic,mcts": {
+        "rate": 0.23333333333333334,
+        "n": 240
+       },
+       "v1_myopic,room": {
+        "rate": 0.24583333333333332,
+        "n": 240
+       },
+       "v1_myopic,mcts": {
+        "rate": 0.30833333333333335,
+        "n": 240
+       },
+       "v2_snake,room": {
+        "rate": 0.38333333333333336,
+        "n": 240
+       },
+       "v2_snake,mcts": {
+        "rate": 0.38333333333333336,
+        "n": 240
+       }
+      }
+     },
+     "2": {
+      "all": 0.24583333333333332,
+      "cells": {
+       "generic,room": {
+        "rate": 0.10833333333333334,
+        "n": 240
+       },
+       "generic,mcts": {
+        "rate": 0.2125,
+        "n": 240
+       },
+       "v1_myopic,room": {
+        "rate": 0.325,
+        "n": 240
+       },
+       "v1_myopic,mcts": {
+        "rate": 0.2875,
+        "n": 240
+       },
+       "v2_snake,room": {
+        "rate": 0.275,
+        "n": 240
+       },
+       "v2_snake,mcts": {
+        "rate": 0.26666666666666666,
+        "n": 240
+       }
+      }
+     },
+     "3": {
+      "all": 0.20902777777777778,
+      "cells": {
+       "generic,room": {
+        "rate": 0.08333333333333333,
+        "n": 240
+       },
+       "generic,mcts": {
+        "rate": 0.18333333333333332,
+        "n": 240
+       },
+       "v1_myopic,room": {
+        "rate": 0.24166666666666667,
+        "n": 240
+       },
+       "v1_myopic,mcts": {
+        "rate": 0.26666666666666666,
+        "n": 240
+       },
+       "v2_snake,room": {
+        "rate": 0.25416666666666665,
+        "n": 240
+       },
+       "v2_snake,mcts": {
+        "rate": 0.225,
+        "n": 240
+       }
+      }
+     }
+    },
+    "setup_gain": [
+     {
+      "a": "generic",
+      "b": "v1_myopic",
+      "position": 0,
+      "per_play_pp": {
+       "room": 1.6666666666666692,
+       "mcts": 5.416666666666667
+      },
+      "pooled_pp": 3.541666666666668,
+      "pooled_ci95": [
+       -1.874999999999999,
+       9.166666666666666
+      ],
+      "opponent_adjusted_pp": {
+       "point": 5.309436455399813,
+       "ci95": [
+        -1.2744037245585607,
+        10.874031132858992
+       ]
+      }
+     },
+     {
+      "a": "generic",
+      "b": "v1_myopic",
+      "position": 1,
+      "per_play_pp": {
+       "room": 9.999999999999998,
+       "mcts": 7.500000000000001
+      },
+      "pooled_pp": 8.75,
+      "pooled_ci95": [
+       3.1250000000000013,
+       13.958333333333334
+      ],
+      "opponent_adjusted_pp": {
+       "point": 12.098644757025262,
+       "ci95": [
+        7.073148172444227,
+        15.87338522739431
+       ]
+      }
+     },
+     {
+      "a": "generic",
+      "b": "v1_myopic",
+      "position": 2,
+      "per_play_pp": {
+       "room": 21.666666666666668,
+       "mcts": 7.499999999999998
+      },
+      "pooled_pp": 14.583333333333332,
+      "pooled_ci95": [
+       8.958333333333336,
+       19.791666666666668
+      ],
+      "opponent_adjusted_pp": {
+       "point": 12.861663307314657,
+       "ci95": [
+        7.532150319750057,
+        16.721321626124322
+       ]
+      }
+     },
+     {
+      "a": "generic",
+      "b": "v1_myopic",
+      "position": 3,
+      "per_play_pp": {
+       "room": 15.833333333333332,
+       "mcts": 8.333333333333334
+      },
+      "pooled_pp": 12.083333333333334,
+      "pooled_ci95": [
+       7.083333333333333,
+       17.083333333333332
+      ],
+      "opponent_adjusted_pp": {
+       "point": 7.189575248656984,
+       "ci95": [
+        1.0919749788166238,
+        12.03625277792056
+       ]
+      }
+     },
+     {
+      "a": "generic",
+      "b": "v2_snake",
+      "position": 0,
+      "per_play_pp": {
+       "room": 15.000000000000002,
+       "mcts": 18.750000000000004
+      },
+      "pooled_pp": 16.875,
+      "pooled_ci95": [
+       10.625000000000002,
+       22.916666666666668
+      ],
+      "opponent_adjusted_pp": {
+       "point": 7.7713481432874625,
+       "ci95": [
+        1.2151188491119178,
+        13.018281594935013
+       ]
+      }
+     },
+     {
+      "a": "generic",
+      "b": "v2_snake",
+      "position": 1,
+      "per_play_pp": {
+       "room": 23.75,
+       "mcts": 15.000000000000002
+      },
+      "pooled_pp": 19.375000000000004,
+      "pooled_ci95": [
+       13.333333333333334,
+       25.208333333333332
+      ],
+      "opponent_adjusted_pp": {
+       "point": 14.05004793092367,
+       "ci95": [
+        10.319975709588508,
+        17.094286923543404
+       ]
+      }
+     },
+     {
+      "a": "generic",
+      "b": "v2_snake",
+      "position": 2,
+      "per_play_pp": {
+       "room": 16.666666666666668,
+       "mcts": 5.416666666666667
+      },
+      "pooled_pp": 11.041666666666668,
+      "pooled_ci95": [
+       5.625000000000002,
+       16.250000000000004
+      ],
+      "opponent_adjusted_pp": {
+       "point": 13.133814584682819,
+       "ci95": [
+        8.29857956433754,
+        16.998579880931118
+       ]
+      }
+     },
+     {
+      "a": "generic",
+      "b": "v2_snake",
+      "position": 3,
+      "per_play_pp": {
+       "room": 17.083333333333332,
+       "mcts": 4.166666666666669
+      },
+      "pooled_pp": 10.625000000000002,
+      "pooled_ci95": [
+       5.833333333333333,
+       15.630208333333306
+      ],
+      "opponent_adjusted_pp": {
+       "point": 11.809162390062674,
+       "ci95": [
+        6.848448322212588,
+        15.933296124727958
+       ]
+      }
+     },
+     {
+      "a": "v1_myopic",
+      "b": "v2_snake",
+      "position": 0,
+      "per_play_pp": {
+       "room": 13.333333333333334,
+       "mcts": 13.333333333333336
+      },
+      "pooled_pp": 13.333333333333336,
+      "pooled_ci95": [
+       7.29166666666667,
+       18.958333333333332
+      ],
+      "opponent_adjusted_pp": {
+       "point": 2.943430744534728,
+       "ci95": [
+        -4.124770608580159,
+        8.585352812497643
+       ]
+      }
+     },
+     {
+      "a": "v1_myopic",
+      "b": "v2_snake",
+      "position": 1,
+      "per_play_pp": {
+       "room": 13.750000000000004,
+       "mcts": 7.500000000000001
+      },
+      "pooled_pp": 10.625000000000002,
+      "pooled_ci95": [
+       4.375,
+       16.875
+      ],
+      "opponent_adjusted_pp": {
+       "point": 3.326009819262976,
+       "ci95": [
+        -2.916937573563059,
+        8.455226637938534
+       ]
+      }
+     },
+     {
+      "a": "v1_myopic",
+      "b": "v2_snake",
+      "position": 2,
+      "per_play_pp": {
+       "room": -4.999999999999999,
+       "mcts": -2.0833333333333313
+      },
+      "pooled_pp": -3.541666666666665,
+      "pooled_ci95": [
+       -9.375,
+       2.708333333333332
+      ],
+      "opponent_adjusted_pp": {
+       "point": 0.48004370765675486,
+       "ci95": [
+        -6.751308586243045,
+        6.564502473462619
+       ]
+      }
+     },
+     {
+      "a": "v1_myopic",
+      "b": "v2_snake",
+      "position": 3,
+      "per_play_pp": {
+       "room": 1.2499999999999982,
+       "mcts": -4.166666666666666
+      },
+      "pooled_pp": -1.4583333333333337,
+      "pooled_ci95": [
+       -7.083333333333335,
+       3.9583333333333344
+      ],
+      "opponent_adjusted_pp": {
+       "point": 6.054532806097426,
+       "ci95": [
+        -0.3816603580843888,
+        11.143178812161167
+       ]
+      }
+     }
+    ],
+    "wald": {
+     "statistic": 8.460708084044606,
+     "df": 6,
+     "p": 0.20625514776956275
+    }
+   },
+   "setup_r2": {
+    "by_play": {
+     "mcts": {
+      "boards": 240,
+      "failed_folds": 0,
+      "heldout_ll_full": -1567.740437564554,
+      "heldout_ll_null": -1681.7387544378685,
+      "mcfadden_r2": 0.06778598434060534,
+      "seat_games": 2880
+     },
+     "room": {
+      "boards": 240,
+      "failed_folds": 0,
+      "heldout_ll_full": -1439.3025562701832,
+      "heldout_ll_null": -1552.0466954198976,
+      "mcfadden_r2": 0.07264223394980529,
+      "seat_games": 2880
+     }
+    },
+    "features": [
+     "pips_brick",
+     "pips_lumber",
+     "pips_wool",
+     "pips_grain",
+     "pips_ore",
+     "pips_gold",
+     "distinct_resources",
+     "duplicate_numbers",
+     "port_3to1",
+     "port_2to1_matching",
+     "sea_access",
+     "island_distance",
+     "island_reachable"
+    ],
+    "folds": 5
+   }
+  },
+  "f2-ns4p": {
+   "tag": "f2-ns4p",
+   "title": "F2 New Shores 4p, setup ingredient ablation (P = room)",
+   "games": 720,
+   "boards": 180,
+   "seat_games": 2880,
+   "luck": {
+    "games": 720,
+    "failed": 0,
+    "terms": [
+     "prod",
+     "block",
+     "seven_discard",
+     "seven_rob",
+     "steal",
+     "dev_vp",
+     "dev_knight",
+     "progress_draw",
+     "progress_vp",
+     "fog_cards",
+     "fog_pips",
+     "barbarian"
+    ],
+    "seat_r2": 0.1302196056166025,
+    "beta_mean": [
+     0.016181378423580948,
+     0.0023345008413598713,
+     0.016289927479658423,
+     0.02375452299857942,
+     0.08085563109050083,
+     -0.004550886040177853,
+     -0.014937434705736186,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0
+    ],
+    "variance_reduction": {
+     "beta_lin": 1.1110108643776997,
+     "beta_quad": 1.2886245778132668,
+     "last_first": 1.1521251491765114,
+     "theta_median": 1.097197235873049
+    }
+   },
+   "decided_games": 720,
+   "cells": [
+    {
+     "policy": "catan_engine.seafarers_base_sxp:sxpns_v1_myopic__room",
+     "S": "v1_myopic",
+     "P": "room",
+     "factors": [
+      "v1",
+      "myopic"
+     ],
+     "seat_games": 720,
+     "raw_win_rate": 0.18888888888888888,
+     "theta_logodds": -0.3286122017726535,
+     "theta_ci95": [
+      -0.48595949858758225,
+      -0.19188492182391859
+     ],
+     "model_share": 0.20172475054874744,
+     "metrics": {
+      "cities_built": 1.5972222222222223,
+      "decided": 720,
+      "final_vp": 9.320833333333333,
+      "first_new_island_turn": 65.20958083832335,
+      "first_ship_round": 11.696588868940754,
+      "gold_received": 0.7222222222222222,
+      "largest_army": 0.1875,
+      "longest_road": 0.24444444444444444,
+      "lumber_wool_pips": 6.726388888888889,
+      "new_island": 0.4638888888888889,
+      "ore_grain_pips": 9.359722222222222,
+      "port_trade_used": 0.38333333333333336,
+      "port_trades": 3.423611111111111,
+      "seat_games": 720,
+      "settlements_built": 2.8875,
+      "setup_port": 0.3138888888888889,
+      "ships_built": 3.5722222222222224,
+      "total_pips": 18.606944444444444,
+      "turns": 99.05416666666666,
+      "vp_round19": 6.959722222222222,
+      "win_rate": 0.18888888888888888
+     }
+    },
+    {
+     "policy": "catan_engine.seafarers_base_sxp:sxpns_v1_snake__room",
+     "S": "v1_snake",
+     "P": "room",
+     "factors": [
+      "v1",
+      "snake"
+     ],
+     "seat_games": 720,
+     "raw_win_rate": 0.2652777777777778,
+     "theta_logodds": 0.0898069673785358,
+     "theta_ci95": [
+      -0.03104699484398697,
+      0.20273416942813544
+     ],
+     "model_share": 0.26173524119282937,
+     "metrics": {
+      "cities_built": 1.8402777777777777,
+      "decided": 720,
+      "final_vp": 9.984722222222222,
+      "first_new_island_turn": 54.32051282051282,
+      "first_ship_round": 10.067508710801393,
+      "gold_received": 1.1027777777777779,
+      "largest_army": 0.20833333333333334,
+      "longest_road": 0.25,
+      "lumber_wool_pips": 6.536111111111111,
+      "new_island": 0.5416666666666666,
+      "ore_grain_pips": 9.58611111111111,
+      "port_trade_used": 0.3597222222222222,
+      "port_trades": 3.0055555555555555,
+      "seat_games": 720,
+      "settlements_built": 3.0861111111111112,
+      "setup_port": 0.3972222222222222,
+      "ships_built": 3.3402777777777777,
+      "total_pips": 18.758333333333333,
+      "turns": 99.05416666666666,
+      "vp_round19": 7.569444444444445,
+      "win_rate": 0.2652777777777778
+     }
+    },
+    {
+     "policy": "catan_engine.seafarers_base_sxp:sxpns_v2_myopic__room",
+     "S": "v2_myopic",
+     "P": "room",
+     "factors": [
+      "v2",
+      "myopic"
+     ],
+     "seat_games": 720,
+     "raw_win_rate": 0.23194444444444445,
+     "theta_logodds": -0.03708617779663301,
+     "theta_ci95": [
+      -0.16341404987017513,
+      0.08444970908961742
+     ],
+     "model_share": 0.23681448742985778,
+     "metrics": {
+      "cities_built": 1.7,
+      "decided": 720,
+      "final_vp": 9.48611111111111,
+      "first_new_island_turn": 67.04037267080746,
+      "first_ship_round": 12.390054744525548,
+      "gold_received": 0.8083333333333333,
+      "largest_army": 0.24722222222222223,
+      "longest_road": 0.2388888888888889,
+      "lumber_wool_pips": 7.156944444444444,
+      "new_island": 0.44722222222222224,
+      "ore_grain_pips": 8.697222222222223,
+      "port_trade_used": 0.38472222222222224,
+      "port_trades": 2.8180555555555555,
+      "seat_games": 720,
+      "settlements_built": 2.808333333333333,
+      "setup_port": 0.3,
+      "ships_built": 3.1777777777777776,
+      "total_pips": 18.45,
+      "turns": 99.05416666666666,
+      "vp_round19": 7.013888888888889,
+      "win_rate": 0.23194444444444445
+     }
+    },
+    {
+     "policy": "catan_engine.seafarers_base_sxp:sxpns_v2_snake__room",
+     "S": "v2_snake",
+     "P": "room",
+     "factors": [
+      "v2",
+      "snake"
+     ],
+     "seat_games": 720,
+     "raw_win_rate": 0.3138888888888889,
+     "theta_logodds": 0.27589141219075064,
+     "theta_ci95": [
+      0.16201134969188508,
+      0.3951596938982438
+     ],
+     "model_share": 0.2955592348126564,
+     "metrics": {
+      "cities_built": 2.015277777777778,
+      "decided": 720,
+      "final_vp": 10.365277777777777,
+      "first_new_island_turn": 63.347043701799485,
+      "first_ship_round": 11.14119170984456,
+      "gold_received": 0.9236111111111112,
+      "largest_army": 0.2652777777777778,
+      "longest_road": 0.25833333333333336,
+      "lumber_wool_pips": 6.983333333333333,
+      "new_island": 0.5402777777777777,
+      "ore_grain_pips": 9.386111111111111,
+      "port_trade_used": 0.4,
+      "port_trades": 3.2472222222222222,
+      "seat_games": 720,
+      "settlements_built": 3.1597222222222223,
+      "setup_port": 0.375,
+      "ships_built": 3.376388888888889,
+      "total_pips": 19.1875,
+      "turns": 99.05416666666666,
+      "vp_round19": 7.658333333333333,
+      "win_rate": 0.3138888888888889
+     }
+    }
+   ],
+   "factor_levels": {
+    "S": [
+     "v1",
+     "v2"
+    ],
+    "P": [
+     "myopic",
+     "snake"
+    ]
+   },
+   "main_effects": [
+    {
+     "factor": "S",
+     "a": "v1",
+     "b": "v2",
+     "raw_a": 0.22708333333333333,
+     "raw_b": 0.2729166666666667,
+     "elo_b_minus_a": {
+      "point": 41.48471821879118,
+      "ci95": [
+       15.364167395761362,
+       67.56313363685719
+      ]
+     },
+     "ame_pp_b_minus_a": {
+      "point": 4.20649332596319,
+      "ci95": [
+       1.6214037366954175,
+       6.570829371984101
+      ]
+     },
+     "simple": {
+      "myopic": {
+       "elo_b_minus_a": {
+        "point": 50.64325741759231,
+        "ci95": [
+         13.880350952039535,
+         91.20014551410951
+        ]
+       }
+      },
+      "snake": {
+       "elo_b_minus_a": {
+        "point": 32.32617901999004,
+        "ci95": [
+         1.4609185796445843,
+         63.055846893206414
+        ]
+       }
+      }
+     }
+    },
+    {
+     "factor": "P",
+     "a": "myopic",
+     "b": "snake",
+     "raw_a": 0.21041666666666667,
+     "raw_b": 0.2895833333333333,
+     "elo_b_minus_a": {
+      "point": 63.528315315160796,
+      "ci95": [
+       38.5340568370977,
+       91.44406309257066
+      ]
+     },
+     "ame_pp_b_minus_a": {
+      "point": 6.219109503187209,
+      "ci95": [
+       3.925359438388873,
+       8.548444832907458
+      ]
+     },
+     "simple": {
+      "v1": {
+       "elo_b_minus_a": {
+        "point": 72.68685451396193,
+        "ci95": [
+         36.06476807094006,
+         111.49134491669244
+        ]
+       }
+      },
+      "v2": {
+       "elo_b_minus_a": {
+        "point": 54.36977611635967,
+        "ci95": [
+         22.48138596628737,
+         86.67582243263554
+        ]
+       }
+      }
+     }
+    }
+   ],
+   "interactions": [
+    {
+     "S": [
+      "v1",
+      "v2"
+     ],
+     "P": [
+      "myopic",
+      "snake"
+     ],
+     "raw_pp": 0.5555555555555536,
+     "elo": {
+      "point": -18.317078397602263,
+      "ci95": [
+       -65.34847889945124,
+       28.094474670942997
+      ],
+      "se": 23.12703556223305
+     },
+     "logodds": {
+      "point": -0.10544157916380559,
+      "ci95": [
+       -0.3761760834092809,
+       0.16172479643203036
+      ],
+      "se": 0.1331299183268525
+     },
+     "model_pp": null,
+     "model_pp_ci95": null
+    }
+   ],
+   "variance_shares": {
+    "S": {
+     "decouple_debiased": 0.22914572135825392,
+     "sd_elo_debiased": 19.61467793165137,
+     "factorial": null,
+     "factorial_ci95": [
+      1.0,
+      1.0
+     ]
+    },
+    "P": {
+     "decouple_debiased": 0.5730893754340912,
+     "sd_elo_debiased": 31.01962075500192,
+     "factorial": null,
+     "factorial_ci95": [
+      0.0,
+      0.0
+     ]
+    },
+    "SxP": {
+     "decouple_debiased": 0.0,
+     "sd_elo_debiased": 0.0,
+     "factorial": null,
+     "factorial_ci95": [
+      0.0,
+      0.0
+     ]
+    },
+    "position": {
+     "decouple_debiased": 0.19776490320765486,
+     "sd_elo_debiased": 18.222162524461172,
+     "factorial": null,
+     "factorial_ci95": null
+    }
+   },
+   "pick_positions": {
+    "by_position": {
+     "0": {
+      "all": 0.3013888888888889,
+      "cells": {
+       "v1_myopic,room": {
+        "rate": 0.2611111111111111,
+        "n": 180
+       },
+       "v1_snake,room": {
+        "rate": 0.24444444444444444,
+        "n": 180
+       },
+       "v2_myopic,room": {
+        "rate": 0.29444444444444445,
+        "n": 180
+       },
+       "v2_snake,room": {
+        "rate": 0.40555555555555556,
+        "n": 180
+       }
+      }
+     },
+     "1": {
+      "all": 0.25416666666666665,
+      "cells": {
+       "v1_myopic,room": {
+        "rate": 0.17777777777777778,
+        "n": 180
+       },
+       "v1_snake,room": {
+        "rate": 0.3,
+        "n": 180
+       },
+       "v2_myopic,room": {
+        "rate": 0.24444444444444444,
+        "n": 180
+       },
+       "v2_snake,room": {
+        "rate": 0.29444444444444445,
+        "n": 180
+       }
+      }
+     },
+     "2": {
+      "all": 0.22777777777777777,
+      "cells": {
+       "v1_myopic,room": {
+        "rate": 0.13333333333333333,
+        "n": 180
+       },
+       "v1_snake,room": {
+        "rate": 0.2388888888888889,
+        "n": 180
+       },
+       "v2_myopic,room": {
+        "rate": 0.2111111111111111,
+        "n": 180
+       },
+       "v2_snake,room": {
+        "rate": 0.3277777777777778,
+        "n": 180
+       }
+      }
+     },
+     "3": {
+      "all": 0.21666666666666667,
+      "cells": {
+       "v1_myopic,room": {
+        "rate": 0.18333333333333332,
+        "n": 180
+       },
+       "v1_snake,room": {
+        "rate": 0.2777777777777778,
+        "n": 180
+       },
+       "v2_myopic,room": {
+        "rate": 0.17777777777777778,
+        "n": 180
+       },
+       "v2_snake,room": {
+        "rate": 0.22777777777777777,
+        "n": 180
+       }
+      }
+     }
+    },
+    "setup_gain": [
+     {
+      "a": "v1_myopic",
+      "b": "v1_snake",
+      "position": 0,
+      "per_play_pp": {
+       "room": -1.6666666666666692
+      },
+      "pooled_pp": -1.6666666666666692,
+      "pooled_ci95": [
+       -8.888888888888891,
+       6.111111111111112
+      ],
+      "opponent_adjusted_pp": null
+     },
+     {
+      "a": "v1_myopic",
+      "b": "v1_snake",
+      "position": 1,
+      "per_play_pp": {
+       "room": 12.22222222222222
+      },
+      "pooled_pp": 12.22222222222222,
+      "pooled_ci95": [
+       3.8749999999999982,
+       20.569444444444372
+      ],
+      "opponent_adjusted_pp": null
+     },
+     {
+      "a": "v1_myopic",
+      "b": "v1_snake",
+      "position": 2,
+      "per_play_pp": {
+       "room": 10.555555555555557
+      },
+      "pooled_pp": 10.555555555555557,
+      "pooled_ci95": [
+       2.7638888888888884,
+       18.88888888888889
+      ],
+      "opponent_adjusted_pp": null
+     },
+     {
+      "a": "v1_myopic",
+      "b": "v1_snake",
+      "position": 3,
+      "per_play_pp": {
+       "room": 9.444444444444446
+      },
+      "pooled_pp": 9.444444444444446,
+      "pooled_ci95": [
+       1.1111111111111098,
+       17.77777777777778
+      ],
+      "opponent_adjusted_pp": null
+     },
+     {
+      "a": "v1_myopic",
+      "b": "v2_myopic",
+      "position": 0,
+      "per_play_pp": {
+       "room": 3.3333333333333326
+      },
+      "pooled_pp": 3.3333333333333326,
+      "pooled_ci95": [
+       -6.111111111111109,
+       12.222222222222223
+      ],
+      "opponent_adjusted_pp": null
+     },
+     {
+      "a": "v1_myopic",
+      "b": "v2_myopic",
+      "position": 1,
+      "per_play_pp": {
+       "room": 6.666666666666665
+      },
+      "pooled_pp": 6.666666666666665,
+      "pooled_ci95": [
+       -0.5555555555555564,
+       15.0
+      ],
+      "opponent_adjusted_pp": null
+     },
+     {
+      "a": "v1_myopic",
+      "b": "v2_myopic",
+      "position": 2,
+      "per_play_pp": {
+       "room": 7.777777777777778
+      },
+      "pooled_pp": 7.777777777777778,
+      "pooled_ci95": [
+       0.5555555555555536,
+       15.000000000000002
+      ],
+      "opponent_adjusted_pp": null
+     },
+     {
+      "a": "v1_myopic",
+      "b": "v2_myopic",
+      "position": 3,
+      "per_play_pp": {
+       "room": -0.5555555555555536
+      },
+      "pooled_pp": -0.5555555555555536,
+      "pooled_ci95": [
+       -7.777777777777778,
+       7.222222222222221
+      ],
+      "opponent_adjusted_pp": null
+     },
+     {
+      "a": "v1_myopic",
+      "b": "v2_snake",
+      "position": 0,
+      "per_play_pp": {
+       "room": 14.444444444444443
+      },
+      "pooled_pp": 14.444444444444443,
+      "pooled_ci95": [
+       4.999999999999999,
+       23.333333333333336
+      ],
+      "opponent_adjusted_pp": null
+     },
+     {
+      "a": "v1_myopic",
+      "b": "v2_snake",
+      "position": 1,
+      "per_play_pp": {
+       "room": 11.666666666666666
+      },
+      "pooled_pp": 11.666666666666666,
+      "pooled_ci95": [
+       2.2222222222222228,
+       20.569444444444372
+      ],
+      "opponent_adjusted_pp": null
+     },
+     {
+      "a": "v1_myopic",
+      "b": "v2_snake",
+      "position": 2,
+      "per_play_pp": {
+       "room": 19.444444444444446
+      },
+      "pooled_pp": 19.444444444444446,
+      "pooled_ci95": [
+       10.555555555555554,
+       27.77777777777778
+      ],
+      "opponent_adjusted_pp": null
+     },
+     {
+      "a": "v1_myopic",
+      "b": "v2_snake",
+      "position": 3,
+      "per_play_pp": {
+       "room": 4.4444444444444455
+      },
+      "pooled_pp": 4.4444444444444455,
+      "pooled_ci95": [
+       -3.3333333333333326,
+       11.666666666666666
+      ],
+      "opponent_adjusted_pp": null
+     },
+     {
+      "a": "v1_snake",
+      "b": "v2_myopic",
+      "position": 0,
+      "per_play_pp": {
+       "room": 5.000000000000002
+      },
+      "pooled_pp": 5.000000000000002,
+      "pooled_ci95": [
+       -4.4444444444444455,
+       13.88888888888889
+      ],
+      "opponent_adjusted_pp": null
+     },
+     {
+      "a": "v1_snake",
+      "b": "v2_myopic",
+      "position": 1,
+      "per_play_pp": {
+       "room": -5.555555555555555
+      },
+      "pooled_pp": -5.555555555555555,
+      "pooled_ci95": [
+       -14.444444444444443,
+       3.888888888888886
+      ],
+      "opponent_adjusted_pp": null
+     },
+     {
+      "a": "v1_snake",
+      "b": "v2_myopic",
+      "position": 2,
+      "per_play_pp": {
+       "room": -2.777777777777779
+      },
+      "pooled_pp": -2.777777777777779,
+      "pooled_ci95": [
+       -11.111111111111112,
+       5.555555555555555
+      ],
+      "opponent_adjusted_pp": null
+     },
+     {
+      "a": "v1_snake",
+      "b": "v2_myopic",
+      "position": 3,
+      "per_play_pp": {
+       "room": -10.0
+      },
+      "pooled_pp": -10.0,
+      "pooled_ci95": [
+       -18.333333333333336,
+       -1.6666666666666663
+      ],
+      "opponent_adjusted_pp": null
+     },
+     {
+      "a": "v1_snake",
+      "b": "v2_snake",
+      "position": 0,
+      "per_play_pp": {
+       "room": 16.11111111111111
+      },
+      "pooled_pp": 16.11111111111111,
+      "pooled_ci95": [
+       7.208333333333331,
+       25.0
+      ],
+      "opponent_adjusted_pp": null
+     },
+     {
+      "a": "v1_snake",
+      "b": "v2_snake",
+      "position": 1,
+      "per_play_pp": {
+       "room": -0.5555555555555536
+      },
+      "pooled_pp": -0.5555555555555536,
+      "pooled_ci95": [
+       -9.999999999999998,
+       8.888888888888888
+      ],
+      "opponent_adjusted_pp": null
+     },
+     {
+      "a": "v1_snake",
+      "b": "v2_snake",
+      "position": 2,
+      "per_play_pp": {
+       "room": 8.888888888888888
+      },
+      "pooled_pp": 8.888888888888888,
+      "pooled_ci95": [
+       0.0,
+       17.22222222222222
+      ],
+      "opponent_adjusted_pp": null
+     },
+     {
+      "a": "v1_snake",
+      "b": "v2_snake",
+      "position": 3,
+      "per_play_pp": {
+       "room": -5.000000000000002
+      },
+      "pooled_pp": -5.000000000000002,
+      "pooled_ci95": [
+       -13.88888888888889,
+       3.3333333333333326
+      ],
+      "opponent_adjusted_pp": null
+     },
+     {
+      "a": "v2_myopic",
+      "b": "v2_snake",
+      "position": 0,
+      "per_play_pp": {
+       "room": 11.11111111111111
+      },
+      "pooled_pp": 11.11111111111111,
+      "pooled_ci95": [
+       1.1111111111111127,
+       21.11111111111111
+      ],
+      "opponent_adjusted_pp": null
+     },
+     {
+      "a": "v2_myopic",
+      "b": "v2_snake",
+      "position": 1,
+      "per_play_pp": {
+       "room": 5.000000000000002
+      },
+      "pooled_pp": 5.000000000000002,
+      "pooled_ci95": [
+       -3.888888888888886,
+       12.77777777777778
+      ],
+      "opponent_adjusted_pp": null
+     },
+     {
+      "a": "v2_myopic",
+      "b": "v2_snake",
+      "position": 2,
+      "per_play_pp": {
+       "room": 11.666666666666666
+      },
+      "pooled_pp": 11.666666666666666,
+      "pooled_ci95": [
+       1.6666666666666692,
+       20.555555555555557
+      ],
+      "opponent_adjusted_pp": null
+     },
+     {
+      "a": "v2_myopic",
+      "b": "v2_snake",
+      "position": 3,
+      "per_play_pp": {
+       "room": 4.999999999999999
+      },
+      "pooled_pp": 4.999999999999999,
+      "pooled_ci95": [
+       -2.777777777777779,
+       12.222222222222223
+      ],
+      "opponent_adjusted_pp": null
+     }
+    ],
+    "wald": {
+     "statistic": 9.23331887604893,
+     "df": 3,
+     "p": 0.026344364974605298
+    }
+   },
+   "setup_r2": {
+    "by_play": {
+     "room": {
+      "boards": 180,
+      "failed_folds": 0,
+      "heldout_ll_full": -1573.7692433770326,
+      "heldout_ll_null": -1619.525216502168,
+      "mcfadden_r2": 0.02825270805227631,
+      "seat_games": 2880
+     }
+    },
+    "features": [
+     "pips_brick",
+     "pips_lumber",
+     "pips_wool",
+     "pips_grain",
+     "pips_ore",
+     "pips_gold",
+     "distinct_resources",
+     "duplicate_numbers",
+     "port_3to1",
+     "port_2to1_matching",
+     "sea_access",
+     "island_distance",
+     "island_reachable"
+    ],
+    "folds": 5
+   }
+  },
+  "f3-base4p": {
+   "tag": "f3-base4p",
+   "title": "F3 Base 4p, S x P",
+   "games": 1440,
+   "boards": 240,
+   "seat_games": 5760,
+   "luck": {
+    "games": 1440,
+    "failed": 0,
+    "terms": [
+     "prod",
+     "block",
+     "seven_discard",
+     "seven_rob",
+     "steal",
+     "dev_vp",
+     "dev_knight",
+     "progress_draw",
+     "progress_vp",
+     "fog_cards",
+     "fog_pips",
+     "barbarian"
+    ],
+    "seat_r2": 0.18123782051029025,
+    "beta_mean": [
+     0.02276841599306257,
+     0.003494554590127778,
+     0.017454475504054563,
+     0.026377490810689186,
+     0.020655271508384903,
+     0.03547568423294214,
+     -0.034815077237201855,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0
+    ],
+    "variance_reduction": {
+     "beta_lin": 1.3034495531493713,
+     "beta_quad": 1.2867076752631512,
+     "last_first": 1.2929765540461589,
+     "theta_median": 1.1878394653882476
+    }
+   },
+   "decided_games": 1440,
+   "cells": [
+    {
+     "policy": "catan_engine.seafarers_base_sxp:sxpbase_v1_myopic__tuned",
+     "S": "v1_myopic",
+     "P": "tuned",
+     "factors": [
+      "v1_myopic",
+      "tuned"
+     ],
+     "seat_games": 960,
+     "raw_win_rate": 0.29270833333333335,
+     "theta_logodds": 0.1947767294201489,
+     "theta_ci95": [
+      0.08276701417790376,
+      0.3049981567938764
+     ],
+     "model_share": 0.28333507437342964,
+     "metrics": {
+      "cities_built": 1.3416666666666666,
+      "decided": 960,
+      "final_vp": 7.252083333333333,
+      "first_new_island_turn": null,
+      "first_ship_round": null,
+      "gold_received": 0.0,
+      "largest_army": 0.3729166666666667,
+      "longest_road": 0.20416666666666666,
+      "lumber_wool_pips": 7.742708333333334,
+      "new_island": null,
+      "ore_grain_pips": 8.566666666666666,
+      "port_trade_used": 0.365625,
+      "port_trades": 1.909375,
+      "seat_games": 960,
+      "settlements_built": 1.6197916666666667,
+      "setup_port": 0.23645833333333333,
+      "ships_built": 0.0,
+      "total_pips": 19.7625,
+      "turns": 80.80729166666667,
+      "vp_round19": 6.459375,
+      "win_rate": 0.29270833333333335
+     }
+    },
+    {
+     "policy": "catan_engine.seafarers_base_sxp:sxpbase_v1_myopic__mcts",
+     "S": "v1_myopic",
+     "P": "mcts",
+     "factors": [
+      "v1_myopic",
+      "mcts"
+     ],
+     "seat_games": 960,
+     "raw_win_rate": 0.2375,
+     "theta_logodds": -0.022670335378000808,
+     "theta_ci95": [
+      -0.1199227494956409,
+      0.07433469837692175
+     ],
+     "model_share": 0.23838660254062624,
+     "metrics": {
+      "cities_built": 1.4041666666666666,
+      "decided": 960,
+      "final_vp": 6.892708333333333,
+      "first_new_island_turn": null,
+      "first_ship_round": null,
+      "gold_received": 0.0,
+      "largest_army": 0.10729166666666666,
+      "longest_road": 0.3072916666666667,
+      "lumber_wool_pips": 7.722916666666666,
+      "new_island": null,
+      "ore_grain_pips": 8.46875,
+      "port_trade_used": 0.30625,
+      "port_trades": 1.4166666666666667,
+      "seat_games": 960,
+      "settlements_built": 2.019791666666667,
+      "setup_port": 0.234375,
+      "ships_built": 0.0,
+      "total_pips": 19.665625,
+      "turns": 80.12395833333333,
+      "vp_round19": 6.151041666666667,
+      "win_rate": 0.2375
+     }
+    },
+    {
+     "policy": "catan_engine.seafarers_base_sxp:sxpbase_v1_myopic__classic",
+     "S": "v1_myopic",
+     "P": "classic",
+     "factors": [
+      "v1_myopic",
+      "classic"
+     ],
+     "seat_games": 960,
+     "raw_win_rate": 0.17708333333333334,
+     "theta_logodds": -0.3731354741412698,
+     "theta_ci95": [
+      -0.5058240443113328,
+      -0.25416942915996726
+     ],
+     "model_share": 0.1895120118727615,
+     "metrics": {
+      "cities_built": 1.1114583333333334,
+      "decided": 960,
+      "final_vp": 6.478125,
+      "first_new_island_turn": null,
+      "first_ship_round": null,
+      "gold_received": 0.0,
+      "largest_army": 0.17708333333333334,
+      "longest_road": 0.234375,
+      "lumber_wool_pips": 7.838541666666667,
+      "new_island": null,
+      "ore_grain_pips": 8.339583333333334,
+      "port_trade_used": 0.31354166666666666,
+      "port_trades": 2.002083333333333,
+      "seat_games": 960,
+      "settlements_built": 1.75,
+      "setup_port": 0.23125,
+      "ships_built": 0.0,
+      "total_pips": 19.744791666666668,
+      "turns": 79.865625,
+      "vp_round19": 5.8,
+      "win_rate": 0.17708333333333334
+     }
+    },
+    {
+     "policy": "catan_engine.seafarers_base_sxp:sxpbase_v1_snake__tuned",
+     "S": "v1_snake",
+     "P": "tuned",
+     "factors": [
+      "v1_snake",
+      "tuned"
+     ],
+     "seat_games": 960,
+     "raw_win_rate": 0.35208333333333336,
+     "theta_logodds": 0.39179156528745146,
+     "theta_ci95": [
+      0.2908823197065045,
+      0.4966594274151497
+     ],
+     "model_share": 0.3274554213393772,
+     "metrics": {
+      "cities_built": 1.503125,
+      "decided": 960,
+      "final_vp": 7.623958333333333,
+      "first_new_island_turn": null,
+      "first_ship_round": null,
+      "gold_received": 0.0,
+      "largest_army": 0.359375,
+      "longest_road": 0.22708333333333333,
+      "lumber_wool_pips": 7.709375,
+      "new_island": null,
+      "ore_grain_pips": 8.784375,
+      "port_trade_used": 0.3875,
+      "port_trades": 2.0375,
+      "seat_games": 960,
+      "settlements_built": 1.8,
+      "setup_port": 0.25,
+      "ships_built": 0.0,
+      "total_pips": 19.955208333333335,
+      "turns": 79.221875,
+      "vp_round19": 6.839583333333334,
+      "win_rate": 0.35208333333333336
+     }
+    },
+    {
+     "policy": "catan_engine.seafarers_base_sxp:sxpbase_v1_snake__mcts",
+     "S": "v1_snake",
+     "P": "mcts",
+     "factors": [
+      "v1_snake",
+      "mcts"
+     ],
+     "seat_games": 960,
+     "raw_win_rate": 0.225,
+     "theta_logodds": -0.04381112295780187,
+     "theta_ci95": [
+      -0.14577995004837702,
+      0.0559951061074292
+     ],
+     "model_share": 0.23244727866652057,
+     "metrics": {
+      "cities_built": 1.371875,
+      "decided": 960,
+      "final_vp": 6.896875,
+      "first_new_island_turn": null,
+      "first_ship_round": null,
+      "gold_received": 0.0,
+      "largest_army": 0.1375,
+      "longest_road": 0.30625,
+      "lumber_wool_pips": 7.75625,
+      "new_island": null,
+      "ore_grain_pips": 8.542708333333334,
+      "port_trade_used": 0.2989583333333333,
+      "port_trades": 1.3770833333333334,
+      "seat_games": 960,
+      "settlements_built": 1.9625,
+      "setup_port": 0.24895833333333334,
+      "ships_built": 0.0,
+      "total_pips": 19.770833333333332,
+      "turns": 79.08333333333333,
+      "vp_round19": 6.203125,
+      "win_rate": 0.225
+     }
+    },
+    {
+     "policy": "catan_engine.seafarers_base_sxp:sxpbase_v1_snake__classic",
+     "S": "v1_snake",
+     "P": "classic",
+     "factors": [
+      "v1_snake",
+      "classic"
+     ],
+     "seat_games": 960,
+     "raw_win_rate": 0.215625,
+     "theta_logodds": -0.1469513622305279,
+     "theta_ci95": [
+      -0.25928161711397935,
+      -0.038414591964619146
+     ],
+     "model_share": 0.22093368594764923,
+     "metrics": {
+      "cities_built": 1.171875,
+      "decided": 960,
+      "final_vp": 6.5625,
+      "first_new_island_turn": null,
+      "first_ship_round": null,
+      "gold_received": 0.0,
+      "largest_army": 0.1875,
+      "longest_road": 0.20416666666666666,
+      "lumber_wool_pips": 7.688541666666667,
+      "new_island": null,
+      "ore_grain_pips": 8.617708333333333,
+      "port_trade_used": 0.3177083333333333,
+      "port_trades": 1.98125,
+      "seat_games": 960,
+      "settlements_built": 1.815625,
+      "setup_port": 0.24375,
+      "ships_built": 0.0,
+      "total_pips": 19.775,
+      "turns": 80.41041666666666,
+      "vp_round19": 5.757291666666666,
+      "win_rate": 0.215625
+     }
+    }
+   ],
+   "factor_levels": {
+    "S": [
+     "v1_myopic",
+     "v1_snake"
+    ],
+    "P": [
+     "tuned",
+     "mcts",
+     "classic"
+    ]
+   },
+   "main_effects": [
+    {
+     "factor": "S",
+     "a": "v1_myopic",
+     "b": "v1_snake",
+     "raw_a": 0.23576388888888888,
+     "raw_b": 0.2642361111111111,
+     "elo_b_minus_a": {
+      "point": 23.281552050436098,
+      "ci95": [
+       5.514431013842887,
+       41.38939558469664
+      ]
+     },
+     "ame_pp_b_minus_a": {
+      "point": 2.427884707627437,
+      "ci95": [
+       0.5904574105848327,
+       4.197454455321037
+      ]
+     },
+     "simple": {
+      "tuned": {
+       "elo_b_minus_a": {
+        "point": 34.224982428097746,
+        "ci95": [
+         5.735576962181625,
+         64.06852522442077
+        ]
+       }
+      },
+      "mcts": {
+       "elo_b_minus_a": {
+        "point": -3.6725309555985612,
+        "ci95": [
+         -30.472296578609058,
+         22.922125267329204
+        ]
+       }
+      },
+      "classic": {
+       "elo_b_minus_a": {
+        "point": 39.292204678809114,
+        "ci95": [
+         8.79752155583426,
+         71.74643160444897
+        ]
+       }
+      }
+     }
+    },
+    {
+     "factor": "P",
+     "a": "tuned",
+     "b": "mcts",
+     "raw_a": 0.3223958333333333,
+     "raw_b": 0.23125,
+     "elo_b_minus_a": {
+      "point": -56.723180831006246,
+      "ci95": [
+       -76.09996759272957,
+       -38.211722192193015
+      ]
+     },
+     "ame_pp_b_minus_a": {
+      "point": -6.602773017665814,
+      "ci95": [
+       -9.061704696761568,
+       -4.345803861887273
+      ]
+     },
+     "simple": {
+      "v1_myopic": {
+       "elo_b_minus_a": {
+        "point": -37.7744241391581,
+        "ci95": [
+         -63.10004568061171,
+         -11.191421762773151
+        ]
+       }
+      },
+      "v1_snake": {
+       "elo_b_minus_a": {
+        "point": -75.6719375228544,
+        "ci95": [
+         -101.87119749729948,
+         -50.76055562799334
+        ]
+       }
+      }
+     }
+    },
+    {
+     "factor": "P",
+     "a": "tuned",
+     "b": "classic",
+     "raw_a": 0.3223958333333333,
+     "raw_b": 0.19635416666666666,
+     "elo_b_minus_a": {
+      "point": -96.12284335954047,
+      "ci95": [
+       -119.3527404112225,
+       -74.45669232062518
+      ]
+     },
+     "ame_pp_b_minus_a": {
+      "point": -11.695907959942787,
+      "ci95": [
+       -14.853747753458743,
+       -8.84956957077166
+      ]
+     },
+     "simple": {
+      "v1_myopic": {
+       "elo_b_minus_a": {
+        "point": -98.65645448489617,
+        "ci95": [
+         -132.20403612388105,
+         -66.22780605366736
+        ]
+       }
+      },
+      "v1_snake": {
+       "elo_b_minus_a": {
+        "point": -93.58923223418479,
+        "ci95": [
+         -122.90855403589228,
+         -65.06984898676725
+        ]
+       }
+      }
+     }
+    },
+    {
+     "factor": "P",
+     "a": "mcts",
+     "b": "classic",
+     "raw_a": 0.23125,
+     "raw_b": 0.19635416666666666,
+     "elo_b_minus_a": {
+      "point": -39.39966252853422,
+      "ci95": [
+       -60.288997008371645,
+       -19.190516155602204
+      ]
+     },
+     "ame_pp_b_minus_a": {
+      "point": -4.4877901517938135,
+      "ci95": [
+       -7.048128264633152,
+       -2.127906602660494
+      ]
+     },
+     "simple": {
+      "v1_myopic": {
+       "elo_b_minus_a": {
+        "point": -60.882030345738066,
+        "ci95": [
+         -90.22243768538176,
+         -33.02080436204093
+        ]
+       }
+      },
+      "v1_snake": {
+       "elo_b_minus_a": {
+        "point": -17.917294711330392,
+        "ci95": [
+         -46.00078554584714,
+         10.132327094097981
+        ]
+       }
+      }
+     }
+    }
+   ],
+   "interactions": [
+    {
+     "S": [
+      "v1_myopic",
+      "v1_snake"
+     ],
+     "P": [
+      "tuned",
+      "mcts"
+     ],
+     "raw_pp": -7.187499999999999,
+     "elo": {
+      "point": -37.89751338369631,
+      "ci95": [
+       -73.82483510698232,
+       -2.322682030298607
+      ],
+      "se": 18.447649772291822
+     },
+     "logodds": {
+      "point": -0.21815562344710362,
+      "ci95": [
+       -0.4249699120252024,
+       -0.013370432546826792
+      ],
+      "se": 0.10619320841613537
+     },
+     "model_pp": -5.005967084005325,
+     "model_pp_ci95": [
+      -9.730486443110761,
+      -0.35982470759254287
+     ]
+    },
+    {
+     "S": [
+      "v1_myopic",
+      "v1_snake"
+     ],
+     "P": [
+      "tuned",
+      "classic"
+     ],
+     "raw_pp": -2.0833333333333344,
+     "elo": {
+      "point": 5.067222250711367,
+      "ci95": [
+       -37.292969966379076,
+       47.39854572801589
+      ],
+      "se": 21.799535169146704
+     },
+     "logodds": {
+      "point": 0.02916927604343933,
+      "ci95": [
+       -0.21467559179514778,
+       0.27284796205731493
+      ],
+      "se": 0.1254882117866916
+     },
+     "model_pp": -1.269867289105986,
+     "model_pp_ci95": [
+      -6.198464587889165,
+      3.778118237346338
+     ]
+    },
+    {
+     "S": [
+      "v1_myopic",
+      "v1_snake"
+     ],
+     "P": [
+      "mcts",
+      "classic"
+     ],
+     "raw_pp": 5.104166666666665,
+     "elo": {
+      "point": 42.964735634407674,
+      "ci95": [
+       2.757802565389726,
+       84.56616290440174
+      ],
+      "se": 20.52457225156749
+     },
+     "logodds": {
+      "point": 0.24732489949054295,
+      "ci95": [
+       0.0158751876912178,
+       0.48680196518845376
+      ],
+      "se": 0.11814893526634634
+     },
+     "model_pp": 3.736099794899339,
+     "model_pp_ci95": [
+      -0.8310335278503757,
+      8.091937464191133
+     ]
+    }
+   ],
+   "variance_shares": {
+    "S": {
+     "decouple_debiased": 0.05675768098024714,
+     "sd_elo_debiased": 10.644176739199864,
+     "factorial": 0.06743962797265932,
+     "factorial_ci95": [
+      0.0006403621752257073,
+      0.22579830432395162
+     ]
+    },
+    "P": {
+     "decouple_debiased": 0.7614271425072212,
+     "sd_elo_debiased": 38.98647167643593,
+     "factorial": 0.878096059885744,
+     "factorial_ci95": [
+      0.6812113476415651,
+      0.9671193009165504
+     ]
+    },
+    "SxP": {
+     "decouple_debiased": 0.028819964006570244,
+     "sd_elo_debiased": 7.58484085440285,
+     "factorial": 0.05446431214159676,
+     "factorial_ci95": [
+      0.006363322176094793,
+      0.2033089461916231
+     ]
+    },
+    "position": {
+     "decouple_debiased": 0.1529952125059613,
+     "sd_elo_debiased": 17.475864807637592,
+     "factorial": null,
+     "factorial_ci95": null
+    }
+   },
+   "pick_positions": {
+    "by_position": {
+     "0": {
+      "all": 0.30069444444444443,
+      "cells": {
+       "v1_myopic,tuned": {
+        "rate": 0.36666666666666664,
+        "n": 240
+       },
+       "v1_myopic,mcts": {
+        "rate": 0.2791666666666667,
+        "n": 240
+       },
+       "v1_myopic,classic": {
+        "rate": 0.22083333333333333,
+        "n": 240
+       },
+       "v1_snake,tuned": {
+        "rate": 0.37083333333333335,
+        "n": 240
+       },
+       "v1_snake,mcts": {
+        "rate": 0.275,
+        "n": 240
+       },
+       "v1_snake,classic": {
+        "rate": 0.2916666666666667,
+        "n": 240
+       }
+      }
+     },
+     "1": {
+      "all": 0.2548611111111111,
+      "cells": {
+       "v1_myopic,tuned": {
+        "rate": 0.32916666666666666,
+        "n": 240
+       },
+       "v1_myopic,mcts": {
+        "rate": 0.19583333333333333,
+        "n": 240
+       },
+       "v1_myopic,classic": {
+        "rate": 0.1875,
+        "n": 240
+       },
+       "v1_snake,tuned": {
+        "rate": 0.39166666666666666,
+        "n": 240
+       },
+       "v1_snake,mcts": {
+        "rate": 0.23333333333333334,
+        "n": 240
+       },
+       "v1_snake,classic": {
+        "rate": 0.19166666666666668,
+        "n": 240
+       }
+      }
+     },
+     "2": {
+      "all": 0.23333333333333334,
+      "cells": {
+       "v1_myopic,tuned": {
+        "rate": 0.2791666666666667,
+        "n": 240
+       },
+       "v1_myopic,mcts": {
+        "rate": 0.22083333333333333,
+        "n": 240
+       },
+       "v1_myopic,classic": {
+        "rate": 0.14166666666666666,
+        "n": 240
+       },
+       "v1_snake,tuned": {
+        "rate": 0.35,
+        "n": 240
+       },
+       "v1_snake,mcts": {
+        "rate": 0.20833333333333334,
+        "n": 240
+       },
+       "v1_snake,classic": {
+        "rate": 0.2,
+        "n": 240
+       }
+      }
+     },
+     "3": {
+      "all": 0.2111111111111111,
+      "cells": {
+       "v1_myopic,tuned": {
+        "rate": 0.19583333333333333,
+        "n": 240
+       },
+       "v1_myopic,mcts": {
+        "rate": 0.25416666666666665,
+        "n": 240
+       },
+       "v1_myopic,classic": {
+        "rate": 0.15833333333333333,
+        "n": 240
+       },
+       "v1_snake,tuned": {
+        "rate": 0.29583333333333334,
+        "n": 240
+       },
+       "v1_snake,mcts": {
+        "rate": 0.18333333333333332,
+        "n": 240
+       },
+       "v1_snake,classic": {
+        "rate": 0.17916666666666667,
+        "n": 240
+       }
+      }
+     }
+    },
+    "setup_gain": [
+     {
+      "a": "v1_myopic",
+      "b": "v1_snake",
+      "position": 0,
+      "per_play_pp": {
+       "tuned": 0.41666666666667074,
+       "mcts": -0.4166666666666652,
+       "classic": 7.083333333333336
+      },
+      "pooled_pp": 2.361111111111114,
+      "pooled_ci95": [
+       -2.777777777777775,
+       7.781249999999982
+      ],
+      "opponent_adjusted_pp": {
+       "point": 0.038193705898689756,
+       "ci95": [
+        -6.248331282218653,
+        5.50497499333999
+       ]
+      }
+     },
+     {
+      "a": "v1_myopic",
+      "b": "v1_snake",
+      "position": 1,
+      "per_play_pp": {
+       "tuned": 6.25,
+       "mcts": 3.7500000000000004,
+       "classic": 0.41666666666666796
+      },
+      "pooled_pp": 3.472222222222223,
+      "pooled_ci95": [
+       -0.9722222222222215,
+       8.055555555555555
+      ],
+      "opponent_adjusted_pp": {
+       "point": 2.823264768938491,
+       "ci95": [
+        -1.7953317769550237,
+        6.801011559204068
+       ]
+      }
+     },
+     {
+      "a": "v1_myopic",
+      "b": "v1_snake",
+      "position": 2,
+      "per_play_pp": {
+       "tuned": 7.08333333333333,
+       "mcts": -1.2499999999999982,
+       "classic": 5.833333333333335
+      },
+      "pooled_pp": 3.888888888888889,
+      "pooled_ci95": [
+       -0.4166666666666652,
+       8.059027777777759
+      ],
+      "opponent_adjusted_pp": {
+       "point": 4.591038832599192,
+       "ci95": [
+        -0.11888866446001904,
+        8.681529363246238
+       ]
+      }
+     },
+     {
+      "a": "v1_myopic",
+      "b": "v1_snake",
+      "position": 3,
+      "per_play_pp": {
+       "tuned": 10.0,
+       "mcts": -7.083333333333333,
+       "classic": 2.0833333333333344
+      },
+      "pooled_pp": 1.6666666666666674,
+      "pooled_ci95": [
+       -2.36111111111111,
+       5.694444444444444
+      ],
+      "opponent_adjusted_pp": {
+       "point": 2.479170686057766,
+       "ci95": [
+        -2.7705130602308525,
+        7.234098768570208
+       ]
+      }
+     }
+    ],
+    "wald": {
+     "statistic": 1.5284047727303072,
+     "df": 3,
+     "p": 0.6757302103771807
+    }
+   },
+   "setup_r2": {
+    "by_play": {
+     "classic": {
+      "boards": 240,
+      "failed_folds": 0,
+      "heldout_ll_full": -922.6294502407872,
+      "heldout_ll_null": -951.3649679455419,
+      "mcfadden_r2": 0.03020451527325907,
+      "seat_games": 1920
+     },
+     "mcts": {
+      "boards": 240,
+      "failed_folds": 0,
+      "heldout_ll_full": -1023.8896461278963,
+      "heldout_ll_null": -1038.5356249547688,
+      "mcfadden_r2": 0.014102529056247204,
+      "seat_games": 1920
+     },
+     "tuned": {
+      "boards": 240,
+      "failed_folds": 0,
+      "heldout_ll_full": -1188.2285310683526,
+      "heldout_ll_null": -1207.3359079869547,
+      "mcfadden_r2": 0.015826065299806014,
+      "seat_games": 1920
+     }
+    },
+    "features": [
+     "pips_brick",
+     "pips_lumber",
+     "pips_wool",
+     "pips_grain",
+     "pips_ore",
+     "pips_gold",
+     "distinct_resources",
+     "duplicate_numbers",
+     "port_3to1",
+     "port_2to1_matching",
+     "sea_access",
+     "island_distance",
+     "island_reachable"
+    ],
+    "folds": 5
+   }
+  }
+ }
+}
