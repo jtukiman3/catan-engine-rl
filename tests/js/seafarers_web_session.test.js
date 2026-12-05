@@ -613,10 +613,9 @@ function tradesStatsAndLogStayClearAndAccurate() {
   assert.match(panel.innerHTML,/You give<\/span><span class="trade-chips"><span class="trade-chip material-grain" title="1 /);
   assert.match(panel.innerHTML,/You receive<\/span><span class="trade-chips"><span class="trade-chip material-wool" title="2 /);
   assert.ok(!panel.innerHTML.includes('<img src=x'));
+  assert.match(panel.innerHTML,/id="tradeAccept"/);assert.match(panel.innerHTML,/id="tradeDecline"/);
   h.actions.renderActions(c.view.game);
-  h.elements.get("actionTray").buttons.find(b=>b.dataset.type==="accept_trade").onclick();
-  assert.deepEqual(h.result().confirmed,{type:"accept_trade",id:7});
-  assert.equal(h.result().submitted,null,"accepting first reviews the terms");
+  assert.equal(h.elements.get("actionTray").innerHTML,"","the trade card is the only place to answer");
   assert.match(h.actions.actionDetail({type:"accept_trade"}),/You give 1 GRAIN; you receive 2 WOOL/);
   c.view.game.you.id=1;
   c.renderTradeOffer(c.view.game);
@@ -625,7 +624,7 @@ function tradesStatsAndLogStayClearAndAccurate() {
   c.renderTradeOffer(c.view.game);
   assert.match(panel.innerHTML,/don’t have the requested cards/);
   c.view.game.pending_trade.to="all";c.view.game.acting_players=[0,2];
-  c.renderTradeOffer(c.view.game);assert.match(panel.innerHTML,/Everyone/);assert.match(panel.innerHTML,/You give<\/span><span class="trade-chips"><span class="trade-chip material-grain" title="1 /);
+  c.renderTradeOffer(c.view.game);assert.match(panel.innerHTML,/everyone/);assert.match(panel.innerHTML,/You give<\/span><span class="trade-chips"><span class="trade-chip material-grain" title="1 /);
   c.view.game.legal_actions=[];c.view.game.acting_players=[2];
   c.renderTradeOffer(c.view.game);assert.match(panel.innerHTML,/You declined/);assert.match(panel.innerHTML,/Waiting for Player 3/);
   c.view.game.pending_trade=null;c.renderTradeOffer(c.view.game);
@@ -901,6 +900,8 @@ function awardCardPopupsAndBotCuesRespectPrivacyAndCheckpoints() {
   assert.equal(notices.length,2);assert.match(notices[0].title,/Alchemist/);assert.match(notices[0].body,/3 \+ 4/);
   assert.match(notices[1].title,/gains Longest Road/);assert.match(notices[1].body,/taken from Host/);
   assert.equal(c.eventNotifications([{cue:{type:"buy_development"}},{cue:{type:"choose_progress"}}],seats).length,0,"private draws have no card reveal popup");
+  const mine=c.eventNotifications(events,seats,1);
+  assert.equal(mine.length,1,"your own card play is not announced back to you");assert.equal(mine[0].title,"You gain Longest Road");
   const previous={room:"ROOM",revision:1},next={room:"ROOM",revision:3,seats,events,game:{},bot_animation:false};
   c.processGameEvents(null,next);assert.equal(element("eventNotice").hidden,true,"joining does not replay old events");
   c.processGameEvents(previous,next);assert.equal(element("eventNotice").hidden,false);

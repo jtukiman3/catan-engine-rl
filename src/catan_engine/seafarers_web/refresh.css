@@ -1132,3 +1132,46 @@ body:has(#table:not([hidden])) #gameHeader>.table-topline+.theme-toggle {margin-
 @media (max-width:900px){#table .action-tray[data-layout="stable"] {flex-wrap:wrap;row-gap:6px;max-height:none}}
 #gameHeader>.table-topline .table-map {color:var(--ink);text-shadow:none}
 [data-theme="dark"] #gameHeader>.table-topline .table-map {color:#e1ede4}
+/* Live play: news pop-ups are a slim line on the board, never over the player cards. */
+.event-notice {width:min(360px,calc(100% - 24px));padding:7px 32px 7px 9px;border-width:1px;border-radius:12px;box-shadow:0 6px 18px #17323a40}
+.notice-icon {flex:0 0 34px;font-size:1.4rem}.notice-icon svg {width:34px;height:28px}
+#eventNoticeContent {gap:9px}
+#eventNoticeContent strong {font-size:.84rem}#eventNoticeContent small {margin-top:1px;font-size:.7rem}
+#closeEventNotice {top:1px;right:2px;padding:4px 8px;font-size:1.1rem}
+@media(max-width:600px){.event-notice {padding:6px 30px 6px 8px}}
+/* Trade offers: one compact card docked at the bottom of the board, the only place to answer. */
+#table .trade-offer:not(.inventor-panel) {width:min(390px,calc(100% - 16px));padding:9px 12px 10px;bottom:10px;border-width:1px}
+.trade-offer .trade-partners {margin:0 0 7px;font-size:.8rem}
+.trade-offer .trade-partners strong {margin-right:4px;font-size:.86rem}
+.trade-offer .trade-terms {gap:6px}
+.trade-offer .trade-terms>div {display:flex;align-items:center;justify-content:space-between;gap:6px;padding:3px 8px}
+.trade-offer .trade-terms span {margin:0;font-size:.72rem}
+.trade-offer .trade-terms .trade-chip svg {width:22px;height:22px}
+.trade-offer .trade-responses {display:flex;flex-wrap:wrap;gap:5px;margin-top:7px}
+.trade-offer .trade-response {flex:1 1 150px;padding:3px 7px;gap:6px}
+.trade-offer .trade-response .victim-swatch {width:20px;height:20px;font-size:.7rem}
+.trade-offer .trade-response-who {flex-direction:row;flex-wrap:wrap;align-items:baseline;column-gap:6px;font-size:.78rem}
+.trade-offer .trade-response-who strong {font-size:.8rem}
+.trade-offer .trade-response-note {margin-top:6px;font-size:.72rem}
+.trade-offer .trade-response-actions {margin-top:8px;gap:6px}
+.trade-offer .trade-response-actions button {min-height:36px;padding:4px 14px}
+/* Header row never wraps: the road chip drops its caption (the tooltip keeps it) and long names truncate. */
+#gameHeader>.table-topline {flex-wrap:nowrap}
+#gameHeader>.table-topline .road-status .road-caption {display:none}
+#gameHeader>.table-topline .road-status {height:30px}
+#gameHeader>.table-topline .bank-strip {flex-wrap:nowrap;white-space:nowrap}
+#gameHeader>.table-topline .table-map {min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#gameHeader #roomBadge {white-space:nowrap}
+body:has(#gameHeader>.table-topline) #gameHeader .brand {white-space:nowrap}
+@media (max-width:1400px){body:has(#gameHeader>.table-topline) #gameHeader #brandExpansion {display:none}}
+@media (max-width:600px){body:has(#table:not([hidden])) #brandExpansion {display:none}}
+/* The trade card lists answers one per line: name · answer · pick button. */
+.trade-offer .trade-responses {display:grid;gap:4px}
+.trade-offer .trade-response {padding:3px 7px}
+.trade-offer .trade-response-who {flex-wrap:nowrap;white-space:nowrap;overflow:hidden}
+.trade-offer .trade-response-who .trade-counter-terms {white-space:normal}
+.trade-offer .trade-response button {min-height:30px;padding:2px 14px}
+#table[data-phase="trade_response"] .hand-controls .turn-card {display:none}
+/* Errors flash mid-screen, clear of the trade card and the action tray. */
+#toast {bottom:auto;top:40%}
+.trade-offer .trade-response-who:has(.trade-counter-terms) {flex-wrap:wrap;white-space:normal}

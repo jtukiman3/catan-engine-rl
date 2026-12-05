@@ -1235,7 +1235,7 @@ function renderGame(){placeTopline();renderBarbarianApproach(view.game);$("gameO
   // Polls repeat unchanged seats; keep the DOM (hover, focus) unless something changed.
   if($("players").renderedHTML!==playerHTML){$("players").innerHTML=playerHTML;$("players").renderedHTML=playerHTML}
   renderBankStrip(g);renderRoadStatus(g);
-  $("turnText").textContent=g.winner!=null?`${view.seats[g.winner]?.name} wins!`:(g.special_build?.is_special?"Special build · ":g.paired_turn?.is_special?"Special · ":"")+(g.phase?.replaceAll("_"," ")||"In progress");$("dice").textContent=g.last_roll?`🎲 ${Array.isArray(g.last_roll)?g.last_roll.join(" + "):g.last_roll}`:"";renderRollDice(g);
+  $("table").dataset.phase=g.phase||"";$("turnText").textContent=g.winner!=null?`${view.seats[g.winner]?.name} wins!`:(g.special_build?.is_special?"Special build · ":g.paired_turn?.is_special?"Special · ":"")+(g.phase?.replaceAll("_"," ")||"In progress");$("dice").textContent=g.last_roll?`🎲 ${Array.isArray(g.last_roll)?g.last_roll.join(" + "):g.last_roll}`:"";renderRollDice(g);
   let resources=g.you?.resources||{},commodities=g.you?.commodities||{},ready=g.you?.development_cards||[],fresh=g.you?.new_development_cards||[],progress=g.you?.progress_cards||[];
   let freshVP=fresh.filter(c=>c==="VICTORY_POINT"),freshLater=fresh.filter(c=>c!=="VICTORY_POINT");
   // The hand count is materials only (what a 7 discards); cards are counted in their own section.
@@ -1245,7 +1245,7 @@ function renderGame(){placeTopline();renderBarbarianApproach(view.game);$("gameO
   $("hand").querySelectorAll("[data-progress-card]").forEach(button=>button.onclick=()=>showProgressCard(button.dataset.progressCard));
   $("hand").querySelectorAll("[data-development-card]").forEach(button=>button.onclick=()=>showDevelopmentCard(button.dataset.developmentCard,button.dataset.fresh==="true"));
   $("hand").querySelectorAll("[data-improvement]").forEach(button=>button.onclick=()=>showImprovement(button.dataset.improvement));
-  if(ck)renderCKStatus(g);else $("ckStatus").innerHTML="";$("status").textContent=view.test?.editing?(view.is_host?"Editing position · choose a tool and click the board":"Host is editing · play paused"):selectedProgressCard==="INVENTOR"?(selectedInventorSecond?"Inventor: check the swap below":selectedInventorHex?"Inventor: choose the second tile · tap the first again to reset":"Inventor: choose the first tile"):selectedSource?"Now choose the glowing destination":selectedActionTrack?`${pretty(selectedActionTrack)}: choose a highlighted city`:selectedProgressCard?`${pretty(selectedProgressCard)}: choose a highlighted place`:statusText(g);$("status").classList.toggle("idle",$("status").textContent===phaseHint("action"));renderGameLog(g);$("botToggle").hidden=$("botStep").hidden=!view.is_host;$("botToggle").textContent=view.bots_paused?"Resume bots":"Pause bots";renderBoard(g);renderActions(g);dedupeStatus();renderTradeOffer(g);renderInventorPanel(g);renderRollStats(g);renderTestFeedback();renderJevStatus();renderGameSummary(g);syncRoadChips();renderInfoPopover()}
+  if(ck)renderCKStatus(g);else $("ckStatus").innerHTML="";$("status").textContent=view.test?.editing?(view.is_host?"Editing position · choose a tool and click the board":"Host is editing · play paused"):selectedProgressCard==="INVENTOR"?(selectedInventorSecond?"Inventor: check the swap below":selectedInventorHex?"Inventor: choose the second tile · tap the first again to reset":"Inventor: choose the first tile"):selectedSource?"Now choose the glowing destination":selectedActionTrack?`${pretty(selectedActionTrack)}: choose a highlighted city`:selectedProgressCard?`${pretty(selectedProgressCard)}: choose a highlighted place`:statusText(g);$("status").classList.toggle("idle",$("status").textContent===phaseHint("action"));renderGameLog(g);$("botToggle").hidden=$("botStep").hidden=!view.is_host;$("botToggle").textContent=view.bots_paused?"Resume bots":"Pause bots";renderBoard(g);renderActions(g);dedupeStatus(g);renderTradeOffer(g);renderInventorPanel(g);renderRollStats(g);renderTestFeedback();renderJevStatus();renderGameSummary(g);syncRoadChips();renderInfoPopover()}
 let popupQueue=[],popupTimer=null,botCueTimer=null,activeBotFocus=null,popupsEnabled=true;
 try{popupsEnabled=localStorage.getItem("catan:event-popups")!=="off"}catch{}
 function resetPresentation(){
@@ -1261,17 +1261,18 @@ function renderPresentationSettings(){
 }
 $("eventPopups").onchange=()=>{popupsEnabled=$("eventPopups").checked;try{localStorage.setItem("catan:event-popups",popupsEnabled?"on":"off")}catch{}if(!popupsEnabled){popupQueue=[];dismissEventNotice()}};
 $("botAnimation").onchange=async()=>{const input=$("botAnimation");input.disabled=true;try{await post("bots",{command:"animation",enabled:input.checked})}finally{renderPresentationSettings()}};
-function eventNotifications(events,seats){
-  const name=id=>seats[id]?.name||`Player ${id+1}`,items=[];
+function eventNotifications(events,seats,me=view?.game?.you?.id){
+  // Pop-ups are for news: what you did yourself is already on screen, so only awards say "You".
+  const name=id=>id===me?"You":seats[id]?.name||`Player ${id+1}`,verb=(id,v)=>id===me?v:`${v}s`,items=[];
   for(const event of events){
     for(const award of ["Longest Road","Largest Army"]){
       const changes=(event.vp_changes||[]).flatMap(c=>c.sources.filter(s=>s.source===award).map(s=>({player:c.player,delta:s.delta})));
       const gain=changes.find(c=>c.delta>0),loss=changes.find(c=>c.delta<0);
-      if(gain)items.push({title:`${name(gain.player)} gains ${award}`,body:`+2 VP${loss?` · taken from ${name(loss.player)}`:""}`,icon:"🏆"});
-      else if(loss)items.push({title:`${name(loss.player)} loses ${award}`,body:"−2 VP · the award is unclaimed",icon:"🏆"});
+      if(gain)items.push({title:`${name(gain.player)} ${verb(gain.player,"gain")} ${award}`,body:`+2 VP${loss?` · taken from ${name(loss.player)}`:""}`,icon:"🏆"});
+      else if(loss)items.push({title:`${name(loss.player)} ${verb(loss.player,"lose")} ${award}`,body:"−2 VP · the award is unclaimed",icon:"🏆"});
     }
-    for(const change of event.improvement_changes||[]){const ability=cityAbilities[change.track];if(change.ability&&ability)items.push({title:`${name(change.player)} unlocks ${ability.name}`,body:`${pretty(change.track)} level ${change.after} · ${ability.effect}`,icon:ability.icon})}
-    if(["play_development","play_progress"].includes(event.cue?.type))items.push({title:`${name(event.player)} plays ${pretty(event.cue.card)}`,body:event.details?.length?event.details.slice(0,2).join(" "):event.cue.type==="play_progress"?"Cities & Knights progress card":"Development card",icon:"📜",card:event.cue.card,progress:event.cue.type==="play_progress"});
+    for(const change of event.improvement_changes||[]){const ability=cityAbilities[change.track];if(change.ability&&ability&&change.player!==me)items.push({title:`${name(change.player)} unlocks ${ability.name}`,body:`${pretty(change.track)} level ${change.after} · ${ability.effect}`,icon:ability.icon})}
+    if(["play_development","play_progress"].includes(event.cue?.type)&&event.player!==me)items.push({title:`${name(event.player)} plays ${pretty(event.cue.card)}`,body:event.details?.length?event.details.slice(0,2).join(" "):event.cue.type==="play_progress"?"Cities & Knights progress card":"Development card",icon:"📜",card:event.cue.card,progress:event.cue.type==="play_progress"});
   }
   return items;
 }
@@ -1280,8 +1281,16 @@ function showNextEventNotice(){
   const item=popupQueue.shift();if(!item||!popupsEnabled){$("eventNotice").hidden=true;return}
   const art=item.progress?progressArt(item.card):developmentArt[item.card]||progressArt(item.card);
   $("eventNoticeContent").innerHTML=`<span class="notice-icon" aria-hidden="true">${art?`<svg viewBox="0 0 80 64">${art.art}</svg>`:item.icon}</span><div><strong>${esc(item.title)}</strong><small>${esc(item.body)}</small></div>`;
-  $("eventNotice").hidden=false;
+  $("eventNotice").hidden=false;placeEventNotice();
+  // The news line replaces the bot caption while it shows: both describe the same move.
+  $("botActionCaption").hidden=true;
   popupTimer=setTimeout(showNextEventNotice,3200);
+}
+function placeEventNotice(){
+  // Sit on the board (over the sea under the board tools), never over the player cards.
+  const panel=typeof document!=="undefined"&&document.querySelector?.("#table:not([hidden]) .board-panel"),notice=$("eventNotice");
+  if(!panel){notice.style.top="";notice.style.left="";return}
+  const r=panel.getBoundingClientRect();notice.style.top=`${Math.round(r.top+(innerWidth<=600?6:50))}px`;notice.style.left=`${Math.round(r.left+r.width/2)}px`;
 }
 function dismissEventNotice(){clearTimeout(popupTimer);popupTimer=null;$("eventNotice").hidden=true;if(popupQueue.length)showNextEventNotice()}
 $("closeEventNotice").onclick=dismissEventNotice;
@@ -1304,7 +1313,7 @@ function botFocusPoint(cue,layout){
 function showBotAction(event,state){
   clearTimeout(botCueTimer);
   $("botActionCaption").textContent=`${state.seats[event.player]?.name||`Player ${event.player+1}`} · ${event.summary}`;
-  $("botActionCaption").hidden=false;activeBotFocus=botFocusPoint(event.cue,state.game?.layout);updateBotFocus();
+  $("botActionCaption").hidden=!$("eventNotice").hidden;activeBotFocus=botFocusPoint(event.cue,state.game?.layout);updateBotFocus();
   const ring=$("botActionHighlight");ring.classList.remove("pulse");void ring.offsetWidth;ring.classList.add("pulse");
   botCueTimer=setTimeout(()=>{activeBotFocus=null;$("botActionCaption").hidden=ring.hidden=true},2600);
 }
@@ -1529,25 +1538,28 @@ function renderTradeOffer(g){
     // Second round, Catan-Universe style: every recipient's answer is public; the proposer picks one.
     const recipients=all?(g.players||[]).map(p=>p.id).filter(id=>id!==trade.from):[trade.to],byPlayer=Object.fromEntries(trade.responses.map(r=>[r.player,r]));
     const confirmable=new Set(legal.filter(a=>a.type==="confirm_trade").map(a=>a.player));
-    rows=`<ul class="trade-responses">${recipients.map(id=>{const r=byPlayer[id],st=r?.status||"waiting",me=id===you;
+    const shown=recipients.filter(id=>!(pending&&id===you));
+    rows=shown.length?`<ul class="trade-responses">${shown.map(id=>{const r=byPlayer[id],st=r?.status||"waiting",me=id===you;
       const label={waiting:"Thinking…",accepted:"✓ Accepts",declined:"✗ Declines",countered:"↺ Counter-offer"}[st];
       const [a1,a2]=sender?["You give","you get"]:me?["You get","you give"]:[`${esc(name(trade.from))} gives`,"gets"];
       const counterTerms=st==="countered"?`<span class="trade-counter-terms">${a1} ${tradeChips(r.give)} <span aria-hidden="true">·</span> ${a2} ${tradeChips(r.receive)}</span>`:"";
       const pick=sender&&confirmable.has(id)?`<button type="button" class="primary" data-confirm-trade="${id}">Trade</button>`:sender&&(st==="accepted"||st==="countered")?`<small class="trade-unavailable">Cards no longer available</small>`:"";
-      return `<li class="trade-response status-${st}"><span class="choice-art victim-swatch" style="--seat-color:${colors[id]}" aria-hidden="true">${id+1}</span><span class="trade-response-who"><strong>${esc(me?"You":name(id))}</strong><span class="trade-status">${label}</span>${counterTerms}</span>${pick}</li>`}).join("")}</ul>`;
+      return `<li class="trade-response status-${st}"><span class="choice-art victim-swatch" style="--seat-color:${colors[id]}" aria-hidden="true">${id+1}</span><span class="trade-response-who"><strong>${esc(me?"You":name(id))}</strong><span class="trade-status">${label}</span>${counterTerms}</span>${pick}</li>`}).join("")}</ul>`:"";
     if(sender){
       const answered=trade.responses.length,offers=trade.responses.filter(r=>r.status!=="declined").length;
       buttons=`<button type="button" id="tradeCancel">${answered&&!(g.acting_players||[]).some(p=>p!==you)?"Accept none":"Cancel offer"}</button>`;
       note=offers?"Pick who to trade with, or accept none.":answered<recipients.length?`Waiting for ${waiting}.`:"";
     }else if(pending){
       buttons=`${canAccept?`<button type="button" class="primary" id="tradeAccept">Accept</button>`:""}${canCounter?`<button type="button" id="tradeCounter">Counter-offer</button>`:""}<button type="button" id="tradeDecline">Decline</button>`;
-      note=open?`${name(trade.from)} asks what you would give: make a counter-offer, or decline.`:canAccept?`${name(trade.from)} confirms the trade after everyone answers.`:"You don’t have the requested cards. Counter-offer or decline.";
+      note=open?`${name(trade.from)} asks what you would give: make a counter-offer, or decline.`:canAccept?"":"You don’t have the requested cards. Counter-offer or decline.";
     }else note=recipient?`Waiting for ${name(trade.from)} to choose.`:`${name(trade.from)} picks a partner after the answers are in.`;
   }else{
-    note=pending?(canAccept?"Accept or decline below.":"You don’t have the requested cards. You can decline below."):`${recipient?"You declined. ":""}Waiting for ${waiting} to respond.${sender?" You can cancel your offer below.":""}`;
+    note=pending?(canAccept?"":"You don’t have the requested cards."):`${recipient?"You declined. ":""}Waiting for ${waiting} to respond.`;
+    if(pending)buttons=`${canAccept?`<button type="button" class="primary" id="tradeAccept">Accept</button>`:""}<button type="button" id="tradeDecline">Decline</button>`;
+    else if(sender&&legal.some(a=>a.type==="cancel_trade"))buttons=`<button type="button" id="tradeCancel">Cancel offer</button>`;
     if(all)note+=" First acceptance completes the trade.";
   }
-  panel.innerHTML=`<strong>Trade offer</strong><p class="trade-partners">${esc(name(trade.from))} → ${all?"Everyone":esc(name(trade.to))}</p><div class="trade-terms">${terms.map(([label,cards])=>`<div><span>${esc(label)}</span>${cards||"<b>—</b>"}</div>`).join("")}</div>${rows}${note?`<p class="trade-response-note">${esc(note)}</p>`:""}${buttons?`<div class="trade-response-actions">${buttons}</div>`:""}`;
+  panel.innerHTML=`<p class="trade-partners"><strong>Trade</strong> ${esc(sender?"You":name(trade.from))} → ${all?"everyone":esc(you===trade.to?"you":name(trade.to))}</p><div class="trade-terms">${terms.map(([label,cards])=>`<div><span>${esc(label)}</span>${cards||"<b>—</b>"}</div>`).join("")}</div>${rows}${note?`<p class="trade-response-note">${esc(note)}</p>`:""}${buttons?`<div class="trade-response-actions">${buttons}</div>`:""}`;
   const act=found=>found?submit(found):toast("That choice is no longer available");
   panel.querySelectorAll("[data-confirm-trade]").forEach(b=>b.onclick=()=>act(legal.find(a=>a.type==="confirm_trade"&&a.player===Number(b.dataset.confirmTrade))));
   if($("tradeCancel"))$("tradeCancel").onclick=()=>act(legal.find(a=>a.type==="cancel_trade"));
@@ -1587,7 +1599,13 @@ function gameplayEntries(g){
 const diePips={1:[4],2:[0,8],3:[0,4,8],4:[0,2,6,8],5:[0,2,4,6,8],6:[0,2,3,5,6,8]};
 function dieFace(n,cls=""){return `<span class="die ${cls}">${Array.from({length:9},(_,i)=>diePips[n]?.includes(i)?'<i class="pip"></i>':'<i></i>').join("")}</span>`}
 // The status pill hides when it only repeats the single action button in the tray.
-function dedupeStatus(){const status=$("status"),buttons=[...$("actionTray").querySelectorAll?.("button")||[]],text=status.textContent.trim().toLowerCase();status.classList?.toggle("duplicate",buttons.length===1&&buttons[0].textContent.trim().toLowerCase()===text)}
+function dedupeStatus(g=view?.game){
+  // The status line hides when something else already says it: the same words on the only button,
+  // a forced choice whose buttons name the step, or the trade card.
+  const status=$("status"),buttons=[...$("actionTray").querySelectorAll?.("button")||[]],text=status.textContent.trim().toLowerCase(),phase=String(g?.phase||"").toLowerCase();
+  const mine=(g?.acting_players||[g?.current_player]).includes(g?.you?.id),forced=mine&&!["action","roll"].includes(phase)&&buttons.length>0&&buttons.length<=2&&text===phaseHint(phase).toLowerCase();
+  const trade=phase==="trade_response"&&!!g?.pending_trade&&!view?.test?.editing;
+  status.classList?.toggle("duplicate",trade||forced||buttons.length===1&&buttons[0].textContent.trim().toLowerCase()===text)}
 function renderRollDice(g){
   const box=$("rollDice"),roll=Array.isArray(g.last_roll)&&g.last_roll.length?g.last_roll:null;
   box.hidden=!roll;if(!roll)return;
@@ -1945,7 +1963,7 @@ function trayUnavailableReason(t,g){
   if(missing.length)return `Needs ${missing.join(", ")} more.`;
   return ({build_route:"No open place for a road or ship, or no pieces left.",move_ship:"No ship can move right now. Ships at the open end of a line can move once per turn.",build_settlement:"No open corner on your roads or ships, or no settlements left.",build_city:"No settlement to upgrade, or no cities left.",buy_development:"The development deck is empty.",play_development:"No card you can play now. Cards bought this turn wait, and only one card per turn.",build_knight:"No open place next to your roads, or no knights left.",activate_knight:"No inactive knight to activate.",promote_knight:"No knight you can promote now.",build_wall:"No city without a wall, or no walls left.",improve_city:"You need a city and enough commodities for the next level.",play_progress:"No progress card you can play now.",maritime_trade:"Not enough matching cards for a bank or harbor trade.",propose_trade:"No player trade is possible right now."})[t]||"Not available right now.";
 }
-function renderActions(g){if(g.winner!=null&&!view.test?.editing){$("actionTray").innerHTML='<button id="showGameSummary" class="primary">View game results</button>';$("showGameSummary").onclick=()=>showGameSummary(view.game);return}let actions=humanActions(g),types=[...new Set(actions.map(a=>a.type))],tray=$("actionTray"),reasons={};
+function renderActions(g){if(g.winner!=null&&!view.test?.editing){$("actionTray").innerHTML='<button id="showGameSummary" class="primary">View game results</button>';$("showGameSummary").onclick=()=>showGameSummary(view.game);return}if(g.phase==="trade_response"&&g.pending_trade&&!view.test?.editing){const tray=$("actionTray");tray.dataset.layout="";tray.innerHTML="";return}let actions=humanActions(g),types=[...new Set(actions.map(a=>a.type))],tray=$("actionTray"),reasons={};
   if(stableTrayActive(g)){
     // The Trade slot covers bank/harbor and player trades (the dialog has tabs for both).
     if(types.some(t=>t==="maritime_trade"||t==="propose_trade"))types.push("trade");
