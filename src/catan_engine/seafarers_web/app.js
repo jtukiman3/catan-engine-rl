@@ -1282,15 +1282,13 @@ function showNextEventNotice(){
   const art=item.progress?progressArt(item.card):developmentArt[item.card]||progressArt(item.card);
   $("eventNoticeContent").innerHTML=`<span class="notice-icon" aria-hidden="true">${art?`<svg viewBox="0 0 80 64">${art.art}</svg>`:item.icon}</span><div><strong>${esc(item.title)}</strong><small>${esc(item.body)}</small></div>`;
   $("eventNotice").hidden=false;placeEventNotice();
-  // The news line replaces the bot caption while it shows: both describe the same move.
-  $("botActionCaption").hidden=true;
   popupTimer=setTimeout(showNextEventNotice,3200);
 }
 function placeEventNotice(){
   // Sit on the board (over the sea under the board tools), never over the player cards.
   const panel=typeof document!=="undefined"&&document.querySelector?.("#table:not([hidden]) .board-panel"),notice=$("eventNotice");
   if(!panel){notice.style.top="";notice.style.left="";return}
-  const r=panel.getBoundingClientRect();notice.style.top=`${Math.round(r.top+(innerWidth<=600?6:50))}px`;notice.style.left=`${Math.round(r.left+r.width/2)}px`;
+  const r=panel.getBoundingClientRect();notice.style.top=`${Math.round(r.top+50)}px`;notice.style.left=`${Math.round(r.left+r.width/2)}px`;
 }
 function dismissEventNotice(){clearTimeout(popupTimer);popupTimer=null;$("eventNotice").hidden=true;if(popupQueue.length)showNextEventNotice()}
 $("closeEventNotice").onclick=dismissEventNotice;
@@ -1313,7 +1311,7 @@ function botFocusPoint(cue,layout){
 function showBotAction(event,state){
   clearTimeout(botCueTimer);
   $("botActionCaption").textContent=`${state.seats[event.player]?.name||`Player ${event.player+1}`} · ${event.summary}`;
-  $("botActionCaption").hidden=!$("eventNotice").hidden;activeBotFocus=botFocusPoint(event.cue,state.game?.layout);updateBotFocus();
+  $("botActionCaption").hidden=false;activeBotFocus=botFocusPoint(event.cue,state.game?.layout);updateBotFocus();
   const ring=$("botActionHighlight");ring.classList.remove("pulse");void ring.offsetWidth;ring.classList.add("pulse");
   botCueTimer=setTimeout(()=>{activeBotFocus=null;$("botActionCaption").hidden=ring.hidden=true},2600);
 }
