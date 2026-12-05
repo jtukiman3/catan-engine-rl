@@ -1,0 +1,38 @@
+{
+  "name": "seafarers-base-sxp-f3-base4p-2026-12-05",
+  "question": "Study F3 (docs/benchmarks/seafarers-base-sxp-2026-12-05.md (pre-registered on branch seafarers-base-sxp before running)): Base 4p random boards, S in {v1_myopic (learned_base_builder: LearnedSetup base-builder), v1_snake (base-builder + SnakeSetup)} x P in {tuned (port_route_tuned), mcts (SearchPolicy), classic (default-weight ExpansionBuilder)}; cyclic_windows: 240 boards x 6 games = 1440 games. Primary: (a) v1_snake - v1_myopic win rate at setup pick positions 2 and 3 (the Dec 3 turn-around collapse of -5.7 / -6.7 pp), (b) S main effect and the S x P interactions across the three play families. Analysis: python -m catan_engine.measure decouple RUN --luck --factor-map (S, P) with board-cluster bootstrap; python -m catan_engine.setup_play_factorial analyze RUN (2000 draws, seed 20261203): main effects, S x P interaction contrasts, ANOVA variance shares, win rate by setup pick position 0-3, downstream metrics per cell.",
+  "primary_metric": "win_rate_excess",
+  "rules": {
+    "scenario": "base",
+    "players": 4,
+    "cities_knights": false,
+    "target_vp": null,
+    "domestic_trade": true,
+    "turn_rule": "paired",
+    "max_steps": 5000
+  },
+  "boards": {
+    "mode": "random",
+    "count": 240,
+    "seed": 2026120543
+  },
+  "dice_per_board": 1,
+  "lineup": [
+    "catan_engine.seafarers_base_sxp:sxpbase_v1_myopic__tuned",
+    "catan_engine.seafarers_base_sxp:sxpbase_v1_myopic__mcts",
+    "catan_engine.seafarers_base_sxp:sxpbase_v1_myopic__classic",
+    "catan_engine.seafarers_base_sxp:sxpbase_v1_snake__tuned",
+    "catan_engine.seafarers_base_sxp:sxpbase_v1_snake__mcts",
+    "catan_engine.seafarers_base_sxp:sxpbase_v1_snake__classic"
+  ],
+  "seating": "cyclic_windows",
+  "backend": "python",
+  "workers": 3,
+  "record": {
+    "replays": true,
+    "decision_timing": true
+  },
+  "artifacts": [
+    "src/catan_engine/initial_placement_weights/base-builder.json"
+  ]
+}

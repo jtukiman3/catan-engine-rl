@@ -221,7 +221,12 @@ def test_v2_weights_file_and_loaders():
     assert set(data["weights"]) - set(learned.SCORED_FEATURES)  # it does use v2 features
     assert set(data["support"]) >= set(learned.SUPPORT_FEATURES)
     for path in sorted(learned.WEIGHTS_DIR.glob("*.json")):  # every shipped file (v1 and v2) loads here too
-        snake.load_weights_v2(path, json.loads(path.read_text())["mode"])
+        meta = json.loads(path.read_text())
+        if meta["mode"] == "seafarers" and meta["version"] == 2:  # Seafarers v2 schema: its own loader
+            from catan_engine.initial_placement_seafarers_v2 import load_sea_weights
+            load_sea_weights(path, "seafarers")
+            continue
+        snake.load_weights_v2(path, meta["mode"])
     with pytest.raises(ValueError):
         learned.load_weights("ck-builder-v2", "ck")  # v1 loader refuses the v2 schema
     with pytest.raises(ValueError):

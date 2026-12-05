@@ -1,0 +1,39 @@
+{
+  "name": "seafarers-base-sxp-f1-ns4p-2026-12-05",
+  "question": "Study F1 (docs/benchmarks/seafarers-base-sxp-2026-12-05.md (pre-registered on branch seafarers-base-sxp before running)): New Shores 4p random boards, setup x play factorial S in {generic (room Builder setup, no learned setup), v1_myopic (LearnedSetup seafarers-builder-random = the room bot's setup), v2_snake (seafarers-builder-v2 + SeaSnakeSetup)} x P in {room (Seafarers room Builder), mcts (SearchPolicy)}; cyclic_windows: 240 boards x 6 games = 1440 games, every cell in every seat once per board. Primary: S main effect v2_snake - v1_myopic (luck-adjusted log-odds/Elo and win share pp, board-cluster 95% CI); secondary: v1_myopic - generic, S x P interaction (v2_snake - v1_myopic) under mcts minus under room. Analysis: python -m catan_engine.measure decouple RUN --luck --factor-map (S, P) with board-cluster bootstrap; python -m catan_engine.setup_play_factorial analyze RUN (2000 draws, seed 20261203): main effects, S x P interaction contrasts, ANOVA variance shares, win rate by setup pick position 0-3, downstream metrics per cell.",
+  "primary_metric": "win_rate_excess",
+  "rules": {
+    "scenario": "new-shores",
+    "players": 4,
+    "cities_knights": false,
+    "target_vp": null,
+    "domestic_trade": true,
+    "turn_rule": "paired",
+    "max_steps": 5000
+  },
+  "boards": {
+    "mode": "random",
+    "count": 240,
+    "seed": 2026120541
+  },
+  "dice_per_board": 1,
+  "lineup": [
+    "catan_engine.seafarers_base_sxp:sxpns_generic__room",
+    "catan_engine.seafarers_base_sxp:sxpns_generic__mcts",
+    "catan_engine.seafarers_base_sxp:sxpns_v1_myopic__room",
+    "catan_engine.seafarers_base_sxp:sxpns_v1_myopic__mcts",
+    "catan_engine.seafarers_base_sxp:sxpns_v2_snake__room",
+    "catan_engine.seafarers_base_sxp:sxpns_v2_snake__mcts"
+  ],
+  "seating": "cyclic_windows",
+  "backend": "python",
+  "workers": 3,
+  "record": {
+    "replays": true,
+    "decision_timing": true
+  },
+  "artifacts": [
+    "src/catan_engine/initial_placement_weights/seafarers-builder-random.json",
+    "src/catan_engine/initial_placement_weights/seafarers-builder-v2.json"
+  ]
+}
