@@ -1,0 +1,37 @@
+{
+  "name": "dynamic-seafarers4p-ns-paired-dynamics",
+  "question": "In 4p Seafarers New Shores (no domestic trade, paired boards with carbon-seafarers4p-ns-2v2-dynamics), how does seafarers_dynamic capitalize on wins, come back from deficits, and win/lose by strategy archetype vs seafarers_room_learned_setup?",
+  "primary_metric": "win_rate_excess",
+  "purpose": "dev",
+  "candidate": "catan_engine.dynamic_objectives:seafarers_dynamic",
+  "rules": {
+    "scenario": "new-shores",
+    "players": 4,
+    "cities_knights": false,
+    "target_vp": null,
+    "domestic_trade": false,
+    "turn_rule": "paired",
+    "max_steps": 4500
+  },
+  "boards": {
+    "mode": "random",
+    "count": 100,
+    "seed": 2026120404
+  },
+  "dice_per_board": 1,
+  "lineup": [
+    "catan_engine.dynamic_objectives:seafarers_dynamic",
+    "catan_engine.builder_models:seafarers_room_learned_setup",
+    "catan_engine.dynamic_objectives:seafarers_dynamic",
+    "catan_engine.builder_models:seafarers_room_learned_setup"
+  ],
+  "seating": "all_rotations",
+  "backend": "rust",
+  "record": {
+    "replays": false,
+    "decision_timing": false
+  },
+  "analysis": {
+    "dynamics": true
+  }
+}

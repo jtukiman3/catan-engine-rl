@@ -1,0 +1,867 @@
+{
+  "mode": "ck",
+  "winner_name": "i24_d4_c40_nov_m1.5",
+  "use_search": true,
+  "theta": [
+    0.010106,
+    0.025436,
+    0.295802,
+    0.144152,
+    0.301935,
+    0.18534,
+    0.227026,
+    0.461486
+  ],
+  "theta_source": "/home/meta_arcuz/code/catan/src/catan_engine/models/dynamic-ck-v1.json",
+  "best_search_name": "i24_d4_c40_nov_m1.5",
+  "search": {
+    "iterations": 24,
+    "depth": 4,
+    "c_puct": 0.4,
+    "use_ck_value": false,
+    "ck_value_weight": 0.0,
+    "search_margin": 1.5,
+    "ck_value_scenarios": [
+      "base"
+    ],
+    "ck_value_players": [
+      4
+    ],
+    "ck_value_scenarios_supported_by_library": true
+  },
+  "winner_val_excess": 0.08995,
+  "no_search_val_excess": -0.01773,
+  "margin_vs_no_search": 0.10768,
+  "decision_ms_p50": 7.088,
+  "decision_ms_p95": 46.636,
+  "selection": "rung-2 panel-mean win_excess (top-3 of rung 1 + no_search reference)",
+  "rung1_summary": {
+    "no_search": {
+      "games": 100,
+      "completed": 100,
+      "errors": 0,
+      "wins": 30,
+      "win_rate": 0.3,
+      "win_excess": 0.02778,
+      "win_excess_game_mean": 0.02,
+      "vp_margin_norm": -0.21308,
+      "blowout_rate": 0.18,
+      "disaster_loss_rate": 0.44,
+      "city_wipe_rate": 0.22,
+      "by_panel": {
+        "ck_3p_r1": {
+          "games": 36,
+          "wins": 14,
+          "win_rate": 0.3889,
+          "win_excess": 0.05556,
+          "errors": 0
+        },
+        "ck_4p_r1": {
+          "games": 64,
+          "wins": 16,
+          "win_rate": 0.25,
+          "win_excess": 0.0,
+          "errors": 0
+        }
+      },
+      "decision_ms_p50": 0.353,
+      "decision_ms_p95": 1.45,
+      "seconds_per_game": 0.748,
+      "spec": {
+        "kind": "ck_dynamic",
+        "mode": "ck",
+        "theta": [
+          0.010106,
+          0.025436,
+          0.295802,
+          0.144152,
+          0.301935,
+          0.18534,
+          0.227026,
+          0.461486
+        ]
+      }
+    },
+    "i32_d4_c28_v35_m0": {
+      "games": 100,
+      "completed": 100,
+      "errors": 0,
+      "wins": 22,
+      "win_rate": 0.22,
+      "win_excess": -0.03472,
+      "win_excess_game_mean": -0.06,
+      "vp_margin_norm": -0.24846,
+      "blowout_rate": 0.13,
+      "disaster_loss_rate": 0.39,
+      "city_wipe_rate": 0.21,
+      "by_panel": {
+        "ck_3p_r1": {
+          "games": 36,
+          "wins": 14,
+          "win_rate": 0.3889,
+          "win_excess": 0.05556,
+          "errors": 0
+        },
+        "ck_4p_r1": {
+          "games": 64,
+          "wins": 8,
+          "win_rate": 0.125,
+          "win_excess": -0.125,
+          "errors": 0
+        }
+      },
+      "decision_ms_p50": 20.799,
+      "decision_ms_p95": 125.895,
+      "searches": 3846,
+      "fast_paths": 0,
+      "fast_path_rate": 0.0,
+      "ck_value_errors": 0,
+      "seconds_per_game": 3.073,
+      "spec": {
+        "kind": "ck_search",
+        "mode": "ck",
+        "theta": [
+          0.010106,
+          0.025436,
+          0.295802,
+          0.144152,
+          0.301935,
+          0.18534,
+          0.227026,
+          0.461486
+        ],
+        "search": {
+          "iterations": 32,
+          "depth": 4,
+          "c_puct": 0.28,
+          "use_ck_value": true,
+          "ck_value_weight": 0.35,
+          "search_margin": 0.0
+        }
+      }
+    },
+    "i32_d4_c28_nov_m0": {
+      "games": 100,
+      "completed": 100,
+      "errors": 0,
+      "wins": 31,
+      "win_rate": 0.31,
+      "win_excess": 0.03559,
+      "win_excess_game_mean": 0.03,
+      "vp_margin_norm": -0.2,
+      "blowout_rate": 0.2,
+      "disaster_loss_rate": 0.41,
+      "city_wipe_rate": 0.27,
+      "by_panel": {
+        "ck_3p_r1": {
+          "games": 36,
+          "wins": 14,
+          "win_rate": 0.3889,
+          "win_excess": 0.05556,
+          "errors": 0
+        },
+        "ck_4p_r1": {
+          "games": 64,
+          "wins": 17,
+          "win_rate": 0.2656,
+          "win_excess": 0.01562,
+          "errors": 0
+        }
+      },
+      "decision_ms_p50": 8.324,
+      "decision_ms_p95": 52.852,
+      "searches": 3811,
+      "fast_paths": 0,
+      "fast_path_rate": 0.0,
+      "ck_value_errors": 0,
+      "seconds_per_game": 1.92,
+      "spec": {
+        "kind": "ck_search",
+        "mode": "ck",
+        "theta": [
+          0.010106,
+          0.025436,
+          0.295802,
+          0.144152,
+          0.301935,
+          0.18534,
+          0.227026,
+          0.461486
+        ],
+        "search": {
+          "iterations": 32,
+          "depth": 4,
+          "c_puct": 0.28,
+          "use_ck_value": false,
+          "ck_value_weight": 0.0,
+          "search_margin": 0.0
+        }
+      }
+    },
+    "i48_d4_c28_v35_m1.5": {
+      "games": 100,
+      "completed": 100,
+      "errors": 0,
+      "wins": 32,
+      "win_rate": 0.32,
+      "win_excess": 0.06771,
+      "win_excess_game_mean": 0.04,
+      "vp_margin_norm": -0.21462,
+      "blowout_rate": 0.22,
+      "disaster_loss_rate": 0.42,
+      "city_wipe_rate": 0.24,
+      "by_panel": {
+        "ck_3p_r1": {
+          "games": 36,
+          "wins": 18,
+          "win_rate": 0.5,
+          "win_excess": 0.16667,
+          "errors": 0
+        },
+        "ck_4p_r1": {
+          "games": 64,
+          "wins": 14,
+          "win_rate": 0.2188,
+          "win_excess": -0.03125,
+          "errors": 0
+        }
+      },
+      "decision_ms_p50": 7.572,
+      "decision_ms_p95": 115.064,
+      "searches": 2682,
+      "fast_paths": 1253,
+      "fast_path_rate": 0.3184,
+      "ck_value_errors": 0,
+      "seconds_per_game": 2.923,
+      "spec": {
+        "kind": "ck_search",
+        "mode": "ck",
+        "theta": [
+          0.010106,
+          0.025436,
+          0.295802,
+          0.144152,
+          0.301935,
+          0.18534,
+          0.227026,
+          0.461486
+        ],
+        "search": {
+          "iterations": 48,
+          "depth": 4,
+          "c_puct": 0.28,
+          "use_ck_value": true,
+          "ck_value_weight": 0.35,
+          "search_margin": 1.5
+        }
+      }
+    },
+    "i24_d3_c22_v20_m0": {
+      "games": 100,
+      "completed": 100,
+      "errors": 0,
+      "wins": 28,
+      "win_rate": 0.28,
+      "win_excess": 0.00608,
+      "win_excess_game_mean": 0.0,
+      "vp_margin_norm": -0.22615,
+      "blowout_rate": 0.13,
+      "disaster_loss_rate": 0.36,
+      "city_wipe_rate": 0.24,
+      "by_panel": {
+        "ck_3p_r1": {
+          "games": 36,
+          "wins": 13,
+          "win_rate": 0.3611,
+          "win_excess": 0.02778,
+          "errors": 0
+        },
+        "ck_4p_r1": {
+          "games": 64,
+          "wins": 15,
+          "win_rate": 0.2344,
+          "win_excess": -0.01562,
+          "errors": 0
+        }
+      },
+      "decision_ms_p50": 23.625,
+      "decision_ms_p95": 113.911,
+      "searches": 3894,
+      "fast_paths": 0,
+      "fast_path_rate": 0.0,
+      "ck_value_errors": 0,
+      "seconds_per_game": 2.995,
+      "spec": {
+        "kind": "ck_search",
+        "mode": "ck",
+        "theta": [
+          0.010106,
+          0.025436,
+          0.295802,
+          0.144152,
+          0.301935,
+          0.18534,
+          0.227026,
+          0.461486
+        ],
+        "search": {
+          "iterations": 24,
+          "depth": 3,
+          "c_puct": 0.22,
+          "use_ck_value": true,
+          "ck_value_weight": 0.2,
+          "search_margin": 0.0
+        }
+      }
+    },
+    "i32_d3_c40_v50_m0": {
+      "games": 100,
+      "completed": 100,
+      "errors": 0,
+      "wins": 21,
+      "win_rate": 0.21,
+      "win_excess": -0.06076,
+      "win_excess_game_mean": -0.07,
+      "vp_margin_norm": -0.26923,
+      "blowout_rate": 0.09,
+      "disaster_loss_rate": 0.39,
+      "city_wipe_rate": 0.2,
+      "by_panel": {
+        "ck_3p_r1": {
+          "games": 36,
+          "wins": 11,
+          "win_rate": 0.3056,
+          "win_excess": -0.02778,
+          "errors": 0
+        },
+        "ck_4p_r1": {
+          "games": 64,
+          "wins": 10,
+          "win_rate": 0.1562,
+          "win_excess": -0.09375,
+          "errors": 0
+        }
+      },
+      "decision_ms_p50": 23.061,
+      "decision_ms_p95": 121.549,
+      "searches": 3868,
+      "fast_paths": 0,
+      "fast_path_rate": 0.0,
+      "ck_value_errors": 0,
+      "seconds_per_game": 3.295,
+      "spec": {
+        "kind": "ck_search",
+        "mode": "ck",
+        "theta": [
+          0.010106,
+          0.025436,
+          0.295802,
+          0.144152,
+          0.301935,
+          0.18534,
+          0.227026,
+          0.461486
+        ],
+        "search": {
+          "iterations": 32,
+          "depth": 3,
+          "c_puct": 0.4,
+          "use_ck_value": true,
+          "ck_value_weight": 0.5,
+          "search_margin": 0.0
+        }
+      }
+    },
+    "i48_d3_c22_v50_m3": {
+      "games": 100,
+      "completed": 100,
+      "errors": 0,
+      "wins": 23,
+      "win_rate": 0.23,
+      "win_excess": -0.02083,
+      "win_excess_game_mean": -0.05,
+      "vp_margin_norm": -0.27,
+      "blowout_rate": 0.14,
+      "disaster_loss_rate": 0.47,
+      "city_wipe_rate": 0.23,
+      "by_panel": {
+        "ck_3p_r1": {
+          "games": 36,
+          "wins": 15,
+          "win_rate": 0.4167,
+          "win_excess": 0.08333,
+          "errors": 0
+        },
+        "ck_4p_r1": {
+          "games": 64,
+          "wins": 8,
+          "win_rate": 0.125,
+          "win_excess": -0.125,
+          "errors": 0
+        }
+      },
+      "decision_ms_p50": 8.875,
+      "decision_ms_p95": 108.99,
+      "searches": 2951,
+      "fast_paths": 781,
+      "fast_path_rate": 0.2093,
+      "ck_value_errors": 0,
+      "seconds_per_game": 2.815,
+      "spec": {
+        "kind": "ck_search",
+        "mode": "ck",
+        "theta": [
+          0.010106,
+          0.025436,
+          0.295802,
+          0.144152,
+          0.301935,
+          0.18534,
+          0.227026,
+          0.461486
+        ],
+        "search": {
+          "iterations": 48,
+          "depth": 3,
+          "c_puct": 0.22,
+          "use_ck_value": true,
+          "ck_value_weight": 0.5,
+          "search_margin": 3.0
+        }
+      }
+    },
+    "i24_d4_c40_nov_m1.5": {
+      "games": 100,
+      "completed": 100,
+      "errors": 0,
+      "wins": 39,
+      "win_rate": 0.39,
+      "win_excess": 0.11632,
+      "win_excess_game_mean": 0.11,
+      "vp_margin_norm": -0.12615,
+      "blowout_rate": 0.25,
+      "disaster_loss_rate": 0.41,
+      "city_wipe_rate": 0.27,
+      "by_panel": {
+        "ck_3p_r1": {
+          "games": 36,
+          "wins": 17,
+          "win_rate": 0.4722,
+          "win_excess": 0.13889,
+          "errors": 0
+        },
+        "ck_4p_r1": {
+          "games": 64,
+          "wins": 22,
+          "win_rate": 0.3438,
+          "win_excess": 0.09375,
+          "errors": 0
+        }
+      },
+      "decision_ms_p50": 6.857,
+      "decision_ms_p95": 41.528,
+      "searches": 2667,
+      "fast_paths": 1306,
+      "fast_path_rate": 0.3287,
+      "ck_value_errors": 0,
+      "seconds_per_game": 1.782,
+      "spec": {
+        "kind": "ck_search",
+        "mode": "ck",
+        "theta": [
+          0.010106,
+          0.025436,
+          0.295802,
+          0.144152,
+          0.301935,
+          0.18534,
+          0.227026,
+          0.461486
+        ],
+        "search": {
+          "iterations": 24,
+          "depth": 4,
+          "c_puct": 0.4,
+          "use_ck_value": false,
+          "ck_value_weight": 0.0,
+          "search_margin": 1.5
+        }
+      }
+    },
+    "i32_d4_c28_v20_m3": {
+      "games": 100,
+      "completed": 100,
+      "errors": 0,
+      "wins": 31,
+      "win_rate": 0.31,
+      "win_excess": 0.03559,
+      "win_excess_game_mean": 0.03,
+      "vp_margin_norm": -0.20538,
+      "blowout_rate": 0.18,
+      "disaster_loss_rate": 0.42,
+      "city_wipe_rate": 0.21,
+      "by_panel": {
+        "ck_3p_r1": {
+          "games": 36,
+          "wins": 14,
+          "win_rate": 0.3889,
+          "win_excess": 0.05556,
+          "errors": 0
+        },
+        "ck_4p_r1": {
+          "games": 64,
+          "wins": 17,
+          "win_rate": 0.2656,
+          "win_excess": 0.01562,
+          "errors": 0
+        }
+      },
+      "decision_ms_p50": 8.082,
+      "decision_ms_p95": 109.836,
+      "searches": 2966,
+      "fast_paths": 859,
+      "fast_path_rate": 0.2246,
+      "ck_value_errors": 0,
+      "seconds_per_game": 2.887,
+      "spec": {
+        "kind": "ck_search",
+        "mode": "ck",
+        "theta": [
+          0.010106,
+          0.025436,
+          0.295802,
+          0.144152,
+          0.301935,
+          0.18534,
+          0.227026,
+          0.461486
+        ],
+        "search": {
+          "iterations": 32,
+          "depth": 4,
+          "c_puct": 0.28,
+          "use_ck_value": true,
+          "ck_value_weight": 0.2,
+          "search_margin": 3.0
+        }
+      }
+    }
+  },
+  "rung2_summary": {
+    "no_search": {
+      "games": 236,
+      "completed": 236,
+      "errors": 0,
+      "wins": 62,
+      "win_rate": 0.2627,
+      "win_excess": -0.01773,
+      "win_excess_game_mean": 0.00424,
+      "vp_margin_norm": -0.24153,
+      "blowout_rate": 0.11441,
+      "disaster_loss_rate": 0.40254,
+      "city_wipe_rate": 0.25,
+      "by_panel": {
+        "ck_3p_r2": {
+          "games": 60,
+          "wins": 18,
+          "win_rate": 0.3,
+          "win_excess": -0.03333,
+          "errors": 0
+        },
+        "ck_4p_r2": {
+          "games": 140,
+          "wins": 40,
+          "win_rate": 0.2857,
+          "win_excess": 0.03571,
+          "errors": 0
+        },
+        "ck_6p_r2": {
+          "games": 36,
+          "wins": 4,
+          "win_rate": 0.1111,
+          "win_excess": -0.05556,
+          "errors": 0
+        }
+      },
+      "decision_ms_p50": 0.381,
+      "decision_ms_p95": 1.556,
+      "seconds_per_game": 0.881,
+      "spec": {
+        "kind": "ck_dynamic",
+        "mode": "ck",
+        "theta": [
+          0.010106,
+          0.025436,
+          0.295802,
+          0.144152,
+          0.301935,
+          0.18534,
+          0.227026,
+          0.461486
+        ]
+      }
+    },
+    "i24_d4_c40_nov_m1.5": {
+      "games": 236,
+      "completed": 236,
+      "errors": 0,
+      "wins": 79,
+      "win_rate": 0.3347,
+      "win_excess": 0.08995,
+      "win_excess_game_mean": 0.07627,
+      "vp_margin_norm": -0.16851,
+      "blowout_rate": 0.17797,
+      "disaster_loss_rate": 0.36864,
+      "city_wipe_rate": 0.22458,
+      "by_panel": {
+        "ck_3p_r2": {
+          "games": 60,
+          "wins": 24,
+          "win_rate": 0.4,
+          "win_excess": 0.06667,
+          "errors": 0
+        },
+        "ck_4p_r2": {
+          "games": 140,
+          "wins": 44,
+          "win_rate": 0.3143,
+          "win_excess": 0.06429,
+          "errors": 0
+        },
+        "ck_6p_r2": {
+          "games": 36,
+          "wins": 11,
+          "win_rate": 0.3056,
+          "win_excess": 0.13889,
+          "errors": 0
+        }
+      },
+      "decision_ms_p50": 7.088,
+      "decision_ms_p95": 46.636,
+      "searches": 6646,
+      "fast_paths": 3191,
+      "fast_path_rate": 0.3244,
+      "ck_value_errors": 0,
+      "seconds_per_game": 1.978,
+      "spec": {
+        "kind": "ck_search",
+        "mode": "ck",
+        "theta": [
+          0.010106,
+          0.025436,
+          0.295802,
+          0.144152,
+          0.301935,
+          0.18534,
+          0.227026,
+          0.461486
+        ],
+        "search": {
+          "iterations": 24,
+          "depth": 4,
+          "c_puct": 0.4,
+          "use_ck_value": false,
+          "ck_value_weight": 0.0,
+          "search_margin": 1.5
+        }
+      }
+    },
+    "i48_d4_c28_v35_m1.5": {
+      "games": 236,
+      "completed": 236,
+      "errors": 0,
+      "wins": 72,
+      "win_rate": 0.3051,
+      "win_excess": 0.07699,
+      "win_excess_game_mean": 0.04661,
+      "vp_margin_norm": -0.20795,
+      "blowout_rate": 0.11864,
+      "disaster_loss_rate": 0.36441,
+      "city_wipe_rate": 0.22881,
+      "by_panel": {
+        "ck_3p_r2": {
+          "games": 60,
+          "wins": 23,
+          "win_rate": 0.3833,
+          "win_excess": 0.05,
+          "errors": 0
+        },
+        "ck_4p_r2": {
+          "games": 140,
+          "wins": 37,
+          "win_rate": 0.2643,
+          "win_excess": 0.01429,
+          "errors": 0
+        },
+        "ck_6p_r2": {
+          "games": 36,
+          "wins": 12,
+          "win_rate": 0.3333,
+          "win_excess": 0.16667,
+          "errors": 0
+        }
+      },
+      "decision_ms_p50": 8.37,
+      "decision_ms_p95": 111.352,
+      "searches": 6787,
+      "fast_paths": 2966,
+      "fast_path_rate": 0.3041,
+      "ck_value_errors": 0,
+      "seconds_per_game": 3.019,
+      "spec": {
+        "kind": "ck_search",
+        "mode": "ck",
+        "theta": [
+          0.010106,
+          0.025436,
+          0.295802,
+          0.144152,
+          0.301935,
+          0.18534,
+          0.227026,
+          0.461486
+        ],
+        "search": {
+          "iterations": 48,
+          "depth": 4,
+          "c_puct": 0.28,
+          "use_ck_value": true,
+          "ck_value_weight": 0.35,
+          "search_margin": 1.5
+        }
+      }
+    },
+    "i32_d4_c28_nov_m0": {
+      "games": 236,
+      "completed": 236,
+      "errors": 0,
+      "wins": 70,
+      "win_rate": 0.2966,
+      "win_excess": 0.05212,
+      "win_excess_game_mean": 0.03814,
+      "vp_margin_norm": -0.20893,
+      "blowout_rate": 0.14831,
+      "disaster_loss_rate": 0.41525,
+      "city_wipe_rate": 0.23729,
+      "by_panel": {
+        "ck_3p_r2": {
+          "games": 60,
+          "wins": 21,
+          "win_rate": 0.35,
+          "win_excess": 0.01667,
+          "errors": 0
+        },
+        "ck_4p_r2": {
+          "games": 140,
+          "wins": 39,
+          "win_rate": 0.2786,
+          "win_excess": 0.02857,
+          "errors": 0
+        },
+        "ck_6p_r2": {
+          "games": 36,
+          "wins": 10,
+          "win_rate": 0.2778,
+          "win_excess": 0.11111,
+          "errors": 0
+        }
+      },
+      "decision_ms_p50": 9.1,
+      "decision_ms_p95": 58.529,
+      "searches": 9070,
+      "fast_paths": 0,
+      "fast_path_rate": 0.0,
+      "ck_value_errors": 0,
+      "seconds_per_game": 2.189,
+      "spec": {
+        "kind": "ck_search",
+        "mode": "ck",
+        "theta": [
+          0.010106,
+          0.025436,
+          0.295802,
+          0.144152,
+          0.301935,
+          0.18534,
+          0.227026,
+          0.461486
+        ],
+        "search": {
+          "iterations": 32,
+          "depth": 4,
+          "c_puct": 0.28,
+          "use_ck_value": false,
+          "ck_value_weight": 0.0,
+          "search_margin": 0.0
+        }
+      }
+    }
+  },
+  "rung1_panels": [
+    {
+      "panel": "ck_4p_r1",
+      "scenario": "base",
+      "players": 4,
+      "base": 88100000,
+      "boards": 16,
+      "opponents": [
+        "ck_carbon",
+        "ck_carbon",
+        "ck_carbon"
+      ]
+    },
+    {
+      "panel": "ck_3p_r1",
+      "scenario": "base",
+      "players": 3,
+      "base": 88110000,
+      "boards": 12,
+      "opponents": [
+        "ck_carbon",
+        "ck_carbon"
+      ]
+    }
+  ],
+  "rung2_panels": [
+    {
+      "panel": "ck_4p_r2",
+      "scenario": "base",
+      "players": 4,
+      "base": 88120000,
+      "boards": 35,
+      "opponents": [
+        "ck_carbon",
+        "ck_carbon",
+        "ck_carbon"
+      ]
+    },
+    {
+      "panel": "ck_3p_r2",
+      "scenario": "base",
+      "players": 3,
+      "base": 88130000,
+      "boards": 20,
+      "opponents": [
+        "ck_carbon",
+        "ck_carbon"
+      ]
+    },
+    {
+      "panel": "ck_6p_r2",
+      "scenario": "base",
+      "players": 6,
+      "base": 88140000,
+      "boards": 6,
+      "opponents": [
+        "ck_carbon",
+        "ck_carbon",
+        "ck_carbon",
+        "ck_carbon",
+        "ck_carbon"
+      ]
+    }
+  ],
+  "dry_run": false,
+  "max_boards": null,
+  "max_configs": null
+}

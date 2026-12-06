@@ -1,0 +1,38 @@
+{
+  "name": "dynamic-ck5p-paired-dynamics",
+  "question": "Fresh 5p C&K paired turns (40 boards x 5 rotations = 200g): how does ck_dynamic scale to 5-player C&K vs ck_carbon?",
+  "primary_metric": "win_rate_excess",
+  "purpose": "dev",
+  "candidate": "catan_engine.dynamic_objectives:ck_dynamic",
+  "rules": {
+    "scenario": "base",
+    "players": 5,
+    "cities_knights": true,
+    "target_vp": null,
+    "domestic_trade": false,
+    "turn_rule": "paired",
+    "max_steps": 6000
+  },
+  "boards": {
+    "mode": "random",
+    "count": 40,
+    "seed": 2026120504
+  },
+  "dice_per_board": 1,
+  "lineup": [
+    "catan_engine.dynamic_objectives:ck_dynamic",
+    "catan_engine.carbon_policies:ck_carbon",
+    "catan_engine.dynamic_objectives:ck_dynamic",
+    "catan_engine.carbon_policies:ck_carbon",
+    "catan_engine.carbon_policies:ck_carbon"
+  ],
+  "seating": "all_rotations",
+  "backend": "rust",
+  "record": {
+    "replays": true,
+    "decision_timing": false
+  },
+  "analysis": {
+    "dynamics": true
+  }
+}

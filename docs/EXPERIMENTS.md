@@ -681,3 +681,25 @@ listed. Nothing runs.
 Smoke check (`experiments/specs/overfit-smoke-{dev,holdout}.json`, 5 boards each, base 4p, `tuned_fixed`
 vs Builder): each runs in ~15 s at 2 workers and the report builds end to end (plumbing only: with 5 boards
 the CIs are about ±30pp). The holdout spec consumed reserved seed 9000000000000 for `tuned_fixed@66ff7dbe6ef2`.
+
+## Win/loss dynamics (`DYNAMICS.md`)
+
+`catan_engine.dynamics` adds a standardized post-simulation analysis over the verified box scores and
+round snapshots already stored in `games.jsonl.gz` (no extra game replays needed, works even with
+`record.replays: false`). Enable it automatically in any spec via `"analysis": {"dynamics": true}` (or
+`{"dynamics": {"candidate": "...", "reference": "...", "draws": 5000}}`) to write `DYNAMICS.md` and
+`dynamics.json` alongside `report.md`, or run it standalone on one or more finished directories (pooling
+boards across maps as independent clusters, or pairing two runs on identical boards via `--paired`):
+
+```
+PYTHONPATH=src python -m catan_engine.experiments dynamics DIR [DIR ...] [--candidate P] [--reference Q] [--paired DIR_B] [--out OUT]
+PYTHONPATH=src python -m catan_engine.dynamics DIR [DIR ...] [--candidate P] [--reference Q] [--paired DIR_B] [--out OUT]
+```
+
+The report covers four standardized pillars: (1) **Capitalization & closing power** (win margins with
+board-clustered 95% CIs, `+1` close vs `+2..3` solid vs `+4+` blowout wins, closing tempo, checkpoint
+lead conversion and blown leads); (2) **Comeback mechanics** (conditional win rates when behind at live
+round checkpoints, ever-trailed `>=2/3/4 VP` comeback rates, mutually exclusive win trajectories, and
+`Comeback Wins` vs `Failed Comebacks` mechanistic comparison including `income_gap_at_peak_deficit`);
+(3) **Strategy taxonomy** (VP source breakdown, primary win archetypes, and loss failure-mode diagnostics);
+and (4) **Outcome percentile tiers, seat/pick-order curve, and optional `--paired` same-seat comparison**.

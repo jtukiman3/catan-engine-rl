@@ -1,0 +1,37 @@
+{
+  "name": "dynamic-ck4p-2v2-dynamics",
+  "question": "Fresh 4p C&K 2v2 (150 boards, 300g): does ck_dynamic beat ck_carbon on win rate, blowout margins, comebacks, and early_city_wipe?",
+  "primary_metric": "win_rate_excess",
+  "purpose": "dev",
+  "candidate": "catan_engine.dynamic_objectives:ck_dynamic",
+  "rules": {
+    "scenario": "base",
+    "players": 4,
+    "cities_knights": true,
+    "target_vp": null,
+    "domestic_trade": false,
+    "turn_rule": "paired",
+    "max_steps": 4500
+  },
+  "boards": {
+    "mode": "random",
+    "count": 150,
+    "seed": 2026120501
+  },
+  "dice_per_board": 1,
+  "lineup": [
+    "catan_engine.dynamic_objectives:ck_dynamic",
+    "catan_engine.carbon_policies:ck_carbon",
+    "catan_engine.dynamic_objectives:ck_dynamic",
+    "catan_engine.carbon_policies:ck_carbon"
+  ],
+  "seating": "all_rotations",
+  "backend": "rust",
+  "record": {
+    "replays": true,
+    "decision_timing": false
+  },
+  "analysis": {
+    "dynamics": true
+  }
+}

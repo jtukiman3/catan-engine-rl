@@ -60,9 +60,11 @@ def durable(method):
 # journal still holds every event for the post-game report.
 MAX_COALESCED_MOVES = 40
 
-BOT_POLICIES = ("local", "builder", "builder-tuned", "builder-classic", "lookahead", "mcts", "jev")
+BOT_POLICIES = ("local", "builder", "builder-tuned", "builder-classic", "lookahead", "carbon", "carbon-trader",
+                "mcts", "jev")
 BOT_LABELS = {"local": "Navigator", "builder": "Builder", "builder-tuned": "Tuned Builder",
               "builder-classic": "Classic Builder", "lookahead": "Look-ahead Builder",
+              "carbon": "Carbon", "carbon-trader": "Carbon Trader",
               "mcts": "MCTS", "jev": "JEV"}
 
 
@@ -310,15 +312,23 @@ class Room:
         return self.builder_available and self.scenario_id == "base" and not self.expansions
 
     @property
+    def carbon_trader_available(self) -> bool:
+        return bool(self.options.get("domestic_trade", True))
+
+    @property
     def available_bot_policies(self) -> list[str]:
         return (["local"] + (["builder"] if self.builder_available else [])
                 + (["builder-tuned", "builder-classic"] if self.tuned_builder_available else [])
                 + (["lookahead"] if self.lookahead_available else [])
+                + ["carbon"] + (["carbon-trader"] if self.carbon_trader_available else [])
                 + (["mcts"] if self.mcts_available else []) + (["jev"] if self.jev_available else []))
 
     def _check_bot_policy(self, policy: object) -> str:
         if policy not in BOT_POLICIES:
-            raise ValueError("bot policy must be local, builder, builder-tuned, builder-classic, lookahead, mcts, or jev")
+            raise ValueError("bot policy must be local, builder, builder-tuned, builder-classic, lookahead, "
+                             "carbon, carbon-trader, mcts, or jev")
+        if policy == "carbon-trader" and not self.carbon_trader_available:
+            raise ValueError("Carbon Trader requires player trades to be enabled")
         if policy == "builder" and not self.builder_available:
             raise ValueError("Builder supports games with 3–4 players")
         if policy == "builder-tuned" and not self.tuned_builder_available:
@@ -542,10 +552,21 @@ class Room:
             before = self.game.view(player)
             facts = None
             policy_name = self.seats[player].get("bot_policy")
-            if policy_name in ("builder", "builder-tuned", "builder-classic", "lookahead", "mcts"):
+            if policy_name in ("builder", "builder-tuned", "builder-classic", "lookahead",
+                               "carbon", "carbon-trader", "mcts"):
                 policies = self._mcts_policies if policy_name == "mcts" else self._builder_policies
                 policy = policies.get(player)
                 observation = bot_observation(self.game, player)
+                if (policy_name == "carbon-trader" and isinstance(self.game, _RealSeafarersGame)
+                        and getattr(self.game, "trade_review", False)
+                        and observation["view"].get("phase") == "trade_response"
+                        and (observation["view"].get("pending_trade") or {}).get("from") != player):
+                    tid = observation["view"]["pending_trade"]["id"]
+                    if not any(t["type"] == "counter_trade" for t in observation["action_templates"]):
+                        observation["action_templates"] = [
+                            *observation["action_templates"],
+                            {"type": "counter_trade", "id": tid},
+                        ]
                 observation["step"] = self.revision
                 observation["view"]["visible_events"] = self._builder_events
                 # The policy may change its observation; keep a private copy of the legal actions.

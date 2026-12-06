@@ -1,0 +1,36 @@
+{
+  "name": "dynamic-ck3p-dynamics",
+  "question": "Fresh 3p C&K (120 boards, 360g): how does ck_dynamic perform against 2x ck_carbon?",
+  "primary_metric": "win_rate_excess",
+  "purpose": "dev",
+  "candidate": "catan_engine.dynamic_objectives:ck_dynamic",
+  "rules": {
+    "scenario": "base",
+    "players": 3,
+    "cities_knights": true,
+    "target_vp": null,
+    "domestic_trade": false,
+    "turn_rule": "paired",
+    "max_steps": 4500
+  },
+  "boards": {
+    "mode": "random",
+    "count": 120,
+    "seed": 2026120503
+  },
+  "dice_per_board": 1,
+  "lineup": [
+    "catan_engine.dynamic_objectives:ck_dynamic",
+    "catan_engine.carbon_policies:ck_carbon",
+    "catan_engine.carbon_policies:ck_carbon"
+  ],
+  "seating": "all_rotations",
+  "backend": "rust",
+  "record": {
+    "replays": true,
+    "decision_timing": false
+  },
+  "analysis": {
+    "dynamics": true
+  }
+}

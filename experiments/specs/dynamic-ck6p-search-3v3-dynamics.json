@@ -1,0 +1,39 @@
+{
+  "name": "dynamic-ck6p-search-3v3-dynamics",
+  "question": "Fresh 6p C&K paired turns 3v3 (60 boards x 2 = 120g): does Tier-3 ck_dynamic_search scale to 6p C&K vs ck_carbon?",
+  "primary_metric": "win_rate_excess",
+  "purpose": "dev",
+  "candidate": "catan_engine.dynamic_objectives:ck_dynamic_search",
+  "rules": {
+    "scenario": "base",
+    "players": 6,
+    "cities_knights": true,
+    "target_vp": null,
+    "domestic_trade": false,
+    "turn_rule": "paired",
+    "max_steps": 6500
+  },
+  "boards": {
+    "mode": "random",
+    "count": 60,
+    "seed": 2026120520
+  },
+  "dice_per_board": 1,
+  "lineup": [
+    "catan_engine.dynamic_objectives:ck_dynamic_search",
+    "catan_engine.carbon_policies:ck_carbon",
+    "catan_engine.dynamic_objectives:ck_dynamic_search",
+    "catan_engine.carbon_policies:ck_carbon",
+    "catan_engine.dynamic_objectives:ck_dynamic_search",
+    "catan_engine.carbon_policies:ck_carbon"
+  ],
+  "seating": "all_rotations",
+  "backend": "rust",
+  "record": {
+    "replays": true,
+    "decision_timing": false
+  },
+  "analysis": {
+    "dynamics": true
+  }
+}

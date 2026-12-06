@@ -1,0 +1,37 @@
+{
+  "name": "dynamic-seafarers4p-oceania-2v2-dynamics",
+  "question": "Fresh 4p Seafarers Oceania 2v2 (100 boards, 200g): how does seafarers_dynamic transfer to Oceania vs seafarers_carbon?",
+  "primary_metric": "win_rate_excess",
+  "purpose": "dev",
+  "candidate": "catan_engine.dynamic_objectives:seafarers_dynamic",
+  "rules": {
+    "scenario": "oceania",
+    "players": 4,
+    "cities_knights": false,
+    "target_vp": null,
+    "domestic_trade": false,
+    "turn_rule": "paired",
+    "max_steps": 4500
+  },
+  "boards": {
+    "mode": "random",
+    "count": 100,
+    "seed": 2026120516
+  },
+  "dice_per_board": 1,
+  "lineup": [
+    "catan_engine.dynamic_objectives:seafarers_dynamic",
+    "catan_engine.carbon_policies:seafarers_carbon",
+    "catan_engine.dynamic_objectives:seafarers_dynamic",
+    "catan_engine.carbon_policies:seafarers_carbon"
+  ],
+  "seating": "all_rotations",
+  "backend": "rust",
+  "record": {
+    "replays": true,
+    "decision_timing": false
+  },
+  "analysis": {
+    "dynamics": true
+  }
+}

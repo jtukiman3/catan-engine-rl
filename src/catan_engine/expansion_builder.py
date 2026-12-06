@@ -13,7 +13,7 @@ import random
 from types import SimpleNamespace
 
 from .expansion_cards import (CARD_POLICIES, CARD_RANK, LEVELS, MONOPOLY_POLICIES, card_score, followup_score, held,
-                              robber_block, robber_hex_score)
+                              leader_multiplier, robber_block, robber_hex_score)
 from .expansion_tactics import immediate_win
 from .model import Building, BuildingKind, Edge, Route, RouteKind
 from .seafarers import SeafarersGame
@@ -129,6 +129,7 @@ WALL_PIPS = 1.5
 # 'chase_safe2': 'chase_safe', and when an attack is at most SAFE_DISTANCE steps away the knight that chased this
 # turn is reactivated before anything else (its grain is reserved: activating it outscores every purchase).
 KNIGHT_POLICIES = ('none', 'chase', 'chase_activate', 'chase_safe', 'chase_any', 'chase_safe2')
+TACTICAL_POLICIES = ('legacy', 'carbon')
 REACTIVATE_SCORE = 100.0  # 'chase_safe2': above any purchase score, so the reserved grain is spent on it first
 CHASE_COST = 1.0  # one grain to reactivate the chasing knight
 CHASE_DEFENSE_COST = 3.0  # extra when the chase would leave the seat's cities undefended in a close attack
@@ -142,7 +143,8 @@ class ExpansionBuilder:
                  port_routes=True, gold_multiplier=GOLD_MULTIPLIER, explore_weight=0.0, defense_policy='own',
                  threat_distance=THREAT_DISTANCE, choice_policy='legacy', newland_weight=0.0,
                  city_loss_policy='legacy', progress_discard_policy='legacy', hand_risk=0.0,
-                 knight_policy='none', monopoly_policy='legacy', island_regions='land'):
+                 knight_policy='none', monopoly_policy='legacy', island_regions='land',
+                 tactical_policy='legacy'):
         self.rng = random.Random(seed)
         self.weights = dict(DEFAULT_WEIGHTS)
         if weights is not None:
@@ -207,6 +209,9 @@ class ExpansionBuilder:
         if monopoly_policy not in MONOPOLY_POLICIES:
             raise ValueError(f'monopoly_policy must be one of {MONOPOLY_POLICIES}')
         self.monopoly_policy = monopoly_policy
+        if tactical_policy not in TACTICAL_POLICIES:
+            raise ValueError(f'tactical_policy must be one of {TACTICAL_POLICIES}')
+        self.tactical_policy = tactical_policy
 
     @classmethod
     def load(cls, path, seed=0, **options):
@@ -240,6 +245,7 @@ class ExpansionBuilder:
         if self.knight_policy == 'chase_safe2' and self._chased and self._chased[0] == observation['view'].get('turn'):
             context.chased_vertex = self._chased[1]
         context.monopoly_policy = self.monopoly_policy
+        context.tactical_policy = self.tactical_policy
         need_discard = self.choice_policy in ('need', 'discard')
         actions = [a for a in observation['action_templates'] if a['type'] not in ('propose_trade', 'accept_trade')]
         if not actions:
@@ -425,6 +431,8 @@ class _Context:
         self._chase = None
         self.chased_vertex = None  # 'chase_safe2': the knight that chased this turn (set by ExpansionBuilder)
         self.monopoly_policy = 'legacy'  # ExpansionBuilder sets its monopoly_policy
+        self.tactical_policy = 'legacy'
+        self._route_lengths_cache = None
         # newland > 0 on a map whose scenario pays no island bonus (bonus_points == 0): a settlement on an island
         # with no own building scores w['island'] * newland, as if the map paid ``newland`` bonus points, and the
         # route/site island term (w['island'] / 3, which L0 counts even at bonus 0) is scaled by the same factor,
@@ -495,9 +503,13 @@ class _Context:
         self.threat_need = self._threat_need(threat_distance) if threat_distance else 0
         if 'cities_knights' in v['expansions']:
             inactive = any(not k['active'] for k in self.knights)
+            promotable = any(k['active'] and (k['level'] == 'BASIC' or (
+                k['level'] == 'STRONG' and v['you']['improvements']['POLITICS'] >= 3)) for k in self.knights)
             if self.threat_need:
-                cost = COSTS['activate_knight'] if inactive else dict(WOOL=1, ORE=1, GRAIN=1)
-                self.targets.append(('activate_knight' if inactive else 'build_knight', cost, 2 * weights['city']))
+                cost = (COSTS['activate_knight'] if inactive else
+                        COSTS['promote_knight'] if promotable else dict(WOOL=1, ORE=1, GRAIN=1))
+                t_name = 'activate_knight' if inactive else 'promote_knight' if promotable else 'build_knight'
+                self.targets.append((t_name, cost, 2 * weights['city']))
             elif self.defense < self.cities:
                 kind = 'activate_knight' if inactive else 'build_knight'
                 self.targets.append((kind, COSTS[kind], weights['defense'] * 2))
@@ -1076,11 +1088,13 @@ class _Context:
         return total
 
     def expected_discard(self, hand, limit):
-        """Expected cards lost to the first 7 rolled before this seat's next action phase, ending the turn with
-        ``hand`` cards: one roll per seat (rivals, then its own), each a 7 with probability 1/6; before it the hand
-        grows by the expected income per roll. Over the limit a 7 takes half the hand (rounded down, interpolated)."""
+        """Expected cards lost to the first 7 rolled before this seat's next action phase."""
         if self._risk_base is None:
-            self._risk_base = (len(self.view['players']), self.income())
+            seats = len(self.view['players'])
+            if self.tactical_policy == 'carbon' and seats >= 5:
+                sb = self.view.get('special_build') or {}
+                seats = 1 if sb.get('rule') == 'classic' else max(2, (seats + 1) // 2)
+            self._risk_base = (seats, self.income())
         seats, income = self._risk_base
         total = 0.0
         for k in range(seats):
@@ -1089,6 +1103,306 @@ class _Context:
             loss = sum((n // 2 if n > limit else 0) * share for n, share in ((low, 1 - (h - low)), (low + 1, h - low)))
             total += (1 / 6) * (5 / 6) ** k * loss
         return total
+
+    def _route_lengths(self):
+        if self._route_lengths_cache is None:
+            from .expansion_mcts import route_lengths
+            self._route_lengths_cache = route_lengths(self.view)
+        return self._route_lengths_cache
+
+    def _carbon_score(self, a):
+        """Upgraded tactical valuation for C&K, Seafarers, Combined, and Treasure Islands."""
+        t, w, v = a['type'], self.w, self.view
+        ck = 'cities_knights' in v['expansions']
+        ti = v.get('treasure_islands')
+
+        if t == 'improve_city':
+            track = a['track']
+            level = v['you']['improvements'][track]
+            turn = v.get('turn', 0)
+            holders = {tr: self.buildings[vx]['owner'] for vx, tr in v.get('metropolis_tracks', {}).items()
+                       if vx in self.buildings}
+            holder = holders.get(track)
+            max_rival = max((p['improvements'][track] for p in v['players'] if p['id'] != self.seat), default=0)
+
+            # Preserve the 2x L3 unlock incentive (Aqueduct / Trading House / Fortress) on all three tracks!
+            base = w['improvement'] * (1 + (level == 2)) / (1 + level / 3.0)
+            # 1. Early/midgame Science L1->L3 (Aqueduct) compounding priority
+            if track == 'SCIENCE' and level < 3:
+                decay = max(0.35, 1.0 - turn / 95.0)
+                base += (2.8 if level == 2 else 1.8) * decay
+            elif track == 'TRADE' and level < 3:
+                base += 0.6 if level == 2 else 0.3
+
+            # 2. Metropolis race math (levels 3->4 and 4->5)
+            if level == 3:
+                if max_rival >= 5:
+                    # Track's Metropolis is permanently locked at L5 by a rival -> 0 VP possible!
+                    base = 0.2 * w['improvement']
+                elif holder is None:
+                    base += 1.65 * w['city']  # +2 VP immediate Metropolis claim!
+                elif holder != self.seat:
+                    # Only ties at L4 (0 VP now), worthwhile only if setting up an L5 steal
+                    mat = {'SCIENCE': 'PAPER', 'TRADE': 'CLOTH', 'POLITICS': 'COIN'}[track]
+                    base += 0.35 * w['improvement'] if self.hand.get(mat, 0) >= 6 else -0.2 * w['improvement']
+            elif level == 4:
+                if max_rival >= 5:
+                    base = 0.1 * w['improvement']
+                elif holder is not None and holder != self.seat:
+                    # Stealing a rival's L4 Metropolis = 4 VP swing (+2 self, -2 rival)!
+                    lm = leader_multiplier(self, holder)
+                    base += (2.1 + 0.35 * lm) * w['city']
+                elif holder == self.seat and max_rival >= 3:
+                    base += 0.9 * w['city']  # Lock own Metropolis before L3/L4 rival steals it!
+
+            # 3. Metropolis vertex selection: protect our richest unwalled plain city from barbarian sacking!
+            vx = a.get('vertex')
+            if vx is not None:
+                walls = set(v.get('walls') or ())
+                base += 0.12 * self.production.get(vx, 0) + (0.45 if vx not in walls else 0.0)
+            return base
+
+        if t == 'build_city' and ck:
+            barb = v.get('barbarian') or {}
+            dist = barb.get('distance', 7)
+            if dist <= 2:
+                knights_all = v.get('knights', {})
+                active_by = Counter()
+                for k in knights_all.values():
+                    if k['active']:
+                        active_by[k['owner']] += LEVELS[k['level']]
+                total_cities_after = sum(b['kind'] in ('CITY', 'METROPOLIS') for b in self.buildings.values()) + 1
+                total_def = sum(active_by.values())
+                other_exposed = [active_by[b['owner']] for b in self.buildings.values()
+                                 if b['owner'] != self.seat and b['kind'] == 'CITY']
+                min_other = min(other_exposed, default=99)
+                # Can we still activate/promote a knight right after paying {ORE:3, GRAIN:2}?
+                rem_grain = self.hand.get('GRAIN', 0) - 2
+                rem_ore = self.hand.get('ORE', 0) - 3
+                rem_wool = self.hand.get('WOOL', 0)
+                can_defend_after = (
+                    (any(not k['active'] for k in self.knights) and rem_grain >= 1)
+                    or (any(k['active'] and k['level'] == 'BASIC' for k in self.knights) and rem_wool >= 1 and rem_ore >= 1)
+                )
+                if total_cities_after > total_def and active_by[self.seat] <= min_other and not can_defend_after:
+                    # Suicide city: building it tips barbarians into sacking our city immediately!
+                    return -2.0
+            return None  # fall through to standard settlement/city score + route-break bonus
+
+        if t in ('build_knight', 'activate_knight', 'promote_knight') and ck:
+            if (t == 'activate_knight' and self.chased_vertex is not None and a['vertex'] == self.chased_vertex
+                    and v.get('barbarian', {}).get('distance', 99) <= SAFE_DISTANCE):
+                return REACTIVATE_SCORE
+            barb = v.get('barbarian') or {}
+            dist = barb.get('distance', 7)
+            knights_all = v.get('knights', {})
+            active_by = Counter()
+            for k in knights_all.values():
+                if k['active']:
+                    active_by[k['owner']] += LEVELS[k['level']]
+            total_cities = sum(b['kind'] in ('CITY', 'METROPOLIS') for b in self.buildings.values())
+            total_def = sum(active_by.values())
+            own_plain = sum(b['kind'] == 'CITY' for b in self.own.values())
+            other_exposed = [active_by[b['owner']] for b in self.buildings.values()
+                             if b['owner'] != self.seat and b['kind'] == 'CITY']
+            min_other = min(other_exposed, default=math.inf)
+
+            # Strategic vertex tie-break (adjacent to robber for chasing, or blocking rival routes)
+            vx = a.get('vertex')
+            robber_verts = self.hexes.get(v.get('robber_hex'), {}).get('vertices', ())
+            vx_bonus = 0.08 if vx in robber_verts else 0.0
+            if vx is not None and t == 'build_knight':
+                if any(v['routes'].get(eid, {}).get('owner', self.seat) != self.seat for _, eid in self.adj.get(vx, ())):
+                    vx_bonus += 0.12
+
+            # Case 1: Exposed to barbarian city loss!
+            lose = total_cities - total_def
+            escape = (min_other + 1 - active_by[self.seat]) if other_exposed else lose
+            need_str = max(0, min(lose, escape)) if (lose > 0 and own_plain > 0 and active_by[self.seat] <= min_other) else 0
+            if need_str > 0 and dist <= 4:
+                is_active_promo = (t == 'promote_knight' and knights_all.get(vx, {}).get('active', False))
+                gain_now = (LEVELS[knights_all[vx]['level']] if t == 'activate_knight'
+                            else 1 if is_active_promo else 0)
+                if dist == 1 and gain_now < need_str:
+                    # Cannot add enough active strength on this final step if no more grain/knights remain
+                    extra_possible = (1 if t == 'build_knight' and self.hand.get('GRAIN', 0) >= 1 else 0)
+                    if gain_now + extra_possible < need_str:
+                        return -0.5  # don't waste cards to still get sacked at distance=1!
+                if t == 'activate_knight' or is_active_promo:
+                    return (1.9 - 0.15 * max(0, dist - 1)) * w['city'] + vx_bonus
+                if t == 'build_knight' and len(self.knights) < max(2, self.cities + 1):
+                    # Allow building knight at dist >= 2 even without grain yet!
+                    has_g = self.hand.get('GRAIN', 0) >= 1
+                    if dist >= 2 or has_g:
+                        return (1.55 if has_g else 1.25) * w['city'] - 0.15 * dist + vx_bonus
+
+            # Case 2: Table is already safe (total_def >= total_cities) -> check Defender of Catan (+1 VP) snipe!
+            if total_cities > 0 and dist <= 2:
+                best_other_def = max((active_by[p['id']] for p in v['players'] if p['id'] != self.seat), default=0)
+                is_active_promo = (t == 'promote_knight' and knights_all.get(vx, {}).get('active', False))
+                gain_now = (LEVELS[knights_all[vx]['level']] if t == 'activate_knight'
+                            else 1 if is_active_promo else 0)
+                if gain_now > 0 and total_def + gain_now >= total_cities:
+                    if active_by[self.seat] <= best_other_def < active_by[self.seat] + gain_now:
+                        return 0.95 * w['settlement'] + vx_bonus  # Sole Defender of Catan (+1 VP)!
+                if total_def >= total_cities + 1 and active_by[self.seat] + gain_now <= best_other_def:
+                    # Public good already covered and Defender unreachable -> free-ride!
+                    if t == 'activate_knight' and self.knight_policy == 'chase_activate':
+                        chase = self.chase_activation(vx)
+                        if chase > 0:
+                            return chase + 1e-6
+                    return -0.25
+
+            # Fallback standard defense curve
+            if t == 'build_knight' and len(self.knights) >= max(1, self.cities):
+                return -1.0
+            deficit = max(0, self.cities - self.defense)
+            urgency_val = 1 + (6 - dist) / 6.0
+            sc = w['defense'] * deficit * urgency_val - (0.5 if t != 'activate_knight' else 0) + vx_bonus
+            if t == 'activate_knight' and self.knight_policy == 'chase_activate':
+                chase = self.chase_activation(vx)
+                if chase > 0:
+                    sc = max(sc, chase) + 1e-6
+            return sc
+
+        if t == 'maritime_trade':
+            hand_total = sum(self.hand.values())
+            lim = self.hand_limit()
+            exp_disc = self.expected_discard(hand_total, lim)
+            # Allow bank downsizing not only when already > limit, but also at 6-7 cards when expected
+            # 7-discard before next turn is substantial (>= 0.65 cards)!
+            risk_exposed = hand_total > lim or exp_disc >= 0.65
+            ratio = a['ratio']
+            best = -1.0
+            for _, cost, utility in self.targets:
+                missing = sum(max(0, n - self.hand.get(r, 0)) for r, n in cost.items())
+                if cost.get(a['get'], 0) <= self.hand.get(a['get'], 0):
+                    continue
+                if self.hand[a['give']] - ratio < cost.get(a['give'], 0):
+                    continue
+                missing_after = missing - 1
+                # 4:1 / 3:1 Bank-Trade Discipline: never bleed 3-4 cards from a safe low hand unless
+                # it completes a build THIS turn!
+                if ratio >= 3 and not risk_exposed and missing_after > 0:
+                    after_h = dict(self.hand)
+                    after_h[a['give']] -= ratio
+                    after_h[a['get']] = after_h.get(a['get'], 0) + 1
+                    extra_conversions = sum(
+                        max(0, after_h.get(mat, 0) - cost.get(mat, 0)) // self.rates.get(mat, 99)
+                        for mat in after_h if mat in self.rates
+                    )
+                    if extra_conversions < missing_after:
+                        continue
+                val = utility / (missing + 1) - 0.25 * (ratio - 1)
+                if risk_exposed and self.hand_risk > 0:
+                    val += 0.65 * self.hand_risk * (
+                        exp_disc - self.expected_discard(hand_total - (ratio - 1), lim)
+                    )
+                best = max(best, val)
+            return best
+
+        if t == 'commercial_harbor_offer':
+            r = a['resource']
+            return 0.1 + self.target_value({**self.hand, r: self.hand.get(r, 0) - 1}) + 0.02 * self.hand.get(r, 0)
+
+        if t == 'choose_progress':
+            # Prefer SCIENCE before Aqueduct (L3), else POLITICS/SCIENCE by remaining deck size
+            deck_counts = v.get('progress_decks') or {}
+            if a['track'] == 'SCIENCE' and v['you']['improvements']['SCIENCE'] < 3:
+                return 2.0
+            base_pref = {'SCIENCE': 1.2, 'POLITICS': 1.1, 'TRADE': 0.9}.get(a['track'], 1.0)
+            return base_pref + 0.02 * deck_counts.get(a['track'], 0)
+
+        if t == 'steal':
+            victim = a['victim']
+            return _visible(v['players'][victim]) * leader_multiplier(self, victim)
+
+        if t == 'move_token':
+            pirate = a.get('token') == 'pirate'
+            if pirate:
+                return self.pirate_score(a['hex'])
+            hid = a['hex']
+            h = self.hexes[hid]
+            p_num = 0 if h.get('number') in (None, 7) else 6 - abs(7 - h['number'])
+            blocked = 0.0
+            victims = set()
+            for x in h['vertices']:
+                b = self.buildings.get(x)
+                if b:
+                    mult = -2.4 if b['owner'] == self.seat else leader_multiplier(self, b['owner'])
+                    cpr = 2 if b['kind'] in ('CITY', 'METROPOLIS') else 1
+                    blocked += mult * cpr
+                    if b['owner'] != self.seat and v['players'][b['owner']]['public_hand_count'] > 0:
+                        victims.add(b['owner'])
+            steal_bonus = max((0.45 * leader_multiplier(self, u) for u in victims), default=0.0)
+            return p_num * blocked / 5.0 + steal_bonus
+
+        if t in ('setup_route', 'build_route'):
+            eid, kind = a['edge'], a['kind']
+            value = self.route_value(eid, kind)
+            free = t == 'setup_route' or v.get('turn_flags', {}).get('free_routes')
+            if not free and self.marginal_score:
+                value = max(0, value - self.reach)
+            score_val = w['route'] * value - (0 if free else 1)
+            # Fog discovery: on Treasure Islands BOTH roads and ships discover fog AND claim chests!
+            can_discover = (kind == 'SHIP') or bool(ti)
+            if self.explore and can_discover:
+                disc = self.discovery(eid)
+                if ti:
+                    # On Treasure Islands, sea/desert fog tiles (1 - p_land) also draw a treasure token (~1.8 cards)!
+                    edge = self.edges[eid]
+                    n_fog = len(self.fog_hexes.get(edge['a'], set()) | self.fog_hexes.get(edge['b'], set()))
+                    disc += (1.0 - self.p_land) * 1.6 * n_fog
+                score_val += self.explore * DISCOVERY_CARD * disc
+            if ti:
+                chests = set(ti.get('chests') or ())
+                edge = self.edges[eid]
+                n_chests = int(edge['a'] in chests) + int(edge['b'] in chests)
+                if n_chests:
+                    score_val += 2.6 * n_chests  # ~2.2 cards / free routes / dev card per chest!
+            # Fast single-seat Longest Road endgame extension & defense
+            if t == 'build_route' and len(v['routes']) >= 8:
+                lengths = self._route_lengths()
+                own_len = lengths[self.seat]
+                best_other = max((n for i, n in enumerate(lengths) if i != self.seat), default=0)
+                holder = next((p['id'] for p in v['players'] if p['has_longest_route']), None)
+                if own_len >= 4 and (own_len >= best_other - 1 or holder == self.seat):
+                    board_ns = getattr(self, '_board_ns', None)
+                    if board_ns is None:
+                        board_ns = self._board_ns = SimpleNamespace(
+                            buildings={x: Building(b['owner'], BuildingKind[b['kind']]) for x, b in v['buildings'].items()},
+                            routes={x: Route(r['owner'], RouteKind[r['kind']]) for x, r in v['routes'].items()},
+                            edges={x: Edge(x, e['a'], e['b'], frozenset()) for x, e in self.edges.items()},
+                            knights={x: SimpleNamespace(owner=k['owner']) for x, k in v.get('knights', {}).items()},
+                        )
+                    board_ns.routes[eid] = Route(self.seat, RouteKind[kind])
+                    after_len = SeafarersGame._longest_route(SimpleNamespace(board=board_ns), self.seat)
+                    del board_ns.routes[eid]
+                    if after_len > own_len:
+                        if holder != self.seat and after_len >= 5 and after_len > best_other:
+                            score_val += 1.8 * w['settlement']  # Claim Longest Road (+2 VP)!
+                        elif holder != self.seat and after_len >= 4 and after_len >= best_other:
+                            score_val += 0.65 * w['settlement']  # Pull within 1 step of claiming!
+                        elif holder == self.seat and own_len - best_other <= 1:
+                            score_val += 0.5 * w['settlement']  # Defend narrow Longest Road lead!
+            return score_val
+
+        if t == 'build_settlement':
+            # Bonus for breaking a rival's Longest Road or claiming a Treasure Islands chest
+            extra = 0.0
+            x = a['vertex']
+            if ti and x in set(ti.get('chests') or ()):
+                extra += 2.2
+            rival_edges = [v['routes'][eid]['owner'] for _, eid in self.adj.get(x, ())
+                           if eid in v['routes'] and v['routes'][eid]['owner'] != self.seat]
+            if len(rival_edges) >= 2 and len(set(rival_edges)) == 1:
+                victim = rival_edges[0]
+                if v['players'][victim]['longest_route'] >= 5:
+                    extra += 1.6 * leader_multiplier(self, victim)
+            if extra > 0:
+                self._settlement_extra = extra
+            return None
+        return None
 
     def discard_saving(self, a):
         """Cards ``a`` saves from expected_discard: its card cost leaves the hand (a wall also lifts the limit)."""
@@ -1112,6 +1426,11 @@ class _Context:
         t, w, v = a['type'], self.w, self.view
         if t in ('end_turn', 'roll', 'finish_road_building'):
             return 0
+        self._settlement_extra = 0.0
+        if self.tactical_policy == 'carbon':
+            override = self._carbon_score(a)
+            if override is not None:
+                return override
         if t in ('setup_settlement', 'build_settlement', 'build_city'):
             x = a['vertex']
             income = Counter()
@@ -1123,7 +1442,8 @@ class _Context:
                     + (w['island'] * self.island_points if t == 'build_settlement' and x in self.new_island else 0)
                     + (w['port'] * self.port_gain(x, self.builds_city(t)) if w.get('port') else 0)
                     + (w['sea'] * self.sea_access(x) if t == 'setup_settlement' and w.get('sea')
-                       and v['scenario']['id'] != 'base' else 0))
+                       and v['scenario']['id'] != 'base' else 0)
+                    + self._settlement_extra)
         if t in ('setup_route', 'build_route'):
             value = self.route_value(a['edge'], a['kind'])
             free = t == 'setup_route' or v.get('turn_flags', {}).get('free_routes')

@@ -78,6 +78,9 @@ def playable_bot(kind, scenario, expansions, seed):
         if scenario == 'fog-islands':
             return seafarers_search_capped_islands(seed)
         return seafarers_search_learned_setup(seed)
+    if kind in ('carbon', 'carbon-trader'):
+        from .carbon_policies import playable_carbon
+        return playable_carbon(scenario, expansions, seed, trading=(kind == 'carbon-trader'))
     if kind != 'builder':
         raise ValueError(f'unknown Builder kind {kind!r}')
     return playable_builder(scenario, expansions, seed)

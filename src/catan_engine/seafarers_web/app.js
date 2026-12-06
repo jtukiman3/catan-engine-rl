@@ -821,8 +821,8 @@ async function post(command,data={},onError=null){if(!room||!token||!view)return
 $("readyBtn").onclick=()=>post("configure",{ready:!view.seats[view.seat].ready});$("fillBots").onclick=()=>post(view.seats.some(s=>s.bot)?"remove-bots":"fill-bots",view.seats.some(s=>s.bot)?{}:{policy:$("botPolicy").value,max_requests:Number($("jevMaxRequests").value),seat_policies:seatLineup()});
 let seatPolicyChoices={},seatPolicyRoom=null;
 function seatLineup(){const lineup={};const policies=view.bot_policies||["local"];for(const [seat,policy] of Object.entries(seatPolicyChoices))if(policies.includes(policy)&&view.seats[seat]&&!view.seats[seat].name)lineup[seat]=policy;return lineup}
-function botPolicyName(policy){return {local:"Local bot",builder:"Builder",["builder-tuned"]:"Tuned Builder",["builder-classic"]:"Classic Builder",lookahead:"Look-ahead Builder",mcts:"MCTS",jev:"JEV"}[policy]||policy}
-function seatPolicySelect(seat){const policies=view.bot_policies||["local"],chosen=seatPolicyChoices[seat]??$("botPolicy").value;const options=[["local","Local bot"],["builder","Builder"],["builder-tuned","Tuned Builder"],["builder-classic","Classic Builder"],["lookahead","Look-ahead Builder"],["mcts","MCTS"],["jev","JEV"]].filter(([value])=>policies.includes(value)).map(([value,label])=>`<option value="${value}"${value===chosen?" selected":""}>${label}</option>`).join("");return `<label class="seat-policy">Bot<select data-seat-policy="${seat}">${options}</select></label>`}
+function botPolicyName(policy){return {local:"Local bot",carbon:"Carbon",["carbon-trader"]:"Carbon Trader",builder:"Builder",["builder-tuned"]:"Tuned Builder",["builder-classic"]:"Classic Builder",lookahead:"Look-ahead Builder",mcts:"MCTS",jev:"JEV"}[policy]||policy}
+function seatPolicySelect(seat){const policies=view.bot_policies||["local"],chosen=seatPolicyChoices[seat]??$("botPolicy").value;const options=[["local","Local bot"],["carbon","Carbon"],["carbon-trader","Carbon Trader"],["builder","Builder"],["builder-tuned","Tuned Builder"],["builder-classic","Classic Builder"],["lookahead","Look-ahead Builder"],["mcts","MCTS"],["jev","JEV"]].filter(([value])=>policies.includes(value)).map(([value,label])=>`<option value="${value}"${value===chosen?" selected":""}>${label}</option>`).join("");return `<label class="seat-policy">Bot<select data-seat-policy="${seat}">${options}</select></label>`}
 function bindSeatPolicies(){document.querySelectorAll("[data-seat-policy]").forEach(select=>{select.onchange=()=>{seatPolicyChoices[select.dataset.seatPolicy]=select.value}})}
 $("botPolicy").onchange=()=>{seatPolicyChoices={};renderBotPolicy();renderLobby()};
 $("useLocalBots").onclick=()=>post("bots",{command:"use-local"});
@@ -835,6 +835,8 @@ function renderBotPolicy(){
   $("botPolicy").querySelector('option[value="builder-tuned"]').disabled=!policies.includes("builder-tuned");
   $("botPolicy").querySelector('option[value="builder-classic"]').disabled=!policies.includes("builder-classic");
   $("botPolicy").querySelector('option[value="lookahead"]').disabled=!policies.includes("lookahead");
+  $("botPolicy").querySelector('option[value="carbon"]').disabled=!policies.includes("carbon");
+  $("botPolicy").querySelector('option[value="carbon-trader"]').disabled=!policies.includes("carbon-trader");
   if(!policies.includes($("botPolicy").value))$("botPolicy").value="local";
   if(filled){$("botPolicy").value=view.seats.find(s=>s.bot)?.bot_policy||"local";$("jevMaxRequests").value=String(view.jev?.max_requests??1000)}
   $("botPolicy").disabled=filled;
@@ -848,7 +850,7 @@ function renderJevStatus(){
   $("jevStatus").hidden=!active;
   $("jevStatus").textContent=active?`JEV API requests: ${view.jev?.requests??0} / ${view.jev?.max_requests??1000}${view.bot_thinking!=null?" · Choosing a move…":""}`:"";
   $("botError").hidden=!view.bot_error;$("botError").textContent=view.bot_error||"";
-  $("useLocalBots").hidden=!view.is_host||!view.seats.some(s=>["jev","builder","builder-tuned","builder-classic","lookahead","mcts"].includes(s.bot_policy));
+  $("useLocalBots").hidden=!view.is_host||!view.seats.some(s=>["jev","builder","builder-tuned","builder-classic","lookahead","carbon","carbon-trader","mcts"].includes(s.bot_policy));
   $("useLocalBots").disabled=!!view.test?.editing;
   $("botStep").disabled=!!view.test?.editing||view.bot_thinking!=null;
 }$("startBtn").onclick=()=>post("start");

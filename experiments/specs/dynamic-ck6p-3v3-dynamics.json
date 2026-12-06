@@ -1,0 +1,39 @@
+{
+  "name": "dynamic-ck6p-3v3-dynamics",
+  "question": "Fresh 6p C&K paired turns 3v3 alternating (90 boards x 2 = 180g): how does ck_dynamic scale to 6-player C&K vs ck_carbon?",
+  "primary_metric": "win_rate_excess",
+  "purpose": "dev",
+  "candidate": "catan_engine.dynamic_objectives:ck_dynamic",
+  "rules": {
+    "scenario": "base",
+    "players": 6,
+    "cities_knights": true,
+    "target_vp": null,
+    "domestic_trade": false,
+    "turn_rule": "paired",
+    "max_steps": 6500
+  },
+  "boards": {
+    "mode": "random",
+    "count": 90,
+    "seed": 2026120505
+  },
+  "dice_per_board": 1,
+  "lineup": [
+    "catan_engine.dynamic_objectives:ck_dynamic",
+    "catan_engine.carbon_policies:ck_carbon",
+    "catan_engine.dynamic_objectives:ck_dynamic",
+    "catan_engine.carbon_policies:ck_carbon",
+    "catan_engine.dynamic_objectives:ck_dynamic",
+    "catan_engine.carbon_policies:ck_carbon"
+  ],
+  "seating": "all_rotations",
+  "backend": "rust",
+  "record": {
+    "replays": true,
+    "decision_timing": false
+  },
+  "analysis": {
+    "dynamics": true
+  }
+}

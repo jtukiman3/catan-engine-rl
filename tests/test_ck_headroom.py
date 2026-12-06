@@ -120,7 +120,18 @@ def test_determinization_keeps_public_information():
     assert pooled(new) == pooled(state)
     for old_p, new_p in zip(state["players"], new["players"]):
         assert sum(old_p["resources"] + old_p["commodities"]) == sum(new_p["resources"] + new_p["commodities"])
-        assert Counter(map(TRACK_OF.get, old_p["progress"])) == Counter(map(TRACK_OF.get, new_p["progress"]))
+        assert len(old_p["progress"]) == len(new_p["progress"])
+    pooled_tracks = lambda s: sum((Counter(map(TRACK_OF.get, p["progress"]))
+                                   for i, p in enumerate(s["players"]) if i != seat), Counter())
+    assert pooled_tracks(new) == pooled_tracks(state)
+    # Codex P2 fix: when multiple tracks are held across multiple opponents, per-opponent track mix is not leaked.
+    synthetic = json.loads(json.dumps(state))
+    rivals = [i for i in range(len(synthetic["players"])) if i != seat]
+    synthetic["players"][rivals[0]]["progress"] = ["IRRIGATION"]
+    synthetic["players"][rivals[1]]["progress"] = ["INTRIGUE"]
+    seen_tracks = {tuple(TRACK_OF[c] for c in determinized_state(synthetic, seat, random.Random(d))["players"][rivals[0]]["progress"])
+                   for d in range(25)}
+    assert len(seen_tracks) == 2
     for old_deck, new_deck in zip(state["ck"]["decks"], new["ck"]["decks"]):
         assert len(old_deck) == len(new_deck)
     assert new["rng"] != state["rng"]

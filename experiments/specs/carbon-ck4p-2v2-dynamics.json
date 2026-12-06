@@ -1,0 +1,37 @@
+{
+  "name": "carbon-ck4p-2v2-dynamics",
+  "question": "In 4p Cities & Knights (no domestic trade), how does Carbon capitalize on wins, come back from deficits, and win/lose by strategy archetype vs ck_room_builder_full?",
+  "primary_metric": "win_rate_excess",
+  "purpose": "dev",
+  "candidate": "catan_engine.carbon_policies:ck_carbon",
+  "rules": {
+    "scenario": "base",
+    "players": 4,
+    "cities_knights": true,
+    "target_vp": null,
+    "domestic_trade": false,
+    "turn_rule": "paired",
+    "max_steps": 4500
+  },
+  "boards": {
+    "mode": "random",
+    "count": 150,
+    "seed": 2026120401
+  },
+  "dice_per_board": 1,
+  "lineup": [
+    "catan_engine.carbon_policies:ck_carbon",
+    "catan_engine.builder_models:ck_room_builder_full",
+    "catan_engine.carbon_policies:ck_carbon",
+    "catan_engine.builder_models:ck_room_builder_full"
+  ],
+  "seating": "all_rotations",
+  "backend": "rust",
+  "record": {
+    "replays": true,
+    "decision_timing": false
+  },
+  "analysis": {
+    "dynamics": true
+  }
+}

@@ -1,0 +1,283 @@
+{
+  "mode": "seafarers",
+  "winner_label": "center",
+  "theta": [
+    0.195917,
+    0.69708,
+    0.008142,
+    0.587359,
+    2.0,
+    -0.555425
+  ],
+  "regime_names": [
+    "closing_focus",
+    "comeback_swing",
+    "comeback_engine",
+    "award_lock",
+    "saturation_pivot",
+    "hand_risk_tempo"
+  ],
+  "zeros_val_excess": 0.0,
+  "winner_val_excess": 0.01951,
+  "margin_vs_zeros": 0.01951,
+  "validation_summary": {
+    "zeros": {
+      "games": 410,
+      "completed": 410,
+      "errors": 0,
+      "wins": 110,
+      "win_rate": 0.2683,
+      "win_excess": 0.0,
+      "shaped_fitness": -0.0198,
+      "by_panel": {
+        "fi_4p_mirror": {
+          "games": 100,
+          "wins": 25,
+          "win_rate": 0.25,
+          "win_excess": 0.0
+        },
+        "ns_3p_mirror": {
+          "games": 90,
+          "wins": 30,
+          "win_rate": 0.3333,
+          "win_excess": 0.0
+        },
+        "ns_4p_mirror": {
+          "games": 120,
+          "wins": 30,
+          "win_rate": 0.25,
+          "win_excess": 0.0
+        },
+        "ns_4p_mixed": {
+          "games": 100,
+          "wins": 25,
+          "win_rate": 0.25,
+          "win_excess": 0.0
+        }
+      },
+      "theta": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    "prior": {
+      "games": 410,
+      "completed": 410,
+      "errors": 0,
+      "wins": 115,
+      "win_rate": 0.2805,
+      "win_excess": 0.0122,
+      "shaped_fitness": -0.00661,
+      "by_panel": {
+        "fi_4p_mirror": {
+          "games": 100,
+          "wins": 25,
+          "win_rate": 0.25,
+          "win_excess": 0.0
+        },
+        "ns_3p_mirror": {
+          "games": 90,
+          "wins": 30,
+          "win_rate": 0.3333,
+          "win_excess": 0.0
+        },
+        "ns_4p_mirror": {
+          "games": 120,
+          "wins": 33,
+          "win_rate": 0.275,
+          "win_excess": 0.025
+        },
+        "ns_4p_mixed": {
+          "games": 100,
+          "wins": 27,
+          "win_rate": 0.27,
+          "win_excess": 0.02
+        }
+      },
+      "theta": [
+        0.5,
+        0.5,
+        0.5,
+        0.8,
+        0.8,
+        0.3
+      ]
+    },
+    "center": {
+      "games": 410,
+      "completed": 410,
+      "errors": 0,
+      "wins": 118,
+      "win_rate": 0.2878,
+      "win_excess": 0.01951,
+      "shaped_fitness": 0.00145,
+      "by_panel": {
+        "fi_4p_mirror": {
+          "games": 100,
+          "wins": 25,
+          "win_rate": 0.25,
+          "win_excess": 0.0
+        },
+        "ns_3p_mirror": {
+          "games": 90,
+          "wins": 33,
+          "win_rate": 0.3667,
+          "win_excess": 0.0333
+        },
+        "ns_4p_mirror": {
+          "games": 120,
+          "wins": 31,
+          "win_rate": 0.2583,
+          "win_excess": 0.0083
+        },
+        "ns_4p_mixed": {
+          "games": 100,
+          "wins": 29,
+          "win_rate": 0.29,
+          "win_excess": 0.04
+        }
+      },
+      "theta": [
+        0.195917,
+        0.69708,
+        0.008142,
+        0.587359,
+        2.0,
+        -0.555425
+      ]
+    },
+    "train_top1_g5": {
+      "games": 410,
+      "completed": 410,
+      "errors": 0,
+      "wins": 115,
+      "win_rate": 0.2805,
+      "win_excess": 0.0122,
+      "shaped_fitness": -0.00626,
+      "by_panel": {
+        "fi_4p_mirror": {
+          "games": 100,
+          "wins": 25,
+          "win_rate": 0.25,
+          "win_excess": 0.0
+        },
+        "ns_3p_mirror": {
+          "games": 90,
+          "wins": 31,
+          "win_rate": 0.3444,
+          "win_excess": 0.0111
+        },
+        "ns_4p_mirror": {
+          "games": 120,
+          "wins": 29,
+          "win_rate": 0.2417,
+          "win_excess": -0.0083
+        },
+        "ns_4p_mixed": {
+          "games": 100,
+          "wins": 30,
+          "win_rate": 0.3,
+          "win_excess": 0.05
+        }
+      },
+      "theta": [
+        0.638299,
+        1.310158,
+        -0.105058,
+        0.481035,
+        2.0,
+        -0.607727
+      ]
+    },
+    "train_top2_g3": {
+      "games": 410,
+      "completed": 410,
+      "errors": 0,
+      "wins": 108,
+      "win_rate": 0.2634,
+      "win_excess": -0.00488,
+      "shaped_fitness": -0.02444,
+      "by_panel": {
+        "fi_4p_mirror": {
+          "games": 100,
+          "wins": 23,
+          "win_rate": 0.23,
+          "win_excess": -0.02
+        },
+        "ns_3p_mirror": {
+          "games": 90,
+          "wins": 28,
+          "win_rate": 0.3111,
+          "win_excess": -0.0222
+        },
+        "ns_4p_mirror": {
+          "games": 120,
+          "wins": 31,
+          "win_rate": 0.2583,
+          "win_excess": 0.0083
+        },
+        "ns_4p_mixed": {
+          "games": 100,
+          "wins": 26,
+          "win_rate": 0.26,
+          "win_excess": 0.01
+        }
+      },
+      "theta": [
+        0.396948,
+        -0.31272,
+        0.187589,
+        0.075393,
+        0.632216,
+        0.10563
+      ]
+    },
+    "train_top3_g5": {
+      "games": 410,
+      "completed": 410,
+      "errors": 0,
+      "wins": 117,
+      "win_rate": 0.2854,
+      "win_excess": 0.01707,
+      "shaped_fitness": -0.00094,
+      "by_panel": {
+        "fi_4p_mirror": {
+          "games": 100,
+          "wins": 23,
+          "win_rate": 0.23,
+          "win_excess": -0.02
+        },
+        "ns_3p_mirror": {
+          "games": 90,
+          "wins": 32,
+          "win_rate": 0.3556,
+          "win_excess": 0.0222
+        },
+        "ns_4p_mirror": {
+          "games": 120,
+          "wins": 31,
+          "win_rate": 0.2583,
+          "win_excess": 0.0083
+        },
+        "ns_4p_mixed": {
+          "games": 100,
+          "wins": 31,
+          "win_rate": 0.31,
+          "win_excess": 0.06
+        }
+      },
+      "theta": [
+        -0.292889,
+        0.169539,
+        0.701895,
+        0.867003,
+        2.0,
+        -0.993381
+      ]
+    }
+  }
+}

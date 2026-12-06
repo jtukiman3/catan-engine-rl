@@ -1,0 +1,37 @@
+{
+  "name": "dynamic-ck4p-paired-dynamics",
+  "question": "Paired on 2026120401 (150 boards, 300g): how does ck_dynamic improve win rate, early_city_wipe, award_sniped_late, closing margin, and comebacks vs ck_room_builder_full compared to ck_carbon?",
+  "primary_metric": "win_rate_excess",
+  "purpose": "dev",
+  "candidate": "catan_engine.dynamic_objectives:ck_dynamic",
+  "rules": {
+    "scenario": "base",
+    "players": 4,
+    "cities_knights": true,
+    "target_vp": null,
+    "domestic_trade": false,
+    "turn_rule": "paired",
+    "max_steps": 4500
+  },
+  "boards": {
+    "mode": "random",
+    "count": 150,
+    "seed": 2026120401
+  },
+  "dice_per_board": 1,
+  "lineup": [
+    "catan_engine.dynamic_objectives:ck_dynamic",
+    "catan_engine.builder_models:ck_room_builder_full",
+    "catan_engine.dynamic_objectives:ck_dynamic",
+    "catan_engine.builder_models:ck_room_builder_full"
+  ],
+  "seating": "all_rotations",
+  "backend": "rust",
+  "record": {
+    "replays": true,
+    "decision_timing": false
+  },
+  "analysis": {
+    "dynamics": true
+  }
+}

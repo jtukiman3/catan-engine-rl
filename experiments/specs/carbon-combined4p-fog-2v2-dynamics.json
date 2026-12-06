@@ -1,0 +1,37 @@
+{
+  "name": "carbon-combined4p-fog-2v2-dynamics",
+  "question": "In 4p Combined Fog Islands (Seafarers + C&K, no domestic trade), how does combined_carbon capitalize on wins, come back from deficits, and win/lose by strategy archetype vs combined_all_fixes?",
+  "primary_metric": "win_rate_excess",
+  "purpose": "dev",
+  "candidate": "catan_engine.carbon_policies:combined_carbon",
+  "rules": {
+    "scenario": "fog-islands",
+    "players": 4,
+    "cities_knights": true,
+    "target_vp": null,
+    "domestic_trade": false,
+    "turn_rule": "paired",
+    "max_steps": 4500
+  },
+  "boards": {
+    "mode": "random",
+    "count": 75,
+    "seed": 2026120403
+  },
+  "dice_per_board": 1,
+  "lineup": [
+    "catan_engine.carbon_policies:combined_carbon",
+    "catan_engine.builder_models:combined_all_fixes",
+    "catan_engine.carbon_policies:combined_carbon",
+    "catan_engine.builder_models:combined_all_fixes"
+  ],
+  "seating": "all_rotations",
+  "backend": "rust",
+  "record": {
+    "replays": true,
+    "decision_timing": false
+  },
+  "analysis": {
+    "dynamics": true
+  }
+}

@@ -1,0 +1,560 @@
+{
+  "mode": "ck",
+  "scenario": null,
+  "winner_label": "gen_best3_g1",
+  "theta": [
+    0.010106,
+    0.025436,
+    0.295802,
+    0.144152,
+    0.301935,
+    0.18534,
+    0.227026,
+    0.461486
+  ],
+  "regime_names": [
+    "closing_focus",
+    "comeback_swing",
+    "comeback_engine",
+    "award_lock",
+    "saturation_pivot",
+    "hand_risk_tempo",
+    "early_city_shield",
+    "metropolis_lock"
+  ],
+  "theta_bounds": [
+    [
+      -2.0,
+      2.0
+    ],
+    [
+      -2.0,
+      2.0
+    ],
+    [
+      -2.0,
+      2.0
+    ],
+    [
+      -2.0,
+      2.0
+    ],
+    [
+      -2.0,
+      2.0
+    ],
+    [
+      -0.1,
+      2.0
+    ],
+    [
+      -0.2,
+      2.0
+    ],
+    [
+      -1.0,
+      2.0
+    ]
+  ],
+  "selection": "highest validation panel-mean win_excess, never below zero theta",
+  "zeros_val_excess": 0.0125,
+  "winner_val_excess": 0.04965,
+  "margin_vs_zeros": 0.03715,
+  "winner_val_win_rate_by_panel": {
+    "ck_3p_mirror_val": 0.3778,
+    "ck_4p_mirror_val": 0.25,
+    "ck_4p_mixed_val": 0.3625,
+    "ck_6p_mirror_val": 0.2083
+  },
+  "validation_summary": {
+    "zeros": {
+      "games": 318,
+      "completed": 318,
+      "errors": 0,
+      "wins": 87,
+      "win_rate": 0.2736,
+      "win_excess": 0.0125,
+      "win_excess_game_mean": 0.01258,
+      "vp_margin_norm": -0.26609,
+      "blowout_rate": 0.16352,
+      "disaster_loss_rate": 0.48742,
+      "city_wipe_rate": 0.2956,
+      "by_panel": {
+        "ck_3p_mirror_val": {
+          "games": 90,
+          "wins": 30,
+          "win_rate": 0.3333,
+          "win_excess": 0.0,
+          "errors": 0
+        },
+        "ck_4p_mirror_val": {
+          "games": 100,
+          "wins": 25,
+          "win_rate": 0.25,
+          "win_excess": 0.0,
+          "errors": 0
+        },
+        "ck_4p_mixed_val": {
+          "games": 80,
+          "wins": 24,
+          "win_rate": 0.3,
+          "win_excess": 0.05,
+          "errors": 0
+        },
+        "ck_6p_mirror_val": {
+          "games": 48,
+          "wins": 8,
+          "win_rate": 0.1667,
+          "win_excess": -0.0,
+          "errors": 0
+        }
+      },
+      "seconds_per_game": 0.986,
+      "theta": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    "prior": {
+      "games": 318,
+      "completed": 318,
+      "errors": 0,
+      "wins": 88,
+      "win_rate": 0.2767,
+      "win_excess": 0.01812,
+      "win_excess_game_mean": 0.01572,
+      "vp_margin_norm": -0.24165,
+      "blowout_rate": 0.13522,
+      "disaster_loss_rate": 0.44025,
+      "city_wipe_rate": 0.24843,
+      "by_panel": {
+        "ck_3p_mirror_val": {
+          "games": 90,
+          "wins": 27,
+          "win_rate": 0.3,
+          "win_excess": -0.03333,
+          "errors": 0
+        },
+        "ck_4p_mirror_val": {
+          "games": 100,
+          "wins": 26,
+          "win_rate": 0.26,
+          "win_excess": 0.01,
+          "errors": 0
+        },
+        "ck_4p_mixed_val": {
+          "games": 80,
+          "wins": 26,
+          "win_rate": 0.325,
+          "win_excess": 0.075,
+          "errors": 0
+        },
+        "ck_6p_mirror_val": {
+          "games": 48,
+          "wins": 9,
+          "win_rate": 0.1875,
+          "win_excess": 0.02083,
+          "errors": 0
+        }
+      },
+      "seconds_per_game": 1.121,
+      "theta": [
+        0.35,
+        0.55,
+        0.25,
+        0.5,
+        0.85,
+        0.25,
+        0.7,
+        0.65
+      ]
+    },
+    "cma_mean": {
+      "games": 318,
+      "completed": 318,
+      "errors": 0,
+      "wins": 87,
+      "win_rate": 0.2736,
+      "win_excess": 0.01042,
+      "win_excess_game_mean": 0.01258,
+      "vp_margin_norm": -0.24843,
+      "blowout_rate": 0.14151,
+      "disaster_loss_rate": 0.45912,
+      "city_wipe_rate": 0.24843,
+      "by_panel": {
+        "ck_3p_mirror_val": {
+          "games": 90,
+          "wins": 30,
+          "win_rate": 0.3333,
+          "win_excess": 0.0,
+          "errors": 0
+        },
+        "ck_4p_mirror_val": {
+          "games": 100,
+          "wins": 25,
+          "win_rate": 0.25,
+          "win_excess": 0.0,
+          "errors": 0
+        },
+        "ck_4p_mixed_val": {
+          "games": 80,
+          "wins": 25,
+          "win_rate": 0.3125,
+          "win_excess": 0.0625,
+          "errors": 0
+        },
+        "ck_6p_mirror_val": {
+          "games": 48,
+          "wins": 7,
+          "win_rate": 0.1458,
+          "win_excess": -0.02083,
+          "errors": 0
+        }
+      },
+      "seconds_per_game": 1.135,
+      "theta": [
+        0.185312,
+        -0.2172,
+        0.654288,
+        0.414428,
+        1.356725,
+        0.056224,
+        0.8696,
+        0.746325
+      ]
+    },
+    "best_seen_g4": {
+      "games": 318,
+      "completed": 318,
+      "errors": 0,
+      "wins": 83,
+      "win_rate": 0.261,
+      "win_excess": 0.00709,
+      "win_excess_game_mean": 0.0,
+      "vp_margin_norm": -0.25036,
+      "blowout_rate": 0.15094,
+      "disaster_loss_rate": 0.44654,
+      "city_wipe_rate": 0.25786,
+      "by_panel": {
+        "ck_3p_mirror_val": {
+          "games": 90,
+          "wins": 27,
+          "win_rate": 0.3,
+          "win_excess": -0.03333,
+          "errors": 0
+        },
+        "ck_4p_mirror_val": {
+          "games": 100,
+          "wins": 22,
+          "win_rate": 0.22,
+          "win_excess": -0.03,
+          "errors": 0
+        },
+        "ck_4p_mixed_val": {
+          "games": 80,
+          "wins": 24,
+          "win_rate": 0.3,
+          "win_excess": 0.05,
+          "errors": 0
+        },
+        "ck_6p_mirror_val": {
+          "games": 48,
+          "wins": 10,
+          "win_rate": 0.2083,
+          "win_excess": 0.04167,
+          "errors": 0
+        }
+      },
+      "seconds_per_game": 1.183,
+      "theta": [
+        -0.50361,
+        -0.615541,
+        0.478088,
+        -0.007878,
+        1.245105,
+        -0.1,
+        0.876148,
+        0.464338
+      ]
+    },
+    "gen_best1_g2": {
+      "games": 318,
+      "completed": 318,
+      "errors": 0,
+      "wins": 93,
+      "win_rate": 0.2925,
+      "win_excess": 0.03229,
+      "win_excess_game_mean": 0.03145,
+      "vp_margin_norm": -0.22738,
+      "blowout_rate": 0.15723,
+      "disaster_loss_rate": 0.43396,
+      "city_wipe_rate": 0.25157,
+      "by_panel": {
+        "ck_3p_mirror_val": {
+          "games": 90,
+          "wins": 27,
+          "win_rate": 0.3,
+          "win_excess": -0.03333,
+          "errors": 0
+        },
+        "ck_4p_mirror_val": {
+          "games": 100,
+          "wins": 25,
+          "win_rate": 0.25,
+          "win_excess": 0.0,
+          "errors": 0
+        },
+        "ck_4p_mixed_val": {
+          "games": 80,
+          "wins": 33,
+          "win_rate": 0.4125,
+          "win_excess": 0.1625,
+          "errors": 0
+        },
+        "ck_6p_mirror_val": {
+          "games": 48,
+          "wins": 8,
+          "win_rate": 0.1667,
+          "win_excess": -0.0,
+          "errors": 0
+        }
+      },
+      "seconds_per_game": 1.21,
+      "theta": [
+        -0.22432,
+        -0.516262,
+        0.671865,
+        0.37366,
+        1.130143,
+        0.089158,
+        0.588607,
+        0.104498
+      ]
+    },
+    "gen_best2_g0": {
+      "games": 318,
+      "completed": 318,
+      "errors": 0,
+      "wins": 89,
+      "win_rate": 0.2799,
+      "win_excess": 0.02229,
+      "win_excess_game_mean": 0.01887,
+      "vp_margin_norm": -0.23827,
+      "blowout_rate": 0.17296,
+      "disaster_loss_rate": 0.43082,
+      "city_wipe_rate": 0.24528,
+      "by_panel": {
+        "ck_3p_mirror_val": {
+          "games": 90,
+          "wins": 33,
+          "win_rate": 0.3667,
+          "win_excess": 0.03333,
+          "errors": 0
+        },
+        "ck_4p_mirror_val": {
+          "games": 100,
+          "wins": 21,
+          "win_rate": 0.21,
+          "win_excess": -0.04,
+          "errors": 0
+        },
+        "ck_4p_mixed_val": {
+          "games": 80,
+          "wins": 26,
+          "win_rate": 0.325,
+          "win_excess": 0.075,
+          "errors": 0
+        },
+        "ck_6p_mirror_val": {
+          "games": 48,
+          "wins": 9,
+          "win_rate": 0.1875,
+          "win_excess": 0.02083,
+          "errors": 0
+        }
+      },
+      "seconds_per_game": 1.237,
+      "theta": [
+        -0.043679,
+        -0.229903,
+        -0.371006,
+        -0.170372,
+        0.241569,
+        -0.054372,
+        0.367971,
+        0.290498
+      ]
+    },
+    "gen_best3_g1": {
+      "games": 318,
+      "completed": 318,
+      "errors": 0,
+      "wins": 98,
+      "win_rate": 0.3082,
+      "win_excess": 0.04965,
+      "win_excess_game_mean": 0.04717,
+      "vp_margin_norm": -0.22569,
+      "blowout_rate": 0.17925,
+      "disaster_loss_rate": 0.42138,
+      "city_wipe_rate": 0.25786,
+      "by_panel": {
+        "ck_3p_mirror_val": {
+          "games": 90,
+          "wins": 34,
+          "win_rate": 0.3778,
+          "win_excess": 0.04444,
+          "errors": 0
+        },
+        "ck_4p_mirror_val": {
+          "games": 100,
+          "wins": 25,
+          "win_rate": 0.25,
+          "win_excess": 0.0,
+          "errors": 0
+        },
+        "ck_4p_mixed_val": {
+          "games": 80,
+          "wins": 29,
+          "win_rate": 0.3625,
+          "win_excess": 0.1125,
+          "errors": 0
+        },
+        "ck_6p_mirror_val": {
+          "games": 48,
+          "wins": 10,
+          "win_rate": 0.2083,
+          "win_excess": 0.04167,
+          "errors": 0
+        }
+      },
+      "seconds_per_game": 1.186,
+      "theta": [
+        0.010106,
+        0.025436,
+        0.295802,
+        0.144152,
+        0.301935,
+        0.18534,
+        0.227026,
+        0.461486
+      ]
+    }
+  },
+  "training": {
+    "generations": 6,
+    "popsize": 10,
+    "final_sigma": 0.41905,
+    "games_per_candidate": 154,
+    "fitness": "win_excess + 0.06*vp_margin_norm + 0.04*blowout_rate - 0.08*disaster_loss_rate - 0.002*|theta|^2",
+    "train_panels": [
+      {
+        "panel": "ck_4p_mirror",
+        "scenario": "base",
+        "players": 4,
+        "base": 87100000,
+        "boards": 12,
+        "opponents": [
+          "ck_carbon",
+          "ck_carbon",
+          "ck_carbon"
+        ]
+      },
+      {
+        "panel": "ck_4p_mixed",
+        "scenario": "base",
+        "players": 4,
+        "base": 87110000,
+        "boards": 10,
+        "opponents": [
+          "ck_metro_rusher",
+          "ck_knight_punisher",
+          "ck_expander"
+        ]
+      },
+      {
+        "panel": "ck_3p_mirror",
+        "scenario": "base",
+        "players": 3,
+        "base": 87120000,
+        "boards": 12,
+        "opponents": [
+          "ck_carbon",
+          "ck_carbon"
+        ]
+      },
+      {
+        "panel": "ck_6p_mirror",
+        "scenario": "base",
+        "players": 6,
+        "base": 87130000,
+        "boards": 5,
+        "opponents": [
+          "ck_carbon",
+          "ck_carbon",
+          "ck_carbon",
+          "ck_carbon",
+          "ck_carbon"
+        ]
+      }
+    ],
+    "val_panels": [
+      {
+        "panel": "ck_4p_mirror_val",
+        "scenario": "base",
+        "players": 4,
+        "base": 87150000,
+        "boards": 25,
+        "opponents": [
+          "ck_carbon",
+          "ck_carbon",
+          "ck_carbon"
+        ]
+      },
+      {
+        "panel": "ck_4p_mixed_val",
+        "scenario": "base",
+        "players": 4,
+        "base": 87160000,
+        "boards": 20,
+        "opponents": [
+          "ck_metro_rusher",
+          "ck_knight_punisher",
+          "ck_expander"
+        ]
+      },
+      {
+        "panel": "ck_3p_mirror_val",
+        "scenario": "base",
+        "players": 3,
+        "base": 87170000,
+        "boards": 30,
+        "opponents": [
+          "ck_carbon",
+          "ck_carbon"
+        ]
+      },
+      {
+        "panel": "ck_6p_mirror_val",
+        "scenario": "base",
+        "players": 6,
+        "base": 87180000,
+        "boards": 8,
+        "opponents": [
+          "ck_carbon",
+          "ck_carbon",
+          "ck_carbon",
+          "ck_carbon",
+          "ck_carbon"
+        ]
+      }
+    ]
+  },
+  "dry_run": false,
+  "max_boards": null
+}

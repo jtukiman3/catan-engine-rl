@@ -1,0 +1,36 @@
+{
+  "name": "dynamic-seafarers3p-ns-dynamics",
+  "question": "In 3p Seafarers New Shores (no domestic trade), how does seafarers_dynamic perform and what are its win/loss dynamics (1v2) vs seafarers_carbon?",
+  "primary_metric": "win_rate_excess",
+  "purpose": "dev",
+  "candidate": "catan_engine.dynamic_objectives:seafarers_dynamic",
+  "rules": {
+    "scenario": "new-shores",
+    "players": 3,
+    "cities_knights": false,
+    "target_vp": null,
+    "domestic_trade": false,
+    "turn_rule": "paired",
+    "max_steps": 4500
+  },
+  "boards": {
+    "mode": "random",
+    "count": 120,
+    "seed": 2026120417
+  },
+  "dice_per_board": 1,
+  "lineup": [
+    "catan_engine.dynamic_objectives:seafarers_dynamic",
+    "catan_engine.carbon_policies:seafarers_carbon",
+    "catan_engine.carbon_policies:seafarers_carbon"
+  ],
+  "seating": "all_rotations",
+  "backend": "rust",
+  "record": {
+    "replays": false,
+    "decision_timing": false
+  },
+  "analysis": {
+    "dynamics": true
+  }
+}

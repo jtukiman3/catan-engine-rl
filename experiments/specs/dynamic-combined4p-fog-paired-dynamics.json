@@ -1,0 +1,37 @@
+{
+  "name": "dynamic-combined4p-fog-paired-dynamics",
+  "question": "Paired on 2026120403 (75 boards, 150g): how does combined_dynamic improve Fog Islands 4p C&K vs combined_all_fixes compared to combined_carbon?",
+  "primary_metric": "win_rate_excess",
+  "purpose": "dev",
+  "candidate": "catan_engine.dynamic_objectives:combined_dynamic",
+  "rules": {
+    "scenario": "fog-islands",
+    "players": 4,
+    "cities_knights": true,
+    "target_vp": null,
+    "domestic_trade": false,
+    "turn_rule": "paired",
+    "max_steps": 5000
+  },
+  "boards": {
+    "mode": "random",
+    "count": 75,
+    "seed": 2026120403
+  },
+  "dice_per_board": 1,
+  "lineup": [
+    "catan_engine.dynamic_objectives:combined_dynamic",
+    "catan_engine.builder_models:combined_all_fixes",
+    "catan_engine.dynamic_objectives:combined_dynamic",
+    "catan_engine.builder_models:combined_all_fixes"
+  ],
+  "seating": "all_rotations",
+  "backend": "rust",
+  "record": {
+    "replays": true,
+    "decision_timing": false
+  },
+  "analysis": {
+    "dynamics": true
+  }
+}

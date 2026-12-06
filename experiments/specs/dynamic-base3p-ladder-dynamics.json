@@ -1,0 +1,36 @@
+{
+  "name": "dynamic-base3p-ladder-dynamics",
+  "question": "In 3p Base Catan (no domestic trade, paired ladder), how do base_dynamic_search, base_dynamic, and base_carbon compare in win rate and dynamics?",
+  "primary_metric": "win_rate_excess",
+  "purpose": "dev",
+  "candidate": "catan_engine.dynamic_objectives:base_dynamic_search",
+  "rules": {
+    "scenario": "base",
+    "players": 3,
+    "cities_knights": false,
+    "target_vp": null,
+    "domestic_trade": false,
+    "turn_rule": "paired",
+    "max_steps": 4500
+  },
+  "boards": {
+    "mode": "random",
+    "count": 120,
+    "seed": 2026120414
+  },
+  "dice_per_board": 1,
+  "lineup": [
+    "catan_engine.dynamic_objectives:base_dynamic_search",
+    "catan_engine.dynamic_objectives:base_dynamic",
+    "catan_engine.carbon_policies:base_carbon"
+  ],
+  "seating": "all_rotations",
+  "backend": "rust",
+  "record": {
+    "replays": false,
+    "decision_timing": false
+  },
+  "analysis": {
+    "dynamics": true
+  }
+}

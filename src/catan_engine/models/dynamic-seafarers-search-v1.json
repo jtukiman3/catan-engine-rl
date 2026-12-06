@@ -1,0 +1,415 @@
+{
+  "mode": "seafarers",
+  "winner_name": "rollout_h2_d4_m03_mlp",
+  "best_variant": "rollout",
+  "mlp_alpha": 0.0,
+  "puct": {
+    "depth": 4,
+    "iterations": 32,
+    "c_puct": 0.28,
+    "mlp_alpha": 0.0
+  },
+  "rollout": {
+    "top_k": 4,
+    "determinizations": 4,
+    "horizon": 2,
+    "margin": 0.3,
+    "time_budget_s": 1.2,
+    "mlp_alpha": 0.0
+  },
+  "stage1_summary": {
+    "0.0": {
+      "games": 200,
+      "completed": 200,
+      "errors": 0,
+      "wins": 64,
+      "win_rate": 0.32,
+      "win_excess": 0.045,
+      "shaped_fitness": 0.02816,
+      "by_panel": {
+        "fog_4p_s1": {
+          "games": 40,
+          "wins": 13,
+          "win_rate": 0.325,
+          "win_excess": 0.075
+        },
+        "ns_3p_s1": {
+          "games": 60,
+          "wins": 22,
+          "win_rate": 0.3667,
+          "win_excess": 0.0333
+        },
+        "ns_4p_s1": {
+          "games": 100,
+          "wins": 29,
+          "win_rate": 0.29,
+          "win_excess": 0.04
+        }
+      }
+    },
+    "0.25": {
+      "games": 200,
+      "completed": 200,
+      "errors": 0,
+      "wins": 64,
+      "win_rate": 0.32,
+      "win_excess": 0.045,
+      "shaped_fitness": 0.02816,
+      "by_panel": {
+        "fog_4p_s1": {
+          "games": 40,
+          "wins": 13,
+          "win_rate": 0.325,
+          "win_excess": 0.075
+        },
+        "ns_3p_s1": {
+          "games": 60,
+          "wins": 22,
+          "win_rate": 0.3667,
+          "win_excess": 0.0333
+        },
+        "ns_4p_s1": {
+          "games": 100,
+          "wins": 29,
+          "win_rate": 0.29,
+          "win_excess": 0.04
+        }
+      }
+    },
+    "0.5": {
+      "games": 200,
+      "completed": 200,
+      "errors": 0,
+      "wins": 64,
+      "win_rate": 0.32,
+      "win_excess": 0.045,
+      "shaped_fitness": 0.02816,
+      "by_panel": {
+        "fog_4p_s1": {
+          "games": 40,
+          "wins": 13,
+          "win_rate": 0.325,
+          "win_excess": 0.075
+        },
+        "ns_3p_s1": {
+          "games": 60,
+          "wins": 22,
+          "win_rate": 0.3667,
+          "win_excess": 0.0333
+        },
+        "ns_4p_s1": {
+          "games": 100,
+          "wins": 29,
+          "win_rate": 0.29,
+          "win_excess": 0.04
+        }
+      }
+    },
+    "1.0": {
+      "games": 200,
+      "completed": 200,
+      "errors": 0,
+      "wins": 64,
+      "win_rate": 0.32,
+      "win_excess": 0.045,
+      "shaped_fitness": 0.02816,
+      "by_panel": {
+        "fog_4p_s1": {
+          "games": 40,
+          "wins": 13,
+          "win_rate": 0.325,
+          "win_excess": 0.075
+        },
+        "ns_3p_s1": {
+          "games": 60,
+          "wins": 22,
+          "win_rate": 0.3667,
+          "win_excess": 0.0333
+        },
+        "ns_4p_s1": {
+          "games": 100,
+          "wins": 29,
+          "win_rate": 0.29,
+          "win_excess": 0.04
+        }
+      }
+    }
+  },
+  "rung1_summary": {
+    "seafarers_dynamic": {
+      "games": 120,
+      "completed": 120,
+      "errors": 0,
+      "wins": 43,
+      "win_rate": 0.3583,
+      "win_excess": 0.075,
+      "shaped_fitness": 0.06108,
+      "by_panel": {
+        "ns_3p_r1": {
+          "games": 48,
+          "wins": 18,
+          "win_rate": 0.375,
+          "win_excess": 0.0417
+        },
+        "ns_4p_r1": {
+          "games": 72,
+          "wins": 25,
+          "win_rate": 0.3472,
+          "win_excess": 0.0972
+        }
+      },
+      "decision_ms_median": 0.506,
+      "decision_ms_p95": 2.974,
+      "search_decisions": 0,
+      "search_overturned": 0,
+      "overturn_rate": 0.0,
+      "spec": {
+        "kind": "seafarers_dynamic",
+        "theta": [
+          0.195917,
+          0.69708,
+          0.008142,
+          0.587359,
+          2.0,
+          -0.555425
+        ],
+        "mlp_alpha": 0.0
+      }
+    },
+    "puct_d4_i32_mlp": {
+      "games": 120,
+      "completed": 120,
+      "errors": 0,
+      "wins": 45,
+      "win_rate": 0.375,
+      "win_excess": 0.09167,
+      "shaped_fitness": 0.07744,
+      "by_panel": {
+        "ns_3p_r1": {
+          "games": 48,
+          "wins": 19,
+          "win_rate": 0.3958,
+          "win_excess": 0.0625
+        },
+        "ns_4p_r1": {
+          "games": 72,
+          "wins": 26,
+          "win_rate": 0.3611,
+          "win_excess": 0.1111
+        }
+      },
+      "decision_ms_median": 10.359,
+      "decision_ms_p95": 50.793,
+      "search_decisions": 5187,
+      "search_overturned": 1381,
+      "overturn_rate": 0.2662,
+      "spec": {
+        "kind": "seafarers_puct",
+        "theta": [
+          0.195917,
+          0.69708,
+          0.008142,
+          0.587359,
+          2.0,
+          -0.555425
+        ],
+        "depth": 4,
+        "iterations": 32,
+        "c_puct": 0.28,
+        "mlp_alpha": 0.0
+      }
+    },
+    "rollout_h2_d4_m03_mlp": {
+      "games": 120,
+      "completed": 120,
+      "errors": 0,
+      "wins": 48,
+      "win_rate": 0.4,
+      "win_excess": 0.11667,
+      "shaped_fitness": 0.10343,
+      "by_panel": {
+        "ns_3p_r1": {
+          "games": 48,
+          "wins": 26,
+          "win_rate": 0.5417,
+          "win_excess": 0.2083
+        },
+        "ns_4p_r1": {
+          "games": 72,
+          "wins": 22,
+          "win_rate": 0.3056,
+          "win_excess": 0.0556
+        }
+      },
+      "decision_ms_median": 1.034,
+      "decision_ms_p95": 1206.43,
+      "search_decisions": 1730,
+      "search_overturned": 471,
+      "overturn_rate": 0.2723,
+      "spec": {
+        "kind": "seafarers_rollout",
+        "theta": [
+          0.195917,
+          0.69708,
+          0.008142,
+          0.587359,
+          2.0,
+          -0.555425
+        ],
+        "horizon": 2,
+        "determinizations": 4,
+        "margin": 0.3,
+        "top_k": 4,
+        "time_budget_s": 1.2,
+        "mlp_alpha": 0.0
+      }
+    },
+    "rollout_h2_d3_m02_nomlp": {
+      "games": 120,
+      "completed": 120,
+      "errors": 0,
+      "wins": 42,
+      "win_rate": 0.35,
+      "win_excess": 0.06667,
+      "shaped_fitness": 0.05267,
+      "by_panel": {
+        "ns_3p_r1": {
+          "games": 48,
+          "wins": 24,
+          "win_rate": 0.5,
+          "win_excess": 0.1667
+        },
+        "ns_4p_r1": {
+          "games": 72,
+          "wins": 18,
+          "win_rate": 0.25,
+          "win_excess": 0.0
+        }
+      },
+      "decision_ms_median": 1.02,
+      "decision_ms_p95": 1131.57,
+      "search_decisions": 1748,
+      "search_overturned": 549,
+      "overturn_rate": 0.3141,
+      "spec": {
+        "kind": "seafarers_rollout",
+        "theta": [
+          0.195917,
+          0.69708,
+          0.008142,
+          0.587359,
+          2.0,
+          -0.555425
+        ],
+        "horizon": 2,
+        "determinizations": 3,
+        "margin": 0.2,
+        "top_k": 4,
+        "time_budget_s": 1.2,
+        "mlp_alpha": 0.0
+      }
+    }
+  },
+  "rung2_summary": {
+    "rollout_h2_d4_m03_mlp": {
+      "games": 240,
+      "completed": 240,
+      "errors": 0,
+      "wins": 79,
+      "win_rate": 0.3292,
+      "win_excess": 0.05417,
+      "shaped_fitness": 0.03912,
+      "by_panel": {
+        "fog_4p_r2": {
+          "games": 72,
+          "wins": 18,
+          "win_rate": 0.25,
+          "win_excess": 0.0
+        },
+        "ns_3p_r2": {
+          "games": 72,
+          "wins": 29,
+          "win_rate": 0.4028,
+          "win_excess": 0.0694
+        },
+        "ns_4p_r2": {
+          "games": 96,
+          "wins": 32,
+          "win_rate": 0.3333,
+          "win_excess": 0.0833
+        }
+      },
+      "decision_ms_median": 1.204,
+      "decision_ms_p95": 1205.929,
+      "search_decisions": 3441,
+      "search_overturned": 962,
+      "overturn_rate": 0.2796,
+      "spec": {
+        "kind": "seafarers_rollout",
+        "theta": [
+          0.195917,
+          0.69708,
+          0.008142,
+          0.587359,
+          2.0,
+          -0.555425
+        ],
+        "horizon": 2,
+        "determinizations": 4,
+        "margin": 0.3,
+        "top_k": 4,
+        "time_budget_s": 1.2,
+        "mlp_alpha": 0.0
+      }
+    },
+    "puct_d4_i32_mlp": {
+      "games": 240,
+      "completed": 240,
+      "errors": 0,
+      "wins": 74,
+      "win_rate": 0.3083,
+      "win_excess": 0.03333,
+      "shaped_fitness": 0.01596,
+      "by_panel": {
+        "fog_4p_r2": {
+          "games": 72,
+          "wins": 20,
+          "win_rate": 0.2778,
+          "win_excess": 0.0278
+        },
+        "ns_3p_r2": {
+          "games": 72,
+          "wins": 30,
+          "win_rate": 0.4167,
+          "win_excess": 0.0833
+        },
+        "ns_4p_r2": {
+          "games": 96,
+          "wins": 24,
+          "win_rate": 0.25,
+          "win_excess": 0.0
+        }
+      },
+      "decision_ms_median": 9.8,
+      "decision_ms_p95": 40.864,
+      "search_decisions": 7264,
+      "search_overturned": 2070,
+      "overturn_rate": 0.285,
+      "spec": {
+        "kind": "seafarers_puct",
+        "theta": [
+          0.195917,
+          0.69708,
+          0.008142,
+          0.587359,
+          2.0,
+          -0.555425
+        ],
+        "depth": 4,
+        "iterations": 32,
+        "c_puct": 0.28,
+        "mlp_alpha": 0.0
+      }
+    }
+  }
+}

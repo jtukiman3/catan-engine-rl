@@ -1,0 +1,247 @@
+{
+  "mode": "base",
+  "winner_label": "train_top3_g5",
+  "theta": [
+    0.302168,
+    0.27886,
+    -0.549347,
+    -0.62536,
+    0.522504,
+    -0.823293
+  ],
+  "regime_names": [
+    "closing_focus",
+    "comeback_swing",
+    "comeback_engine",
+    "award_lock",
+    "saturation_pivot",
+    "hand_risk_tempo"
+  ],
+  "zeros_val_excess": 0.0076,
+  "winner_val_excess": 0.02278,
+  "margin_vs_zeros": 0.01518,
+  "validation_summary": {
+    "zeros": {
+      "games": 395,
+      "completed": 395,
+      "errors": 0,
+      "wins": 113,
+      "win_rate": 0.2861,
+      "win_excess": 0.0076,
+      "shaped_fitness": -0.00824,
+      "by_panel": {
+        "3p_mirror": {
+          "games": 135,
+          "wins": 45,
+          "win_rate": 0.3333,
+          "win_excess": 0.0
+        },
+        "4p_mirror": {
+          "games": 140,
+          "wins": 35,
+          "win_rate": 0.25,
+          "win_excess": 0.0
+        },
+        "4p_mixed": {
+          "games": 120,
+          "wins": 33,
+          "win_rate": 0.275,
+          "win_excess": 0.025
+        }
+      },
+      "theta": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    "prior": {
+      "games": 395,
+      "completed": 395,
+      "errors": 0,
+      "wins": 106,
+      "win_rate": 0.2684,
+      "win_excess": -0.01013,
+      "shaped_fitness": -0.02625,
+      "by_panel": {
+        "3p_mirror": {
+          "games": 135,
+          "wins": 38,
+          "win_rate": 0.2815,
+          "win_excess": -0.0519
+        },
+        "4p_mirror": {
+          "games": 140,
+          "wins": 40,
+          "win_rate": 0.2857,
+          "win_excess": 0.0357
+        },
+        "4p_mixed": {
+          "games": 120,
+          "wins": 28,
+          "win_rate": 0.2333,
+          "win_excess": -0.0167
+        }
+      },
+      "theta": [
+        0.5,
+        0.5,
+        0.5,
+        0.7,
+        0.7,
+        0.4
+      ]
+    },
+    "center": {
+      "games": 395,
+      "completed": 395,
+      "errors": 0,
+      "wins": 112,
+      "win_rate": 0.2835,
+      "win_excess": 0.00506,
+      "shaped_fitness": -0.01069,
+      "by_panel": {
+        "3p_mirror": {
+          "games": 135,
+          "wins": 44,
+          "win_rate": 0.3259,
+          "win_excess": -0.0074
+        },
+        "4p_mirror": {
+          "games": 140,
+          "wins": 34,
+          "win_rate": 0.2429,
+          "win_excess": -0.0071
+        },
+        "4p_mixed": {
+          "games": 120,
+          "wins": 34,
+          "win_rate": 0.2833,
+          "win_excess": 0.0333
+        }
+      },
+      "theta": [
+        0.205438,
+        0.282617,
+        -0.202202,
+        -0.343776,
+        0.452862,
+        -0.472808
+      ]
+    },
+    "train_top1_g0": {
+      "games": 395,
+      "completed": 395,
+      "errors": 0,
+      "wins": 98,
+      "win_rate": 0.2481,
+      "win_excess": -0.03038,
+      "shaped_fitness": -0.04671,
+      "by_panel": {
+        "3p_mirror": {
+          "games": 135,
+          "wins": 39,
+          "win_rate": 0.2889,
+          "win_excess": -0.0444
+        },
+        "4p_mirror": {
+          "games": 140,
+          "wins": 33,
+          "win_rate": 0.2357,
+          "win_excess": -0.0143
+        },
+        "4p_mixed": {
+          "games": 120,
+          "wins": 26,
+          "win_rate": 0.2167,
+          "win_excess": -0.0333
+        }
+      },
+      "theta": [
+        -0.18203,
+        0.389849,
+        -0.856517,
+        0.544937,
+        -0.2034,
+        -0.250307
+      ]
+    },
+    "train_top2_g0": {
+      "games": 395,
+      "completed": 395,
+      "errors": 0,
+      "wins": 113,
+      "win_rate": 0.2861,
+      "win_excess": 0.0076,
+      "shaped_fitness": -0.00815,
+      "by_panel": {
+        "3p_mirror": {
+          "games": 135,
+          "wins": 47,
+          "win_rate": 0.3481,
+          "win_excess": 0.0148
+        },
+        "4p_mirror": {
+          "games": 140,
+          "wins": 35,
+          "win_rate": 0.25,
+          "win_excess": 0.0
+        },
+        "4p_mixed": {
+          "games": 120,
+          "wins": 31,
+          "win_rate": 0.2583,
+          "win_excess": 0.0083
+        }
+      },
+      "theta": [
+        -0.348716,
+        1.061659,
+        0.690749,
+        -0.527741,
+        0.494335,
+        -0.400238
+      ]
+    },
+    "train_top3_g5": {
+      "games": 395,
+      "completed": 395,
+      "errors": 0,
+      "wins": 119,
+      "win_rate": 0.3013,
+      "win_excess": 0.02278,
+      "shaped_fitness": 0.00788,
+      "by_panel": {
+        "3p_mirror": {
+          "games": 135,
+          "wins": 46,
+          "win_rate": 0.3407,
+          "win_excess": 0.0074
+        },
+        "4p_mirror": {
+          "games": 140,
+          "wins": 39,
+          "win_rate": 0.2786,
+          "win_excess": 0.0286
+        },
+        "4p_mixed": {
+          "games": 120,
+          "wins": 34,
+          "win_rate": 0.2833,
+          "win_excess": 0.0333
+        }
+      },
+      "theta": [
+        0.302168,
+        0.27886,
+        -0.549347,
+        -0.62536,
+        0.522504,
+        -0.823293
+      ]
+    }
+  }
+}

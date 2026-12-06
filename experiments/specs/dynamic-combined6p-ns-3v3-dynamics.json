@@ -1,0 +1,39 @@
+{
+  "name": "dynamic-combined6p-ns-3v3-dynamics",
+  "question": "Fresh 6p Combined New Shores paired turns 3v3 (75 boards x 2 = 150g): how does combined_dynamic scale to 6p Combined?",
+  "primary_metric": "win_rate_excess",
+  "purpose": "dev",
+  "candidate": "catan_engine.dynamic_objectives:combined_dynamic",
+  "rules": {
+    "scenario": "new-shores",
+    "players": 6,
+    "cities_knights": true,
+    "target_vp": null,
+    "domestic_trade": false,
+    "turn_rule": "paired",
+    "max_steps": 7000
+  },
+  "boards": {
+    "mode": "random",
+    "count": 75,
+    "seed": 2026120511
+  },
+  "dice_per_board": 1,
+  "lineup": [
+    "catan_engine.dynamic_objectives:combined_dynamic",
+    "catan_engine.carbon_policies:combined_carbon",
+    "catan_engine.dynamic_objectives:combined_dynamic",
+    "catan_engine.carbon_policies:combined_carbon",
+    "catan_engine.dynamic_objectives:combined_dynamic",
+    "catan_engine.carbon_policies:combined_carbon"
+  ],
+  "seating": "all_rotations",
+  "backend": "rust",
+  "record": {
+    "replays": true,
+    "decision_timing": false
+  },
+  "analysis": {
+    "dynamics": true
+  }
+}

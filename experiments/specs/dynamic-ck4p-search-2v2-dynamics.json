@@ -1,0 +1,37 @@
+{
+  "name": "dynamic-ck4p-search-2v2-dynamics",
+  "question": "Fresh 4p C&K 2v2 (80 boards, 160g): does Tier-3 ck_dynamic_search (DynamicCKSearchV3 + V_ck) outperform ck_carbon?",
+  "primary_metric": "win_rate_excess",
+  "purpose": "dev",
+  "candidate": "catan_engine.dynamic_objectives:ck_dynamic_search",
+  "rules": {
+    "scenario": "base",
+    "players": 4,
+    "cities_knights": true,
+    "target_vp": null,
+    "domestic_trade": false,
+    "turn_rule": "paired",
+    "max_steps": 4500
+  },
+  "boards": {
+    "mode": "random",
+    "count": 80,
+    "seed": 2026120502
+  },
+  "dice_per_board": 1,
+  "lineup": [
+    "catan_engine.dynamic_objectives:ck_dynamic_search",
+    "catan_engine.carbon_policies:ck_carbon",
+    "catan_engine.dynamic_objectives:ck_dynamic_search",
+    "catan_engine.carbon_policies:ck_carbon"
+  ],
+  "seating": "all_rotations",
+  "backend": "rust",
+  "record": {
+    "replays": true,
+    "decision_timing": false
+  },
+  "analysis": {
+    "dynamics": true
+  }
+}

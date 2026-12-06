@@ -174,23 +174,34 @@ def determinized_state(state, seat, rng, keep_hand=(), keep_progress=()):
             c[pinned[p]] += 1
         players[p]['resources'] = [c[i] for i in range(5)]
         players[p]['commodities'] = [c[i] for i in range(5, 8)]
-    # Progress cards and decks.
+    # Progress cards and decks: only each opponent's TOTAL progress_count and each deck's size are public
+    # (never which opponent holds which track, unless revealed by Spy in keep_progress).
     tracks = ('SCIENCE', 'TRADE', 'POLITICS')
     others = [p for p in range(len(players)) if p != seat and p not in keep_progress]
-    if s['ck']['enabled']:
-        for t, track in enumerate(tracks):
-            pool = list(s['ck']['decks'][t])
-            need = {}
-            for p in others:
-                mine = [c for c in players[p]['progress'] if TRACK_OF.get(c) == track]
-                need[p] = len(mine)
-                pool += mine
-            rng.shuffle(pool)
-            for p in others:
-                kept = [c for c in players[p]['progress'] if TRACK_OF.get(c) != track]
-                players[p]['progress'] = kept + pool[:need[p]]
-                pool = pool[need[p]:]
-            s['ck']['decks'][t] = pool
+    if s['ck']['enabled'] and others:
+        pools = {t: list(s['ck']['decks'][t]) for t in range(len(tracks))}
+        other_totals = {}
+        held_tracks = []
+        for p in others:
+            cards = list(players[p]['progress'])
+            other_totals[p] = len(cards)
+            for c in cards:
+                t_idx = tracks.index(TRACK_OF[c])
+                pools[t_idx].append(c)
+                held_tracks.append(t_idx)
+        rng.shuffle(held_tracks)
+        for t in range(len(tracks)):
+            rng.shuffle(pools[t])
+        offset = 0
+        for p in others:
+            assigned_tracks = held_tracks[offset:offset + other_totals[p]]
+            offset += other_totals[p]
+            dealt = []
+            for t_idx in assigned_tracks:
+                dealt.append(pools[t_idx].pop())
+            players[p]['progress'] = dealt
+        for t in range(len(tracks)):
+            s['ck']['decks'][t] = pools[t]
     if s.get('deck'):
         rng.shuffle(s['deck'])
     words = random.Random(rng.randrange(2 ** 63)).getstate()[1]
@@ -237,7 +248,7 @@ class HybridPolicy:
     x the best rival's true score, plus +-``win_bonus`` for a finished game."""
 
     def __init__(self, seed, category, top_k=4, determinizations=4, horizon=2, margin=2.0, win_bonus=50.0,
-                 rival_weight=0.5, max_rollout_steps=600, base=None, log_decisions=False):
+                 rival_weight=0.5, max_rollout_steps=600, base=None, log_decisions=False, leaf_value_fn=None):
         if category not in CATEGORIES:
             raise ValueError(f'category must be one of {CATEGORIES}')
         from .builder_models import ck_room_builder
@@ -250,6 +261,7 @@ class HybridPolicy:
         self.top_k, self.determinizations, self.horizon = top_k, determinizations, horizon
         self.margin, self.win_bonus, self.rival_weight = margin, win_bonus, rival_weight
         self.max_rollout_steps = max_rollout_steps
+        self.leaf_value_fn = leaf_value_fn
         self.env = None
         self.stats = Counter()
         self.by_type = Counter()       # decisions searched, by the Builder's action type
@@ -410,6 +422,10 @@ class HybridPolicy:
         return self._value(game, seat)
 
     def _value(self, game, seat):
+        if self.leaf_value_fn is not None:
+            if game.winner is not None:
+                return 100.0 if game.winner == seat else 0.0
+            return 100.0 * float(self.leaf_value_fn(game, seat))
         scores = game.native.scores(True)
         value = public_value(observe(game, seat))
         value -= self.rival_weight * 10 * max(s for p, s in enumerate(scores) if p != seat)

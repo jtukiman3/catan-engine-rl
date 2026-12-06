@@ -1,0 +1,39 @@
+{
+  "name": "dynamic-seafarers6p-sixislands-3v3-dynamics",
+  "question": "Fresh 6p Seafarers Six Islands (four-islands) paired turns 3v3 (90 boards x 2 = 180g): how does seafarers_dynamic scale to 6p?",
+  "primary_metric": "win_rate_excess",
+  "purpose": "dev",
+  "candidate": "catan_engine.dynamic_objectives:seafarers_dynamic",
+  "rules": {
+    "scenario": "four-islands",
+    "players": 6,
+    "cities_knights": false,
+    "target_vp": null,
+    "domestic_trade": false,
+    "turn_rule": "paired",
+    "max_steps": 6000
+  },
+  "boards": {
+    "mode": "random",
+    "count": 90,
+    "seed": 2026120517
+  },
+  "dice_per_board": 1,
+  "lineup": [
+    "catan_engine.dynamic_objectives:seafarers_dynamic",
+    "catan_engine.carbon_policies:seafarers_carbon",
+    "catan_engine.dynamic_objectives:seafarers_dynamic",
+    "catan_engine.carbon_policies:seafarers_carbon",
+    "catan_engine.dynamic_objectives:seafarers_dynamic",
+    "catan_engine.carbon_policies:seafarers_carbon"
+  ],
+  "seating": "all_rotations",
+  "backend": "rust",
+  "record": {
+    "replays": true,
+    "decision_timing": false
+  },
+  "analysis": {
+    "dynamics": true
+  }
+}

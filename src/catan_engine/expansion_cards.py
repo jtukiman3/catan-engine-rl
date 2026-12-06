@@ -9,7 +9,7 @@ before 2026-10-15, when the choice among a card's templates was random.
 RESOURCE_TERRAIN = dict(hills='BRICK', forest='LUMBER', pasture='WOOL', fields='GRAIN', mountains='ORE')
 COMMODITY_TERRAIN = dict(forest='PAPER', pasture='CLOTH', mountains='COIN')
 LEVELS = dict(BASIC=1, STRONG=2, MIGHTY=3)
-CARD_POLICIES = ('flat', 'scored', 'timed')
+CARD_POLICIES = ('flat', 'scored', 'timed', 'smart')
 MONOPOLY_POLICIES = ('legacy', 'holdings', 'expected')
 SURPLUS_CARD = 0.25  # a taken card no purchase target needs: about a quarter card at a 4:1 bank rate
 MAX_HELD = 4  # the engine forces a discard above four progress cards
@@ -159,8 +159,191 @@ def monopoly_bonus(context, action):
     return min(take, short) + SURPLUS_CARD * max(0, take - short)
 
 
+def leader_multiplier(context, seat_id):
+    """Weight >= 1.0 emphasizing rivals close to victory."""
+    v = context.view
+    target = v['scenario']['target_score']
+    vp = v['players'][seat_id].get('visible_score', v['players'][seat_id]['score'])
+    gap = max(0, target - vp)
+    if gap <= 1:
+        return 2.6
+    if gap == 2:
+        return 2.0
+    if gap == 3:
+        return 1.45
+    return 1.0
+
+
+def _alchemist_prog_ev(view, seat_id, red_die):
+    """Expected progress cards drawn by ``seat_id`` when ``red_die`` (1..6) is rolled on non-7."""
+    imps = view['players'][seat_id]['improvements']
+    # Event die has 3 progress faces out of 6 (SCIENCE, TRADE, POLITICS -> 1/6 each).
+    return sum((1.0 / 6.0) for track in ('SCIENCE', 'TRADE', 'POLITICS')
+               if imps.get(track, 0) >= 1 and red_die <= imps[track] + 1)
+
+
+def smart_card_score(context, action):
+    """Timing- and red-die-aware C&K progress-card scorer (card_policy='smart')."""
+    v = context.view
+    card = action['card']
+    held_cnt = len(v['you']['progress_cards'])
+    must_spend = held_cnt >= MAX_HELD
+
+    if card in ('RESOURCE_MONOPOLY', 'TRADE_MONOPOLY'):
+        take = monopoly_take(context, action, expected=(context.monopoly_policy == 'expected'))
+        if take <= 0 and not must_spend:
+            return -1.0
+        material = action['resource'] if card == 'RESOURCE_MONOPOLY' else action['commodity']
+        short = need(context, material)
+        # Hold monopoly if it only grabs 1 non-needed card early and hand isn't full
+        if short == 0 and take < 2.0 and not must_spend:
+            return -0.5
+        return context.w['card'] + min(take, short) * 1.35 + SURPLUS_CARD * max(0.0, take - short)
+
+    if card == 'MEDICINE':
+        # Saves 1 ORE + 1 GRAIN (~2.5 units) so raw build_city never outscores Medicine via hand_risk!
+        return context._score({'type': 'build_city', 'vertex': action['vertex']}) + 2.5
+
+    if card == 'CRANE':
+        improve = {key: value for key, value in action.items() if key != 'card'}
+        return context._score({**improve, 'type': 'improve_city'}) + 1.5
+
+    if card == 'ALCHEMIST':
+        red, yellow = action['dice'][0], action['dice'][1]
+        total = red + yellow
+        if total == 7:
+            hand_sz = sum(context.hand.values())
+            if hand_sz > context.hand_limit():
+                return -2.0  # never self-discard with Alchemist!
+            robber_verts = context.hexes.get(v.get('robber_hex'), {}).get('vertices', ())
+            own_robbed = any(x in context.own for x in robber_verts)
+            rich_rivals = sum(
+                (p['public_hand_count'] // 2) * leader_multiplier(context, p['id'])
+                for p in v['players']
+                if p['id'] != context.seat and p['public_hand_count'] > 7 + 2 * p.get('walls', 0)
+            )
+            net_7 = (1.8 if own_robbed else 0.0) + 0.45 * rich_rivals
+            if net_7 < 1.5 and not must_spend:
+                return -1.0
+            return context.w['card'] + net_7 - 0.5
+        yields = yield_by_total(context)[total]
+        own_y = yields[context.seat]
+        opp_ids = rivals(context)
+        opp_y = (sum(yields[i] * leader_multiplier(context, i) for i in opp_ids) / len(opp_ids)) if opp_ids else 0.0
+        own_p = _alchemist_prog_ev(v, context.seat, red)
+        opp_p = (sum(_alchemist_prog_ev(v, i, red) * leader_multiplier(context, i) for i in opp_ids) / len(opp_ids)) if opp_ids else 0.0
+        # Progress cards are worth ~1.8 resource cards
+        net = (own_y - 0.55 * opp_y) + 1.8 * (own_p - 0.75 * opp_p)
+        if net < 1.15 and not must_spend:
+            return -1.0
+        return context.w['card'] + net
+
+    if card == 'INVENTOR':
+        delta = pip_delta(context, action['hex_a'], action['hex_b'])
+        opp_ids = rivals(context)
+        opp_d = (sum(delta[i] * leader_multiplier(context, i) for i in opp_ids) / len(opp_ids)) if opp_ids else 0.0
+        net = delta[context.seat] - 0.75 * opp_d
+        if net <= 0.25 and not must_spend:
+            return -1.0  # never swap down own production!
+        return context.w['card'] + 0.65 * net
+
+    if card == 'MERCHANT_FLEET':
+        material = action['material']
+        if context.rates.get(material, 4) <= 2:
+            return -1.0 if not must_spend else 0.05
+        surp = surplus(context, material)
+        if surp < 2 and not must_spend:
+            return -1.0  # hold Merchant Fleet until we actually hold >=2 surplus to convert at 2:1!
+        return context.w['card'] + 0.8 * min(4, surp // 2)
+
+    if card == 'WEDDING':
+        my_vp = v['players'][context.seat].get('visible_score', v['players'][context.seat]['score'])
+        richer = [p for p in v['players']
+                  if p['id'] != context.seat and p.get('visible_score', p['score']) > my_vp]
+        expected_take = sum(min(2, p['public_hand_count']) for p in richer)
+        if expected_take == 0 and not must_spend:
+            return -1.0
+        return context.w['card'] + 0.85 * expected_take
+
+    if card == 'MASTER_MERCHANT':
+        target = v['players'][action['player']]
+        if target['public_hand_count'] == 0 and not must_spend:
+            return -1.0
+        return context.w['card'] + 0.7 * min(2, target['public_hand_count']) + 0.2 * leader_multiplier(context, action['player'])
+
+    if card == 'COMMERCIAL_HARBOR':
+        com_supply = v.get('supply', {}).get('commodities', 12)
+        opp_com_total = sum(
+            max(0, com_supply - v['commodity_bank'][c] - v['you']['commodities'][c])
+            for c in ('CLOTH', 'PAPER', 'COIN')
+        )
+        own_surplus_res = sum(surplus(context, r) for r in ('BRICK', 'LUMBER', 'WOOL', 'GRAIN', 'ORE'))
+        if (opp_com_total <= 0 or own_surplus_res <= 0) and not must_spend:
+            return -1.0
+        return context.w['card'] + 0.5 * min(own_surplus_res, opp_com_total)
+
+    if card == 'SABOTEUR':
+        my_vp = v['players'][context.seat].get('visible_score', v['players'][context.seat]['score'])
+        dropped = sum(
+            (p['public_hand_count'] // 2) * leader_multiplier(context, p['id'])
+            for p in v['players']
+            if p['id'] != context.seat and p.get('visible_score', p['score']) >= my_vp
+        )
+        if dropped < 1.5 and not must_spend:
+            return -0.5
+        return context.w['card'] + 0.4 * dropped
+
+    if card == 'BISHOP':
+        h_id = action['hex']
+        victims = {
+            b['owner'] for x in context.hexes[h_id]['vertices']
+            if (b := context.buildings.get(x)) and b['owner'] != context.seat
+            and v['players'][b['owner']]['public_hand_count'] > 0
+        }
+        block = sum(
+            (-2.2 if b['owner'] == context.seat else leader_multiplier(context, b['owner']))
+            * cards_per_roll(b, context.hexes[h_id]['terrain'])
+            for x in context.hexes[h_id]['vertices']
+            if (b := context.buildings.get(x))
+        ) * pips(context.hexes[h_id].get('number')) / 5.0
+        return context.w['card'] + block + 0.65 * len(victims)
+
+    if card in ('SPY', 'DESERTER'):
+        pid = action['player']
+        target = v['players'][pid]
+        lm = leader_multiplier(context, pid)
+        if card == 'SPY':
+            if target['progress_count'] == 0 and not must_spend:
+                return -1.0
+            return context.w['card'] + (0.45 * target['progress_count'] + 0.1 * target['score']) * lm
+        str_sum = sum(LEVELS[k['level']] for k in v.get('knights', {}).values() if k['owner'] == pid)
+        return context.w['card'] + 0.45 * str_sum * lm
+
+    if card == 'IRRIGATION':
+        cnt = sum(
+            1 for h in context.hexes.values()
+            if h['terrain'] == 'fields' and any(x in context.own for x in h['vertices'])
+        )
+        if cnt == 0 and not must_spend:
+            return -1.0
+        return context.w['card'] + 1.1 * cnt
+
+    if card == 'MINING':
+        cnt = sum(
+            1 for h in context.hexes.values()
+            if h['terrain'] == 'mountains' and any(x in context.own for x in h['vertices'])
+        )
+        if cnt == 0 and not must_spend:
+            return -1.0
+        return context.w['card'] + 1.25 * cnt
+
+    return context.w['card'] + choice_bonus(context, action)
+
+
 def card_score(context, action):
     """Full Builder score of one ``play_progress`` template."""
+    if context.card_policy == 'smart':
+        return smart_card_score(context, action)
     card = action['card']
     if card in ('RESOURCE_MONOPOLY', 'TRADE_MONOPOLY') and context.monopoly_policy != 'legacy':
         # Nothing to take: keep the card for later (unless holding it would force a progress-card discard).

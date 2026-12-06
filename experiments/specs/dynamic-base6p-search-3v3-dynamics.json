@@ -1,0 +1,39 @@
+{
+  "name": "dynamic-base6p-search-3v3-dynamics",
+  "question": "Fresh 6p Base paired turns 3v3 (90 boards x 2 = 180g): does base_dynamic_search sustain its win/closing edge at 6p vs base_carbon?",
+  "primary_metric": "win_rate_excess",
+  "purpose": "dev",
+  "candidate": "catan_engine.dynamic_objectives:base_dynamic_search",
+  "rules": {
+    "scenario": "base",
+    "players": 6,
+    "cities_knights": false,
+    "target_vp": null,
+    "domestic_trade": false,
+    "turn_rule": "paired",
+    "max_steps": 6000
+  },
+  "boards": {
+    "mode": "random",
+    "count": 90,
+    "seed": 2026120513
+  },
+  "dice_per_board": 1,
+  "lineup": [
+    "catan_engine.dynamic_objectives:base_dynamic_search",
+    "catan_engine.carbon_policies:base_carbon",
+    "catan_engine.dynamic_objectives:base_dynamic_search",
+    "catan_engine.carbon_policies:base_carbon",
+    "catan_engine.dynamic_objectives:base_dynamic_search",
+    "catan_engine.carbon_policies:base_carbon"
+  ],
+  "seating": "all_rotations",
+  "backend": "rust",
+  "record": {
+    "replays": true,
+    "decision_timing": false
+  },
+  "analysis": {
+    "dynamics": true
+  }
+}

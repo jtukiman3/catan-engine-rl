@@ -1,0 +1,491 @@
+{
+  "mode": "base",
+  "winner_name": "search_m005_d4_nomlp",
+  "mlp_alpha": 1.0,
+  "search_mlp_alpha": 0.0,
+  "beam_width": 8,
+  "max_depth": 4,
+  "margin": 0.05,
+  "stage1_summary": {
+    "0.0": {
+      "games": 200,
+      "completed": 200,
+      "errors": 0,
+      "wins": 45,
+      "win_rate": 0.225,
+      "win_excess": -0.055,
+      "shaped_fitness": -0.07494,
+      "by_panel": {
+        "3p_s1": {
+          "games": 72,
+          "wins": 18,
+          "win_rate": 0.25,
+          "win_excess": -0.0833
+        },
+        "4p_s1": {
+          "games": 128,
+          "wins": 27,
+          "win_rate": 0.2109,
+          "win_excess": -0.0391
+        }
+      }
+    },
+    "0.25": {
+      "games": 200,
+      "completed": 200,
+      "errors": 0,
+      "wins": 48,
+      "win_rate": 0.24,
+      "win_excess": -0.04,
+      "shaped_fitness": -0.05674,
+      "by_panel": {
+        "3p_s1": {
+          "games": 72,
+          "wins": 25,
+          "win_rate": 0.3472,
+          "win_excess": 0.0139
+        },
+        "4p_s1": {
+          "games": 128,
+          "wins": 23,
+          "win_rate": 0.1797,
+          "win_excess": -0.0703
+        }
+      }
+    },
+    "0.5": {
+      "games": 200,
+      "completed": 200,
+      "errors": 0,
+      "wins": 50,
+      "win_rate": 0.25,
+      "win_excess": -0.03,
+      "shaped_fitness": -0.04586,
+      "by_panel": {
+        "3p_s1": {
+          "games": 72,
+          "wins": 27,
+          "win_rate": 0.375,
+          "win_excess": 0.0417
+        },
+        "4p_s1": {
+          "games": 128,
+          "wins": 23,
+          "win_rate": 0.1797,
+          "win_excess": -0.0703
+        }
+      }
+    },
+    "1.0": {
+      "games": 200,
+      "completed": 200,
+      "errors": 0,
+      "wins": 53,
+      "win_rate": 0.265,
+      "win_excess": -0.015,
+      "shaped_fitness": -0.03014,
+      "by_panel": {
+        "3p_s1": {
+          "games": 72,
+          "wins": 23,
+          "win_rate": 0.3194,
+          "win_excess": -0.0139
+        },
+        "4p_s1": {
+          "games": 128,
+          "wins": 30,
+          "win_rate": 0.2344,
+          "win_excess": -0.0156
+        }
+      }
+    }
+  },
+  "rung1_summary": {
+    "base_dynamic": {
+      "games": 160,
+      "completed": 160,
+      "errors": 0,
+      "wins": 40,
+      "win_rate": 0.25,
+      "win_excess": -0.03125,
+      "shaped_fitness": -0.04848,
+      "by_panel": {
+        "3p_r1": {
+          "games": 60,
+          "wins": 17,
+          "win_rate": 0.2833,
+          "win_excess": -0.05
+        },
+        "4p_r1": {
+          "games": 100,
+          "wins": 23,
+          "win_rate": 0.23,
+          "win_excess": -0.02
+        }
+      },
+      "decision_ms_median": 1.6,
+      "decision_ms_p95": 12.88,
+      "search_decisions": 0,
+      "search_overturned": 0,
+      "overturn_rate": 0.0,
+      "spec": {
+        "kind": "base_dynamic",
+        "theta": [
+          0.302168,
+          0.27886,
+          -0.549347,
+          -0.62536,
+          0.522504,
+          -0.823293
+        ],
+        "mlp_alpha": 0.0
+      }
+    },
+    "search_m005_d4_mlp": {
+      "games": 160,
+      "completed": 160,
+      "errors": 0,
+      "wins": 32,
+      "win_rate": 0.2,
+      "win_excess": -0.08125,
+      "shaped_fitness": -0.09875,
+      "by_panel": {
+        "3p_r1": {
+          "games": 60,
+          "wins": 17,
+          "win_rate": 0.2833,
+          "win_excess": -0.05
+        },
+        "4p_r1": {
+          "games": 100,
+          "wins": 15,
+          "win_rate": 0.15,
+          "win_excess": -0.1
+        }
+      },
+      "decision_ms_median": 5.685,
+      "decision_ms_p95": 48.098,
+      "search_decisions": 3842,
+      "search_overturned": 226,
+      "overturn_rate": 0.0588,
+      "spec": {
+        "kind": "base_search",
+        "theta": [
+          0.302168,
+          0.27886,
+          -0.549347,
+          -0.62536,
+          0.522504,
+          -0.823293
+        ],
+        "margin": 0.05,
+        "max_depth": 4,
+        "beam_width": 8,
+        "mlp_alpha": 1.0
+      }
+    },
+    "search_m015_d4_mlp": {
+      "games": 160,
+      "completed": 160,
+      "errors": 0,
+      "wins": 35,
+      "win_rate": 0.2188,
+      "win_excess": -0.0625,
+      "shaped_fitness": -0.07941,
+      "by_panel": {
+        "3p_r1": {
+          "games": 60,
+          "wins": 19,
+          "win_rate": 0.3167,
+          "win_excess": -0.0167
+        },
+        "4p_r1": {
+          "games": 100,
+          "wins": 16,
+          "win_rate": 0.16,
+          "win_excess": -0.09
+        }
+      },
+      "decision_ms_median": 6.12,
+      "decision_ms_p95": 50.316,
+      "search_decisions": 3868,
+      "search_overturned": 191,
+      "overturn_rate": 0.0494,
+      "spec": {
+        "kind": "base_search",
+        "theta": [
+          0.302168,
+          0.27886,
+          -0.549347,
+          -0.62536,
+          0.522504,
+          -0.823293
+        ],
+        "margin": 0.15,
+        "max_depth": 4,
+        "beam_width": 8,
+        "mlp_alpha": 1.0
+      }
+    },
+    "search_m025_d3_mlp": {
+      "games": 160,
+      "completed": 160,
+      "errors": 0,
+      "wins": 38,
+      "win_rate": 0.2375,
+      "win_excess": -0.04375,
+      "shaped_fitness": -0.0602,
+      "by_panel": {
+        "3p_r1": {
+          "games": 60,
+          "wins": 17,
+          "win_rate": 0.2833,
+          "win_excess": -0.05
+        },
+        "4p_r1": {
+          "games": 100,
+          "wins": 21,
+          "win_rate": 0.21,
+          "win_excess": -0.04
+        }
+      },
+      "decision_ms_median": 6.589,
+      "decision_ms_p95": 47.523,
+      "search_decisions": 3878,
+      "search_overturned": 178,
+      "overturn_rate": 0.0459,
+      "spec": {
+        "kind": "base_search",
+        "theta": [
+          0.302168,
+          0.27886,
+          -0.549347,
+          -0.62536,
+          0.522504,
+          -0.823293
+        ],
+        "margin": 0.25,
+        "max_depth": 3,
+        "beam_width": 8,
+        "mlp_alpha": 1.0
+      }
+    },
+    "search_m005_d4_nomlp": {
+      "games": 160,
+      "completed": 160,
+      "errors": 0,
+      "wins": 49,
+      "win_rate": 0.3063,
+      "win_excess": 0.025,
+      "shaped_fitness": 0.01034,
+      "by_panel": {
+        "3p_r1": {
+          "games": 60,
+          "wins": 25,
+          "win_rate": 0.4167,
+          "win_excess": 0.0833
+        },
+        "4p_r1": {
+          "games": 100,
+          "wins": 24,
+          "win_rate": 0.24,
+          "win_excess": -0.01
+        }
+      },
+      "decision_ms_median": 5.576,
+      "decision_ms_p95": 44.004,
+      "search_decisions": 3987,
+      "search_overturned": 217,
+      "overturn_rate": 0.0544,
+      "spec": {
+        "kind": "base_search",
+        "theta": [
+          0.302168,
+          0.27886,
+          -0.549347,
+          -0.62536,
+          0.522504,
+          -0.823293
+        ],
+        "margin": 0.05,
+        "max_depth": 4,
+        "beam_width": 8,
+        "mlp_alpha": 0.0
+      }
+    },
+    "search_m015_d4_nomlp": {
+      "games": 160,
+      "completed": 160,
+      "errors": 0,
+      "wins": 48,
+      "win_rate": 0.3,
+      "win_excess": 0.01875,
+      "shaped_fitness": 0.0048,
+      "by_panel": {
+        "3p_r1": {
+          "games": 60,
+          "wins": 23,
+          "win_rate": 0.3833,
+          "win_excess": 0.05
+        },
+        "4p_r1": {
+          "games": 100,
+          "wins": 25,
+          "win_rate": 0.25,
+          "win_excess": 0.0
+        }
+      },
+      "decision_ms_median": 5.736,
+      "decision_ms_p95": 44.978,
+      "search_decisions": 3995,
+      "search_overturned": 165,
+      "overturn_rate": 0.0413,
+      "spec": {
+        "kind": "base_search",
+        "theta": [
+          0.302168,
+          0.27886,
+          -0.549347,
+          -0.62536,
+          0.522504,
+          -0.823293
+        ],
+        "margin": 0.15,
+        "max_depth": 4,
+        "beam_width": 8,
+        "mlp_alpha": 0.0
+      }
+    },
+    "search_m025_d3_nomlp": {
+      "games": 160,
+      "completed": 160,
+      "errors": 0,
+      "wins": 49,
+      "win_rate": 0.3063,
+      "win_excess": 0.025,
+      "shaped_fitness": 0.01105,
+      "by_panel": {
+        "3p_r1": {
+          "games": 60,
+          "wins": 22,
+          "win_rate": 0.3667,
+          "win_excess": 0.0333
+        },
+        "4p_r1": {
+          "games": 100,
+          "wins": 27,
+          "win_rate": 0.27,
+          "win_excess": 0.02
+        }
+      },
+      "decision_ms_median": 6.369,
+      "decision_ms_p95": 40.787,
+      "search_decisions": 4043,
+      "search_overturned": 147,
+      "overturn_rate": 0.0364,
+      "spec": {
+        "kind": "base_search",
+        "theta": [
+          0.302168,
+          0.27886,
+          -0.549347,
+          -0.62536,
+          0.522504,
+          -0.823293
+        ],
+        "margin": 0.25,
+        "max_depth": 3,
+        "beam_width": 8,
+        "mlp_alpha": 0.0
+      }
+    }
+  },
+  "rung2_summary": {
+    "search_m005_d4_nomlp": {
+      "games": 360,
+      "completed": 360,
+      "errors": 0,
+      "wins": 117,
+      "win_rate": 0.325,
+      "win_excess": 0.04444,
+      "shaped_fitness": 0.03185,
+      "by_panel": {
+        "3p_r2": {
+          "games": 132,
+          "wins": 49,
+          "win_rate": 0.3712,
+          "win_excess": 0.0379
+        },
+        "4p_r2": {
+          "games": 228,
+          "wins": 68,
+          "win_rate": 0.2982,
+          "win_excess": 0.0482
+        }
+      },
+      "decision_ms_median": 5.069,
+      "decision_ms_p95": 45.686,
+      "search_decisions": 9114,
+      "search_overturned": 477,
+      "overturn_rate": 0.0523,
+      "spec": {
+        "kind": "base_search",
+        "theta": [
+          0.302168,
+          0.27886,
+          -0.549347,
+          -0.62536,
+          0.522504,
+          -0.823293
+        ],
+        "margin": 0.05,
+        "max_depth": 4,
+        "beam_width": 8,
+        "mlp_alpha": 0.0
+      }
+    },
+    "search_m025_d3_nomlp": {
+      "games": 360,
+      "completed": 360,
+      "errors": 0,
+      "wins": 115,
+      "win_rate": 0.3194,
+      "win_excess": 0.03889,
+      "shaped_fitness": 0.02611,
+      "by_panel": {
+        "3p_r2": {
+          "games": 132,
+          "wins": 47,
+          "win_rate": 0.3561,
+          "win_excess": 0.0227
+        },
+        "4p_r2": {
+          "games": 228,
+          "wins": 68,
+          "win_rate": 0.2982,
+          "win_excess": 0.0482
+        }
+      },
+      "decision_ms_median": 5.683,
+      "decision_ms_p95": 41.267,
+      "search_decisions": 9143,
+      "search_overturned": 361,
+      "overturn_rate": 0.0395,
+      "spec": {
+        "kind": "base_search",
+        "theta": [
+          0.302168,
+          0.27886,
+          -0.549347,
+          -0.62536,
+          0.522504,
+          -0.823293
+        ],
+        "margin": 0.25,
+        "max_depth": 3,
+        "beam_width": 8,
+        "mlp_alpha": 0.0
+      }
+    }
+  }
+}
