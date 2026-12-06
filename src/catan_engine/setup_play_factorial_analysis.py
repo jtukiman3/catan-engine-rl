@@ -76,7 +76,40 @@ ROUND_FOR_PACE = 19
 R2_FEATURES = [*(f"pips_{r}" for r in RESOURCES), "pips_gold", "distinct_resources", "duplicate_numbers",
                "port_3to1", "port_2to1_matching", "sea_access", "island_distance", "island_reachable"]
 SEPARATED = 15.0  # |log-odds| this large means a cell (or position) never or always won: separation
-SECONDARY = ("vp_round19", "turns", "total_pips", "ore_grain_pips", "longest_road", "largest_army", "new_island")
+SECONDARY = ("vp_round19", "turns", "total_pips", "ore_grain_pips", "longest_road", "largest_army", "new_island",
+             "lumber_wool_pips", "first_ship_round", "ships_built", "gold_received", "settlements_built",
+             "cities_built", "port_trades", "port_trade_used", "setup_port")
+
+
+def _import_cell_modules(names: Sequence[str]) -> None:
+    """Import the module of every ``module:factory`` cell name, so designs it registers in ``DESIGNS`` (for
+    example ``seafarers_base_sxp``'s) are known before cell names are parsed."""
+    import importlib
+    for name in names:
+        module, sep, _ = name.rpartition(":")
+        if sep and module:
+            importlib.import_module(module)
+
+
+def _seat_stats(row: dict[str, Any], seat: int, n: int) -> dict[str, Any]:
+    """Downstream per-seat metrics from the stored box score (``row['stats']``); None when not recorded."""
+    seats = ((row.get("stats") or {}).get("seats")) or []
+    if seat >= len(seats):
+        return {k: None for k in ("first_ship_round", "ships_built", "gold_received", "settlements_built",
+                                  "cities_built", "port_trades", "port_trade_used", "setup_port")}
+    s = seats[seat]
+    building = s.get("building") or {}
+    counts = building.get("counts") or {}
+    first = (building.get("first_turn") or {}).get("ship")
+    rates = ((s.get("trading") or {}).get("bank_by_rate")) or {}
+    port_trades = sum(v.get("trades", 0) for k, v in rates.items() if k in ("3:1", "2:1"))
+    gold = (((s.get("dice") or {}).get("gold") or {}).get("received")) or {}
+    return {"first_ship_round": None if first is None else first / n,
+            "ships_built": counts.get("ship", 0),
+            "gold_received": sum(gold.values()),
+            "settlements_built": counts.get("settlement", 0), "cities_built": counts.get("city", 0),
+            "port_trades": port_trades, "port_trade_used": int(port_trades > 0),
+            "setup_port": int(bool(((s.get("placements") or {}).get("ports")))),}
 
 
 # ---------------------------------------------------------------------------
@@ -138,6 +171,8 @@ def game_seats(record: dict[str, Any], row: dict[str, Any]) -> list[dict[str, An
             "largest_army": int(game.largest_army_owner == seat) if completed else None,
             "new_island": int(first_island[seat] is not None) if seafarers else None,
             "first_new_island_turn": first_island[seat],
+            "lumber_wool_pips": f["pips_lumber"] + f["pips_wool"],
+            **_seat_stats(row, seat, n),
             "features": {k: float(f[k]) for k in R2_FEATURES},
         })
     return out
@@ -156,6 +191,7 @@ def extract(directories: Sequence[str | Path], workers: int = 1) -> tuple[list[d
     for directory in directories:
         directory = Path(directory)
         spec = json.loads((directory / "spec.json").read_text())
+        _import_cell_modules(spec["lineup"])
         info["runs"].append({"directory": str(directory), "name": spec["name"], "identity": spec["identity"],
                              "seating": spec["seating"], "lineup": spec["lineup"], "rules": spec["rules"]})
         with gzip.open(directory / "games.jsonl.gz", "rt") as handle:
@@ -232,6 +268,7 @@ class Design:
 
 
 def design_for(seats: list[dict[str, Any]]) -> Design:
+    _import_cell_modules(sorted({s["policy"] for s in seats}))
     modes = {parse_cell(s["policy"])[0] for s in seats}
     if len(modes) != 1:
         raise ValueError(f"runs mix modes {sorted(modes)}; analyze one mode at a time")
@@ -332,7 +369,8 @@ def effects(design: Design, beta: np.ndarray, X: np.ndarray, games: list[dict[st
     # Which factor is the bigger lever: largest |S main effect| minus largest |P main effect| (pp).
     s_main = [abs(v) for k, v in out.items() if k.startswith("S:") and "|" not in k and k.endswith(":pp")]
     p_main = [abs(v) for k, v in out.items() if k.startswith("P:") and k.endswith(":pp")]
-    out["lever:max|S|-max|P|:pp"] = max(s_main) - max(p_main)
+    if s_main and p_main:  # a one-level factor (e.g. a setup-only ablation with a single play policy) has none
+        out["lever:max|S|-max|P|:pp"] = max(s_main) - max(p_main)
     for name, value in variance_shares(theta).items():
         out[f"variance:{name}"] = value
     for k in range(1, design.positions):
@@ -414,7 +452,7 @@ def secondaries(design: Design, seats: list[dict[str, Any]]) -> dict[str, dict[s
                     "win_rate": _mean([r["won"] for r in decided]),
                     "final_vp": _mean([r["final_vp"] for r in decided])}
             for key in SECONDARY:
-                cell[key] = _mean([r[key] for r in rows])
+                cell[key] = _mean([r.get(key) for r in rows])
             cell["first_new_island_turn"] = _mean([r["first_new_island_turn"] for r in rows])
             out[f"{s},{p}"] = cell
     return out
@@ -676,7 +714,7 @@ def report_md(result: dict[str, Any], info: dict[str, Any]) -> str:
                          f"{_ci(result, key + ':logodds', 0, ELO_PER_LOGIT)} | "
                          f"{_fmt(est[key + ':pp'], 1)} {_ci(result, key + ':pp', 1)} |")
     lines += ["", f"Bigger lever: largest |S main effect| - largest |P main effect| = "
-              f"{_fmt(est['lever:max|S|-max|P|:pp'], 1)} pp {_ci(result, 'lever:max|S|-max|P|:pp', 1)} "
+              f"{_fmt(est.get('lever:max|S|-max|P|:pp'), 1)} pp {_ci(result, 'lever:max|S|-max|P|:pp', 1)} "
               "(positive: setup moves win share more than play).",
               "", "## Interaction (setup gain under one play policy minus under another)", "",
               "| contrast | log-odds [95%] | win share pp [95%] |", "|---|---|---|"]

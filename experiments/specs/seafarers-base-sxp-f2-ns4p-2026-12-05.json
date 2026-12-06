@@ -1,0 +1,37 @@
+{
+  "name": "seafarers-base-sxp-f2-ns4p-2026-12-05",
+  "question": "Study F2 (docs/benchmarks/seafarers-base-sxp-2026-12-05.md (pre-registered on branch seafarers-base-sxp before running)): New Shores 4p random boards, 2 x 2 setup ingredient ablation, weights {v1 seafarers-builder-random, v2 seafarers-builder-v2} x first-pick rule {myopic (LearnedSetup rule), snake (SeaSnakeSetup turn-around pair + 1-ply lookahead)}, all with P = room. cyclic_windows over the 4 cells: 180 boards x 4 seat rotations = 720 games (the brief's 120 boards x 6 is not a 4-cell rotation; the game count is kept). Primary: weights main effect, lookahead main effect, interaction, and v2_snake - v1_myopic. Analysis: python -m catan_engine.measure decouple RUN --luck --factor-map (S, P) with board-cluster bootstrap; python -m catan_engine.setup_play_factorial analyze RUN (2000 draws, seed 20261203): main effects, S x P interaction contrasts, ANOVA variance shares, win rate by setup pick position 0-3, downstream metrics per cell.",
+  "primary_metric": "win_rate_excess",
+  "rules": {
+    "scenario": "new-shores",
+    "players": 4,
+    "cities_knights": false,
+    "target_vp": null,
+    "domestic_trade": true,
+    "turn_rule": "paired",
+    "max_steps": 5000
+  },
+  "boards": {
+    "mode": "random",
+    "count": 180,
+    "seed": 2026120542
+  },
+  "dice_per_board": 1,
+  "lineup": [
+    "catan_engine.seafarers_base_sxp:sxpns_v1_myopic__room",
+    "catan_engine.seafarers_base_sxp:sxpns_v1_snake__room",
+    "catan_engine.seafarers_base_sxp:sxpns_v2_myopic__room",
+    "catan_engine.seafarers_base_sxp:sxpns_v2_snake__room"
+  ],
+  "seating": "cyclic_windows",
+  "backend": "python",
+  "workers": 3,
+  "record": {
+    "replays": true,
+    "decision_timing": true
+  },
+  "artifacts": [
+    "src/catan_engine/initial_placement_weights/seafarers-builder-random.json",
+    "src/catan_engine/initial_placement_weights/seafarers-builder-v2.json"
+  ]
+}

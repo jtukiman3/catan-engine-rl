@@ -1,0 +1,79 @@
+{
+  "format": "catan-initial-placement-weights",
+  "version": 2,
+  "name": "seafarers-builder-v2",
+  "mode": "seafarers",
+  "post_setup_policy": "builder",
+  "model": "win (conditional logit, ridge lambda=0.3 on standardized features, 5-fold board-grouped OOF selection over Seafarers v2 blocks; base = seafarers-builder-random schema)",
+  "weights": {
+    "pips_brick": -0.07481615456126646,
+    "pips_lumber": 0.009410244714320058,
+    "pips_wool": -0.06092424109894438,
+    "pips_grain": -0.07088868933962436,
+    "pips_ore": 0.04213700584383051,
+    "distinct_resources": -0.07016005252544713,
+    "duplicate_numbers": -0.03227044282335528,
+    "port_3to1": 0.4600352546193336,
+    "port_2to1_any": -0.10661135408530441,
+    "port_2to1_matching": 0.529579930379755,
+    "sea_access": -0.1481793969672289,
+    "island_distance": -0.23090160980315516,
+    "syn_brick_lumber": 0.07798169339804335,
+    "syn_ore_grain": 0.18468322237825482,
+    "syn_lumber_wool": -0.012702430361861779,
+    "expansion_space": 0.09397007479184699,
+    "sqrt_pips_brick": 0.5230431928396168,
+    "sqrt_pips_lumber": 0.40694371258380324,
+    "sqrt_pips_wool": 0.6331660070185938,
+    "sqrt_pips_grain": 0.9736779480373677,
+    "sqrt_pips_ore": 0.6698519608744901
+  },
+  "excluded": {
+    "pos_1": -0.02454440888914377,
+    "pos_2": -0.03269775769386154,
+    "pos_3": -0.02310467407147747
+  },
+  "games": 4000,
+  "selection": {
+    "groups": [
+      "synergy",
+      "expansion",
+      "sqrt"
+    ],
+    "oof_vs_v1_millinats": 37.19405139434907,
+    "oof_vs_v1_ci95": [
+      28.948155570341044,
+      45.89646066963729
+    ]
+  },
+  "source": {
+    "rows": "ip-seafarers-builder-random-v2rows.csv",
+    "rows_sha256": "d15985aa57e2b0c059fb7f30db55d46c2c0498386cb7a204911f62073a8f3839"
+  },
+  "support": {
+    "pips_brick": {
+      "p99": 10.0,
+      "max": 14.0
+    },
+    "pips_lumber": {
+      "p99": 12.0,
+      "max": 16.0
+    },
+    "pips_wool": {
+      "p99": 12.0,
+      "max": 17.0
+    },
+    "pips_grain": {
+      "p99": 12.0,
+      "max": 17.0
+    },
+    "pips_ore": {
+      "p99": 10.0,
+      "max": 15.0
+    },
+    "total_pips": {
+      "p99": 24.0,
+      "max": 26.0
+    }
+  }
+}
