@@ -1,0 +1,30 @@
+{
+  "name": "setup-trade-base3p-notrade",
+  "question": "Study E1b (docs/benchmarks/setup-v2-and-ck-trading-2026-12-05.md (pre-registered on branch setup-and-trade before running)): Base 3p setup v2 without trading: port_route_tuned, base_v1_snake, base_v2_snake. balanced_subsets 240 boards x 3 = 720 games. Primary as E1a.",
+  "primary_metric": "win_rate_excess",
+  "rules": {
+    "scenario": "base",
+    "players": 3,
+    "cities_knights": false,
+    "domestic_trade": true,
+    "turn_rule": "paired",
+    "max_steps": 8000
+  },
+  "boards": {
+    "mode": "random",
+    "count": 240,
+    "seed": 2026120522
+  },
+  "lineup": [
+    "catan_engine.builder_params:port_route_tuned",
+    "catan_engine.initial_placement_snake:base_v1_snake",
+    "catan_engine.initial_placement_base_v2:base_v2_snake"
+  ],
+  "seating": "balanced_subsets",
+  "backend": "python",
+  "workers": 4,
+  "record": {
+    "replays": true,
+    "decision_timing": true
+  }
+}

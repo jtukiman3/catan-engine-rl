@@ -1,0 +1,36 @@
+{
+  "name": "bias-c1-nsfast4p-balanced-2026-12-04",
+  "question": "Study C1 (docs/benchmarks/bias-decoupling-and-player-physics-2026-12-04.md): New Shores 4p setup x play factorial, S in {generic, learned} x P in {greedy, room, mcts}, seating balanced_subsets (each board plays one 4-subset of the 6 cells in all 4 seat rotations; 360 boards = 4 passes over the 15 subsets x 6 cyclic orders, so every cell meets every opponent subset and arrangement at every pick position equally often). Analysis: measure decouple --luck (S, P, SxP log-odds/Elo/AME_sym, debiased shares, Shapley OOF, opponent-adjusted per-position setup gains) + dynamics.",
+  "primary_metric": "win_rate_excess",
+  "rules": {
+    "scenario": "new-shores",
+    "players": 4,
+    "cities_knights": false,
+    "domestic_trade": true,
+    "turn_rule": "paired",
+    "max_steps": 5000
+  },
+  "boards": {
+    "mode": "random",
+    "count": 360,
+    "seed": 2026120431
+  },
+  "lineup": [
+    "catan_engine.setup_play_factorial:nsfast_generic__greedy",
+    "catan_engine.setup_play_factorial:nsfast_generic__room",
+    "catan_engine.setup_play_factorial:nsfast_generic__mcts",
+    "catan_engine.setup_play_factorial:nsfast_learned__greedy",
+    "catan_engine.setup_play_factorial:nsfast_learned__room",
+    "catan_engine.setup_play_factorial:nsfast_learned__mcts"
+  ],
+  "seating": "balanced_subsets",
+  "backend": "python",
+  "workers": 4,
+  "record": {
+    "replays": true,
+    "decision_timing": false
+  },
+  "artifacts": [
+    "src/catan_engine/initial_placement_weights/seafarers-builder-random.json"
+  ]
+}

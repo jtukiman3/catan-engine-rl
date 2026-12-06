@@ -124,6 +124,10 @@ class SFPlayer:
         return sum(self.resources.values()) + sum(self.commodities.values())
 
 
+EVENT_DIE_FACES = (EventDie.BARBARIAN,) * 3 + (EventDie.SCIENCE, EventDie.TRADE, EventDie.POLITICS)
+DICE_SEED_SALT = 0xD1CE5EED  # isolated_dice_rng: dice stream seed = game seed ^ salt
+
+
 class SeafarersGame:
     """Playable CATAN with optional Seafarers and Cities & Knights.
 
@@ -139,7 +143,7 @@ class SeafarersGame:
     def __init__(self, scenario_id: str, player_count: int = 4, seed: int | None = None,
                  *, cities_knights: bool = False, random_desert: bool = False, friendly_robber: bool = False, random_start: bool = False,
                  turn_rule: str = "paired", domestic_trade: bool = True, board_seed: int | None = None,
-                 trade_review: bool = False):
+                 trade_review: bool = False, isolated_dice_rng: bool = False):
         if type(player_count) is not int or player_count not in (3, 4, 5, 6):
             raise ValueError("CATAN requires 3 to 6 players")
         if cities_knights and scenario_id in SEAFARERS_ONLY_SCENARIOS:
@@ -166,6 +170,13 @@ class SeafarersGame:
             # Two-round player trades (web rooms). Set only when on, so other games keep their state schema.
             self.trade_review = True
         self.rng = random.Random(seed)
+        if type(isolated_dice_rng) is not bool:
+            raise ValueError("isolated_dice_rng must be true or false")
+        if isolated_dice_rng:
+            # Experiments only (common random numbers): the dice and the C&K event die come from their own stream,
+            # so the k-th roll of a game is the same whatever the policies did before it. Set only when on, so
+            # every other game keeps its state schema, RNG draws and fingerprints.
+            self.dice_rng = random.Random(None if seed is None else seed ^ DICE_SEED_SALT)
         self.scenario: Scenario = build_scenario(scenario_id, player_count, seed)
         if random_desert:
             candidates = sorted(h.id for h in self.scenario.board.hexes.values()
@@ -898,10 +909,26 @@ class SeafarersGame:
         if self.treasure_islands:
             self._treasure_after_route(pid, edge, setup=True)
 
+    def _isolated_roll(self) -> tuple[tuple[int, int], EventDie]:
+        """One roll from ``dice_rng``: always two dice and the event die (three draws, C&K or not), so the k-th
+        roll of a game is the same whatever was rolled or chosen (Alchemist) before it."""
+        rng = self.dice_rng
+        dice = (rng.randint(1, 6), rng.randint(1, 6))
+        return dice, rng.choice(EVENT_DIE_FACES)
+
+    def _random_event(self) -> EventDie:
+        if "dice_rng" in vars(self):
+            return self._isolated_roll()[1]
+        return self.rng.choice(EVENT_DIE_FACES)
+
     def _act_roll(self, pid: int, a: dict[str, Any]) -> None:
         self._require_phase("roll")
+        if "dice_rng" in vars(self):
+            dice, event = self._isolated_roll()
+            self._resolve_roll(pid, dice, event if self.cities_knights else None)
+            return
         dice = (self.rng.randint(1, 6), self.rng.randint(1, 6))
-        event = self.rng.choice((EventDie.BARBARIAN,) * 3 + (EventDie.SCIENCE, EventDie.TRADE, EventDie.POLITICS)) if self.cities_knights else None
+        event = self.rng.choice(EVENT_DIE_FACES) if self.cities_knights else None
         self._resolve_roll(pid, dice, event)
 
     def _resolve_roll(self, pid: int, dice: tuple[int, int], event: EventDie | str | None = None) -> None:
@@ -911,7 +938,7 @@ class SeafarersGame:
         if self.cities_knights:
             try:
                 event_die = (event if isinstance(event, EventDie) else EventDie[event] if event else
-                             self.rng.choice((EventDie.BARBARIAN,) * 3 + (EventDie.SCIENCE, EventDie.TRADE, EventDie.POLITICS)))
+                             self._random_event())
             except (KeyError, TypeError):
                 raise IllegalAction("unknown event die result") from None
         self.last_roll = dice
@@ -1487,7 +1514,7 @@ class SeafarersGame:
         self._return_progress(card)
         if card == "ALCHEMIST":
             dice = a["dice"]
-            event = self.rng.choice((EventDie.BARBARIAN,) * 3 + (EventDie.SCIENCE, EventDie.TRADE, EventDie.POLITICS))
+            event = self._random_event()  # the event die is still rolled
             self._resolve_roll(pid, (dice[0], dice[1]), event)
         elif card == "CRANE":
             self._improve_with_discount(pid, a["track"], a.get("vertex"))

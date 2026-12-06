@@ -1,0 +1,32 @@
+{
+  "name": "ck-setup-v2-play-transfer-4p-2026-12-05",
+  "question": "Study D3 (docs/benchmarks/ck-setup-v2-and-anatomy-2026-12-05.md (pre-registered on branch ck-setup-and-anatomy before running)): setup S in {v1_myopic, v2_snake} x play P in {full = ck_room_builder_full play, mcts = SearchPolicy}; v1_myopic cells are the frozen ck_room_builder_full and ck_room_mcts. balanced_subsets 240 boards x 4 rotations = 960 games (40 passes over the 6 cyclic orders). Primary: S main effect, P main effect, SxP interaction (does the v2_snake gain transfer additively to MCTS?), and MCTS's Attack #1 city-loss rate under each setup. Analysis: python -m catan_engine.measure decouple RUN --luck --factor-map (S = weights v1/v2, L = myopic/snake) with board-cluster bootstrap 2000 draws; measure setup-anatomy RUN; experiments dynamics; Attack #1 + Settlement/City swap diagnostics (scripts/ck_setup_v2_diagnostics.py).",
+  "primary_metric": "win_rate_excess",
+  "rules": {
+    "scenario": "base",
+    "players": 4,
+    "cities_knights": true,
+    "target_vp": 13,
+    "domestic_trade": true,
+    "turn_rule": "paired",
+    "max_steps": 8000
+  },
+  "boards": {
+    "mode": "random",
+    "count": 240,
+    "seed": 2026120503
+  },
+  "lineup": [
+    "catan_engine.builder_models:ck_room_builder_full",
+    "catan_engine.initial_placement_snake:ck_v2_snake",
+    "catan_engine.builder_models:ck_room_mcts",
+    "catan_engine.initial_placement_snake:ck_v2_snake_mcts"
+  ],
+  "seating": "balanced_subsets",
+  "backend": "python",
+  "workers": 4,
+  "record": {
+    "replays": true,
+    "decision_timing": true
+  }
+}

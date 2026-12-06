@@ -1,0 +1,5049 @@
+{
+ "report": "docs/benchmarks/setup-v2-and-ck-trading-2026-12-05.md",
+ "branch": "setup-and-trade",
+ "code_commit_before_runs": "c04b38f",
+ "base_builder_v2_fit": {
+  "games": 8000,
+  "seat_openings": 32000,
+  "candidates": {
+   "v1": {
+    "lambda": 1.0,
+    "oof_gain_millinats": 185.6010965263488,
+    "vs_v1_millinats": null,
+    "vs_v1_ci95": null
+   },
+   "v1+sqrt": {
+    "lambda": 0.0,
+    "oof_gain_millinats": 202.04325675008738,
+    "vs_v1_millinats": 16.442160223738597,
+    "vs_v1_ci95": [
+     12.431752569431437,
+     20.456188141704303
+    ]
+   },
+   "v1+balance": {
+    "lambda": 1.0,
+    "oof_gain_millinats": 192.86881384283006,
+    "vs_v1_millinats": 7.267717316481191,
+    "vs_v1_ci95": [
+     4.526651554734681,
+     9.766025162064324
+    ]
+   },
+   "v1+ore_grain": {
+    "lambda": 1.0,
+    "oof_gain_millinats": 197.76695696409118,
+    "vs_v1_millinats": 12.165860437742595,
+    "vs_v1_ci95": [
+     8.687391883463478,
+     15.711110794464265
+    ]
+   },
+   "v1+brick_lumber": {
+    "lambda": 3.0,
+    "oof_gain_millinats": 189.43437698495646,
+    "vs_v1_millinats": 3.8332804586074882,
+    "vs_v1_ci95": [
+     1.8076620269177057,
+     5.938491466667134
+    ]
+   },
+   "v1+port_pips": {
+    "lambda": 1.0,
+    "oof_gain_millinats": 187.50269031322864,
+    "vs_v1_millinats": 1.901593786880131,
+    "vs_v1_ci95": [
+     0.464783341085184,
+     3.306443768415918
+    ]
+   },
+   "v1+start": {
+    "lambda": 3.0,
+    "oof_gain_millinats": 186.69744735771033,
+    "vs_v1_millinats": 1.0963508313616206,
+    "vs_v1_ci95": [
+     -0.46134610694880296,
+     2.6143649341138127
+    ]
+   },
+   "v1+start_combo": {
+    "lambda": 1.0,
+    "oof_gain_millinats": 185.9332493065158,
+    "vs_v1_millinats": 0.33215278016704064,
+    "vs_v1_ci95": [
+     -0.49972953021889505,
+     1.1832440163752784
+    ]
+   },
+   "v1+numbers": {
+    "lambda": 1.0,
+    "oof_gain_millinats": 189.51431498036064,
+    "vs_v1_millinats": 3.9132184540118398,
+    "vs_v1_ci95": [
+     1.8952918034304171,
+     6.061098810498573
+    ]
+   },
+   "v1+expansion": {
+    "lambda": 1.0,
+    "oof_gain_millinats": 195.12698144556805,
+    "vs_v1_millinats": 9.525884919219212,
+    "vs_v1_ci95": [
+     6.4979449108909995,
+     12.490000497668984
+    ]
+   },
+   "v1+all": {
+    "lambda": 1.0,
+    "oof_gain_millinats": 224.59943341053014,
+    "vs_v1_millinats": 38.99833688418144,
+    "vs_v1_ci95": [
+     33.09592081114783,
+     45.23146701569368
+    ]
+   }
+  },
+  "selection": {
+   "groups": [
+    "sqrt",
+    "expansion",
+    "brick_lumber",
+    "numbers",
+    "ore_grain",
+    "port_pips"
+   ],
+   "lambda": 1.0,
+   "vs_v1_millinats": 37.18662045435404,
+   "vs_v1_ci95": [
+    31.387089354825108,
+    43.0671433709674
+   ],
+   "path": [
+    {
+     "add": "sqrt",
+     "lambda": 0.0,
+     "oof_ll": -1.1842511043698032,
+     "delta_millinats": 16.442160223738597,
+     "ci95": [
+      12.431752569431437,
+      20.456188141704303
+     ],
+     "kept": true
+    },
+    {
+     "add": "expansion",
+     "lambda": 0.0,
+     "oof_ll": -1.1755570466021872,
+     "delta_millinats": 8.694057767616085,
+     "ci95": [
+      5.807779637379665,
+      11.52129805863619
+     ],
+     "kept": true
+    },
+    {
+     "add": "brick_lumber",
+     "lambda": 0.3,
+     "oof_ll": -1.1710904919982612,
+     "delta_millinats": 4.4665546039256725,
+     "ci95": [
+      2.393393203157536,
+      6.595951286455436
+     ],
+     "kept": true
+    },
+    {
+     "add": "numbers",
+     "lambda": 0.3,
+     "oof_ll": -1.1679954808030941,
+     "delta_millinats": 3.095011195167517,
+     "ci95": [
+      1.2744752301382811,
+      5.014683616727359
+     ],
+     "kept": true
+    },
+    {
+     "add": "ore_grain",
+     "lambda": 1.0,
+     "oof_ll": -1.1655030919245901,
+     "delta_millinats": 2.4923888785037684,
+     "ci95": [
+      0.8110828082744242,
+      4.310294642871784
+     ],
+     "kept": true
+    },
+    {
+     "add": "port_pips",
+     "lambda": 1.0,
+     "oof_ll": -1.1635066441391877,
+     "delta_millinats": 1.996447785402407,
+     "ci95": [
+      0.4760890304287743,
+      3.5028255455140447
+     ],
+     "kept": true
+    },
+    {
+     "add": "start",
+     "lambda": 1.0,
+     "oof_ll": -1.1627083184915292,
+     "delta_millinats": 0.7983256476585324,
+     "ci95": [
+      -0.5003186903421593,
+      2.048304673520576
+     ],
+     "kept": false
+    }
+   ]
+  },
+  "quadratic": {
+   "features": "v1 + all pairwise products/squares",
+   "lambda": 10.0,
+   "oof_gain_millinats": 209.07529406581938,
+   "vs_v1_millinats": 23.474197539470687,
+   "vs_v1_ci95": [
+    18.05613431740522,
+    29.01496446312574
+   ],
+   "selected_vs_quadratic_millinats": 13.712422914883359,
+   "selected_vs_quadratic_ci95": [
+    8.707954689526971,
+    18.40629653868561
+   ]
+  }
+ },
+ "proxy": {
+  "runs": [
+   {
+    "run": "setup-play-factorial-base4p-2026-12-03",
+    "players": 4,
+    "ck": false,
+    "games": 3240,
+    "seat_games": 12960,
+    "checkpoints": {
+     "setup": {
+      "ended_before": 0,
+      "models": {
+       "setup": {
+        "features": [
+         "income",
+         "breadth"
+        ],
+        "lambda": 10.0,
+        "games": 3240,
+        "oof_gain_millinats": 52.18178914368687,
+        "auc": 0.6194345056647869,
+        "corr": 0.18658884540045662
+       }
+      }
+     },
+     "R8": {
+      "ended_before": 0,
+      "models": {
+       "vp": {
+        "features": [
+         "vp"
+        ],
+        "lambda": 10.0,
+        "games": 3240,
+        "oof_gain_millinats": 160.5002909638089,
+        "auc": 0.7121805460295687,
+        "corr": 0.32988595784483765
+       },
+       "economy": {
+        "features": [
+         "vp",
+         "income",
+         "cities",
+         "settlements"
+        ],
+        "lambda": 10.0,
+        "games": 3240,
+        "oof_gain_millinats": 232.74291136534097,
+        "auc": 0.7546532540771224,
+        "corr": 0.4048617382049677,
+        "vs_vp_millinats": 72.24262040153222,
+        "vs_vp_ci95": [
+         59.86136001944051,
+         84.51737687056178
+        ]
+       }
+      }
+     },
+     "R10": {
+      "ended_before": 6,
+      "models": {
+       "vp": {
+        "features": [
+         "vp"
+        ],
+        "lambda": 10.0,
+        "games": 3240,
+        "oof_gain_millinats": 239.63175673487513,
+        "auc": 0.755869166920693,
+        "corr": 0.40291424190743097
+       },
+       "economy": {
+        "features": [
+         "vp",
+         "income",
+         "cities",
+         "settlements"
+        ],
+        "lambda": 10.0,
+        "games": 3240,
+        "oof_gain_millinats": 314.2896592105846,
+        "auc": 0.7921887860082305,
+        "corr": 0.4680495343287868,
+        "vs_vp_millinats": 74.65790247570985,
+        "vs_vp_ci95": [
+         62.423655151403175,
+         87.38890731544743
+        ]
+       }
+      }
+     }
+    }
+   },
+   {
+    "run": "setup-play-factorial-ck4p-2026-12-03",
+    "players": 4,
+    "ck": true,
+    "games": 2160,
+    "seat_games": 8640,
+    "checkpoints": {
+     "setup": {
+      "ended_before": 0,
+      "models": {
+       "setup": {
+        "features": [
+         "income",
+         "breadth"
+        ],
+        "lambda": 10.0,
+        "games": 2160,
+        "oof_gain_millinats": 4.737893376586255,
+        "auc": 0.5389514746227709,
+        "corr": 0.060995208135773894
+       }
+      }
+     },
+     "post_a1": {
+      "ended_before": 0,
+      "models": {
+       "survived": {
+        "features": [
+         "lost_a1"
+        ],
+        "lambda": 10.0,
+        "games": 2160,
+        "oof_gain_millinats": 164.11284615960597,
+        "auc": 0.7076329589620485,
+        "corr": 0.3337126925504137
+       },
+       "vp": {
+        "features": [
+         "vp"
+        ],
+        "lambda": 10.0,
+        "games": 2160,
+        "oof_gain_millinats": 117.53789249979185,
+        "auc": 0.6873105638431641,
+        "corr": 0.2708070017218129
+       },
+       "full": {
+        "features": [
+         "lost_a1",
+         "cities",
+         "tracks",
+         "vp",
+         "income"
+        ],
+        "lambda": 10.0,
+        "games": 2160,
+        "oof_gain_millinats": 277.5005414729579,
+        "auc": 0.7761086105395519,
+        "corr": 0.4331334995756353,
+        "vs_survived_millinats": 113.38769531335176,
+        "vs_survived_ci95": [
+         90.73103368583348,
+         136.09550620515793
+        ],
+        "vs_vp_millinats": 159.96264897316578,
+        "vs_vp_ci95": [
+         134.36422458301942,
+         183.991566205555
+        ]
+       }
+      }
+     },
+     "R6": {
+      "ended_before": 0,
+      "models": {
+       "survived": {
+        "features": [
+         "lost_a1"
+        ],
+        "lambda": 10.0,
+        "games": 2160,
+        "oof_gain_millinats": 162.70995596218984,
+        "auc": 0.7067281807270234,
+        "corr": 0.33249860649727503
+       },
+       "vp": {
+        "features": [
+         "vp"
+        ],
+        "lambda": 10.0,
+        "games": 2160,
+        "oof_gain_millinats": 117.65823375407724,
+        "auc": 0.683024619913123,
+        "corr": 0.27075272086537994
+       },
+       "full": {
+        "features": [
+         "lost_a1",
+         "cities",
+         "tracks",
+         "vp",
+         "income"
+        ],
+        "lambda": 10.0,
+        "games": 2160,
+        "oof_gain_millinats": 336.3982603216027,
+        "auc": 0.8010557413123,
+        "corr": 0.4746082972312278,
+        "vs_survived_millinats": 173.68830435941277,
+        "vs_survived_ci95": [
+         147.6992424441773,
+         200.00939774961662
+        ],
+        "vs_vp_millinats": 218.74002656752506,
+        "vs_vp_ci95": [
+         191.40330228985823,
+         247.4729930575283
+        ]
+       }
+      }
+     },
+     "R10": {
+      "ended_before": 1,
+      "models": {
+       "survived": {
+        "features": [
+         "lost_a1"
+        ],
+        "lambda": 10.0,
+        "games": 2160,
+        "oof_gain_millinats": 164.11284615960597,
+        "auc": 0.7076329589620485,
+        "corr": 0.3337126925504137
+       },
+       "vp": {
+        "features": [
+         "vp"
+        ],
+        "lambda": 10.0,
+        "games": 2160,
+        "oof_gain_millinats": 200.4994712955972,
+        "auc": 0.7331551497485139,
+        "corr": 0.3676645311711972
+       },
+       "full": {
+        "features": [
+         "lost_a1",
+         "cities",
+         "tracks",
+         "vp",
+         "income"
+        ],
+        "lambda": 10.0,
+        "games": 2160,
+        "oof_gain_millinats": 483.95100183885785,
+        "auc": 0.8559284979423868,
+        "corr": 0.5731348292982108,
+        "vs_survived_millinats": 319.83815567925194,
+        "vs_survived_ci95": [
+         287.84399373099376,
+         351.9499823720062
+        ],
+        "vs_vp_millinats": 283.45153054326073,
+        "vs_vp_ci95": [
+         254.2291765359237,
+         312.49495156680376
+        ]
+       }
+      }
+     }
+    },
+    "a1_turn_mean": 12.89398148148148,
+    "a1_games": 2160
+   },
+   {
+    "run": "ck-setup-v2-4p-2026-12-05",
+    "players": 4,
+    "ck": true,
+    "games": 1440,
+    "seat_games": 5760,
+    "checkpoints": {
+     "setup": {
+      "ended_before": 0,
+      "models": {
+       "setup": {
+        "features": [
+         "income",
+         "breadth"
+        ],
+        "lambda": 10.0,
+        "games": 1440,
+        "oof_gain_millinats": 4.078272403379213,
+        "auc": 0.5365190972222222,
+        "corr": 0.05273372365404584
+       }
+      }
+     },
+     "post_a1": {
+      "ended_before": 0,
+      "models": {
+       "survived": {
+        "features": [
+         "lost_a1"
+        ],
+        "lambda": 1.0,
+        "games": 1440,
+        "oof_gain_millinats": 131.41817783708842,
+        "auc": 0.6842149723508231,
+        "corr": 0.29187743549118267
+       },
+       "vp": {
+        "features": [
+         "vp"
+        ],
+        "lambda": 10.0,
+        "games": 1440,
+        "oof_gain_millinats": 98.33747516382552,
+        "auc": 0.6724287069187243,
+        "corr": 0.24876596464738865
+       },
+       "full": {
+        "features": [
+         "lost_a1",
+         "cities",
+         "tracks",
+         "vp",
+         "income"
+        ],
+        "lambda": 10.0,
+        "games": 1440,
+        "oof_gain_millinats": 251.65808456933303,
+        "auc": 0.7622522826646091,
+        "corr": 0.4091940106454986,
+        "vs_survived_millinats": 120.23990673224498,
+        "vs_survived_ci95": [
+         93.84412269350362,
+         145.80134758117978
+        ],
+        "vs_vp_millinats": 153.32060940550772,
+        "vs_vp_ci95": [
+         121.17157800834765,
+         180.72789485125142
+        ]
+       }
+      }
+     },
+     "R6": {
+      "ended_before": 0,
+      "models": {
+       "survived": {
+        "features": [
+         "lost_a1"
+        ],
+        "lambda": 1.0,
+        "games": 1440,
+        "oof_gain_millinats": 131.07625482807705,
+        "auc": 0.6839479648919753,
+        "corr": 0.2916270734989929
+       },
+       "vp": {
+        "features": [
+         "vp"
+        ],
+        "lambda": 10.0,
+        "games": 1440,
+        "oof_gain_millinats": 114.36154036720825,
+        "auc": 0.6808121141975308,
+        "corr": 0.2711339646530693
+       },
+       "full": {
+        "features": [
+         "lost_a1",
+         "cities",
+         "tracks",
+         "vp",
+         "income"
+        ],
+        "lambda": 10.0,
+        "games": 1440,
+        "oof_gain_millinats": 328.8732450681835,
+        "auc": 0.7975234696502057,
+        "corr": 0.46481521634106515,
+        "vs_survived_millinats": 197.7969902401064,
+        "vs_survived_ci95": [
+         166.57462972785206,
+         229.73903680110817
+        ],
+        "vs_vp_millinats": 214.51170470097532,
+        "vs_vp_ci95": [
+         180.67088361134745,
+         242.99667859508884
+        ]
+       }
+      }
+     },
+     "R10": {
+      "ended_before": 1,
+      "models": {
+       "survived": {
+        "features": [
+         "lost_a1"
+        ],
+        "lambda": 1.0,
+        "games": 1440,
+        "oof_gain_millinats": 131.41817783708842,
+        "auc": 0.6842149723508231,
+        "corr": 0.29187743549118267
+       },
+       "vp": {
+        "features": [
+         "vp"
+        ],
+        "lambda": 1.0,
+        "games": 1440,
+        "oof_gain_millinats": 257.7626794778287,
+        "auc": 0.7640956950874486,
+        "corr": 0.41957706132932243
+       },
+       "full": {
+        "features": [
+         "lost_a1",
+         "cities",
+         "tracks",
+         "vp",
+         "income"
+        ],
+        "lambda": 10.0,
+        "games": 1440,
+        "oof_gain_millinats": 497.813594539523,
+        "auc": 0.860711484053498,
+        "corr": 0.5820181502607943,
+        "vs_survived_millinats": 366.39541670243466,
+        "vs_survived_ci95": [
+         328.867013736294,
+         402.0291136812255
+        ],
+        "vs_vp_millinats": 240.05091506169416,
+        "vs_vp_ci95": [
+         206.58364802456745,
+         269.9227075090749
+        ]
+       }
+      }
+     }
+    },
+    "a1_turn_mean": 12.695833333333333,
+    "a1_games": 1440
+   }
+  ]
+ },
+ "arena": {
+  "arena-base3p": {
+   "lineup": [
+    "catan_engine.builder_params:port_route_tuned",
+    "catan_engine.initial_placement_snake:base_v1_snake",
+    "catan_engine.initial_placement_base_v2:base_v2_snake"
+   ],
+   "ck": false,
+   "players": 3,
+   "boards": 500,
+   "seed": 2026120599,
+   "seating": "rotate",
+   "drafts": 500,
+   "seat_openings": 1500,
+   "seconds": 8.470420880010352,
+   "workers": 4,
+   "models": [
+    "base-builder",
+    "base-builder-v2"
+   ],
+   "policies": {
+    "catan_engine.builder_params:port_route_tuned": {
+     "seat_openings": 500,
+     "share:base-builder": [
+      0.3097038099318629,
+      0.004523710402463416
+     ],
+     "score:base-builder": [
+      8.586835837135874,
+      0.020141400069950178
+     ],
+     "share:base-builder-v2": [
+      0.27840277780033323,
+      0.005239738693112374
+     ],
+     "score:base-builder-v2": [
+      8.483968315527925,
+      0.025436657094327818
+     ],
+     "total_pips": [
+      21.564,
+      0.07709536555968563
+     ],
+     "distinct_resources": [
+      4.534,
+      0.023038001193636477
+     ],
+     "has_ore_grain": [
+      0.84,
+      0.01641154098050239
+     ],
+     "has_brick_lumber": [
+      0.764,
+      0.01900869962208476
+     ],
+     "has_knight_trio": [
+      0.77,
+      0.018839050391123185
+     ],
+     "start_wog_cards": [
+      1.592,
+      0.034020387616061847
+     ],
+     "port": [
+      0.088,
+      0.012682021421471788
+     ],
+     "city_commodity_pips": [
+      0.0,
+      0.0
+     ],
+     "swap_error": [
+      0.0,
+      0.0
+     ],
+     "swap_error_turnaround": [
+      0.0,
+      0.0
+     ],
+     "turnaround_openings": 166
+    },
+    "catan_engine.initial_placement_snake:base_v1_snake": {
+     "seat_openings": 500,
+     "share:base-builder": [
+      0.37627735683859015,
+      0.0044580155960599185
+     ],
+     "score:base-builder": [
+      8.796654091963513,
+      0.017592088225086233
+     ],
+     "share:base-builder-v2": [
+      0.3354761987343595,
+      0.005549227750772757
+     ],
+     "score:base-builder-v2": [
+      8.6798172592701,
+      0.024887765011004308
+     ],
+     "total_pips": [
+      20.696,
+      0.07962316054635599
+     ],
+     "distinct_resources": [
+      4.848,
+      0.016319456158175035
+     ],
+     "has_ore_grain": [
+      0.968,
+      0.007878842066230875
+     ],
+     "has_brick_lumber": [
+      0.912,
+      0.012682021421471788
+     ],
+     "has_knight_trio": [
+      0.936,
+      0.010956646210970982
+     ],
+     "start_wog_cards": [
+      1.786,
+      0.03350601896097515
+     ],
+     "port": [
+      0.154,
+      0.016158285192455334
+     ],
+     "city_commodity_pips": [
+      0.0,
+      0.0
+     ],
+     "swap_error": [
+      0.0,
+      0.0
+     ],
+     "swap_error_turnaround": [
+      0.0,
+      0.0
+     ],
+     "turnaround_openings": 167
+    },
+    "catan_engine.initial_placement_base_v2:base_v2_snake": {
+     "seat_openings": 500,
+     "share:base-builder": [
+      0.3140188332295469,
+      0.004789715529851637
+     ],
+     "score:base-builder": [
+      8.59064288660857,
+      0.02077028243675021
+     ],
+     "share:base-builder-v2": [
+      0.38612102346530724,
+      0.0055888923464554275
+     ],
+     "score:base-builder-v2": [
+      8.84820395293459,
+      0.01850225402051976
+     ],
+     "total_pips": [
+      20.404,
+      0.07598101228897199
+     ],
+     "distinct_resources": [
+      4.668,
+      0.026017413622865103
+     ],
+     "has_ore_grain": [
+      0.958,
+      0.008979602804860922
+     ],
+     "has_brick_lumber": [
+      0.818,
+      0.017272773297730436
+     ],
+     "has_knight_trio": [
+      0.902,
+      0.013309631572104854
+     ],
+     "start_wog_cards": [
+      1.732,
+      0.03444888170756496
+     ],
+     "port": [
+      0.194,
+      0.017701827855304598
+     ],
+     "city_commodity_pips": [
+      0.0,
+      0.0
+     ],
+     "swap_error": [
+      0.0,
+      0.0
+     ],
+     "swap_error_turnaround": [
+      0.0,
+      0.0
+     ],
+     "turnaround_openings": 167
+    }
+   },
+   "pairs": {
+    "catan_engine.builder_params:port_route_tuned - catan_engine.initial_placement_snake:base_v1_snake | base-builder": {
+     "boards": 500,
+     "diff": -0.06657354690672733,
+     "ci95": [
+      -0.08139075583756564,
+      -0.051574869950454856
+     ]
+    },
+    "catan_engine.builder_params:port_route_tuned - catan_engine.initial_placement_snake:base_v1_snake | base-builder-v2": {
+     "boards": 500,
+     "diff": -0.05707342093402628,
+     "ci95": [
+      -0.07536721239989999,
+      -0.03915606890232329
+     ]
+    },
+    "catan_engine.builder_params:port_route_tuned - catan_engine.initial_placement_base_v2:base_v2_snake | base-builder": {
+     "boards": 500,
+     "diff": -0.004315023297684019,
+     "ci95": [
+      -0.019979897294922465,
+      0.012363394871497648
+     ]
+    },
+    "catan_engine.builder_params:port_route_tuned - catan_engine.initial_placement_base_v2:base_v2_snake | base-builder-v2": {
+     "boards": 500,
+     "diff": -0.10771824566497396,
+     "ci95": [
+      -0.1261707094101269,
+      -0.08948258336862495
+     ]
+    },
+    "catan_engine.initial_placement_snake:base_v1_snake - catan_engine.initial_placement_base_v2:base_v2_snake | base-builder": {
+     "boards": 500,
+     "diff": 0.06225852360904329,
+     "ci95": [
+      0.046283409513262125,
+      0.077545883387728
+     ]
+    },
+    "catan_engine.initial_placement_snake:base_v1_snake - catan_engine.initial_placement_base_v2:base_v2_snake | base-builder-v2": {
+     "boards": 500,
+     "diff": -0.050644824730947675,
+     "ci95": [
+      -0.07028169667734058,
+      -0.031718528381569626
+     ]
+    }
+   }
+  },
+  "arena-base4p": {
+   "lineup": [
+    "catan_engine.setup_play_factorial:base_generic__tuned",
+    "catan_engine.builder_params:port_route_tuned",
+    "catan_engine.initial_placement_snake:base_v1_snake",
+    "catan_engine.initial_placement_base_v2:base_v2_snake"
+   ],
+   "ck": false,
+   "players": 4,
+   "boards": 500,
+   "seed": 2026120599,
+   "seating": "rotate",
+   "drafts": 500,
+   "seat_openings": 2000,
+   "seconds": 8.961083502013935,
+   "workers": 4,
+   "models": [
+    "base-builder",
+    "base-builder-v2"
+   ],
+   "policies": {
+    "catan_engine.setup_play_factorial:base_generic__tuned": {
+     "seat_openings": 500,
+     "share:base-builder": [
+      0.17113400443964355,
+      0.004077259262804946
+     ],
+     "score:base-builder": [
+      7.867024567443483,
+      0.0280744245492703
+     ],
+     "share:base-builder-v2": [
+      0.16440043975840068,
+      0.004380328661043285
+     ],
+     "score:base-builder-v2": [
+      7.819075210463295,
+      0.030571261961540027
+     ],
+     "total_pips": [
+      21.322,
+      0.062196211600667045
+     ],
+     "distinct_resources": [
+      3.884,
+      0.027250195344117906
+     ],
+     "has_ore_grain": [
+      0.424,
+      0.022122993778135334
+     ],
+     "has_brick_lumber": [
+      0.644,
+      0.021434712356072687
+     ],
+     "has_knight_trio": [
+      0.334,
+      0.02111349234774381
+     ],
+     "start_wog_cards": [
+      1.582,
+      0.04159341322911713
+     ],
+     "port": [
+      0.088,
+      0.012682021421471788
+     ],
+     "city_commodity_pips": [
+      0.0,
+      0.0
+     ],
+     "swap_error": [
+      0.0,
+      0.0
+     ],
+     "swap_error_turnaround": [
+      0.0,
+      0.0
+     ],
+     "turnaround_openings": 125
+    },
+    "catan_engine.builder_params:port_route_tuned": {
+     "seat_openings": 500,
+     "share:base-builder": [
+      0.2718203359117397,
+      0.004277572245295099
+     ],
+     "score:base-builder": [
+      8.40777969456188,
+      0.020058761325289835
+     ],
+     "share:base-builder-v2": [
+      0.25544747755908914,
+      0.004842565321452977
+     ],
+     "score:base-builder-v2": [
+      8.330210567091184,
+      0.024034800100921818
+     ],
+     "total_pips": [
+      20.256,
+      0.0683393630133772
+     ],
+     "distinct_resources": [
+      4.574,
+      0.022495780054056377
+     ],
+     "has_ore_grain": [
+      0.88,
+      0.014547276256845676
+     ],
+     "has_brick_lumber": [
+      0.76,
+      0.0191188666537598
+     ],
+     "has_knight_trio": [
+      0.816,
+      0.01734617478175284
+     ],
+     "start_wog_cards": [
+      1.524,
+      0.033061065744108616
+     ],
+     "port": [
+      0.164,
+      0.016575811142446696
+     ],
+     "city_commodity_pips": [
+      0.0,
+      0.0
+     ],
+     "swap_error": [
+      0.0,
+      0.0
+     ],
+     "swap_error_turnaround": [
+      0.0,
+      0.0
+     ],
+     "turnaround_openings": 125
+    },
+    "catan_engine.initial_placement_snake:base_v1_snake": {
+     "seat_openings": 500,
+     "share:base-builder": [
+      0.3090235110735191,
+      0.004284416123211452
+     ],
+     "score:base-builder": [
+      8.547545570395418,
+      0.018730941423552673
+     ],
+     "share:base-builder-v2": [
+      0.27993535054238305,
+      0.005427037150965114
+     ],
+     "score:base-builder-v2": [
+      8.413679937806382,
+      0.02677549259320846
+     ],
+     "total_pips": [
+      19.464,
+      0.07795872706921596
+     ],
+     "distinct_resources": [
+      4.78,
+      0.01918165456219789
+     ],
+     "has_ore_grain": [
+      0.954,
+      0.009377840251121315
+     ],
+     "has_brick_lumber": [
+      0.9,
+      0.013429844431075356
+     ],
+     "has_knight_trio": [
+      0.882,
+      0.014441922942480794
+     ],
+     "start_wog_cards": [
+      1.682,
+      0.03205943878533217
+     ],
+     "port": [
+      0.288,
+      0.020271503835075255
+     ],
+     "city_commodity_pips": [
+      0.0,
+      0.0
+     ],
+     "swap_error": [
+      0.0,
+      0.0
+     ],
+     "swap_error_turnaround": [
+      0.0,
+      0.0
+     ],
+     "turnaround_openings": 125
+    },
+    "catan_engine.initial_placement_base_v2:base_v2_snake": {
+     "seat_openings": 500,
+     "share:base-builder": [
+      0.24802214857509758,
+      0.004238937620526692
+     ],
+     "score:base-builder": [
+      8.294280951998237,
+      0.023119833846711825
+     ],
+     "share:base-builder-v2": [
+      0.30021673214012706,
+      0.0048521779121519695
+     ],
+     "score:base-builder-v2": [
+      8.524134974713347,
+      0.020463101359618346
+     ],
+     "total_pips": [
+      19.168,
+      0.07851037994761609
+     ],
+     "distinct_resources": [
+      4.538,
+      0.02702911663914648
+     ],
+     "has_ore_grain": [
+      0.938,
+      0.010795605132662117
+     ],
+     "has_brick_lumber": [
+      0.738,
+      0.019684688820194637
+     ],
+     "has_knight_trio": [
+      0.854,
+      0.015807205175834907
+     ],
+     "start_wog_cards": [
+      1.71,
+      0.034148678810886055
+     ],
+     "port": [
+      0.296,
+      0.020435342091896225
+     ],
+     "city_commodity_pips": [
+      0.0,
+      0.0
+     ],
+     "swap_error": [
+      0.0,
+      0.0
+     ],
+     "swap_error_turnaround": [
+      0.0,
+      0.0
+     ],
+     "turnaround_openings": 125
+    }
+   },
+   "pairs": {
+    "catan_engine.setup_play_factorial:base_generic__tuned - catan_engine.builder_params:port_route_tuned | base-builder": {
+     "boards": 500,
+     "diff": -0.10068633147209621,
+     "ci95": [
+      -0.11368692565299982,
+      -0.0878032000140535
+     ]
+    },
+    "catan_engine.setup_play_factorial:base_generic__tuned - catan_engine.builder_params:port_route_tuned | base-builder-v2": {
+     "boards": 500,
+     "diff": -0.09104703780068846,
+     "ci95": [
+      -0.10497701541812683,
+      -0.07677001650005408
+     ]
+    },
+    "catan_engine.setup_play_factorial:base_generic__tuned - catan_engine.initial_placement_snake:base_v1_snake | base-builder": {
+     "boards": 500,
+     "diff": -0.1378895066338756,
+     "ci95": [
+      -0.15220246121804887,
+      -0.1244776266946907
+     ]
+    },
+    "catan_engine.setup_play_factorial:base_generic__tuned - catan_engine.initial_placement_snake:base_v1_snake | base-builder-v2": {
+     "boards": 500,
+     "diff": -0.1155349107839824,
+     "ci95": [
+      -0.13121924236121055,
+      -0.10003890981622884
+     ]
+    },
+    "catan_engine.setup_play_factorial:base_generic__tuned - catan_engine.initial_placement_base_v2:base_v2_snake | base-builder": {
+     "boards": 500,
+     "diff": -0.07688814413545406,
+     "ci95": [
+      -0.0895256983422898,
+      -0.06341941447923408
+     ]
+    },
+    "catan_engine.setup_play_factorial:base_generic__tuned - catan_engine.initial_placement_base_v2:base_v2_snake | base-builder-v2": {
+     "boards": 500,
+     "diff": -0.13581629238172643,
+     "ci95": [
+      -0.14959508870491908,
+      -0.12188509775267117
+     ]
+    },
+    "catan_engine.builder_params:port_route_tuned - catan_engine.initial_placement_snake:base_v1_snake | base-builder": {
+     "boards": 500,
+     "diff": -0.03720317516177939,
+     "ci95": [
+      -0.05111524807129415,
+      -0.02380700552689175
+     ]
+    },
+    "catan_engine.builder_params:port_route_tuned - catan_engine.initial_placement_snake:base_v1_snake | base-builder-v2": {
+     "boards": 500,
+     "diff": -0.024487872983293937,
+     "ci95": [
+      -0.04081884310967207,
+      -0.007922628036400139
+     ]
+    },
+    "catan_engine.builder_params:port_route_tuned - catan_engine.initial_placement_base_v2:base_v2_snake | base-builder": {
+     "boards": 500,
+     "diff": 0.023798187336642143,
+     "ci95": [
+      0.00932952718107625,
+      0.03720505534262149
+     ]
+    },
+    "catan_engine.builder_params:port_route_tuned - catan_engine.initial_placement_base_v2:base_v2_snake | base-builder-v2": {
+     "boards": 500,
+     "diff": -0.044769254581037976,
+     "ci95": [
+      -0.060549726614735795,
+      -0.029602317110430522
+     ]
+    },
+    "catan_engine.initial_placement_snake:base_v1_snake - catan_engine.initial_placement_base_v2:base_v2_snake | base-builder": {
+     "boards": 500,
+     "diff": 0.06100136249842153,
+     "ci95": [
+      0.04799484034702359,
+      0.07377688287167944
+     ]
+    },
+    "catan_engine.initial_placement_snake:base_v1_snake - catan_engine.initial_placement_base_v2:base_v2_snake | base-builder-v2": {
+     "boards": 500,
+     "diff": -0.020281381597744036,
+     "ci95": [
+      -0.036688975511289065,
+      -0.0038173509298030585
+     ]
+    }
+   }
+  },
+  "arena-base3p-snakeonly": {
+   "lineup": [
+    "catan_engine.initial_placement_snake:base_v1_snake",
+    "catan_engine.initial_placement_base_v2:base_v2_snake",
+    "catan_engine.initial_placement_base_v2:base_v2_myopic"
+   ],
+   "ck": false,
+   "players": 3,
+   "boards": 500,
+   "seed": 2026120599,
+   "seating": "rotate",
+   "drafts": 500,
+   "seat_openings": 1500,
+   "seconds": 4.363031812012196,
+   "workers": 4,
+   "models": [
+    "base-builder",
+    "base-builder-v2"
+   ],
+   "policies": {
+    "catan_engine.initial_placement_snake:base_v1_snake": {
+     "seat_openings": 500,
+     "share:base-builder": [
+      0.4005328983655726,
+      0.004913074179163976
+     ],
+     "score:base-builder": [
+      8.869417191230275,
+      0.016526007665920734
+     ],
+     "share:base-builder-v2": [
+      0.3421121035951962,
+      0.005644597264451176
+     ],
+     "score:base-builder-v2": [
+      8.784369161128652,
+      0.023645617828652807
+     ],
+     "total_pips": [
+      20.888,
+      0.08383895240208908
+     ],
+     "distinct_resources": [
+      4.88,
+      0.014547276256845678
+     ],
+     "has_ore_grain": [
+      0.976,
+      0.0068514147274511905
+     ],
+     "has_brick_lumber": [
+      0.938,
+      0.010795605132662117
+     ],
+     "has_knight_trio": [
+      0.942,
+      0.010463793860924815
+     ],
+     "start_wog_cards": [
+      1.784,
+      0.029604744244183683
+     ],
+     "port": [
+      0.162,
+      0.016494123566423557
+     ],
+     "city_commodity_pips": [
+      0.0,
+      0.0
+     ],
+     "swap_error": [
+      0.0,
+      0.0
+     ],
+     "swap_error_turnaround": [
+      0.0,
+      0.0
+     ],
+     "turnaround_openings": 166
+    },
+    "catan_engine.initial_placement_base_v2:base_v2_snake": {
+     "seat_openings": 500,
+     "share:base-builder": [
+      0.32828882635725914,
+      0.00497996477339356
+     ],
+     "score:base-builder": [
+      8.645401569816265,
+      0.02163214978779679
+     ],
+     "share:base-builder-v2": [
+      0.37043413655731433,
+      0.005278860855256061
+     ],
+     "score:base-builder-v2": [
+      8.886389367390876,
+      0.019823378607935385
+     ],
+     "total_pips": [
+      20.472,
+      0.08357272761854316
+     ],
+     "distinct_resources": [
+      4.73,
+      0.023734503435012353
+     ],
+     "has_ore_grain": [
+      0.976,
+      0.0068514147274511905
+     ],
+     "has_brick_lumber": [
+      0.864,
+      0.015345323649758309
+     ],
+     "has_knight_trio": [
+      0.898,
+      0.013548399102346849
+     ],
+     "start_wog_cards": [
+      1.746,
+      0.03207843593606472
+     ],
+     "port": [
+      0.174,
+      0.016971271257516112
+     ],
+     "city_commodity_pips": [
+      0.0,
+      0.0
+     ],
+     "swap_error": [
+      0.0,
+      0.0
+     ],
+     "swap_error_turnaround": [
+      0.0,
+      0.0
+     ],
+     "turnaround_openings": 167
+    },
+    "catan_engine.initial_placement_base_v2:base_v2_myopic": {
+     "seat_openings": 500,
+     "share:base-builder": [
+      0.27117827527716826,
+      0.004928208885963959
+     ],
+     "score:base-builder": [
+      8.433130079609914,
+      0.023315778773504672
+     ],
+     "share:base-builder-v2": [
+      0.2874537598474894,
+      0.005092892401736872
+     ],
+     "score:base-builder-v2": [
+      8.614875891380096,
+      0.02047104391689012
+     ],
+     "total_pips": [
+      20.28,
+      0.08275806785801118
+     ],
+     "distinct_resources": [
+      4.526,
+      0.027352226391596613
+     ],
+     "has_ore_grain": [
+      0.922,
+      0.012005008974630627
+     ],
+     "has_brick_lumber": [
+      0.724,
+      0.020011219298073545
+     ],
+     "has_knight_trio": [
+      0.862,
+      0.015439843831953423
+     ],
+     "start_wog_cards": [
+      1.396,
+      0.03590189259333785
+     ],
+     "port": [
+      0.182,
+      0.017272773297730436
+     ],
+     "city_commodity_pips": [
+      0.0,
+      0.0
+     ],
+     "swap_error": [
+      0.0,
+      0.0
+     ],
+     "swap_error_turnaround": [
+      0.0,
+      0.0
+     ],
+     "turnaround_openings": 167
+    }
+   },
+   "pairs": {
+    "catan_engine.initial_placement_snake:base_v1_snake - catan_engine.initial_placement_base_v2:base_v2_snake | base-builder": {
+     "boards": 500,
+     "diff": 0.07224407200831344,
+     "ci95": [
+      0.05576405754715167,
+      0.08906341448962218
+     ]
+    },
+    "catan_engine.initial_placement_snake:base_v1_snake - catan_engine.initial_placement_base_v2:base_v2_snake | base-builder-v2": {
+     "boards": 500,
+     "diff": -0.028322032962118087,
+     "ci95": [
+      -0.04824043091262942,
+      -0.009387760080438012
+     ]
+    },
+    "catan_engine.initial_placement_snake:base_v1_snake - catan_engine.initial_placement_base_v2:base_v2_myopic | base-builder": {
+     "boards": 500,
+     "diff": 0.12935462308840434,
+     "ci95": [
+      0.11257718852159655,
+      0.14569321502166904
+     ]
+    },
+    "catan_engine.initial_placement_snake:base_v1_snake - catan_engine.initial_placement_base_v2:base_v2_myopic | base-builder-v2": {
+     "boards": 500,
+     "diff": 0.05465834374770686,
+     "ci95": [
+      0.036186428106565735,
+      0.07284524004754467
+     ]
+    },
+    "catan_engine.initial_placement_base_v2:base_v2_snake - catan_engine.initial_placement_base_v2:base_v2_myopic | base-builder": {
+     "boards": 500,
+     "diff": 0.05711055108009088,
+     "ci95": [
+      0.04065919433841221,
+      0.07313585060208873
+     ]
+    },
+    "catan_engine.initial_placement_base_v2:base_v2_snake - catan_engine.initial_placement_base_v2:base_v2_myopic | base-builder-v2": {
+     "boards": 500,
+     "diff": 0.08298037670982496,
+     "ci95": [
+      0.0651210531022094,
+      0.09962619729575244
+     ]
+    }
+   }
+  },
+  "arena-ck4p": {
+   "lineup": [
+    "catan_engine.builder_models:ck_room_builder_full",
+    "catan_engine.initial_placement_snake:ck_v1_snake",
+    "catan_engine.initial_placement_snake:ck_v2_myopic",
+    "catan_engine.initial_placement_snake:ck_v2_snake"
+   ],
+   "ck": true,
+   "players": 4,
+   "boards": 500,
+   "seed": 2026120599,
+   "seating": "rotate",
+   "drafts": 500,
+   "seat_openings": 2000,
+   "seconds": 4.24620917197899,
+   "workers": 4,
+   "models": [
+    "ck-builder",
+    "ck-builder-v2"
+   ],
+   "policies": {
+    "catan_engine.builder_models:ck_room_builder_full": {
+     "seat_openings": 500,
+     "share:ck-builder": [
+      0.24930901793057822,
+      0.0029373332497642534
+     ],
+     "score:ck-builder": [
+      6.030529431605991,
+      0.015462311865299954
+     ],
+     "share:ck-builder-v2": [
+      0.22628252450373407,
+      0.002930920174538206
+     ],
+     "score:ck-builder-v2": [
+      5.709219953147858,
+      0.017001490004444855
+     ],
+     "total_pips": [
+      20.328,
+      0.08385042508881604
+     ],
+     "distinct_resources": [
+      4.268,
+      0.027162983181355856
+     ],
+     "has_ore_grain": [
+      0.828,
+      0.01689386887634749
+     ],
+     "has_brick_lumber": [
+      0.524,
+      0.022357273881016475
+     ],
+     "has_knight_trio": [
+      0.76,
+      0.0191188666537598
+     ],
+     "start_wog_cards": [
+      1.656,
+      0.034258945557349
+     ],
+     "port": [
+      0.124,
+      0.014754096608517476
+     ],
+     "city_commodity_pips": [
+      6.538,
+      0.13316372311672806
+     ],
+     "swap_error": [
+      0.78,
+      0.018544211375820276
+     ],
+     "swap_error_turnaround": [
+      0.512,
+      0.044888392062263534
+     ],
+     "turnaround_openings": 125
+    },
+    "catan_engine.initial_placement_snake:ck_v1_snake": {
+     "seat_openings": 500,
+     "share:ck-builder": [
+      0.27505219664581865,
+      0.003510068508213757
+     ],
+     "score:ck-builder": [
+      6.118909112671512,
+      0.017101501900391933
+     ],
+     "share:ck-builder-v2": [
+      0.24840097646681605,
+      0.0034859962431016893
+     ],
+     "score:ck-builder-v2": [
+      5.793366358950697,
+      0.01810879439288309
+     ],
+     "total_pips": [
+      19.734,
+      0.09182238671153568
+     ],
+     "distinct_resources": [
+      4.454,
+      0.027152209578042444
+     ],
+     "has_ore_grain": [
+      0.882,
+      0.014441922942480794
+     ],
+     "has_brick_lumber": [
+      0.662,
+      0.021175665695209452
+     ],
+     "has_knight_trio": [
+      0.808,
+      0.017632180454361004
+     ],
+     "start_wog_cards": [
+      1.648,
+      0.03215992103600511
+     ],
+     "port": [
+      0.224,
+      0.018663994464710856
+     ],
+     "city_commodity_pips": [
+      7.132,
+      0.12824213070662993
+     ],
+     "swap_error": [
+      0.434,
+      0.02218721580302901
+     ],
+     "swap_error_turnaround": [
+      0.08,
+      0.02436284850128929
+     ],
+     "turnaround_openings": 125
+    },
+    "catan_engine.initial_placement_snake:ck_v2_myopic": {
+     "seat_openings": 500,
+     "share:ck-builder": [
+      0.22764343632609144,
+      0.002907326112138553
+     ],
+     "score:ck-builder": [
+      5.931960959028998,
+      0.016897738374161704
+     ],
+     "share:ck-builder-v2": [
+      0.24630103523948604,
+      0.0028089985304269316
+     ],
+     "score:ck-builder-v2": [
+      5.804702217153057,
+      0.015158183897436187
+     ],
+     "total_pips": [
+      19.688,
+      0.09040829231125469
+     ],
+     "distinct_resources": [
+      4.154,
+      0.028251802219633967
+     ],
+     "has_ore_grain": [
+      0.904,
+      0.013187715179792392
+     ],
+     "has_brick_lumber": [
+      0.334,
+      0.02111349234774381
+     ],
+     "has_knight_trio": [
+      0.876,
+      0.014754096608517476
+     ],
+     "start_wog_cards": [
+      1.712,
+      0.033411744782018755
+     ],
+     "port": [
+      0.232,
+      0.018896193591952035
+     ],
+     "city_commodity_pips": [
+      6.654,
+      0.11544358988220081
+     ],
+     "swap_error": [
+      0.634,
+      0.021564276850201687
+     ],
+     "swap_error_turnaround": [
+      0.392,
+      0.04384135623049352
+     ],
+     "turnaround_openings": 125
+    },
+    "catan_engine.initial_placement_snake:ck_v2_snake": {
+     "seat_openings": 500,
+     "share:ck-builder": [
+      0.24799534909751167,
+      0.003692717980507415
+     ],
+     "score:ck-builder": [
+      5.997571244686725,
+      0.019999445959896393
+     ],
+     "share:ck-builder-v2": [
+      0.2790154637899638,
+      0.0035042663311103095
+     ],
+     "score:ck-builder-v2": [
+      5.918160114403261,
+      0.017463748050936544
+     ],
+     "total_pips": [
+      18.886,
+      0.09926588251187676
+     ],
+     "distinct_resources": [
+      4.256,
+      0.028115992211481207
+     ],
+     "has_ore_grain": [
+      0.936,
+      0.010956646210970982
+     ],
+     "has_brick_lumber": [
+      0.394,
+      0.021874299301689177
+     ],
+     "has_knight_trio": [
+      0.908,
+      0.012938578501027635
+     ],
+     "start_wog_cards": [
+      1.734,
+      0.030730713520955123
+     ],
+     "port": [
+      0.43,
+      0.022162634426652866
+     ],
+     "city_commodity_pips": [
+      6.992,
+      0.11476154593264111
+     ],
+     "swap_error": [
+      0.32,
+      0.02088234048876172
+     ],
+     "swap_error_turnaround": [
+      0.0,
+      0.0
+     ],
+     "turnaround_openings": 125
+    }
+   },
+   "pairs": {
+    "catan_engine.builder_models:ck_room_builder_full - catan_engine.initial_placement_snake:ck_v1_snake | ck-builder": {
+     "boards": 500,
+     "diff": -0.02574317871524043,
+     "ci95": [
+      -0.036675700425498683,
+      -0.015532791069507727
+     ]
+    },
+    "catan_engine.builder_models:ck_room_builder_full - catan_engine.initial_placement_snake:ck_v1_snake | ck-builder-v2": {
+     "boards": 500,
+     "diff": -0.022118451963082,
+     "ci95": [
+      -0.032198447172524895,
+      -0.012064565149226334
+     ]
+    },
+    "catan_engine.builder_models:ck_room_builder_full - catan_engine.initial_placement_snake:ck_v2_myopic | ck-builder": {
+     "boards": 500,
+     "diff": 0.021665581604486797,
+     "ci95": [
+      0.012069329124026078,
+      0.030420558659727693
+     ]
+    },
+    "catan_engine.builder_models:ck_room_builder_full - catan_engine.initial_placement_snake:ck_v2_myopic | ck-builder-v2": {
+     "boards": 500,
+     "diff": -0.020018510735751994,
+     "ci95": [
+      -0.028980726931816768,
+      -0.010717734551211316
+     ]
+    },
+    "catan_engine.builder_models:ck_room_builder_full - catan_engine.initial_placement_snake:ck_v2_snake | ck-builder": {
+     "boards": 500,
+     "diff": 0.00131366883306654,
+     "ci95": [
+      -0.008934205085788407,
+      0.01159702950186301
+     ]
+    },
+    "catan_engine.builder_models:ck_room_builder_full - catan_engine.initial_placement_snake:ck_v2_snake | ck-builder-v2": {
+     "boards": 500,
+     "diff": -0.05273293928622977,
+     "ci95": [
+      -0.06237104896866966,
+      -0.04249279403146786
+     ]
+    },
+    "catan_engine.initial_placement_snake:ck_v1_snake - catan_engine.initial_placement_snake:ck_v2_myopic | ck-builder": {
+     "boards": 500,
+     "diff": 0.04740876031972724,
+     "ci95": [
+      0.03741303087182796,
+      0.057382976550880344
+     ]
+    },
+    "catan_engine.initial_placement_snake:ck_v1_snake - catan_engine.initial_placement_snake:ck_v2_myopic | ck-builder-v2": {
+     "boards": 500,
+     "diff": 0.002099941227330007,
+     "ci95": [
+      -0.00730534955439988,
+      0.011868154849196838
+     ]
+    },
+    "catan_engine.initial_placement_snake:ck_v1_snake - catan_engine.initial_placement_snake:ck_v2_snake | ck-builder": {
+     "boards": 500,
+     "diff": 0.027056847548306968,
+     "ci95": [
+      0.014805322210924345,
+      0.03871603220257676
+     ]
+    },
+    "catan_engine.initial_placement_snake:ck_v1_snake - catan_engine.initial_placement_snake:ck_v2_snake | ck-builder-v2": {
+     "boards": 500,
+     "diff": -0.030614487323147765,
+     "ci95": [
+      -0.04186231099415683,
+      -0.018956429061303823
+     ]
+    },
+    "catan_engine.initial_placement_snake:ck_v2_myopic - catan_engine.initial_placement_snake:ck_v2_snake | ck-builder": {
+     "boards": 500,
+     "diff": -0.02035191277142026,
+     "ci95": [
+      -0.031010176271398463,
+      -0.009283086024408815
+     ]
+    },
+    "catan_engine.initial_placement_snake:ck_v2_myopic - catan_engine.initial_placement_snake:ck_v2_snake | ck-builder-v2": {
+     "boards": 500,
+     "diff": -0.03271442855047777,
+     "ci95": [
+      -0.04211650676730677,
+      -0.02257311907271778
+     ]
+    }
+   }
+  },
+  "arena-e1a-boards": {
+   "lineup": [
+    "catan_engine.setup_play_factorial:base_generic__tuned",
+    "catan_engine.builder_params:port_route_tuned",
+    "catan_engine.initial_placement_snake:base_v1_snake",
+    "catan_engine.initial_placement_base_v2:base_v2_snake"
+   ],
+   "ck": false,
+   "players": 4,
+   "boards": 240,
+   "seed": 2026120521,
+   "seating": "all_rotations",
+   "drafts": 960,
+   "seat_openings": 3840,
+   "seconds": 17.68879345798632,
+   "workers": 4,
+   "models": [
+    "base-builder",
+    "base-builder-v2"
+   ],
+   "policies": {
+    "catan_engine.setup_play_factorial:base_generic__tuned": {
+     "seat_openings": 960,
+     "share:base-builder": [
+      0.17026492158493042,
+      0.003082363607079748
+     ],
+     "score:base-builder": [
+      7.876664739165634,
+      0.02641033140667409
+     ],
+     "share:base-builder-v2": [
+      0.16355267228678816,
+      0.00346979713931336
+     ],
+     "score:base-builder-v2": [
+      7.822534737803545,
+      0.029263656651812093
+     ],
+     "total_pips": [
+      21.279166666666665,
+      0.06216553930499138
+     ],
+     "distinct_resources": [
+      3.8833333333333333,
+      0.026236284632818404
+     ],
+     "has_ore_grain": [
+      0.4635416666666667,
+      0.021542055128966953
+     ],
+     "has_brick_lumber": [
+      0.6197916666666666,
+      0.01991241700984269
+     ],
+     "has_knight_trio": [
+      0.3645833333333333,
+      0.01957264760839993
+     ],
+     "start_wog_cards": [
+      1.6395833333333334,
+      0.03828478180251524
+     ],
+     "port": [
+      0.065625,
+      0.009127664825538019
+     ],
+     "city_commodity_pips": [
+      0.0,
+      0.0
+     ],
+     "swap_error": [
+      0.0,
+      0.0
+     ],
+     "swap_error_turnaround": [
+      0.0,
+      0.0
+     ],
+     "turnaround_openings": 240
+    },
+    "catan_engine.builder_params:port_route_tuned": {
+     "seat_openings": 960,
+     "share:base-builder": [
+      0.27533341702295383,
+      0.002965741384550126
+     ],
+     "score:base-builder": [
+      8.430991567396514,
+      0.017902782475864267
+     ],
+     "share:base-builder-v2": [
+      0.26165184860456203,
+      0.003735169139655894
+     ],
+     "score:base-builder-v2": [
+      8.362458960116623,
+      0.02213092144233618
+     ],
+     "total_pips": [
+      20.315625,
+      0.06389194840747967
+     ],
+     "distinct_resources": [
+      4.572916666666667,
+      0.020603244763704565
+     ],
+     "has_ore_grain": [
+      0.9,
+      0.012155288808790379
+     ],
+     "has_brick_lumber": [
+      0.7520833333333333,
+      0.017403829359743724
+     ],
+     "has_knight_trio": [
+      0.825,
+      0.015284380045040341
+     ],
+     "start_wog_cards": [
+      1.5239583333333333,
+      0.030159599751506706
+     ],
+     "port": [
+      0.14791666666666667,
+      0.013689217329095813
+     ],
+     "city_commodity_pips": [
+      0.0,
+      0.0
+     ],
+     "swap_error": [
+      0.0,
+      0.0
+     ],
+     "swap_error_turnaround": [
+      0.0,
+      0.0
+     ],
+     "turnaround_openings": 240
+    },
+    "catan_engine.initial_placement_snake:base_v1_snake": {
+     "seat_openings": 960,
+     "share:base-builder": [
+      0.3090183434303447,
+      0.002872747449056535
+     ],
+     "score:base-builder": [
+      8.558671400317705,
+      0.016638067450784357
+     ],
+     "share:base-builder-v2": [
+      0.2737772764952587,
+      0.003669777713030663
+     ],
+     "score:base-builder-v2": [
+      8.40815361074085,
+      0.022186051146000637
+     ],
+     "total_pips": [
+      19.341666666666665,
+      0.0681121620577167
+     ],
+     "distinct_resources": [
+      4.80625,
+      0.013114680973749824
+     ],
+     "has_ore_grain": [
+      0.9614583333333333,
+      0.006543478637555773
+     ],
+     "has_brick_lumber": [
+      0.9,
+      0.009544179003934037
+     ],
+     "has_knight_trio": [
+      0.90625,
+      0.01065794486300848
+     ],
+     "start_wog_cards": [
+      1.6302083333333333,
+      0.026487638752499973
+     ],
+     "port": [
+      0.27708333333333335,
+      0.017565854539408964
+     ],
+     "city_commodity_pips": [
+      0.0,
+      0.0
+     ],
+     "swap_error": [
+      0.0,
+      0.0
+     ],
+     "swap_error_turnaround": [
+      0.0,
+      0.0
+     ],
+     "turnaround_openings": 240
+    },
+    "catan_engine.initial_placement_base_v2:base_v2_snake": {
+     "seat_openings": 960,
+     "share:base-builder": [
+      0.2453833179617711,
+      0.0028702957430178696
+     ],
+     "score:base-builder": [
+      8.297529807556351,
+      0.021513075987303995
+     ],
+     "share:base-builder-v2": [
+      0.30101820261339113,
+      0.0031651639866539737
+     ],
+     "score:base-builder-v2": [
+      8.539625282448878,
+      0.0180094347009907
+     ],
+     "total_pips": [
+      19.198958333333334,
+      0.0639817027844818
+     ],
+     "distinct_resources": [
+      4.5125,
+      0.027487000858196983
+     ],
+     "has_ore_grain": [
+      0.9489583333333333,
+      0.008415466500316255
+     ],
+     "has_brick_lumber": [
+      0.7166666666666667,
+      0.017829060737670415
+     ],
+     "has_knight_trio": [
+      0.8666666666666667,
+      0.014453873473621036
+     ],
+     "start_wog_cards": [
+      1.7083333333333333,
+      0.025597236237958395
+     ],
+     "port": [
+      0.31354166666666666,
+      0.01745111201979887
+     ],
+     "city_commodity_pips": [
+      0.0,
+      0.0
+     ],
+     "swap_error": [
+      0.0,
+      0.0
+     ],
+     "swap_error_turnaround": [
+      0.0,
+      0.0
+     ],
+     "turnaround_openings": 240
+    }
+   },
+   "pairs": {
+    "catan_engine.setup_play_factorial:base_generic__tuned - catan_engine.builder_params:port_route_tuned | base-builder": {
+     "boards": 240,
+     "diff": -0.10506849543802343,
+     "ci95": [
+      -0.11495145393006133,
+      -0.09510023172098832
+     ]
+    },
+    "catan_engine.setup_play_factorial:base_generic__tuned - catan_engine.builder_params:port_route_tuned | base-builder-v2": {
+     "boards": 240,
+     "diff": -0.09809917631777385,
+     "ci95": [
+      -0.10975798533754935,
+      -0.08640674858779136
+     ]
+    },
+    "catan_engine.setup_play_factorial:base_generic__tuned - catan_engine.initial_placement_snake:base_v1_snake | base-builder": {
+     "boards": 240,
+     "diff": -0.13875342184541423,
+     "ci95": [
+      -0.14803077763461947,
+      -0.12942238393853459
+     ]
+    },
+    "catan_engine.setup_play_factorial:base_generic__tuned - catan_engine.initial_placement_snake:base_v1_snake | base-builder-v2": {
+     "boards": 240,
+     "diff": -0.11022460420847054,
+     "ci95": [
+      -0.12139598178272176,
+      -0.09884431246800805
+     ]
+    },
+    "catan_engine.setup_play_factorial:base_generic__tuned - catan_engine.initial_placement_base_v2:base_v2_snake | base-builder": {
+     "boards": 240,
+     "diff": -0.07511839637684069,
+     "ci95": [
+      -0.08447484202249374,
+      -0.065216822754199
+     ]
+    },
+    "catan_engine.setup_play_factorial:base_generic__tuned - catan_engine.initial_placement_base_v2:base_v2_snake | base-builder-v2": {
+     "boards": 240,
+     "diff": -0.13746553032660305,
+     "ci95": [
+      -0.1474376121690377,
+      -0.12735947181300022
+     ]
+    },
+    "catan_engine.builder_params:port_route_tuned - catan_engine.initial_placement_snake:base_v1_snake | base-builder": {
+     "boards": 240,
+     "diff": -0.033684926407390806,
+     "ci95": [
+      -0.04290868208959411,
+      -0.024341000187528713
+     ]
+    },
+    "catan_engine.builder_params:port_route_tuned - catan_engine.initial_placement_snake:base_v1_snake | base-builder-v2": {
+     "boards": 240,
+     "diff": -0.01212542789069669,
+     "ci95": [
+      -0.023500226799885077,
+      -0.0005859912798983457
+     ]
+    },
+    "catan_engine.builder_params:port_route_tuned - catan_engine.initial_placement_base_v2:base_v2_snake | base-builder": {
+     "boards": 240,
+     "diff": 0.029950099061182744,
+     "ci95": [
+      0.02073434712261686,
+      0.0390138108357725
+     ]
+    },
+    "catan_engine.builder_params:port_route_tuned - catan_engine.initial_placement_base_v2:base_v2_snake | base-builder-v2": {
+     "boards": 240,
+     "diff": -0.03936635400882918,
+     "ci95": [
+      -0.05021953942940576,
+      -0.028082156706243793
+     ]
+    },
+    "catan_engine.initial_placement_snake:base_v1_snake - catan_engine.initial_placement_base_v2:base_v2_snake | base-builder": {
+     "boards": 240,
+     "diff": 0.06363502546857354,
+     "ci95": [
+      0.05480923075417877,
+      0.07275667094942417
+     ]
+    },
+    "catan_engine.initial_placement_snake:base_v1_snake - catan_engine.initial_placement_base_v2:base_v2_snake | base-builder-v2": {
+     "boards": 240,
+     "diff": -0.0272409261181325,
+     "ci95": [
+      -0.03774760508725991,
+      -0.01610967544744592
+     ]
+    }
+   }
+  },
+  "arena-e1b-boards": {
+   "lineup": [
+    "catan_engine.builder_params:port_route_tuned",
+    "catan_engine.initial_placement_snake:base_v1_snake",
+    "catan_engine.initial_placement_base_v2:base_v2_snake"
+   ],
+   "ck": false,
+   "players": 3,
+   "boards": 240,
+   "seed": 2026120522,
+   "seating": "all_rotations",
+   "drafts": 720,
+   "seat_openings": 2160,
+   "seconds": 12.177807937987382,
+   "workers": 4,
+   "models": [
+    "base-builder",
+    "base-builder-v2"
+   ],
+   "policies": {
+    "catan_engine.builder_params:port_route_tuned": {
+     "seat_openings": 720,
+     "share:base-builder": [
+      0.3119502566589363,
+      0.0034996352507487517
+     ],
+     "score:base-builder": [
+      8.633774884827492,
+      0.02021607673303483
+     ],
+     "share:base-builder-v2": [
+      0.28565249668934106,
+      0.004239595712087881
+     ],
+     "score:base-builder-v2": [
+      8.53277948876988,
+      0.025451821691688768
+     ],
+     "total_pips": [
+      21.680555555555557,
+      0.07845536521361819
+     ],
+     "distinct_resources": [
+      4.563888888888889,
+      0.023749661857573642
+     ],
+     "has_ore_grain": [
+      0.8625,
+      0.0158787793796804
+     ],
+     "has_brick_lumber": [
+      0.7694444444444445,
+      0.01944444444444444
+     ],
+     "has_knight_trio": [
+      0.7972222222222223,
+      0.018526168418384198
+     ],
+     "start_wog_cards": [
+      1.5652777777777778,
+      0.03417112639231206
+     ],
+     "port": [
+      0.08888888888888889,
+      0.011886040491780277
+     ],
+     "city_commodity_pips": [
+      0.0,
+      0.0
+     ],
+     "swap_error": [
+      0.0,
+      0.0
+     ],
+     "swap_error_turnaround": [
+      0.0,
+      0.0
+     ],
+     "turnaround_openings": 240
+    },
+    "catan_engine.initial_placement_snake:base_v1_snake": {
+     "seat_openings": 720,
+     "share:base-builder": [
+      0.38557240172348883,
+      0.003230390024225699
+     ],
+     "score:base-builder": [
+      8.862738762238775,
+      0.01787055790977412
+     ],
+     "share:base-builder-v2": [
+      0.33631820605067275,
+      0.004447276133433278
+     ],
+     "score:base-builder-v2": [
+      8.708414598921367,
+      0.02367250482074931
+     ],
+     "total_pips": [
+      20.730555555555554,
+      0.08076209115376666
+     ],
+     "distinct_resources": [
+      4.854166666666667,
+      0.014929356092284558
+     ],
+     "has_ore_grain": [
+      0.9791666666666666,
+      0.0062339985772595285
+     ],
+     "has_brick_lumber": [
+      0.9041666666666667,
+      0.012225800900364526
+     ],
+     "has_knight_trio": [
+      0.95,
+      0.009084038653152892
+     ],
+     "start_wog_cards": [
+      1.7694444444444444,
+      0.029953711038872264
+     ],
+     "port": [
+      0.18472222222222223,
+      0.017455519689264325
+     ],
+     "city_commodity_pips": [
+      0.0,
+      0.0
+     ],
+     "swap_error": [
+      0.0,
+      0.0
+     ],
+     "swap_error_turnaround": [
+      0.0,
+      0.0
+     ],
+     "turnaround_openings": 240
+    },
+    "catan_engine.initial_placement_base_v2:base_v2_snake": {
+     "seat_openings": 720,
+     "share:base-builder": [
+      0.30247734161757495,
+      0.003180684544792025
+     ],
+     "score:base-builder": [
+      8.592702693308341,
+      0.02213109567750901
+     ],
+     "share:base-builder-v2": [
+      0.3780292972599862,
+      0.0037043633677163322
+     ],
+     "score:base-builder-v2": [
+      8.853262094992974,
+      0.019692644895482732
+     ],
+     "total_pips": [
+      20.308333333333334,
+      0.07925455128231895
+     ],
+     "distinct_resources": [
+      4.694444444444445,
+      0.02521922067349994
+     ],
+     "has_ore_grain": [
+      0.9597222222222223,
+      0.007810893669769833
+     ],
+     "has_brick_lumber": [
+      0.8347222222222223,
+      0.016230689711047606
+     ],
+     "has_knight_trio": [
+      0.9097222222222222,
+      0.012244271877562333
+     ],
+     "start_wog_cards": [
+      1.7763888888888888,
+      0.030524237997461758
+     ],
+     "port": [
+      0.1875,
+      0.016763000302496108
+     ],
+     "city_commodity_pips": [
+      0.0,
+      0.0
+     ],
+     "swap_error": [
+      0.0,
+      0.0
+     ],
+     "swap_error_turnaround": [
+      0.0,
+      0.0
+     ],
+     "turnaround_openings": 240
+    }
+   },
+   "pairs": {
+    "catan_engine.builder_params:port_route_tuned - catan_engine.initial_placement_snake:base_v1_snake | base-builder": {
+     "boards": 240,
+     "diff": -0.07362214506455254,
+     "ci95": [
+      -0.08557824614358905,
+      -0.061931822600280954
+     ]
+    },
+    "catan_engine.builder_params:port_route_tuned - catan_engine.initial_placement_snake:base_v1_snake | base-builder-v2": {
+     "boards": 240,
+     "diff": -0.05066570936133165,
+     "ci95": [
+      -0.06643265379108809,
+      -0.03505831611309341
+     ]
+    },
+    "catan_engine.builder_params:port_route_tuned - catan_engine.initial_placement_base_v2:base_v2_snake | base-builder": {
+     "boards": 240,
+     "diff": 0.009472915041361303,
+     "ci95": [
+      -0.0018957786686316623,
+      0.020392404983588887
+     ]
+    },
+    "catan_engine.builder_params:port_route_tuned - catan_engine.initial_placement_base_v2:base_v2_snake | base-builder-v2": {
+     "boards": 240,
+     "diff": -0.09237680057064512,
+     "ci95": [
+      -0.10587011466427224,
+      -0.07997464835699028
+     ]
+    },
+    "catan_engine.initial_placement_snake:base_v1_snake - catan_engine.initial_placement_base_v2:base_v2_snake | base-builder": {
+     "boards": 240,
+     "diff": 0.08309506010591387,
+     "ci95": [
+      0.07261850649760666,
+      0.09382265572872171
+     ]
+    },
+    "catan_engine.initial_placement_snake:base_v1_snake - catan_engine.initial_placement_base_v2:base_v2_snake | base-builder-v2": {
+     "boards": 240,
+     "diff": -0.04171109120931349,
+     "ci95": [
+      -0.05589312141064263,
+      -0.028231711018780043
+     ]
+    }
+   }
+  },
+  "arena-e3-boards": {
+   "lineup": [
+    "catan_engine.builder_models:ck_room_builder_full",
+    "catan_engine.initial_placement_snake:ck_v2_snake",
+    "catan_engine.builder_models:ck_room_builder_full",
+    "catan_engine.initial_placement_snake:ck_v2_snake"
+   ],
+   "ck": true,
+   "players": 4,
+   "boards": 240,
+   "seed": 2026120523,
+   "seating": "all_rotations",
+   "drafts": 960,
+   "seat_openings": 3840,
+   "seconds": 10.654393374978099,
+   "workers": 4,
+   "models": [
+    "ck-builder",
+    "ck-builder-v2"
+   ],
+   "policies": {
+    "catan_engine.builder_models:ck_room_builder_full": {
+     "seat_openings": 1920,
+     "share:ck-builder": [
+      0.2528110910054925,
+      0.00169474645772208
+     ],
+     "score:ck-builder": [
+      6.044202688288459,
+      0.01475188766237399
+     ],
+     "share:ck-builder-v2": [
+      0.22476553172945285,
+      0.0014811554356125474
+     ],
+     "score:ck-builder-v2": [
+      5.704985546317825,
+      0.014493381674578481
+     ],
+     "total_pips": [
+      20.361458333333335,
+      0.06973700215612501
+     ],
+     "distinct_resources": [
+      4.336458333333334,
+      0.02358014375752946
+     ],
+     "has_ore_grain": [
+      0.846875,
+      0.013325369995988332
+     ],
+     "has_brick_lumber": [
+      0.5854166666666667,
+      0.017652482892068333
+     ],
+     "has_knight_trio": [
+      0.76875,
+      0.015293288584611799
+     ],
+     "start_wog_cards": [
+      1.5979166666666667,
+      0.02756188622100286
+     ],
+     "port": [
+      0.121875,
+      0.011991146380859363
+     ],
+     "city_commodity_pips": [
+      6.532291666666667,
+      0.10848441130513953
+     ],
+     "swap_error": [
+      0.8,
+      0.012716054711261854
+     ],
+     "swap_error_turnaround": [
+      0.5791666666666667,
+      0.0319343363224474
+     ],
+     "turnaround_openings": 480
+    },
+    "catan_engine.initial_placement_snake:ck_v2_snake": {
+     "seat_openings": 1920,
+     "share:ck-builder": [
+      0.24718890899450752,
+      0.0016947464577220799
+     ],
+     "score:ck-builder": [
+      6.002946538030662,
+      0.01527137505904466
+     ],
+     "share:ck-builder-v2": [
+      0.27523446827054715,
+      0.0014811554356125474
+     ],
+     "score:ck-builder-v2": [
+      5.9119974951164895,
+      0.013756659311957915
+     ],
+     "total_pips": [
+      18.928125,
+      0.07813615680448033
+     ],
+     "distinct_resources": [
+      4.202083333333333,
+      0.023321983068239273
+     ],
+     "has_ore_grain": [
+      0.934375,
+      0.008249832264471244
+     ],
+     "has_brick_lumber": [
+      0.3770833333333333,
+      0.01630480156053441
+     ],
+     "has_knight_trio": [
+      0.8947916666666667,
+      0.010670503785407818
+     ],
+     "start_wog_cards": [
+      1.7270833333333333,
+      0.02648943841444708
+     ],
+     "port": [
+      0.440625,
+      0.01788182102546857
+     ],
+     "city_commodity_pips": [
+      6.855208333333334,
+      0.09420360875295823
+     ],
+     "swap_error": [
+      0.32083333333333336,
+      0.013798228044358075
+     ],
+     "swap_error_turnaround": [
+      0.0,
+      0.0
+     ],
+     "turnaround_openings": 480
+    }
+   },
+   "pairs": {
+    "catan_engine.builder_models:ck_room_builder_full - catan_engine.initial_placement_snake:ck_v2_snake | ck-builder": {
+     "boards": 240,
+     "diff": 0.00562218201098494,
+     "ci95": [
+      -0.001011650203883538,
+      0.012455107961901257
+     ]
+    },
+    "catan_engine.builder_models:ck_room_builder_full - catan_engine.initial_placement_snake:ck_v2_snake | ck-builder-v2": {
+     "boards": 240,
+     "diff": -0.050468936541094335,
+     "ci95": [
+      -0.05616882538494027,
+      -0.044645762194845
+     ]
+    }
+   }
+  }
+ },
+ "decouple": {
+  "E1a+E2": {
+   "luck": true,
+   "draws": 2000,
+   "runs": [
+    {
+     "run": "setup-trade-base4p-notrade",
+     "games": 960,
+     "boards": 240,
+     "players": 4,
+     "policy_contrasts": [
+      {
+       "a": "base_generic__tuned",
+       "b": "port_route_tuned",
+       "logodds": {
+        "point": -0.3414350736021636,
+        "ci95": [
+         -0.49979771728058364,
+         -0.1989831288159758
+        ],
+        "se": 0.07897758206034348
+       },
+       "elo": {
+        "point": -59.31334735746011,
+        "ci95": [
+         -86.8237562731196,
+         -34.5669099346489
+        ],
+        "se": 13.719811233147372
+       },
+       "ame_sym": {
+        "point": -0.05846198565022798,
+        "ci95": [
+         -0.0817960438526028,
+         -0.035430017450721725
+        ],
+        "se": 0.012192075364787435
+       }
+      },
+      {
+       "a": "base_generic__tuned",
+       "b": "base_v1_snake",
+       "logodds": {
+        "point": -0.2943065716455543,
+        "ci95": [
+         -0.46151015213534474,
+         -0.12628958852366326
+        ],
+        "se": 0.08646956048814648
+       },
+       "elo": {
+        "point": -51.126288021411305,
+        "ci95": [
+         -80.1725249658842,
+         -21.938748567063673
+        ],
+        "se": 15.021301189040587
+       },
+       "ame_sym": {
+        "point": -0.051057813756669124,
+        "ci95": [
+         -0.0763709192685052,
+         -0.022925037935404145
+        ],
+        "se": 0.013798582058422652
+       }
+      },
+      {
+       "a": "base_generic__tuned",
+       "b": "base_v2_snake",
+       "logodds": {
+        "point": -0.5127045803909354,
+        "ci95": [
+         -0.6909495399609802,
+         -0.3503865220684897
+        ],
+        "se": 0.08676546859340709
+       },
+       "elo": {
+        "point": -89.06590804412215,
+        "ci95": [
+         -120.03022899145763,
+         -60.86837322704682
+        ],
+        "se": 15.072705691946638
+       },
+       "ame_sym": {
+        "point": -0.08359413610881153,
+        "ci95": [
+         -0.10687354665675383,
+         -0.059844301929897606
+        ],
+        "se": 0.012028917218997806
+       }
+      },
+      {
+       "a": "port_route_tuned",
+       "b": "base_v1_snake",
+       "logodds": {
+        "point": 0.04712850195660928,
+        "ci95": [
+         -0.11031172400666114,
+         0.20826066540152102
+        ],
+        "se": 0.08207487649758748
+       },
+       "elo": {
+        "point": 8.187059336048806,
+        "ci95": [
+         -19.163109210130962,
+         36.178583112552026
+        ],
+        "se": 14.257866386317254
+       },
+       "ame_sym": {
+        "point": 0.008940274851154839,
+        "ci95": [
+         -0.02010849327527735,
+         0.041037270455715924
+        ],
+        "se": 0.015741976009113885
+       }
+      },
+      {
+       "a": "port_route_tuned",
+       "b": "base_v2_snake",
+       "logodds": {
+        "point": -0.17126950678877179,
+        "ci95": [
+         -0.33315185328113806,
+         -0.016035533912282896
+        ],
+        "se": 0.08318268387740789
+       },
+       "elo": {
+        "point": -29.752560686662044,
+        "ci95": [
+         -57.87440460633601,
+         -2.78565755699077
+        ],
+        "se": 14.450312239144335
+       },
+       "ame_sym": {
+        "point": -0.030722512572111477,
+        "ci95": [
+         -0.0571760390672537,
+         -0.0029945855659302663
+        ],
+        "se": 0.01423196341727538
+       }
+      },
+      {
+       "a": "base_v1_snake",
+       "b": "base_v2_snake",
+       "logodds": {
+        "point": -0.21839800874538107,
+        "ci95": [
+         -0.36736787469364596,
+         -0.06456841862704407
+        ],
+        "se": 0.07920251516718041
+       },
+       "elo": {
+        "point": -37.939620022710855,
+        "ci95": [
+         -63.81833632319029,
+         -11.216683165977752
+        ],
+        "se": 13.758886115986023
+       },
+       "ame_sym": {
+        "point": -0.03868386787748396,
+        "ci95": [
+         -0.062445621346903235,
+         -0.011910185440414583
+        ],
+        "se": 0.0132285720411178
+       }
+      }
+     ],
+     "factorial": null
+    },
+    {
+     "run": "setup-trade-base4p-trade",
+     "games": 960,
+     "boards": 240,
+     "players": 4,
+     "policy_contrasts": [
+      {
+       "a": "base_generic__tuned__trade",
+       "b": "port_route_tuned__trade",
+       "logodds": {
+        "point": -0.22106195680825932,
+        "ci95": [
+         -0.40375811500580405,
+         -0.04902819398183591
+        ],
+        "se": 0.08920590905152469
+       },
+       "elo": {
+        "point": -38.40239520022481,
+        "ci95": [
+         -70.1399685482717,
+         -8.517069641597423
+        ],
+        "se": 15.496653621696206
+       },
+       "ame_sym": {
+        "point": -0.03912750435299697,
+        "ci95": [
+         -0.06792774738771111,
+         -0.009079677611918609
+        ],
+        "se": 0.014807901694597994
+       }
+      },
+      {
+       "a": "base_generic__tuned__trade",
+       "b": "base_v1_snake__trade",
+       "logodds": {
+        "point": -0.17732014659102324,
+        "ci95": [
+         -0.3469110513812508,
+         -0.0076108614047254
+        ],
+        "se": 0.08771769360081155
+       },
+       "elo": {
+        "point": -30.803664477902842,
+        "ci95": [
+         -60.26462213045308,
+         -1.3221420442410692
+        ],
+        "se": 15.238124118445057
+       },
+       "ame_sym": {
+        "point": -0.031756591481744506,
+        "ci95": [
+         -0.05930851331608647,
+         -0.0014243178133137534
+        ],
+        "se": 0.014943783532041184
+       }
+      },
+      {
+       "a": "base_generic__tuned__trade",
+       "b": "base_v2_snake__trade",
+       "logodds": {
+        "point": -0.22686745746397874,
+        "ci95": [
+         -0.39840183074011826,
+         -0.06288240945857172
+        ],
+        "se": 0.08692159409033638
+       },
+       "elo": {
+        "point": -39.41091396001067,
+        "ci95": [
+         -69.20948666823467,
+         -10.92379337465542
+        ],
+        "se": 15.099827468666957
+       },
+       "ame_sym": {
+        "point": -0.04009194879366626,
+        "ci95": [
+         -0.06712872026839706,
+         -0.011604200733348065
+        ],
+        "se": 0.014392618577230284
+       }
+      },
+      {
+       "a": "port_route_tuned__trade",
+       "b": "base_v1_snake__trade",
+       "logodds": {
+        "point": 0.04374181021723608,
+        "ci95": [
+         -0.10756784025957175,
+         0.19704442561458413
+        ],
+        "se": 0.07739132003773783
+       },
+       "elo": {
+        "point": 7.598730722321965,
+        "ci95": [
+         -18.686447781992985,
+         34.23012269368386
+        ],
+        "se": 13.44424929583924
+       },
+       "ame_sym": {
+        "point": 0.00829093260616337,
+        "ci95": [
+         -0.019622369109484682,
+         0.03872841174123989
+        ],
+        "se": 0.014817483154812268
+       }
+      },
+      {
+       "a": "port_route_tuned__trade",
+       "b": "base_v2_snake__trade",
+       "logodds": {
+        "point": -0.005805500655719414,
+        "ci95": [
+         -0.16160100716813808,
+         0.15597650783218672
+        ],
+        "se": 0.08072099537115683
+       },
+       "elo": {
+        "point": -1.0085187597858607,
+        "ci95": [
+         -28.072970273252086,
+         27.095894663223213
+        ],
+        "se": 14.022673145372538
+       },
+       "ame_sym": {
+        "point": -0.0010869507467631545,
+        "ci95": [
+         -0.029062823209483765,
+         0.030368235770722327
+        ],
+        "se": 0.015111168479811357
+       }
+      },
+      {
+       "a": "base_v1_snake__trade",
+       "b": "base_v2_snake__trade",
+       "logodds": {
+        "point": -0.0495473108729555,
+        "ci95": [
+         -0.22106914487683813,
+         0.1104208275194183
+        ],
+        "se": 0.08506757068763225
+       },
+       "elo": {
+        "point": -8.607249482107825,
+        "ci95": [
+         -38.403643895632534,
+         19.182062431549642
+        ],
+        "se": 14.7777506154214
+       },
+       "ame_sym": {
+        "point": -0.00917459975760826,
+        "ci95": [
+         -0.039128699988538004,
+         0.02126944592825954
+        ],
+        "se": 0.015548103419000845
+       }
+      }
+     ],
+     "factorial": null
+    }
+   ],
+   "contrasts": [
+    {
+     "a": "setup-trade-base4p-notrade",
+     "b": "setup-trade-base4p-trade",
+     "board_overlap": 1.0,
+     "paired": true,
+     "beta_lin": {
+      "point": 0.008477627280612549,
+      "ci95": [
+       -0.13324853788627736,
+       0.15407709085848592
+      ],
+      "se": 0.07319504715721169
+     },
+     "beta_quad": {
+      "point": 0.018460717487384058,
+      "ci95": [
+       -0.12633794460033793,
+       0.1713533695803507
+      ],
+      "se": 0.07591861806987783
+     },
+     "last_first": {
+      "point": -0.016874815617943184,
+      "ci95": [
+       -0.21463065855572694,
+       0.18568548278479735
+      ],
+      "se": 0.10263105040984244
+     },
+     "rms_debiased": {
+      "point": -0.002132383274592243,
+      "ci95": [
+       -0.08741404270134603,
+       0.08788870440113611
+      ],
+      "se": 0.046380938870138486
+     },
+     "rms_debiased_elo": {
+      "point": -0.3704329157832791,
+      "ci95": [
+       -15.185374554419925,
+       15.267831737215783
+      ],
+      "se": 8.057194326717275
+     }
+    }
+   ]
+  },
+  "E1b": {
+   "luck": true,
+   "draws": 2000,
+   "runs": [
+    {
+     "run": "setup-trade-base3p-notrade",
+     "games": 720,
+     "boards": 240,
+     "players": 3,
+     "policy_contrasts": [
+      {
+       "a": "port_route_tuned",
+       "b": "base_v1_snake",
+       "logodds": {
+        "point": 0.07912792290272168,
+        "ci95": [
+         -0.09451716178868555,
+         0.2512382032651256
+        ],
+        "se": 0.08950800957764489
+       },
+       "elo": {
+        "point": 13.745928112447187,
+        "ci95": [
+         -16.419312723993208,
+         43.64454612853264
+        ],
+        "se": 15.549133858285836
+       },
+       "ame_sym": {
+        "point": 0.017809563654979377,
+        "ci95": [
+         -0.02066293288861453,
+         0.057952859470364305
+        ],
+        "se": 0.02036887776919295
+       }
+      },
+      {
+       "a": "port_route_tuned",
+       "b": "base_v2_snake",
+       "logodds": {
+        "point": -0.21424620172195233,
+        "ci95": [
+         -0.37024493549460863,
+         -0.06168071613917054
+        ],
+        "se": 0.07762369676527228
+       },
+       "elo": {
+        "point": -37.218377270629944,
+        "ci95": [
+         -64.31813297517358,
+         -10.715037863633043
+        ],
+        "se": 13.48461726803562
+       },
+       "ame_sym": {
+        "point": -0.04579980546787643,
+        "ci95": [
+         -0.0766715825862828,
+         -0.013563095759073142
+        ],
+        "se": 0.01588537720626098
+       }
+      },
+      {
+       "a": "base_v1_snake",
+       "b": "base_v2_snake",
+       "logodds": {
+        "point": -0.293374124624674,
+        "ci95": [
+         -0.4518829512578612,
+         -0.13360481022287016
+        ],
+        "se": 0.08061568070016659
+       },
+       "elo": {
+        "point": -50.96430538307713,
+        "ci95": [
+         -78.5001088789781,
+         -23.20953273420947
+        ],
+        "se": 14.00437811318273
+       },
+       "ame_sym": {
+        "point": -0.06173360100500236,
+        "ci95": [
+         -0.09193531305656907,
+         -0.029001050874141242
+        ],
+        "se": 0.015917002787846083
+       }
+      }
+     ],
+     "factorial": null
+    }
+   ],
+   "contrasts": []
+  },
+  "E3": {
+   "luck": true,
+   "draws": 2000,
+   "runs": [
+    {
+     "run": "setup-trade-ck4p-factorial",
+     "games": 960,
+     "boards": 240,
+     "players": 4,
+     "policy_contrasts": [
+      {
+       "a": "ck_room_builder_full",
+       "b": "ck_v2_snake",
+       "logodds": {
+        "point": -0.2131440965925524,
+        "ci95": [
+         -0.383362677174989,
+         -0.045736846027730024
+        ],
+        "se": 0.0884156747210435
+       },
+       "elo": {
+        "point": -37.02692200015968,
+        "ci95": [
+         -66.59691810590218,
+         -7.945303939800725
+        ],
+        "se": 15.359375858040812
+       },
+       "ame_sym": {
+        "point": -0.03780691426795063,
+        "ci95": [
+         -0.06487070230680224,
+         -0.008477250238488339
+        ],
+        "se": 0.014741443943490494
+       }
+      },
+      {
+       "a": "ck_room_builder_full",
+       "b": "ck_v1_myopic__trade",
+       "logodds": {
+        "point": -0.09140935023452743,
+        "ci95": [
+         -0.26858129438757394,
+         0.07391250316525438
+        ],
+        "se": 0.0857060328063377
+       },
+       "elo": {
+        "point": -15.879430560486792,
+        "ci95": [
+         -46.65734963798247,
+         12.839916907330645
+        ],
+        "se": 14.888662845444614
+       },
+       "ame_sym": {
+        "point": -0.01674493430673088,
+        "ci95": [
+         -0.046926356254136846,
+         0.014112955030295134
+        ],
+        "se": 0.015302381254004346
+       }
+      },
+      {
+       "a": "ck_room_builder_full",
+       "b": "ck_v2_snake__trade",
+       "logodds": {
+        "point": -0.3552966656507673,
+        "ci95": [
+         -0.5251450602269258,
+         -0.1931059991667675
+        ],
+        "se": 0.08665150124255352
+       },
+       "elo": {
+        "point": -61.72135253230115,
+        "ci95": [
+         -91.22704074212189,
+         -33.54594794421643
+        ],
+        "se": 15.052907535309506
+       },
+       "ame_sym": {
+        "point": -0.060599296976998424,
+        "ci95": [
+         -0.08531266176501222,
+         -0.034437885217663104
+        ],
+        "se": 0.013281646135322669
+       }
+      },
+      {
+       "a": "ck_v2_snake",
+       "b": "ck_v1_myopic__trade",
+       "logodds": {
+        "point": 0.12173474635802498,
+        "ci95": [
+         -0.05047252059547381,
+         0.2942110730105449
+        ],
+        "se": 0.08801021601684442
+       },
+       "elo": {
+        "point": 21.14749143967289,
+        "ci95": [
+         -8.767974872945002,
+         51.10969820932576
+        ],
+        "se": 15.288940466891487
+       },
+       "ame_sym": {
+        "point": 0.02351178667804532,
+        "ci95": [
+         -0.0093437129700831,
+         0.05908484596033865
+        ],
+        "se": 0.01749307645195167
+       }
+      },
+      {
+       "a": "ck_v2_snake",
+       "b": "ck_v2_snake__trade",
+       "logodds": {
+        "point": -0.14215256905821488,
+        "ci95": [
+         -0.29189708477237275,
+         0.017194449863893284
+        ],
+        "se": 0.07860502334721253
+       },
+       "elo": {
+        "point": -24.694430532141464,
+        "ci95": [
+         -50.707717280114885,
+         2.986981878100389
+        ],
+        "se": 13.655091155828272
+       },
+       "ame_sym": {
+        "point": -0.025697120765940107,
+        "ci95": [
+         -0.050673549266148844,
+         0.0032377976167534245
+        ],
+        "se": 0.013710180097300101
+       }
+      },
+      {
+       "a": "ck_v1_myopic__trade",
+       "b": "ck_v2_snake__trade",
+       "logodds": {
+        "point": -0.2638873154162399,
+        "ci95": [
+         -0.4201314304324495,
+         -0.1142721608167136
+        ],
+        "se": 0.07714719186929983
+       },
+       "elo": {
+        "point": -45.84192197181436,
+        "ci95": [
+         -72.98430476437309,
+         -19.851107551143883
+        ],
+        "se": 13.401839889267332
+       },
+       "ame_sym": {
+        "point": -0.046165648548689514,
+        "ci95": [
+         -0.07035341221972578,
+         -0.020808921129628188
+        ],
+        "se": 0.01250595572436963
+       }
+      }
+     ],
+     "factorial": {
+      "complete_grid": true,
+      "S_levels": [
+       "v1",
+       "v2"
+      ],
+      "P_levels": [
+       "notrade",
+       "trade"
+      ],
+      "components": {
+       "S": {
+        "raw": 0.014222435502693882,
+        "debiased": 0.013253746266081447,
+        "component": [
+         -0.11925785300219807,
+         0.11925785300219807,
+         -0.11925785300219807,
+         0.11925785300219807
+        ],
+        "share_raw": 0.6785156390961723,
+        "share_debiased": 0.8428402680093249,
+        "sd_elo_raw": 20.717210992993508,
+        "sd_elo_debiased": 19.999246285825727
+       },
+       "P": {
+        "raw": 0.003409448133981842,
+        "debiased": 0.002471352271729292,
+        "component": [
+         -0.05839047982318558,
+         -0.05839047982318558,
+         0.05839047982318558,
+         0.05839047982318558
+        ],
+        "share_raw": 0.16265595854913636,
+        "share_debiased": 0.15715973199067504,
+        "sd_elo_raw": 10.143465273157064,
+        "sd_elo_debiased": 8.635980045223532
+       },
+       "SxP": {
+        "raw": 0.00016092964103678938,
+        "debiased": 0.0,
+        "component": [
+         0.012685804705921865,
+         -0.012685804705921865,
+         -0.012685804705921865,
+         0.012685804705921865
+        ],
+        "share_raw": 0.007677537241558407,
+        "share_debiased": 0.0,
+        "sd_elo_raw": 2.2037499929136684,
+        "sd_elo_debiased": 0.0
+       },
+       "position": {
+        "raw": 0.0031682886972384363,
+        "debiased": 0.0,
+        "share_raw": 0.15115086511313297,
+        "share_debiased": 0.0,
+        "sd_elo_raw": 9.778149582074162,
+        "sd_elo_debiased": 0.0
+       }
+      },
+      "main_effects": [
+       {
+        "factor": "S",
+        "a": "v1",
+        "b": "v2",
+        "logodds": {
+         "point": -0.23851570600439614,
+         "ci95": [
+          -0.3632300826940692,
+          -0.12088591107675953
+         ],
+         "se": 0.062247545706234364
+        },
+        "elo": {
+         "point": -41.43442198598702,
+         "ci95": [
+          -63.09952823011843,
+          -21.000033648193536
+         ],
+         "se": 10.813506244895216
+        },
+        "ame_sym": {
+         "point": -0.042017244458972536,
+         "ci95": [
+          -0.06181429892801069,
+          -0.021975229669284488
+         ],
+         "se": 0.010228970682945761
+        },
+        "rel_excess": {
+         "point": -0.16806897783589014,
+         "ci95": [
+          -0.24725719571204277,
+          -0.08790091867713795
+         ],
+         "se": 0.040915882731783045
+        },
+        "simple": {
+         "notrade": {
+          "logodds": {
+           "point": -0.2131440965925524,
+           "ci95": [
+            -0.383362677174989,
+            -0.045736846027730024
+           ],
+           "se": 0.0884156747210435
+          },
+          "elo": {
+           "point": -37.02692200015968,
+           "ci95": [
+            -66.59691810590218,
+            -7.945303939800725
+           ],
+           "se": 15.359375858040812
+          },
+          "ame_sym": {
+           "point": -0.03780691426795063,
+           "ci95": [
+            -0.06487070230680224,
+            -0.008477250238488339
+           ],
+           "se": 0.014741443943490494
+          },
+          "rel_excess": {
+           "point": -0.15122765707180252,
+           "ci95": [
+            -0.25948280922720895,
+            -0.033909000953953355
+           ],
+           "se": 0.058965775773961976
+          }
+         },
+         "trade": {
+          "logodds": {
+           "point": -0.2638873154162399,
+           "ci95": [
+            -0.4201314304324495,
+            -0.1142721608167136
+           ],
+           "se": 0.07714719186929983
+          },
+          "elo": {
+           "point": -45.84192197181436,
+           "ci95": [
+            -72.98430476437309,
+            -19.851107551143883
+           ],
+           "se": 13.401839889267332
+          },
+          "ame_sym": {
+           "point": -0.046165648548689514,
+           "ci95": [
+            -0.07035341221972578,
+            -0.020808921129628188
+           ],
+           "se": 0.01250595572436963
+          },
+          "rel_excess": {
+           "point": -0.18466259419475806,
+           "ci95": [
+            -0.28141364887890313,
+            -0.08323568451851275
+           ],
+           "se": 0.05002382289747852
+          }
+         }
+        }
+       },
+       {
+        "factor": "P",
+        "a": "notrade",
+        "b": "trade",
+        "logodds": {
+         "point": -0.11678095964637115,
+         "ci95": [
+          -0.2375776724872299,
+          0.001941773493162046
+         ],
+         "se": 0.06125670125798646
+        },
+        "elo": {
+         "point": -20.286930546314128,
+         "ci95": [
+          -41.27146887384878,
+          0.3373206052745113
+         ],
+         "se": 10.641378934375801
+        },
+        "ame_sym": {
+         "point": -0.021251830785054132,
+         "ci95": [
+          -0.041862683659202635,
+          0.0003642598810269976
+         ],
+         "se": 0.010806634524268275
+        },
+        "rel_excess": {
+         "point": -0.08500732314021653,
+         "ci95": [
+          -0.16745073463681054,
+          0.0014570395241079903
+         ],
+         "se": 0.0432265380970731
+        },
+        "simple": {
+         "v1": {
+          "logodds": {
+           "point": -0.09140935023452743,
+           "ci95": [
+            -0.26858129438757394,
+            0.07391250316525438
+           ],
+           "se": 0.0857060328063377
+          },
+          "elo": {
+           "point": -15.879430560486792,
+           "ci95": [
+            -46.65734963798247,
+            12.839916907330645
+           ],
+           "se": 14.888662845444614
+          },
+          "ame_sym": {
+           "point": -0.01674493430673088,
+           "ci95": [
+            -0.046926356254136846,
+            0.014112955030295134
+           ],
+           "se": 0.015302381254004346
+          },
+          "rel_excess": {
+           "point": -0.06697973722692352,
+           "ci95": [
+            -0.18770542501654738,
+            0.05645182012118054
+           ],
+           "se": 0.06120952501601738
+          }
+         },
+         "v2": {
+          "logodds": {
+           "point": -0.14215256905821488,
+           "ci95": [
+            -0.29189708477237275,
+            0.017194449863893284
+           ],
+           "se": 0.07860502334721253
+          },
+          "elo": {
+           "point": -24.694430532141464,
+           "ci95": [
+            -50.707717280114885,
+            2.986981878100389
+           ],
+           "se": 13.655091155828272
+          },
+          "ame_sym": {
+           "point": -0.025697120765940107,
+           "ci95": [
+            -0.050673549266148844,
+            0.0032377976167534245
+           ],
+           "se": 0.013710180097300101
+          },
+          "rel_excess": {
+           "point": -0.10278848306376043,
+           "ci95": [
+            -0.20269419706459538,
+            0.012951190467013698
+           ],
+           "se": 0.054840720389200404
+          }
+         }
+        }
+       }
+      ],
+      "interactions": [
+       {
+        "S": [
+         "v1",
+         "v2"
+        ],
+        "P": [
+         "notrade",
+         "trade"
+        ],
+        "logodds": {
+         "point": 0.050743218823687486,
+         "ci95": [
+          -0.16495438267624812,
+          0.260519469723158
+         ],
+         "se": 0.10972243942600311
+        },
+        "elo": {
+         "point": 8.814999971654677,
+         "ci95": [
+          -28.65551126482077,
+          45.25686725165153
+         ],
+         "se": 19.060739993470783
+        }
+       }
+      ]
+     }
+    }
+   ],
+   "contrasts": []
+  },
+  "E4a": {
+   "luck": true,
+   "draws": 2000,
+   "runs": [
+    {
+     "run": "setup-trade-ck4p-alltrade",
+     "games": 800,
+     "boards": 200,
+     "players": 4,
+     "policy_contrasts": [
+      {
+       "a": "ck_v2_snake__trade",
+       "b": "ck_v1_myopic__trade",
+       "logodds": {
+        "point": 0.16022966438141076,
+        "ci95": [
+         0.02718945436655463,
+         0.28417207233898767
+        ],
+        "se": 0.06553027476135546
+       },
+       "elo": {
+        "point": 27.834743631222683,
+        "ci95": [
+         4.72329199894198,
+         49.36574517113362
+        ],
+        "se": 11.383774690584245
+       },
+       "ame_sym": {
+        "point": 0.03122716068305703,
+        "ci95": [
+         0.005132594613258547,
+         0.05694512050941987
+        ],
+        "se": 0.01322410938047114
+       }
+      }
+     ],
+     "factorial": null
+    }
+   ],
+   "contrasts": []
+  },
+  "E4b": {
+   "luck": true,
+   "draws": 2000,
+   "runs": [
+    {
+     "run": "setup-trade-ck3p-alltrade",
+     "games": 600,
+     "boards": 200,
+     "players": 3,
+     "policy_contrasts": [
+      {
+       "a": "ck_v1_myopic__trade",
+       "b": "ck_v1_snake__trade",
+       "logodds": {
+        "point": -0.06696200055814094,
+        "ci95": [
+         -0.2559960331480811,
+         0.11877759209235447
+        ],
+        "se": 0.09526341604062832
+       },
+       "elo": {
+        "point": -11.632490935841233,
+        "ci95": [
+         -44.47106583413343,
+         20.633781127785944
+        ],
+        "se": 16.548950365479442
+       },
+       "ame_sym": {
+        "point": -0.01471077105541796,
+        "ci95": [
+         -0.05427617193567506,
+         0.026895845448745678
+        ],
+        "se": 0.020624997620770177
+       }
+      },
+      {
+       "a": "ck_v1_myopic__trade",
+       "b": "ck_v2_snake__trade",
+       "logodds": {
+        "point": -0.253274914910122,
+        "ci95": [
+         -0.4290062397034063,
+         -0.07890350242173856
+        ],
+        "se": 0.08916609882616257
+       },
+       "elo": {
+        "point": -43.99835917999265,
+        "ci95": [
+         -74.52601704210124,
+         -13.706942281840368
+        ],
+        "se": 15.48973787721697
+       },
+       "ame_sym": {
+        "point": -0.05372839691753506,
+        "ci95": [
+         -0.08772126837279386,
+         -0.017297663937506678
+        ],
+        "se": 0.01794458467447495
+       }
+      },
+      {
+       "a": "ck_v1_snake__trade",
+       "b": "ck_v2_snake__trade",
+       "logodds": {
+        "point": -0.18631291435198105,
+        "ci95": [
+         -0.3502801894011335,
+         -0.009225011847145059
+        ],
+        "se": 0.08813109813335146
+       },
+       "elo": {
+        "point": -32.365868244151415,
+        "ci95": [
+         -60.84990135077527,
+         -1.6025486962828894
+        ],
+        "se": 15.309939841355407
+       },
+       "ame_sym": {
+        "point": -0.04004366033593343,
+        "ci95": [
+         -0.07284410885841679,
+         -0.002046841087993198
+        ],
+        "se": 0.01827286330729843
+       }
+      }
+     ],
+     "factorial": null
+    }
+   ],
+   "contrasts": []
+  }
+ },
+ "e1a_e2_raw_interaction": {
+  "base_v2_snake-port_route_tuned": {
+   "boards": 240,
+   "games_per_run": 960,
+   "notrade_pp": 6.458333333333334,
+   "trade_pp": 2.3958333333333335,
+   "interaction_pp": -4.0625,
+   "ci95": [
+    -10.208333333333334,
+    1.875
+   ]
+  },
+  "base_v2_snake-base_v1_snake": {
+   "boards": 240,
+   "games_per_run": 960,
+   "notrade_pp": 7.187499999999999,
+   "trade_pp": 1.25,
+   "interaction_pp": -5.9375,
+   "ci95": [
+    -12.1875,
+    0.0
+   ]
+  },
+  "base_v1_snake-port_route_tuned": {
+   "boards": 240,
+   "games_per_run": 960,
+   "notrade_pp": -0.7291666666666666,
+   "trade_pp": 1.1458333333333333,
+   "interaction_pp": 1.875,
+   "ci95": [
+    -3.5416666666666665,
+    7.294270833333344
+   ]
+  }
+ },
+ "diagnostics": {
+  "runs": [
+   {
+    "run": "setup-trade-ck4p-factorial",
+    "players": 4,
+    "ck": true,
+    "games": 960,
+    "seat_games": 3840,
+    "mean_turns": 83.86458333333333,
+    "policies": {
+     "ck_v1_myopic": {
+      "seat_games": 960,
+      "wins": 208,
+      "win_rate": 0.21666666666666667,
+      "win_rate_ci95": [
+       0.19256532528103326,
+       0.23991904956030516
+      ],
+      "trades_per_seat_game": 0.0,
+      "trades_pre_a1_per_seat_game": 0.0,
+      "cards_given_per_seat_game": 0.0,
+      "cards_received_per_seat_game": 0.0,
+      "wog_received_per_seat_game": 0.0
+     },
+     "ck_v2_snake": {
+      "seat_games": 960,
+      "wins": 255,
+      "win_rate": 0.265625,
+      "win_rate_ci95": [
+       0.23945408573006072,
+       0.2913135593220339
+      ],
+      "trades_per_seat_game": 0.0,
+      "trades_pre_a1_per_seat_game": 0.0,
+      "cards_given_per_seat_game": 0.0,
+      "cards_received_per_seat_game": 0.0,
+      "wog_received_per_seat_game": 0.0
+     },
+     "ck_v1_myopic__trade": {
+      "seat_games": 960,
+      "wins": 215,
+      "win_rate": 0.22395833333333334,
+      "win_rate_ci95": [
+       0.19818613357765702,
+       0.2489628690470092
+      ],
+      "trades_per_seat_game": 1.55,
+      "trades_pre_a1_per_seat_game": 0.18125,
+      "cards_given_per_seat_game": 1.553125,
+      "cards_received_per_seat_game": 1.5510416666666667,
+      "wog_received_per_seat_game": 0.7958333333333333
+     },
+     "ck_v2_snake__trade": {
+      "seat_games": 960,
+      "wins": 282,
+      "win_rate": 0.29375,
+      "win_rate_ci95": [
+       0.2671624055696891,
+       0.3219074410329775
+      ],
+      "trades_per_seat_game": 1.55,
+      "trades_pre_a1_per_seat_game": 0.18125,
+      "cards_given_per_seat_game": 1.5510416666666667,
+      "cards_received_per_seat_game": 1.553125,
+      "wog_received_per_seat_game": 0.7833333333333333
+     }
+    },
+    "player_trades_per_game": 1.55,
+    "player_trades_pre_a1_per_game": 0.18125,
+    "games_with_trade": 757,
+    "attack1": {
+     "games_with_a1": 960,
+     "games_without_a1": 0,
+     "buckets": {
+      "Fast T7-10": {
+       "games": 242,
+       "seat_games": 968,
+       "catan_lost": 0.8801652892561983,
+       "table_loss_rate": 0.48140495867768596
+      },
+      "Normal T11-15": {
+       "games": 452,
+       "seat_games": 1808,
+       "catan_lost": 0.5973451327433629,
+       "table_loss_rate": 0.2649336283185841
+      },
+      "Slow T16+": {
+       "games": 266,
+       "seat_games": 1064,
+       "catan_lost": 0.32706766917293234,
+       "table_loss_rate": 0.14661654135338345
+      }
+     },
+     "policies": {
+      "ck_v1_myopic": {
+       "buckets": {
+        "Fast T7-10": {
+         "seat_games": 242,
+         "lost": 147,
+         "loss_rate": 0.6074380165289256,
+         "ratio": 1.261802575107296
+        },
+        "Normal T11-15": {
+         "seat_games": 452,
+         "lost": 146,
+         "loss_rate": 0.3230088495575221,
+         "ratio": 1.2192066805845512
+        },
+        "Slow T16+": {
+         "seat_games": 266,
+         "lost": 46,
+         "loss_rate": 0.17293233082706766,
+         "ratio": 1.1794871794871795
+        }
+       },
+       "seat_games": 960,
+       "lost": 339,
+       "loss_rate": 0.353125,
+       "loss_rate_ci95": [
+        0.31425184207906004,
+        0.38925743605771734
+       ],
+       "speed_normalized_ratio": 1.231607629427793,
+       "speed_normalized_ratio_ci95": [
+        1.1124340797147187,
+        1.345603364872702
+       ]
+      },
+      "ck_v1_myopic__trade": {
+       "buckets": {
+        "Fast T7-10": {
+         "seat_games": 242,
+         "lost": 128,
+         "loss_rate": 0.5289256198347108,
+         "ratio": 1.0987124463519313
+        },
+        "Normal T11-15": {
+         "seat_games": 452,
+         "lost": 145,
+         "loss_rate": 0.32079646017699115,
+         "ratio": 1.2108559498956157
+        },
+        "Slow T16+": {
+         "seat_games": 266,
+         "lost": 50,
+         "loss_rate": 0.18796992481203006,
+         "ratio": 1.2820512820512822
+        }
+       },
+       "seat_games": 960,
+       "lost": 323,
+       "loss_rate": 0.33645833333333336,
+       "loss_rate_ci95": [
+        0.3006149558322691,
+        0.37379864386792455
+       ],
+       "speed_normalized_ratio": 1.1734786557674841,
+       "speed_normalized_ratio_ci95": [
+        1.0521958661392368,
+        1.2896931652153465
+       ]
+      },
+      "ck_v2_snake": {
+       "buckets": {
+        "Fast T7-10": {
+         "seat_games": 242,
+         "lost": 104,
+         "loss_rate": 0.4297520661157025,
+         "ratio": 0.8927038626609443
+        },
+        "Normal T11-15": {
+         "seat_games": 452,
+         "lost": 98,
+         "loss_rate": 0.2168141592920354,
+         "ratio": 0.8183716075156576
+        },
+        "Slow T16+": {
+         "seat_games": 266,
+         "lost": 32,
+         "loss_rate": 0.12030075187969924,
+         "ratio": 0.8205128205128205
+        }
+       },
+       "seat_games": 960,
+       "lost": 234,
+       "loss_rate": 0.24375,
+       "loss_rate_ci95": [
+        0.20443330525491799,
+        0.2780966740628836
+       ],
+       "speed_normalized_ratio": 0.8501362397820164,
+       "speed_normalized_ratio_ci95": [
+        0.7271188412645389,
+        0.9562769701329553
+       ]
+      },
+      "ck_v2_snake__trade": {
+       "buckets": {
+        "Fast T7-10": {
+         "seat_games": 242,
+         "lost": 87,
+         "loss_rate": 0.359504132231405,
+         "ratio": 0.7467811158798283
+        },
+        "Normal T11-15": {
+         "seat_games": 452,
+         "lost": 90,
+         "loss_rate": 0.19911504424778761,
+         "ratio": 0.7515657620041754
+        },
+        "Slow T16+": {
+         "seat_games": 266,
+         "lost": 28,
+         "loss_rate": 0.10526315789473684,
+         "ratio": 0.717948717948718
+        }
+       },
+       "seat_games": 960,
+       "lost": 205,
+       "loss_rate": 0.21354166666666666,
+       "loss_rate_ci95": [
+        0.17948473282442748,
+        0.24599589395317117
+       ],
+       "speed_normalized_ratio": 0.7447774750227066,
+       "speed_normalized_ratio_ci95": [
+        0.6369944392746593,
+        0.8471125163719351
+       ]
+      }
+     }
+    }
+   },
+   {
+    "run": "setup-trade-ck4p-alltrade",
+    "players": 4,
+    "ck": true,
+    "games": 800,
+    "seat_games": 3200,
+    "mean_turns": 81.605,
+    "policies": {
+     "ck_v2_snake__trade": {
+      "seat_games": 1600,
+      "wins": 436,
+      "win_rate": 0.2725,
+      "win_rate_ci95": [
+       0.2555814967522921,
+       0.28973109979973294
+      ],
+      "trades_per_seat_game": 3.341875,
+      "trades_pre_a1_per_seat_game": 0.40875,
+      "cards_given_per_seat_game": 3.341875,
+      "cards_received_per_seat_game": 3.341875,
+      "wog_received_per_seat_game": 1.681875
+     },
+     "ck_v1_myopic__trade": {
+      "seat_games": 1600,
+      "wins": 364,
+      "win_rate": 0.2275,
+      "win_rate_ci95": [
+       0.210268900200267,
+       0.2444185032477079
+      ],
+      "trades_per_seat_game": 3.471875,
+      "trades_pre_a1_per_seat_game": 0.45625,
+      "cards_given_per_seat_game": 3.4725,
+      "cards_received_per_seat_game": 3.4725,
+      "wog_received_per_seat_game": 1.77375
+     }
+    },
+    "player_trades_per_game": 6.81375,
+    "player_trades_pre_a1_per_game": 0.865,
+    "games_with_trade": 797,
+    "attack1": {
+     "games_with_a1": 800,
+     "games_without_a1": 0,
+     "buckets": {
+      "Fast T7-10": {
+       "games": 281,
+       "seat_games": 1124,
+       "catan_lost": 0.8469750889679716,
+       "table_loss_rate": 0.40747330960854095
+      },
+      "Normal T11-15": {
+       "games": 345,
+       "seat_games": 1380,
+       "catan_lost": 0.5623188405797102,
+       "table_loss_rate": 0.2326086956521739
+      },
+      "Slow T16+": {
+       "games": 174,
+       "seat_games": 696,
+       "catan_lost": 0.3620689655172414,
+       "table_loss_rate": 0.15229885057471265
+      }
+     },
+     "policies": {
+      "ck_v1_myopic__trade": {
+       "buckets": {
+        "Fast T7-10": {
+         "seat_games": 562,
+         "lost": 265,
+         "loss_rate": 0.47153024911032027,
+         "ratio": 1.1572052401746724
+        },
+        "Normal T11-15": {
+         "seat_games": 690,
+         "lost": 191,
+         "loss_rate": 0.2768115942028985,
+         "ratio": 1.190031152647975
+        },
+        "Slow T16+": {
+         "seat_games": 348,
+         "lost": 53,
+         "loss_rate": 0.15229885057471265,
+         "ratio": 1.0
+        }
+       },
+       "seat_games": 1600,
+       "lost": 509,
+       "loss_rate": 0.318125,
+       "loss_rate_ci95": [
+        0.28018840579710147,
+        0.35143915343915344
+       ],
+       "speed_normalized_ratio": 1.1502824858757061,
+       "speed_normalized_ratio_ci95": [
+        1.034360646818036,
+        1.2564293483400126
+       ]
+      },
+      "ck_v2_snake__trade": {
+       "buckets": {
+        "Fast T7-10": {
+         "seat_games": 562,
+         "lost": 193,
+         "loss_rate": 0.34341637010676157,
+         "ratio": 0.8427947598253275
+        },
+        "Normal T11-15": {
+         "seat_games": 690,
+         "lost": 130,
+         "loss_rate": 0.18840579710144928,
+         "ratio": 0.809968847352025
+        },
+        "Slow T16+": {
+         "seat_games": 348,
+         "lost": 53,
+         "loss_rate": 0.15229885057471265,
+         "ratio": 1.0
+        }
+       },
+       "seat_games": 1600,
+       "lost": 376,
+       "loss_rate": 0.235,
+       "loss_rate_ci95": [
+        0.2045429292929293,
+        0.2641756060183895
+       ],
+       "speed_normalized_ratio": 0.8497175141242936,
+       "speed_normalized_ratio_ci95": [
+        0.7500330680993474,
+        0.9497659800660201
+       ]
+      }
+     }
+    }
+   },
+   {
+    "run": "setup-trade-ck3p-alltrade",
+    "players": 3,
+    "ck": true,
+    "games": 600,
+    "seat_games": 1800,
+    "mean_turns": 77.22833333333334,
+    "policies": {
+     "ck_v1_myopic__trade": {
+      "seat_games": 600,
+      "wins": 187,
+      "win_rate": 0.31166666666666665,
+      "win_rate_ci95": [
+       0.27569616631699406,
+       0.3473047504530007
+      ],
+      "trades_per_seat_game": 3.655,
+      "trades_pre_a1_per_seat_game": 0.4633333333333333,
+      "cards_given_per_seat_game": 3.6566666666666667,
+      "cards_received_per_seat_game": 3.655,
+      "wog_received_per_seat_game": 1.78
+     },
+     "ck_v1_snake__trade": {
+      "seat_games": 600,
+      "wins": 186,
+      "win_rate": 0.31,
+      "win_rate_ci95": [
+       0.27256179241206463,
+       0.3448981419622196
+      ],
+      "trades_per_seat_game": 3.55,
+      "trades_pre_a1_per_seat_game": 0.4216666666666667,
+      "cards_given_per_seat_game": 3.55,
+      "cards_received_per_seat_game": 3.5516666666666667,
+      "wog_received_per_seat_game": 1.7616666666666667
+     },
+     "ck_v2_snake__trade": {
+      "seat_games": 600,
+      "wins": 227,
+      "win_rate": 0.37833333333333335,
+      "win_rate_ci95": [
+       0.34535624574807683,
+       0.4132816588173731
+      ],
+      "trades_per_seat_game": 3.4716666666666667,
+      "trades_pre_a1_per_seat_game": 0.3983333333333333,
+      "cards_given_per_seat_game": 3.4716666666666667,
+      "cards_received_per_seat_game": 3.4716666666666667,
+      "wog_received_per_seat_game": 1.7666666666666666
+     }
+    },
+    "player_trades_per_game": 5.338333333333333,
+    "player_trades_pre_a1_per_game": 0.6416666666666667,
+    "games_with_trade": 595,
+    "attack1": {
+     "games_with_a1": 600,
+     "games_without_a1": 0,
+     "buckets": {
+      "Fast T7-10": {
+       "games": 187,
+       "seat_games": 561,
+       "catan_lost": 0.6951871657754011,
+       "table_loss_rate": 0.3422459893048128
+      },
+      "Normal T11-15": {
+       "games": 307,
+       "seat_games": 921,
+       "catan_lost": 0.40390879478827363,
+       "table_loss_rate": 0.1780673181324647
+      },
+      "Slow T16+": {
+       "games": 106,
+       "seat_games": 318,
+       "catan_lost": 0.3018867924528302,
+       "table_loss_rate": 0.16037735849056603
+      }
+     },
+     "policies": {
+      "ck_v1_myopic__trade": {
+       "buckets": {
+        "Fast T7-10": {
+         "seat_games": 187,
+         "lost": 80,
+         "loss_rate": 0.42780748663101603,
+         "ratio": 1.25
+        },
+        "Normal T11-15": {
+         "seat_games": 307,
+         "lost": 57,
+         "loss_rate": 0.18566775244299674,
+         "ratio": 1.0426829268292683
+        },
+        "Slow T16+": {
+         "seat_games": 106,
+         "lost": 20,
+         "loss_rate": 0.18867924528301888,
+         "ratio": 1.1764705882352942
+        }
+       },
+       "seat_games": 600,
+       "lost": 157,
+       "loss_rate": 0.26166666666666666,
+       "loss_rate_ci95": [
+        0.21890020795493434,
+        0.3041989126515215
+       ],
+       "speed_normalized_ratio": 1.1572481572481574,
+       "speed_normalized_ratio_ci95": [
+        0.9772271242821208,
+        1.3284725816749061
+       ]
+      },
+      "ck_v1_snake__trade": {
+       "buckets": {
+        "Fast T7-10": {
+         "seat_games": 187,
+         "lost": 63,
+         "loss_rate": 0.33689839572192515,
+         "ratio": 0.9843750000000001
+        },
+        "Normal T11-15": {
+         "seat_games": 307,
+         "lost": 75,
+         "loss_rate": 0.24429967426710097,
+         "ratio": 1.3719512195121952
+        },
+        "Slow T16+": {
+         "seat_games": 106,
+         "lost": 18,
+         "loss_rate": 0.16981132075471697,
+         "ratio": 1.0588235294117647
+        }
+       },
+       "seat_games": 600,
+       "lost": 156,
+       "loss_rate": 0.26,
+       "loss_rate_ci95": [
+        0.2200631067961165,
+        0.29721181495100873
+       ],
+       "speed_normalized_ratio": 1.14987714987715,
+       "speed_normalized_ratio_ci95": [
+        0.9836259707891117,
+        1.316156602258195
+       ]
+      },
+      "ck_v2_snake__trade": {
+       "buckets": {
+        "Fast T7-10": {
+         "seat_games": 187,
+         "lost": 49,
+         "loss_rate": 0.2620320855614973,
+         "ratio": 0.765625
+        },
+        "Normal T11-15": {
+         "seat_games": 307,
+         "lost": 32,
+         "loss_rate": 0.10423452768729642,
+         "ratio": 0.5853658536585367
+        },
+        "Slow T16+": {
+         "seat_games": 106,
+         "lost": 13,
+         "loss_rate": 0.12264150943396226,
+         "ratio": 0.7647058823529412
+        }
+       },
+       "seat_games": 600,
+       "lost": 94,
+       "loss_rate": 0.15666666666666668,
+       "loss_rate_ci95": [
+        0.12581227214503893,
+        0.18760469011725292
+       ],
+       "speed_normalized_ratio": 0.6928746928746929,
+       "speed_normalized_ratio_ci95": [
+        0.563778883209202,
+        0.8196321317541744
+       ]
+      }
+     }
+    }
+   },
+   {
+    "run": "setup-trade-base4p-notrade",
+    "players": 4,
+    "ck": false,
+    "games": 960,
+    "seat_games": 3840,
+    "mean_turns": 79.87083333333334,
+    "policies": {
+     "base_generic__tuned": {
+      "seat_games": 960,
+      "wins": 173,
+      "win_rate": 0.18020833333333333,
+      "win_rate_ci95": [
+       0.15637860082304528,
+       0.20428678811460912
+      ],
+      "trades_per_seat_game": 0.0,
+      "trades_pre_a1_per_seat_game": null,
+      "cards_given_per_seat_game": 0.0,
+      "cards_received_per_seat_game": 0.0,
+      "wog_received_per_seat_game": 0.0
+     },
+     "port_route_tuned": {
+      "seat_games": 960,
+      "wins": 244,
+      "win_rate": 0.25416666666666665,
+      "win_rate_ci95": [
+       0.22855270737327188,
+       0.2821465773809524
+      ],
+      "trades_per_seat_game": 0.0,
+      "trades_pre_a1_per_seat_game": null,
+      "cards_given_per_seat_game": 0.0,
+      "cards_received_per_seat_game": 0.0,
+      "wog_received_per_seat_game": 0.0
+     },
+     "base_v1_snake": {
+      "seat_games": 960,
+      "wins": 237,
+      "win_rate": 0.246875,
+      "win_rate_ci95": [
+       0.21852349895784307,
+       0.27678667228694054
+      ],
+      "trades_per_seat_game": 0.0,
+      "trades_pre_a1_per_seat_game": null,
+      "cards_given_per_seat_game": 0.0,
+      "cards_received_per_seat_game": 0.0,
+      "wog_received_per_seat_game": 0.0
+     },
+     "base_v2_snake": {
+      "seat_games": 960,
+      "wins": 306,
+      "win_rate": 0.31875,
+      "win_rate_ci95": [
+       0.28974681666398455,
+       0.35264275943614953
+      ],
+      "trades_per_seat_game": 0.0,
+      "trades_pre_a1_per_seat_game": null,
+      "cards_given_per_seat_game": 0.0,
+      "cards_received_per_seat_game": 0.0,
+      "wog_received_per_seat_game": 0.0
+     }
+    },
+    "player_trades_per_game": 0.0,
+    "player_trades_pre_a1_per_game": null,
+    "games_with_trade": 0
+   },
+   {
+    "run": "setup-trade-base4p-trade",
+    "players": 4,
+    "ck": false,
+    "games": 960,
+    "seat_games": 3840,
+    "mean_turns": 75.903125,
+    "policies": {
+     "base_generic__tuned__trade": {
+      "seat_games": 960,
+      "wins": 206,
+      "win_rate": 0.21458333333333332,
+      "win_rate_ci95": [
+       0.18855888064971751,
+       0.239259273170406
+      ],
+      "trades_per_seat_game": 7.889583333333333,
+      "trades_pre_a1_per_seat_game": null,
+      "cards_given_per_seat_game": 8.1875,
+      "cards_received_per_seat_game": 8.1625,
+      "wog_received_per_seat_game": 5.267708333333333
+     },
+     "port_route_tuned__trade": {
+      "seat_games": 960,
+      "wins": 240,
+      "win_rate": 0.25,
+      "win_rate_ci95": [
+       0.2248951586710227,
+       0.2761533745297282
+      ],
+      "trades_per_seat_game": 7.496875,
+      "trades_pre_a1_per_seat_game": null,
+      "cards_given_per_seat_game": 7.780208333333333,
+      "cards_received_per_seat_game": 7.747916666666667,
+      "wog_received_per_seat_game": 5.215625
+     },
+     "base_v1_snake__trade": {
+      "seat_games": 960,
+      "wins": 251,
+      "win_rate": 0.26145833333333335,
+      "win_rate_ci95": [
+       0.2364757187466351,
+       0.2863459532005208
+      ],
+      "trades_per_seat_game": 7.597916666666666,
+      "trades_pre_a1_per_seat_game": null,
+      "cards_given_per_seat_game": 7.879166666666666,
+      "cards_received_per_seat_game": 7.891666666666667,
+      "wog_received_per_seat_game": 5.411458333333333
+     },
+     "base_v2_snake__trade": {
+      "seat_games": 960,
+      "wins": 263,
+      "win_rate": 0.27395833333333336,
+      "win_rate_ci95": [
+       0.24532112285212593,
+       0.301832556193209
+      ],
+      "trades_per_seat_game": 7.248958333333333,
+      "trades_pre_a1_per_seat_game": null,
+      "cards_given_per_seat_game": 7.479166666666667,
+      "cards_received_per_seat_game": 7.523958333333334,
+      "wog_received_per_seat_game": 4.99375
+     }
+    },
+    "player_trades_per_game": 15.116666666666667,
+    "player_trades_pre_a1_per_game": null,
+    "games_with_trade": 960
+   },
+   {
+    "run": "setup-trade-base3p-notrade",
+    "players": 3,
+    "ck": false,
+    "games": 720,
+    "seat_games": 2160,
+    "mean_turns": 73.90277777777777,
+    "policies": {
+     "port_route_tuned": {
+      "seat_games": 720,
+      "wins": 238,
+      "win_rate": 0.33055555555555555,
+      "win_rate_ci95": [
+       0.2977725321888412,
+       0.36199082287117906
+      ],
+      "trades_per_seat_game": 0.0,
+      "trades_pre_a1_per_seat_game": null,
+      "cards_given_per_seat_game": 0.0,
+      "cards_received_per_seat_game": 0.0,
+      "wog_received_per_seat_game": 0.0
+     },
+     "base_v1_snake": {
+      "seat_games": 720,
+      "wins": 206,
+      "win_rate": 0.2861111111111111,
+      "win_rate_ci95": [
+       0.253214169592925,
+       0.31660262835505065
+      ],
+      "trades_per_seat_game": 0.0,
+      "trades_pre_a1_per_seat_game": null,
+      "cards_given_per_seat_game": 0.0,
+      "cards_received_per_seat_game": 0.0,
+      "wog_received_per_seat_game": 0.0
+     },
+     "base_v2_snake": {
+      "seat_games": 720,
+      "wins": 276,
+      "win_rate": 0.38333333333333336,
+      "win_rate_ci95": [
+       0.35038685586963497,
+       0.41739302967563835
+      ],
+      "trades_per_seat_game": 0.0,
+      "trades_pre_a1_per_seat_game": null,
+      "cards_given_per_seat_game": 0.0,
+      "cards_received_per_seat_game": 0.0,
+      "wog_received_per_seat_game": 0.0
+     }
+    },
+    "player_trades_per_game": 0.0,
+    "player_trades_pre_a1_per_game": null,
+    "games_with_trade": 0
+   },
+   {
+    "run": "ck-setup-v2-4p-2026-12-05",
+    "players": 4,
+    "ck": true,
+    "games": 1440,
+    "seat_games": 5760,
+    "mean_turns": 83.39722222222223,
+    "policies": {
+     "ck_v1_myopic": {
+      "seat_games": 1440,
+      "wins": 329,
+      "win_rate": 0.22847222222222222,
+      "win_rate_ci95": [
+       0.2065118989947923,
+       0.25
+      ],
+      "trades_per_seat_game": 0.0,
+      "trades_pre_a1_per_seat_game": 0.0,
+      "cards_given_per_seat_game": 0.0,
+      "cards_received_per_seat_game": 0.0,
+      "wog_received_per_seat_game": 0.0
+     },
+     "ck_v1_snake": {
+      "seat_games": 1440,
+      "wins": 350,
+      "win_rate": 0.24305555555555555,
+      "win_rate_ci95": [
+       0.22168157368728383,
+       0.26430812460700065
+      ],
+      "trades_per_seat_game": 0.0,
+      "trades_pre_a1_per_seat_game": 0.0,
+      "cards_given_per_seat_game": 0.0,
+      "cards_received_per_seat_game": 0.0,
+      "wog_received_per_seat_game": 0.0
+     },
+     "ck_v2_myopic": {
+      "seat_games": 1440,
+      "wins": 333,
+      "win_rate": 0.23125,
+      "win_rate_ci95": [
+       0.21025142612784173,
+       0.2523225256385449
+      ],
+      "trades_per_seat_game": 0.0,
+      "trades_pre_a1_per_seat_game": 0.0,
+      "cards_given_per_seat_game": 0.0,
+      "cards_received_per_seat_game": 0.0,
+      "wog_received_per_seat_game": 0.0
+     },
+     "ck_v2_snake": {
+      "seat_games": 1440,
+      "wins": 428,
+      "win_rate": 0.2972222222222222,
+      "win_rate_ci95": [
+       0.275974593056756,
+       0.31910827476918835
+      ],
+      "trades_per_seat_game": 0.0,
+      "trades_pre_a1_per_seat_game": 0.0,
+      "cards_given_per_seat_game": 0.0,
+      "cards_received_per_seat_game": 0.0,
+      "wog_received_per_seat_game": 0.0
+     }
+    },
+    "player_trades_per_game": 0.0,
+    "player_trades_pre_a1_per_game": 0.0,
+    "games_with_trade": 0,
+    "attack1": {
+     "games_with_a1": 1440,
+     "games_without_a1": 0,
+     "buckets": {
+      "Fast T7-10": {
+       "games": 419,
+       "seat_games": 1676,
+       "catan_lost": 0.863961813842482,
+       "table_loss_rate": 0.48269689737470167
+      },
+      "Normal T11-15": {
+       "games": 732,
+       "seat_games": 2928,
+       "catan_lost": 0.6379781420765027,
+       "table_loss_rate": 0.3005464480874317
+      },
+      "Slow T16+": {
+       "games": 289,
+       "seat_games": 1156,
+       "catan_lost": 0.4013840830449827,
+       "table_loss_rate": 0.16695501730103807
+      }
+     },
+     "policies": {
+      "ck_v1_myopic": {
+       "buckets": {
+        "Fast T7-10": {
+         "seat_games": 419,
+         "lost": 230,
+         "loss_rate": 0.548926014319809,
+         "ratio": 1.1372064276885043
+        },
+        "Normal T11-15": {
+         "seat_games": 732,
+         "lost": 267,
+         "loss_rate": 0.36475409836065575,
+         "ratio": 1.2136363636363636
+        },
+        "Slow T16+": {
+         "seat_games": 289,
+         "lost": 59,
+         "loss_rate": 0.2041522491349481,
+         "ratio": 1.2227979274611398
+        }
+       },
+       "seat_games": 1440,
+       "lost": 556,
+       "loss_rate": 0.3861111111111111,
+       "loss_rate_ci95": [
+        0.35290222384001546,
+        0.4166721635883905
+       ],
+       "speed_normalized_ratio": 1.181721572794899,
+       "speed_normalized_ratio_ci95": [
+        1.0956839386989765,
+        1.2673178968329937
+       ]
+      },
+      "ck_v1_snake": {
+       "buckets": {
+        "Fast T7-10": {
+         "seat_games": 419,
+         "lost": 219,
+         "loss_rate": 0.522673031026253,
+         "ratio": 1.0828182941903584
+        },
+        "Normal T11-15": {
+         "seat_games": 732,
+         "lost": 234,
+         "loss_rate": 0.319672131147541,
+         "ratio": 1.0636363636363637
+        },
+        "Slow T16+": {
+         "seat_games": 289,
+         "lost": 50,
+         "loss_rate": 0.17301038062283736,
+         "ratio": 1.0362694300518134
+        }
+       },
+       "seat_games": 1440,
+       "lost": 503,
+       "loss_rate": 0.34930555555555554,
+       "loss_rate_ci95": [
+        0.31847950117105933,
+        0.37789017341040465
+       ],
+       "speed_normalized_ratio": 1.0690754516471839,
+       "speed_normalized_ratio_ci95": [
+        0.9863411809958955,
+        1.1515233457722025
+       ]
+      },
+      "ck_v2_myopic": {
+       "buckets": {
+        "Fast T7-10": {
+         "seat_games": 419,
+         "lost": 197,
+         "loss_rate": 0.4701670644391408,
+         "ratio": 0.9740420271940667
+        },
+        "Normal T11-15": {
+         "seat_games": 732,
+         "lost": 209,
+         "loss_rate": 0.2855191256830601,
+         "ratio": 0.95
+        },
+        "Slow T16+": {
+         "seat_games": 289,
+         "lost": 48,
+         "loss_rate": 0.16608996539792387,
+         "ratio": 0.9948186528497408
+        }
+       },
+       "seat_games": 1440,
+       "lost": 454,
+       "loss_rate": 0.31527777777777777,
+       "loss_rate_ci95": [
+        0.2872151734607347,
+        0.3460479139504563
+       ],
+       "speed_normalized_ratio": 0.9649309245483528,
+       "speed_normalized_ratio_ci95": [
+        0.8866985284592276,
+        1.0519055976306708
+       ]
+      },
+      "ck_v2_snake": {
+       "buckets": {
+        "Fast T7-10": {
+         "seat_games": 419,
+         "lost": 163,
+         "loss_rate": 0.38902147971360385,
+         "ratio": 0.8059332509270705
+        },
+        "Normal T11-15": {
+         "seat_games": 732,
+         "lost": 170,
+         "loss_rate": 0.23224043715846995,
+         "ratio": 0.7727272727272727
+        },
+        "Slow T16+": {
+         "seat_games": 289,
+         "lost": 36,
+         "loss_rate": 0.1245674740484429,
+         "ratio": 0.7461139896373057
+        }
+       },
+       "seat_games": 1440,
+       "lost": 369,
+       "loss_rate": 0.25625,
+       "loss_rate_ci95": [
+        0.22928554040895813,
+        0.2820538057742782
+       ],
+       "speed_normalized_ratio": 0.7842720510095643,
+       "speed_normalized_ratio_ci95": [
+        0.7094631429460582,
+        0.8582107128415756
+       ]
+      }
+     }
+    }
+   },
+   {
+    "run": "ck-setup-v2-3p-2026-12-05",
+    "players": 3,
+    "ck": true,
+    "games": 960,
+    "seat_games": 2880,
+    "mean_turns": 78.0,
+    "policies": {
+     "ck_v1_myopic": {
+      "seat_games": 720,
+      "wins": 196,
+      "win_rate": 0.2722222222222222,
+      "win_rate_ci95": [
+       0.2405640633525746,
+       0.3082423107979153
+      ],
+      "trades_per_seat_game": 0.0,
+      "trades_pre_a1_per_seat_game": 0.0,
+      "cards_given_per_seat_game": 0.0,
+      "cards_received_per_seat_game": 0.0,
+      "wog_received_per_seat_game": 0.0
+     },
+     "ck_v1_snake": {
+      "seat_games": 720,
+      "wins": 263,
+      "win_rate": 0.36527777777777776,
+      "win_rate_ci95": [
+       0.3305319174083135,
+       0.39889197260089077
+      ],
+      "trades_per_seat_game": 0.0,
+      "trades_pre_a1_per_seat_game": 0.0,
+      "cards_given_per_seat_game": 0.0,
+      "cards_received_per_seat_game": 0.0,
+      "wog_received_per_seat_game": 0.0
+     },
+     "ck_v2_myopic": {
+      "seat_games": 720,
+      "wins": 251,
+      "win_rate": 0.3486111111111111,
+      "win_rate_ci95": [
+       0.3147285880098254,
+       0.3861369581464873
+      ],
+      "trades_per_seat_game": 0.0,
+      "trades_pre_a1_per_seat_game": 0.0,
+      "cards_given_per_seat_game": 0.0,
+      "cards_received_per_seat_game": 0.0,
+      "wog_received_per_seat_game": 0.0
+     },
+     "ck_v2_snake": {
+      "seat_games": 720,
+      "wins": 250,
+      "win_rate": 0.3472222222222222,
+      "win_rate_ci95": [
+       0.3139387525452792,
+       0.38365805304894723
+      ],
+      "trades_per_seat_game": 0.0,
+      "trades_pre_a1_per_seat_game": 0.0,
+      "cards_given_per_seat_game": 0.0,
+      "cards_received_per_seat_game": 0.0,
+      "wog_received_per_seat_game": 0.0
+     }
+    },
+    "player_trades_per_game": 0.0,
+    "player_trades_pre_a1_per_game": 0.0,
+    "games_with_trade": 0,
+    "attack1": {
+     "games_with_a1": 960,
+     "games_without_a1": 0,
+     "buckets": {
+      "Fast T7-10": {
+       "games": 264,
+       "seat_games": 792,
+       "catan_lost": 0.7424242424242424,
+       "table_loss_rate": 0.4078282828282828
+      },
+      "Normal T11-15": {
+       "games": 481,
+       "seat_games": 1443,
+       "catan_lost": 0.4656964656964657,
+       "table_loss_rate": 0.23562023562023562
+      },
+      "Slow T16+": {
+       "games": 215,
+       "seat_games": 645,
+       "catan_lost": 0.35348837209302325,
+       "table_loss_rate": 0.18914728682170542
+      }
+     },
+     "policies": {
+      "ck_v1_myopic": {
+       "buckets": {
+        "Fast T7-10": {
+         "seat_games": 203,
+         "lost": 103,
+         "loss_rate": 0.5073891625615764,
+         "ratio": 1.2441245100581069
+        },
+        "Normal T11-15": {
+         "seat_games": 357,
+         "lost": 91,
+         "loss_rate": 0.2549019607843137,
+         "ratio": 1.081833910034602
+        },
+        "Slow T16+": {
+         "seat_games": 160,
+         "lost": 33,
+         "loss_rate": 0.20625,
+         "ratio": 1.090420081967213
+        }
+       },
+       "seat_games": 720,
+       "lost": 227,
+       "loss_rate": 0.31527777777777777,
+       "loss_rate_ci95": [
+        0.27689361839859705,
+        0.35135135135135137
+       ],
+       "speed_normalized_ratio": 1.151295836030788,
+       "speed_normalized_ratio_ci95": [
+        1.0233007528923674,
+        1.2724107227454284
+       ]
+      },
+      "ck_v1_snake": {
+       "buckets": {
+        "Fast T7-10": {
+         "seat_games": 195,
+         "lost": 77,
+         "loss_rate": 0.39487179487179486,
+         "ratio": 0.9682305310788283
+        },
+        "Normal T11-15": {
+         "seat_games": 353,
+         "lost": 85,
+         "loss_rate": 0.24079320113314448,
+         "ratio": 1.021954674220963
+        },
+        "Slow T16+": {
+         "seat_games": 172,
+         "lost": 35,
+         "loss_rate": 0.20348837209302326,
+         "ratio": 1.0758196721311475
+        }
+       },
+       "seat_games": 720,
+       "lost": 197,
+       "loss_rate": 0.27361111111111114,
+       "loss_rate_ci95": [
+        0.23728185812931576,
+        0.30964639465852006
+       ],
+       "speed_normalized_ratio": 1.0090466323795786,
+       "speed_normalized_ratio_ci95": [
+        0.8853433997015773,
+        1.1378399137653066
+       ]
+      },
+      "ck_v2_myopic": {
+       "buckets": {
+        "Fast T7-10": {
+         "seat_games": 184,
+         "lost": 69,
+         "loss_rate": 0.375,
+         "ratio": 0.9195046439628484
+        },
+        "Normal T11-15": {
+         "seat_games": 390,
+         "lost": 88,
+         "loss_rate": 0.22564102564102564,
+         "ratio": 0.9576470588235294
+        },
+        "Slow T16+": {
+         "seat_games": 146,
+         "lost": 27,
+         "loss_rate": 0.18493150684931506,
+         "ratio": 0.9777116550640017
+        }
+       },
+       "seat_games": 720,
+       "lost": 184,
+       "loss_rate": 0.25555555555555554,
+       "loss_rate_ci95": [
+        0.21805423699015472,
+        0.2913320236758853
+       ],
+       "speed_normalized_ratio": 0.9457829910250323,
+       "speed_normalized_ratio_ci95": [
+        0.805614155994544,
+        1.0744070143477125
+       ]
+      },
+      "ck_v2_snake": {
+       "buckets": {
+        "Fast T7-10": {
+         "seat_games": 210,
+         "lost": 74,
+         "loss_rate": 0.3523809523809524,
+         "ratio": 0.8640424590888988
+        },
+        "Normal T11-15": {
+         "seat_games": 343,
+         "lost": 76,
+         "loss_rate": 0.22157434402332363,
+         "ratio": 0.9403875836048705
+        },
+        "Slow T16+": {
+         "seat_games": 167,
+         "lost": 27,
+         "loss_rate": 0.16167664670658682,
+         "ratio": 0.8547658780799058
+        }
+       },
+       "seat_games": 720,
+       "lost": 177,
+       "loss_rate": 0.24583333333333332,
+       "loss_rate_ci95": [
+        0.20850051440329218,
+        0.28052923997435714
+       ],
+       "speed_normalized_ratio": 0.8937169707561331,
+       "speed_normalized_ratio_ci95": [
+        0.760659525520759,
+        1.0213395748397405
+       ]
+      }
+     }
+    }
+   }
+  ]
+ }
+}

@@ -55,6 +55,8 @@ def reseed(game: SeafarersGame, seed: int, progress_drawn: dict[str, int], progr
     """Fresh chance for everything not yet revealed (see the module docstring)."""
     rng = random.Random(seed)
     game.rng = random.Random(rng.getrandbits(64))
+    if "dice_rng" in vars(game):  # isolated dice stream: future rolls are chance too, never the real game's
+        game.dice_rng = random.Random(rng.getrandbits(64))
     rng.shuffle(game.development_deck)
     for track, deck in game.progress_decks.items():
         shuffled = max(0, progress_initial[track] - progress_drawn.get(track, 0))

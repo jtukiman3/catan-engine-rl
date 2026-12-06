@@ -1,0 +1,31 @@
+{
+  "name": "setup-trade-base4p-notrade",
+  "question": "Study E1a (docs/benchmarks/setup-v2-and-ck-trading-2026-12-05.md (pre-registered on branch setup-and-trade before running)): Base 4p setup v2 without player trading. Arms: base_generic__tuned, port_route_tuned (room control), base_v1_snake, base_v2_snake ('base-builder-v2' weights + SnakeSetup over port_route_tuned). balanced_subsets 240 boards x 4 rotations = 960 games. Primary: base_v2_snake - port_route_tuned and - base_v1_snake (measure decouple --luck conditional logit log-odds / Elo, board-cluster bootstrap 2000 draws).",
+  "primary_metric": "win_rate_excess",
+  "rules": {
+    "scenario": "base",
+    "players": 4,
+    "cities_knights": false,
+    "domestic_trade": true,
+    "turn_rule": "paired",
+    "max_steps": 8000
+  },
+  "boards": {
+    "mode": "random",
+    "count": 240,
+    "seed": 2026120521
+  },
+  "lineup": [
+    "catan_engine.setup_play_factorial:base_generic__tuned",
+    "catan_engine.builder_params:port_route_tuned",
+    "catan_engine.initial_placement_snake:base_v1_snake",
+    "catan_engine.initial_placement_base_v2:base_v2_snake"
+  ],
+  "seating": "balanced_subsets",
+  "backend": "python",
+  "workers": 4,
+  "record": {
+    "replays": true,
+    "decision_timing": true
+  }
+}

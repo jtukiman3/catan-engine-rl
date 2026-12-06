@@ -60,9 +60,10 @@ def durable(method):
 # journal still holds every event for the post-game report.
 MAX_COALESCED_MOVES = 40
 
-BOT_POLICIES = ("local", "builder", "builder-tuned", "builder-classic", "lookahead", "carbon", "carbon-trader",
-                "mcts", "jev")
-BOT_LABELS = {"local": "Navigator", "builder": "Builder", "builder-tuned": "Tuned Builder",
+BOT_POLICIES = ("local", "builder", "builder-v2", "builder-v2-trader", "builder-tuned", "builder-classic", "lookahead",
+                "carbon", "carbon-trader", "mcts", "jev")
+BOT_LABELS = {"local": "Navigator", "builder": "Builder", "builder-v2": "Builder v2",
+              "builder-v2-trader": "Builder v2 + Trader", "builder-tuned": "Tuned Builder",
               "builder-classic": "Classic Builder", "lookahead": "Look-ahead Builder",
               "carbon": "Carbon", "carbon-trader": "Carbon Trader",
               "mcts": "MCTS", "jev": "JEV"}
@@ -316,8 +317,14 @@ class Room:
         return bool(self.options.get("domestic_trade", True))
 
     @property
+    def builder_v2_trader_available(self) -> bool:
+        return (self.builder_available and self.scenario_id == "base"
+                and bool(self.options.get("domestic_trade", True)))
+
+    @property
     def available_bot_policies(self) -> list[str]:
-        return (["local"] + (["builder"] if self.builder_available else [])
+        return (["local"] + (["builder", "builder-v2"] if self.builder_available else [])
+                + (["builder-v2-trader"] if self.builder_v2_trader_available else [])
                 + (["builder-tuned", "builder-classic"] if self.tuned_builder_available else [])
                 + (["lookahead"] if self.lookahead_available else [])
                 + ["carbon"] + (["carbon-trader"] if self.carbon_trader_available else [])
@@ -325,12 +332,14 @@ class Room:
 
     def _check_bot_policy(self, policy: object) -> str:
         if policy not in BOT_POLICIES:
-            raise ValueError("bot policy must be local, builder, builder-tuned, builder-classic, lookahead, "
-                             "carbon, carbon-trader, mcts, or jev")
+            raise ValueError("bot policy must be local, builder, builder-v2, builder-v2-trader, builder-tuned, "
+                             "builder-classic, lookahead, carbon, carbon-trader, mcts, or jev")
         if policy == "carbon-trader" and not self.carbon_trader_available:
             raise ValueError("Carbon Trader requires player trades to be enabled")
-        if policy == "builder" and not self.builder_available:
-            raise ValueError("Builder supports games with 3–4 players")
+        if policy in ("builder", "builder-v2") and not self.builder_available:
+            raise ValueError(f"{BOT_LABELS[policy]} supports games with 3–4 players")
+        if policy == "builder-v2-trader" and not self.builder_v2_trader_available:
+            raise ValueError("Builder v2 + Trader supports 3–4 player games with player trades enabled")
         if policy == "builder-tuned" and not self.tuned_builder_available:
             raise ValueError("Tuned Builder supports Base games with 3–4 players and no expansions")
         if policy == "builder-classic" and not self.tuned_builder_available:
@@ -552,8 +561,8 @@ class Room:
             before = self.game.view(player)
             facts = None
             policy_name = self.seats[player].get("bot_policy")
-            if policy_name in ("builder", "builder-tuned", "builder-classic", "lookahead",
-                               "carbon", "carbon-trader", "mcts"):
+            if policy_name in ("builder", "builder-v2", "builder-v2-trader", "builder-tuned", "builder-classic",
+                               "lookahead", "carbon", "carbon-trader", "mcts"):
                 policies = self._mcts_policies if policy_name == "mcts" else self._builder_policies
                 policy = policies.get(player)
                 observation = bot_observation(self.game, player)
@@ -575,6 +584,9 @@ class Room:
                     if policy is None:
                         if policy_name == "mcts":
                             policy = playable_mcts(self.scenario_id, self.expansions, self.seed + player)
+                        elif policy_name in ("builder-v2", "builder-v2-trader"):
+                            from .bot_catalog import playable_v2_bot
+                            policy = playable_v2_bot(policy_name, self.scenario_id, self.expansions, self.seed + player)
                         else:
                             policy = playable_bot(policy_name, self.scenario_id, self.expansions, self.seed + player)
                         policies[player] = policy

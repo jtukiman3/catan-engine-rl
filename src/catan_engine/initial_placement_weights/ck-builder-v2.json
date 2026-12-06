@@ -1,0 +1,81 @@
+{
+  "format": "catan-initial-placement-weights",
+  "version": 2,
+  "name": "ck-builder-v2",
+  "mode": "ck",
+  "post_setup_policy": "builder",
+  "model": "win (conditional logit, ridge lambda=10.0 on standardized features, 5-fold board-grouped OOF selection)",
+  "weights": {
+    "pips_brick": 0.04944032132721586,
+    "pips_lumber": 0.12168424339265478,
+    "pips_wool": 0.09336293474744338,
+    "pips_grain": 0.16849308393780962,
+    "pips_ore": 0.16241122457305054,
+    "city_pips_hills": 0.07994253611346316,
+    "city_pips_forest": 0.10951502734642776,
+    "city_pips_pasture": 0.09054647727924284,
+    "city_pips_fields": 0.02198332043755968,
+    "city_pips_mountains": 0.059150897621169936,
+    "distinct_resources": 0.22864685586673492,
+    "duplicate_numbers": 0.022782536391294583,
+    "port_3to1": 0.47027501535475474,
+    "port_2to1_any": -0.18972910050217295,
+    "port_2to1_matching": 0.6912083270428604,
+    "has_knight_trio": 0.30721321858976014,
+    "min_wog_pips": 0.04279034671177215,
+    "start_brick": 0.04035831759099626,
+    "start_lumber": 0.33596621766998613,
+    "start_wool": 0.20736578277926854,
+    "start_grain": 0.3257514555323854,
+    "start_ore": 0.2944199843851304,
+    "start_wog_distinct": 0.20541813783041185
+  },
+  "excluded": {
+    "pos_1": 0.04905759310582707,
+    "pos_2": 0.059892562102148585,
+    "pos_3": 0.04059381891492935
+  },
+  "games": 8000,
+  "selection": {
+    "groups": [
+      "trio",
+      "start",
+      "start_wog"
+    ],
+    "oof_vs_v1_millinats": 14.657830181959072,
+    "oof_vs_v1_ci95": [
+      10.80333557438532,
+      18.473592650627413
+    ]
+  },
+  "source": {
+    "rows": "ip-ck-builder-v2rows.csv",
+    "rows_sha256": "e8194077e6dfc586dd667aa476f4cdbabdfdb7de94cd332f0301acb2bf8682ab"
+  },
+  "support": {
+    "pips_brick": {
+      "p99": 10.0,
+      "max": 16.0
+    },
+    "pips_lumber": {
+      "p99": 12.0,
+      "max": 17.0
+    },
+    "pips_wool": {
+      "p99": 12.0,
+      "max": 18.0
+    },
+    "pips_grain": {
+      "p99": 12.0,
+      "max": 18.0
+    },
+    "pips_ore": {
+      "p99": 10.0,
+      "max": 16.0
+    },
+    "total_pips": {
+      "p99": 24.0,
+      "max": 25.0
+    }
+  }
+}

@@ -140,6 +140,8 @@ def test_weights_files_refuse_position_terms_and_other_formats(tmp_path):
     with pytest.raises(ValueError, match="not a"):
         learned.load_weights(tmp_path / "old.json")
     for path in sorted(learned.WEIGHTS_DIR.glob("*.json")):  # shipped files load and carry their support
+        if json.loads(path.read_text())["version"] != learned.WEIGHTS_VERSION:
+            continue  # v2-schema files (initial_placement_snake.load_weights_v2; tests/test_ck_setup_v2.py)
         data = learned.load_weights(path, json.loads(path.read_text())["mode"])
         assert set(data["support"]) >= set(learned.SUPPORT_FEATURES) and data["weights"]
 

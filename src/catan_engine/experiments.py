@@ -23,6 +23,7 @@ from contextlib import contextmanager
 import datetime
 import gzip
 import hashlib
+import itertools
 import importlib
 import importlib.metadata
 import json
@@ -49,7 +50,7 @@ SCHEMA_VERSION = 1
 ROOT = Path(__file__).resolve().parents[2]
 HOME_ENV, INDEX_ENV = "CATAN_EXPERIMENTS_DIR", "CATAN_EXPERIMENTS_INDEX"
 SPEC_KEYS = {"name", "question", "primary_metric", "rules", "boards", "dice_per_board", "lineup", "seating",
-             "backend", "workers", "record", "artifacts", "purpose", "candidate", "analysis"}
+             "window_offsets", "backend", "workers", "record", "artifacts", "purpose", "candidate", "analysis"}
 # Optional keys: part of the resolved spec (and identity) only when given, so older specs keep their identity.
 OPTIONAL_KEYS = ("purpose", "candidate")
 # Optional post-run analyses: not part of the identity (they never change a game), off unless present.
@@ -57,9 +58,12 @@ ANALYSIS_KEYS = {"compression", "measure", "dynamics"}
 COMPRESSION_KEYS = {"max_games", "rows_per_game", "boots", "sets", "seed"}
 MEASURE_KEYS = {"treatment_point", "policy", "covariates", "metrics", "effects", "draws", "seed", "by_point"}
 DYNAMICS_KEYS = {"candidate", "reference", "draws", "seed"}
-RULE_KEYS = {"scenario", "players", "cities_knights", "target_vp", "domestic_trade", "turn_rule", "max_steps"}
+RULE_KEYS = {"scenario", "players", "cities_knights", "target_vp", "domestic_trade", "turn_rule", "max_steps",
+             "isolated_dice_rng"}
 BOARD_KEYS = {"mode", "count", "seed"}
 RECORD_KEYS = {"replays", "decision_timing"}
+SEATINGS = ("all_rotations", "fixed", "cyclic_windows", "balanced_subsets")
+POOL_SEATINGS = ("cyclic_windows", "balanced_subsets")  # a pool of policies larger than the table
 PRIMARY_METRICS = ("win_rate_excess", "win_rate", "mean_vp")
 # Live measurements: reported, never compared (worker count, load and order change them).
 TIMING_FIELDS = ("seconds", "stats_seconds", "timing")
@@ -123,7 +127,7 @@ def validate(spec: Any) -> list[str]:
         if not _is_int(players) or players not in counts:
             errors.append(f"rules.players must be one of {', '.join(map(str, counts))} for this scenario")
             players = None
-        for key in ("cities_knights", "domestic_trade"):
+        for key in ("cities_knights", "domestic_trade", "isolated_dice_rng"):
             if key in rules and type(rules[key]) is not bool:
                 errors.append(f"rules.{key} must be true or false")
         target = rules.get("target_vp")
@@ -156,18 +160,37 @@ def validate(spec: Any) -> list[str]:
     if not isinstance(lineup, list) or not lineup or not all(isinstance(n, str) and n for n in lineup):
         errors.append("lineup must be a list of policy names, one per seat")
     else:
-        if players is not None and len(lineup) != players:
+        if spec.get("seating") in POOL_SEATINGS:
+            # cyclic_windows: a pool of N >= players distinct policies; game r seats pool[(r + k) % N] in seat k.
+            # balanced_subsets: board b plays one players-subset of the pool in all its seat rotations, the
+            # subsets and their cyclic orders cycling over boards (balanced_table).
+            name = spec["seating"]
+            if players is not None and len(lineup) < players:
+                errors.append(f"{name} needs at least {players} policies in the lineup pool")
+            if len(set(lineup)) != len(lineup):
+                errors.append(f"{name} needs distinct policies in the lineup pool")
+            offsets = spec.get("window_offsets")
+            if "window_offsets" in spec and not (
+                    isinstance(offsets, list) and all(_is_int(o) and 0 <= o < len(lineup) for o in offsets)
+                    and len(set(offsets)) == len(offsets) == players and offsets[0] == 0):
+                errors.append(f"window_offsets must be {players} distinct integers in [0, {len(lineup)}), "
+                              "starting with 0")
+        elif players is not None and len(lineup) != players:
             errors.append(f"lineup has {len(lineup)} policies for {players} players (one per seat)")
         for policy in sorted(set(lineup)):
             try:
                 headless.resolve_policy(policy)
             except ValueError as error:
                 errors.append(str(error))
-    if spec.get("seating", "all_rotations") not in ("all_rotations", "fixed"):
-        errors.append("seating must be all_rotations or fixed")
+    if spec.get("seating", "all_rotations") not in SEATINGS:
+        errors.append("seating must be all_rotations, fixed, cyclic_windows or balanced_subsets")
+    if "window_offsets" in spec and spec.get("seating") != "cyclic_windows":
+        errors.append("window_offsets needs seating cyclic_windows")
     if spec.get("backend", "python") not in ("python", "rust"):
         errors.append("backend must be python or rust")
     elif spec.get("backend") == "rust":
+        if isinstance(rules, dict) and rules.get("isolated_dice_rng"):
+            errors.append("rules.isolated_dice_rng needs backend python")
         if scenario in NATIVE_UNSUPPORTED_SCENARIOS:
             errors.append(f"backend rust does not implement {scenario}; use backend python")
         try:
@@ -567,12 +590,16 @@ def resolve(spec: dict[str, Any]) -> dict[str, Any]:
         "rules": {"scenario": scenario, "players": players, "cities_knights": cities_knights,
                   "target_vp": rules.get("target_vp") or standard,
                   "domestic_trade": rules.get("domestic_trade", True),
-                  "turn_rule": rules.get("turn_rule", "paired"), "max_steps": rules.get("max_steps", 5000)},
+                  "turn_rule": rules.get("turn_rule", "paired"), "max_steps": rules.get("max_steps", 5000),
+                  # common random numbers (dice on their own stream); written only when on, so every other
+                  # spec's identity is unchanged
+                  **({"isolated_dice_rng": True} if rules.get("isolated_dice_rng") else {})},
         "boards": {"mode": mode, "count": boards["count"], "seed": boards["seed"],
                    "algorithm": board_algorithm(scenario) if mode == "random" else None},
         "dice_per_board": spec.get("dice_per_board", 1),
         "lineup": list(spec["lineup"]),
         "seating": spec.get("seating", "all_rotations"),
+        **({"window_offsets": list(spec["window_offsets"])} if "window_offsets" in spec else {}),
         "backend": backend,
         "record": {"replays": record.get("replays", True), "decision_timing": record.get("decision_timing", True)},
         "artifacts": artifacts,
@@ -622,11 +649,15 @@ def expand(resolved: dict[str, Any]) -> list[dict[str, Any]]:
     """Tasks in canonical order. A task's seeds depend only on the spec, never on workers or order."""
     lineup = resolved["lineup"]
     rotations, seen = [], set()
-    for rotation in range(len(lineup) if resolved["seating"] == "all_rotations" else 1):
-        seating = tuple(headless.seat_assignment(lineup, rotation))
+    if resolved["seating"] == "balanced_subsets":  # distinct pool: every rotation of a board's table is a game
+        rotations = list(range(resolved["rules"]["players"]))
+    for rotation in range(len(lineup) if resolved["seating"] in ("all_rotations", "cyclic_windows") else 0):
+        seating = tuple(seats_for(resolved, rotation))
         if seating not in seen:  # all-same lineups: rotations would be identical games
             seen.add(seating)
             rotations.append(rotation)
+    if resolved["seating"] == "fixed":
+        rotations = [0]
     base, random_boards = resolved["boards"]["seed"], resolved["boards"]["mode"] == "random"
     board_seeds, game_seeds = set(), set()
     tasks = []
@@ -637,20 +668,57 @@ def expand(resolved: dict[str, Any]) -> list[dict[str, Any]]:
             for rotation in rotations:
                 tasks.append({"task_id": f"b{board}-d{dice}-r{rotation}", "board_index": board, "dice_index": dice,
                               "rotation": rotation, "seed": seed, "board_seed": board_seed,
-                              "seats": headless.seat_assignment(lineup, rotation)})
+                              "seats": seats_for(resolved, rotation, board)})
     return tasks
+
+
+def balanced_table(pool_size: int, players: int, board_index: int) -> list[int]:
+    """Pool indices seated at board ``board_index`` under ``balanced_subsets``, in seat order for rotation 0.
+
+    Boards cycle through all C(pool_size, players) subsets (lexicographic); the c-th pass over the subsets
+    uses the c-th cyclic order of each subset (its first member fixed, the rest permuted:
+    (players - 1)! orders). A board plays its table in all ``players`` cyclic rotations, so within a board
+    every member sits in every seat once. Over any multiple of C(pool_size, players) boards every pool member
+    sits in every seat equally often against every opponent subset; over C(pool_size, players) *
+    (players - 1)! boards also against every cyclic arrangement of those opponents.
+    """
+    subsets = list(itertools.combinations(range(pool_size), players))
+    orders = list(itertools.permutations(range(1, players)))
+    subset = subsets[board_index % len(subsets)]
+    order = orders[(board_index // len(subsets)) % len(orders)]
+    return [subset[0]] + [subset[i] for i in order]
+
+
+def seats_for(resolved: dict[str, Any], rotation: int, board_index: int = 0) -> list[str]:
+    """The policy in each seat of a task. ``cyclic_windows``: seat k gets pool[(rotation + offset_k) % N] (offsets
+    ``window_offsets``, default 0..players-1), so over the N rotations of a board every pool policy sits in every
+    seat exactly once; otherwise headless's cyclic shift."""
+    lineup = resolved["lineup"]
+    if resolved["seating"] == "balanced_subsets":
+        players = resolved["rules"]["players"]
+        table = balanced_table(len(lineup), players, board_index)
+        return [lineup[table[(rotation + k) % players]] for k in range(players)]
+    if resolved["seating"] == "cyclic_windows":
+        offsets = resolved.get("window_offsets") or range(resolved["rules"]["players"])
+        return [lineup[(rotation + offset) % len(lineup)] for offset in offsets]
+    return headless.seat_assignment(lineup, rotation)
 
 
 def run_task(task: dict[str, Any], resolved: dict[str, Any]) -> dict[str, Any]:
     """Play one task (worker entry point): the headless row plus the task's coordinates."""
     rules = resolved["rules"]
-    row = headless.play_game(task["seed"], resolved["lineup"], rotation=task["rotation"], scenario=rules["scenario"],
+    windows = resolved["seating"] in POOL_SEATINGS  # the task's seats are played as given, rotation 0
+    row = headless.play_game(task["seed"], task["seats"] if windows else resolved["lineup"],
+                             rotation=0 if windows else task["rotation"], scenario=rules["scenario"],
                              players=rules["players"], cities_knights=rules["cities_knights"],
                              target_score=rules["target_vp"], domestic_trade=rules["domestic_trade"],
                              max_steps=rules["max_steps"], turn_rule=rules["turn_rule"], backend=resolved["backend"],
                              board_seed=task["board_seed"], keep_replay=True,
-                             timing=resolved["record"]["decision_timing"])
+                             timing=resolved["record"]["decision_timing"],
+                             **({"isolated_dice_rng": True} if rules.get("isolated_dice_rng") else {}))
     row.setdefault("board_seed", None)
+    if windows:
+        row["rotation"] = task["rotation"]
     hashes = resolved["code"]["policies"]
     return {"task_id": task["task_id"], "board_index": task["board_index"], "dice_index": task["dice_index"],
             "policy_hashes": [hashes[name]["policy_hash"] for name in row["seats"]], **row}
@@ -1033,7 +1101,8 @@ def row_problems(row: dict[str, Any], tasks: list[dict[str, Any]] | dict[str, di
                   "cities_knights": rules["cities_knights"], "target_score": rules["target_vp"],
                   "domestic_trade": rules["domestic_trade"],
                   "turn_rule": rules["turn_rule"] if rules["players"] >= 5 else None,
-                  "engine": "rust-catan-v1" if resolved["backend"] == "rust" else None}
+                  "engine": "rust-catan-v1" if resolved["backend"] == "rust" else None,
+                  "isolated_dice_rng": True if rules.get("isolated_dice_rng") else None}
         actual = {**replay, "domestic_trade": replay.get("domestic_trade", True)}
         problems += [f"{task_id}: replay {key} {actual.get(key)!r}, expected {value!r}"
                      for key, value in config.items() if actual.get(key) != value]

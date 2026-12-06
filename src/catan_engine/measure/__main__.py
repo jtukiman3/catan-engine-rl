@@ -1,4 +1,5 @@
-"""CLI: ``python -m catan_engine.measure estimate|power|maps`` (see the package docstring)."""
+"""CLI: ``python -m catan_engine.measure estimate|power|maps|decouple|setup-anatomy|setup-arena|proxy`` (see the package
+docstring)."""
 from __future__ import annotations
 
 import os
@@ -14,6 +15,11 @@ import time  # noqa: E402
 
 def _log(message: str) -> None:
     print(f"[{time.strftime('%H:%M:%S')}] {message}", file=sys.stderr, flush=True)
+
+
+def _default_cache() -> Path:
+    from ..compression.extract import cache_dir
+    return cache_dir()
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -63,12 +69,74 @@ def main(argv: list[str] | None = None) -> int:
     m.add_argument("--axes", type=int, default=5)
     m.add_argument("--boots", type=int, default=300)
     common(m)
+    dc = commands.add_parser("decouple", help="policy / seat / board decomposition: conditional logit, Elo, "
+                                              "debiased variance shares, Legendre seat bias, KHB mediation")
+    dc.add_argument("runs", type=Path, nargs="+")
+    dc.add_argument("--factor-map", help="JSON {policy: [S, P]} (file or inline) or policy=S/P,...; default: "
+                                         "setup_play_factorial cell names")
+    dc.add_argument("--luck", action="store_true", help="luck-adjusted pseudo-outcomes (replays every game)")
+    dc.add_argument("--draws", type=int, default=2000)
+    dc.add_argument("--khb-draws", type=int, default=300)
+    dc.add_argument("--contrast", nargs="*", help="cross-run contrasts as A-B run indices (default: every pair "
+                                                  "of runs sharing board seeds)")
+    common(dc)
+    sa = commands.add_parser("setup-anatomy", help="polar opening decomposition: block Shapley (OOF), bottleneck, "
+                                                   "profiles + blockwise KHB, dot equivalents")
+    sa.add_argument("runs", type=Path, nargs="+", help="run directories and/or per-seat CSVs (ip-*-rows.csv)")
+    sa.add_argument("--factor-map", help="as decouple: JSON {policy: [S, P]} or policy=S/P,...")
+    sa.add_argument("--draws", type=int, default=200, help="board-bootstrap draws for KHB and dot equivalents")
+    common(sa)
+    ar = commands.add_parser("setup-arena", help="setup-only draft arena: play only the setup phase on many boards and "
+                                                 "score the openings with the offline win models")
+    ar.add_argument("policies", nargs="+", help="module:factory per seat (or a pool with balanced_subsets)")
+    ar.add_argument("--ck", action="store_true", help="Cities & Knights (default Base)")
+    ar.add_argument("--boards", type=int, default=500)
+    ar.add_argument("--board-seed", type=int, default=2026120599, help="boards.seed (same derivation as experiments)")
+    ar.add_argument("--seating", default="rotate", choices=("rotate", "all_rotations", "balanced_subsets"))
+    ar.add_argument("--players", type=int)
+    ar.add_argument("--models", nargs="+", help="weights names (default base-builder(-v2) / ck-builder(-v2))")
+    ar.add_argument("--out", type=Path)
+    ar.add_argument("--workers", type=int, default=4)
+    px = commands.add_parser("proxy", help="early-milestone proxies: how much of the final win is predictable at "
+                                           "Round 8/10 (Base) or after Attack #1 / Round 6 / 10 (C&K)")
+    px.add_argument("runs", type=Path, nargs="+")
+    px.add_argument("--out", type=Path, required=True)
+    px.add_argument("--draws", type=int, default=1000)
     args = parser.parse_args(argv)
+    if args.command == "setup-arena":
+        from .setup_arena import report, setup_arena
+        r = setup_arena(args.policies, ck=args.ck, players=args.players, boards=args.boards, seed=args.board_seed,
+                        seating=args.seating, workers=args.workers, models=args.models, out=args.out, log=_log)
+        print(report(r))
+        return 0
+    if args.command == "proxy":
+        from .proxy import proxy_check, report as proxy_report
+        r = proxy_check(args.runs, out=args.out, draws=args.draws, log=_log)
+        print(proxy_report(r))
+        return 0
     if args.workers is not None and args.workers < 1:
         parser.error("--workers must be positive")
     cache = False if args.no_cache else args.cache
     shared = dict(cache=cache, workers=args.workers, seed=args.seed)
     try:
+        if args.command == "setup-anatomy":
+            from .setup_anatomy import SEED as ANATOMY_SEED, setup_anatomy
+            target = args.out or (args.runs[0] if args.runs[0].is_dir() else args.runs[0].parent)
+            setup_anatomy(args.runs, out=target, factor_map=args.factor_map, draws=args.draws,
+                          seed=ANATOMY_SEED if args.seed is None else args.seed, log=_log)
+            print(f"wrote {target}/SETUP_ANATOMY.md", file=sys.stderr)
+            return 0
+        if args.command == "decouple":
+            from .decouple import SEED, decouple
+            pairs = None
+            if args.contrast is not None:
+                pairs = [tuple(int(x) for x in c.split("-")) for c in args.contrast]
+            decouple(args.runs, out=args.out, factor_map=args.factor_map, luck=args.luck, draws=args.draws,
+                     khb_draws=args.khb_draws, seed=SEED if args.seed is None else args.seed, contrasts=pairs,
+                     cache=None if args.no_cache else (args.cache or _default_cache()),
+                     workers=min(args.workers or 4, 4), log=_log)
+            print(f"wrote {args.out or args.runs[0]}", file=sys.stderr)
+            return 0
         if args.command == "estimate":
             if args.policy_b and not args.paired:
                 parser.error("--policy-b needs --paired")

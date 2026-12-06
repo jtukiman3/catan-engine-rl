@@ -5,6 +5,13 @@
                        [--paired RUN_B --policy-b Q] [--out DIR]
     PYTHONPATH=src python -m catan_engine.measure power RUN --treatment-point P --effect 0.02 [0.03 ...]
     PYTHONPATH=src python -m catan_engine.measure maps RUN [RUN ...] [--policy P] [--axes K]
+    PYTHONPATH=src python -m catan_engine.measure decouple RUN [RUN ...] [--factor-map SPEC] [--luck]
+                       [--draws 2000] [--out DIR]   (see ``decouple``: policy / seat / board decomposition)
+    PYTHONPATH=src python -m catan_engine.measure setup-anatomy RUN_OR_CSV [...] [--factor-map SPEC] [--out DIR]
+                       (see ``setup_anatomy``: polar opening blocks, OOF Shapley, bottleneck, KHB, dot equivalents)
+
+``--covariates`` may add ONE zero-mean martingale family, legal at every point: ``luck`` or ``state_luck``
+(``:pls`` default, ``:ridge``), see ``martingale``; ``mlmc`` is the early-truncation estimator.
 
 ``estimate`` reports, per policy, the naive and the covariate-adjusted win-rate excess (and mean final
 VP with ``--metric vp``), both with board-bootstrap CIs, the variance-reduction factor and the
@@ -112,3 +119,9 @@ def maps(directories: list[str | Path], *, out: str | Path | None = None, **kwar
     result = run_maps(directories, **kwargs)
     report.write(Path(out) if out else Path(directories[0]), "MAPS", result, report.maps_lines(result))
     return report.jsonable(result)
+
+
+def decouple_runs(directories, **kwargs) -> dict[str, Any]:
+    """Policy / seat / board decomposition of one or more runs (``measure.decouple.decouple``)."""
+    from .decouple import decouple as run_decouple
+    return run_decouple(directories, **kwargs)

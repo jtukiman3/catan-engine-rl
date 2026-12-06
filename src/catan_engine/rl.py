@@ -85,7 +85,7 @@ class SeafarersEnv:
     def __init__(self, scenario: str = "new-shores", players: int = 3,
                  max_steps: int = 5000, *, cities_knights: bool = False,
                  target_score: int | None = None, domestic_trade: bool = True, fast: bool = False,
-                 turn_rule: str = "paired", board_seed: int | None = None):
+                 turn_rule: str = "paired", board_seed: int | None = None, isolated_dice_rng: bool = False):
         if type(max_steps) is not int or max_steps < 1:
             raise ValueError("max_steps must be a positive integer")
         if target_score is not None and (type(target_score) is not int or not 5 <= target_score <= 30):
@@ -97,6 +97,9 @@ class SeafarersEnv:
         self.turn_rule = turn_rule
         self.target_score, self.domestic_trade, self.fast = target_score, domestic_trade, fast
         self.board_seed = board_seed
+        if type(isolated_dice_rng) is not bool:
+            raise ValueError("isolated_dice_rng must be a boolean")
+        self.isolated_dice_rng = isolated_dice_rng
         self.reset(seed=0)
 
     def reset(self, *, seed: int) -> dict[str, Any]:
@@ -104,7 +107,8 @@ class SeafarersEnv:
             raise ValueError("an integer seed is required for replay")
         self.game = SeafarersGame(self.scenario, self.players, seed=seed, cities_knights=self.cities_knights,
                                   turn_rule=self.turn_rule, domestic_trade=self.domestic_trade,
-                                  board_seed=self.board_seed)
+                                  board_seed=self.board_seed,
+                                  **({"isolated_dice_rng": True} if self.isolated_dice_rng else {}))
         if self.target_score is not None:
             self.game.target_score = self.target_score  # as the server does after construction
         for player in self.game.players:
@@ -245,6 +249,8 @@ class SeafarersEnv:
             record["board_seed"], record["board_algorithm"] = self.board_seed, board_algorithm(self.scenario)
         if self.players >= 5:
             record["turn_rule"] = self.turn_rule
+        if getattr(self, "isolated_dice_rng", False):
+            record["isolated_dice_rng"] = True
         if self.failed is None:
             record["fingerprint"] = self.fingerprint()
         else:
@@ -265,7 +271,7 @@ class SeafarersEnv:
                   target_score=record.get("target_score"),
                   turn_rule=record.get("turn_rule", "paired"),
                   domestic_trade=record.get("domestic_trade", True), fast=fast,
-                  board_seed=record.get("board_seed"))
+                  board_seed=record.get("board_seed"), isolated_dice_rng=bool(record.get("isolated_dice_rng")))
         env.reset(seed=record["seed"])
         for decision in record["decisions"]:
             env.step(decision["player"], decision["action"])

@@ -1,0 +1,32 @@
+{
+  "name": "ck-setup-v2-3p-2026-12-05",
+  "question": "Study D2 (docs/benchmarks/ck-setup-v2-and-anatomy-2026-12-05.md (pre-registered on branch ck-setup-and-anatomy before running)): the D1 2x2 setup factorial at 3 players. balanced_subsets: C(4,3) x 2 cyclic orders = 8 tables; 320 boards x 3 rotations = 960 games (40 passes). Primary as D1. Analysis: python -m catan_engine.measure decouple RUN --luck --factor-map (S = weights v1/v2, L = myopic/snake) with board-cluster bootstrap 2000 draws; measure setup-anatomy RUN; experiments dynamics; Attack #1 + Settlement/City swap diagnostics (scripts/ck_setup_v2_diagnostics.py).",
+  "primary_metric": "win_rate_excess",
+  "rules": {
+    "scenario": "base",
+    "players": 3,
+    "cities_knights": true,
+    "target_vp": 13,
+    "domestic_trade": true,
+    "turn_rule": "paired",
+    "max_steps": 8000
+  },
+  "boards": {
+    "mode": "random",
+    "count": 320,
+    "seed": 2026120502
+  },
+  "lineup": [
+    "catan_engine.builder_models:ck_room_builder_full",
+    "catan_engine.initial_placement_snake:ck_v1_snake",
+    "catan_engine.initial_placement_snake:ck_v2_myopic",
+    "catan_engine.initial_placement_snake:ck_v2_snake"
+  ],
+  "seating": "balanced_subsets",
+  "backend": "python",
+  "workers": 4,
+  "record": {
+    "replays": true,
+    "decision_timing": true
+  }
+}

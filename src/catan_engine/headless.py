@@ -58,8 +58,11 @@ VERTEX_KEYS = ("vertex", "from_vertex", "to_vertex", "knight_vertex")
 def make_env(scenario: str = "base", players: int = 3, *, cities_knights: bool = False,
              target_score: int | None = None, domestic_trade: bool = True, max_steps: int = 5000,
              fast: bool = True, turn_rule: str = "paired", backend: str = "python",
-             board_seed: int | None = None) -> SeafarersEnv:
+             board_seed: int | None = None, isolated_dice_rng: bool = False) -> SeafarersEnv:
     """Fast (in-place) env by default: identical results, no rollback on engine errors.
+
+    ``isolated_dice_rng`` (Python backend only; experiments) draws the dice and the C&K event die from their own
+    stream so the k-th roll is the same whatever the policies did: common random numbers across arms and seats.
 
     ``board_seed`` (base and the Seafarers maps, not Greater Catan) plays on that seeded random board, on either backend.
     """
@@ -68,13 +71,16 @@ def make_env(scenario: str = "base", players: int = 3, *, cities_knights: bool =
     if backend not in ("python", "rust"):
         raise ValueError("backend must be python or rust")
     if backend == "rust":
+        if isolated_dice_rng:
+            raise ValueError("isolated_dice_rng is available on the python backend only")
         from .rust_backend import RustSeafarersEnv
         env_class = RustSeafarersEnv
     else:
         env_class = SeafarersEnv
+    extra = {"isolated_dice_rng": True} if isolated_dice_rng else {}
     return env_class(scenario, players, max_steps, cities_knights=cities_knights,
                      target_score=target_score, domestic_trade=domestic_trade, fast=fast,
-                     turn_rule=turn_rule, board_seed=board_seed)
+                     turn_rule=turn_rule, board_seed=board_seed, **extra)
 
 
 def resolve_policy(name: str, *, jev_max_requests: int = 100,
@@ -113,7 +119,8 @@ def play_game(seed: int, policies: list[str], *, rotation: int = 0, scenario: st
               domestic_trade: bool = True, max_steps: int = 5000, fast: bool = True,
               jev_max_requests: int = 100, jev_state_format: str = "structured",
               keep_replay: bool = False, turn_rule: str = "paired", backend: str = "python",
-              stats: bool = True, board_seed: int | None = None, timing: bool = False) -> dict[str, Any]:
+              stats: bool = True, board_seed: int | None = None, timing: bool = False,
+              isolated_dice_rng: bool = False) -> dict[str, Any]:
     """Play one game; any failure, including setup, becomes an ``error`` row.
 
     Randomness depends only on the seed and seat, never on worker or order
@@ -136,7 +143,7 @@ def play_game(seed: int, policies: list[str], *, rotation: int = 0, scenario: st
     try:
         env = make_env(scenario, len(seats), cities_knights=cities_knights, target_score=target_score,
                        domestic_trade=domestic_trade, max_steps=max_steps, fast=fast, turn_rule=turn_rule,
-                       backend=backend, board_seed=board_seed)
+                       backend=backend, board_seed=board_seed, isolated_dice_rng=isolated_dice_rng)
         observation = env.reset(seed=seed)
         ready = True
         agents = [resolve_policy(name, jev_max_requests=jev_max_requests, jev_state_format=jev_state_format)(
@@ -176,6 +183,8 @@ def play_game(seed: int, policies: list[str], *, rotation: int = 0, scenario: st
         row["engine"] = "rust-catan-v1"
     if board_seed is not None:
         row["board_seed"] = board_seed
+    if isolated_dice_rng:
+        row["isolated_dice_rng"] = True
     reports = [getattr(agent, "game_report", None) for agent in agents]
     if any(report is not None for report in reports):
         row["policy_reports"] = [report() if report is not None else None for report in reports]

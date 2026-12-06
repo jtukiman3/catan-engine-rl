@@ -1,0 +1,31 @@
+{
+  "name": "setup-trade-ck3p-alltrade",
+  "question": "Study E4b (docs/benchmarks/setup-v2-and-ck-trading-2026-12-05.md (pre-registered on branch setup-and-trade before running)): C&K 3p all-trading table: ck_v1_myopic__trade, ck_v1_snake__trade, ck_v2_snake__trade, balanced_subsets 200 boards x 3 = 600 games. Primary as E4a (vs the no-trade D2 baseline).",
+  "primary_metric": "win_rate_excess",
+  "rules": {
+    "scenario": "base",
+    "players": 3,
+    "cities_knights": true,
+    "target_vp": 13,
+    "domestic_trade": true,
+    "turn_rule": "paired",
+    "max_steps": 8000
+  },
+  "boards": {
+    "mode": "random",
+    "count": 200,
+    "seed": 2026120525
+  },
+  "lineup": [
+    "catan_engine.ck_trader:ck_v1_myopic__trade",
+    "catan_engine.ck_trader:ck_v1_snake__trade",
+    "catan_engine.ck_trader:ck_v2_snake__trade"
+  ],
+  "seating": "balanced_subsets",
+  "backend": "python",
+  "workers": 4,
+  "record": {
+    "replays": true,
+    "decision_timing": true
+  }
+}
