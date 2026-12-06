@@ -58,7 +58,7 @@ def test_builder_unavailable_for_unsupported_rules(scenario, players, expansions
 
 def test_builder_selection_without_api_key_and_reopen_seats():
     room, host = RoomApplication(jev_available=False).create({'scenario_id': 'base', 'player_count': 3})
-    assert room.view(host)['bot_policies'] == ['local', 'builder', 'builder-tuned', 'builder-classic'] + (['mcts'] if room.mcts_available else [])
+    assert room.view(host)['bot_policies'] == ['local', 'builder', 'builder-v2', 'builder-v2-trader', 'builder-tuned', 'builder-classic'] + (['mcts'] if room.mcts_available else [])
     room.fill_bots(host, room.revision, policy='builder')
     assert room.seats[1]['name'] == 'Builder 2'
     room._builder_policies[1] = BuildPolicy(5)
