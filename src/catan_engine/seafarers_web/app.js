@@ -1428,8 +1428,9 @@ function updateMerchantMarker(){
 }
 function updateInventorSelection(){
   let layer=$("inventorSelection");if(!layer){layer=document.createElement("div");layer.id="inventorSelection";$("boardViewport").append(layer)}
-  const ids=selectedProgressCard==="INVENTOR"?[selectedInventorHex,selectedInventorSecond].filter(Boolean):[];
-  layer.innerHTML=ids.map((id,index)=>{const h=view?.game?.layout?.hexes?.[id];if(!h)return "";const rect=$("boardViewport").getBoundingClientRect();let p;if(boardMode==="hd2d")p=CatanBoard3D.project({x:h.x,y:h.y,z:12},boardCamera(),rect);else{const m=$("board").getScreenCTM();if(!m)return "";p={x:m.a*h.x+m.c*h.y+m.e-rect.left,y:m.b*h.x+m.d*h.y+m.f-rect.top}}return `<span class="inventor-pin" style="left:${p.x}px;top:${p.y}px" aria-label="Selected tile ${index+1}: ${esc(actionLocation('hex',id))}"><b>${index+1}</b></span>`}).join("");
+  const ids=selectedProgressCard==="INVENTOR"?[selectedInventorHex,selectedInventorSecond].filter(Boolean):[],swap=view?.game?inventorSwap(view.game):null,preview=inventorShowsPreview(swap);
+  const caption=index=>{if(!swap)return "";const was=index?swap.nb:swap.na,next=index?swap.na:swap.nb;return preview?`<i class="inventor-tag preview">Preview · was ${was}</i>`:`<i class="inventor-tag">Now ${was} · becomes ${next}</i>`};
+  layer.innerHTML=ids.map((id,index)=>{const h=view?.game?.layout?.hexes?.[id];if(!h)return "";const rect=$("boardViewport").getBoundingClientRect();let p;if(boardMode==="hd2d")p=CatanBoard3D.project({x:h.x,y:h.y,z:12},boardCamera(),rect);else{const m=$("board").getScreenCTM();if(!m)return "";p={x:m.a*h.x+m.c*h.y+m.e-rect.left,y:m.b*h.x+m.d*h.y+m.f-rect.top}}return `<span class="inventor-pin" style="left:${p.x}px;top:${p.y}px" aria-label="Selected tile ${index+1}: ${esc(actionLocation('hex',id))}"><b>${index+1}</b>${caption(index)}</span>`}).join("");
 }
 function updateBotFocus(){
   updateMapPreview();
@@ -1958,7 +1959,7 @@ function renderBoard(g){
   let {legalV,legalE,legalH}=boardTargets(g);
   if(boardMode==="hd2d"){try{ensureBoard3D();board3D.setGame(g,{legalV,legalE,legalH},colors,selectedSource);updateBoardViewport(g);return}catch(error){boardMode="2d";syncBoardMode();toast("HD-2D is unavailable; showing the 2D board.");console.warn(error)}}
   const swap=inventorSwap(g),inventorMode=selectedProgressCard==="INVENTOR"&&!view.test?.editing,dimHexes=!view.test?.editing&&legalH.size>0&&Object.entries(hexes).some(([id,h])=>(h.terrain||"sea").toLowerCase()!=="sea"&&!legalH.has(id));
-  if(swap)hexes={...hexes,[swap.a]:{...hexes[swap.a],number:swap.nb},[swap.b]:{...hexes[swap.b],number:swap.na}};
+  if(inventorShowsPreview(swap))hexes={...hexes,[swap.a]:{...hexes[swap.a],number:swap.nb},[swap.b]:{...hexes[swap.b],number:swap.na}};
   const normalLayout=CatanArt.boardLayout(g,colors);
   let parts=[`<defs><filter id="pieceShadow"><feDropShadow dx="0" dy="2" stdDeviation="1.5" flood-opacity=".38"/></filter><filter id="hexInset"><feDropShadow dx="0" dy="2" stdDeviation="1" flood-color="#174752" flood-opacity=".28"/></filter></defs>`];
   parts.push(CatanBoard3D.boardFrame(g.layout||l)?.svg||'');
@@ -2003,6 +2004,9 @@ function selectInventorTile(id,g){
   selectedInventorSecond=id;renderGame();
 }
 // Inventor: the two chosen tiles with their numbers swapped, for the on-board preview.
+// The 2D board shows the swap as a labelled PREVIEW; "Show original" flips back for this pair only.
+let inventorOriginalKey=null;
+function inventorShowsPreview(s){return !!s&&boardMode!=="hd2d"&&inventorOriginalKey!==`${s.a}|${s.b}`}
 function inventorSwap(g){
   if(selectedProgressCard!=="INVENTOR"||!selectedInventorHex||!selectedInventorSecond)return null;
   const hexes=g?.layout?.hexes||{},a=selectedInventorHex,b=selectedInventorSecond;
@@ -2028,12 +2032,14 @@ function renderInventorPanel(g){
     const changes=inventorPipChanges(g,s).sort((x,y)=>(y.player===g.you?.id)-(x.player===g.you?.id));
     body=`<div class="inventor-swap"><span><b>1</b>${esc(name(s.a))} ${token(s.na)}→${token(s.nb)}</span><span><b>2</b>${esc(name(s.b))} ${token(s.nb)}→${token(s.na)}</span></div>
       <p class="inventor-effect">${changes.length?changes.map(c=>`<span class="${c.n>0?"gain":"loss"}" style="--seat-color:${colors[c.player]}">${esc(who(c.player))} ${c.n>0?"+":"−"}${Math.abs(c.n)} pip${Math.abs(c.n)===1?"":"s"}</span>`).join(""):"No settlement or city touches these tiles."}</p>
-      <div class="inventor-actions"><button id="inventorReset">Pick again</button><button id="inventorConfirm" class="primary">Swap tokens</button></div>`;
+      <p class="inventor-mode">${inventorShowsPreview(s)?"Board shows the swap as a <strong>preview</strong>: nothing changes until you tap Swap tokens.":"Board shows the <strong>original</strong> numbers."}</p>
+      <div class="inventor-actions">${boardMode!=="hd2d"?`<button id="inventorToggle">${inventorShowsPreview(s)?"Show original":"Show swap"}</button>`:""}<button id="inventorReset">Pick again</button><button id="inventorConfirm" class="primary">Swap tokens</button></div>`;
   }else body=`<div class="inventor-row"><p class="inventor-step">${selectedInventorHex?`<b>1</b> ${token(hexes[selectedInventorHex].number)} ${esc(name(selectedInventorHex))} · now tap the tile to swap with`:"Tap two glowing numbers to swap them (2, 6, 8, 12 are locked)"}</p><button id="inventorCancel">Keep the card</button></div>`;
   panel.classList?.add("compact");
   panel.innerHTML=`<strong class="inventor-title">Inventor</strong>${s?`<div class="inventor-row inventor-review">${body}</div>`:body}`;
   const cancel=()=>{selectedType=null;selectedProgressCard=null;selectedInventorHex=null;selectedInventorSecond=null;renderGame()};
   $("inventorCancel")&&($("inventorCancel").onclick=cancel);
+  $("inventorToggle")&&($("inventorToggle").onclick=()=>{const k=`${s.a}|${s.b}`;inventorOriginalKey=inventorOriginalKey===k?null:k;renderGame()});
   $("inventorReset")&&($("inventorReset").onclick=()=>{selectedInventorHex=null;selectedInventorSecond=null;renderGame()});
   if($("inventorConfirm")){const expected={room,token,revision:view.revision,seat:view.seat};$("inventorConfirm").onclick=()=>{const a=inventorAction(view.game);if(!a||room!==expected.room||token!==expected.token||view.revision!==expected.revision||view.seat!==expected.seat){cancel();return toast("Game changed — choose the action again")}submit(a)}}
 }

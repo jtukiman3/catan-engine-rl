@@ -1195,3 +1195,9 @@ body:has(#gameHeader>.table-topline) #gameHeader .brand {white-space:nowrap}
 .choice-grid.knight-kinds>button strong {align-self:end}
 .choice-grid.knight-kinds>button small {grid-column:2;align-self:start;color:var(--muted,#5b6f72);font-weight:600}
 .choice-grid.knight-kinds>button:not(:has(small)) strong {grid-row:1/3;align-self:center}
+
+/* Inventor preview: say which numbers on the board are the proposed swap. */
+.inventor-tag {position:absolute;left:50%;top:calc(100% + 4px);transform:translateX(-50%);white-space:nowrap;padding:2px 8px;border-radius:99px;background:#173d4b;color:#fff7d5;font:800 .72rem/1.4 system-ui,sans-serif;font-style:normal;box-shadow:0 1px 3px #0006}
+.inventor-tag.preview {background:#e2a93b;color:#2c2212;letter-spacing:.02em}
+.inventor-pin:has(.inventor-tag.preview) {border-color:#ffd36b;box-shadow:0 0 0 3px #e2a93b,0 0 14px #ffd36b}
+.inventor-mode {margin:6px 0;font-size:.85rem}
