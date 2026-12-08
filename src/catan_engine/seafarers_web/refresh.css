@@ -1201,3 +1201,6 @@ body:has(#gameHeader>.table-topline) #gameHeader .brand {white-space:nowrap}
 .inventor-tag.preview {background:#e2a93b;color:#2c2212;letter-spacing:.02em}
 .inventor-pin:has(.inventor-tag.preview) {border-color:#ffd36b;box-shadow:0 0 0 3px #e2a93b,0 0 14px #ffd36b}
 .inventor-mode {margin:6px 0;font-size:.85rem}
+/* An improvement track you can afford right now: the hand badge is the shortcut to improve it. */
+.improvement-badge.can-improve {box-shadow:0 0 0 2px #ffd36b,0 0 10px #ffd36b88;position:relative}
+.improvement-badge.can-improve::after {content:"+";position:absolute;top:-6px;right:-6px;width:16px;height:16px;border-radius:50%;background:#e2a93b;color:#2c2212;font:900 12px/16px system-ui,sans-serif;text-align:center}
