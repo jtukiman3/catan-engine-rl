@@ -87,6 +87,8 @@ def _ck_states(out: _States) -> None:
         g = roll if card == "ALCHEMIST" else lab
         out.add(room, host, group, card.replace("_", " ").title(), deepcopy(g), 0,
                 open_={"progress": card})
+    out.add(room, host, group, "Merchant · choose the tile", deepcopy(lab), 0, open_={"select": "MERCHANT"})
+    out.add(room, host, group, "Bishop · choose the tile", deepcopy(lab), 0, open_={"select": "BISHOP"})
     out.add(room, host, group, "Hand with every card (pick any)", deepcopy(lab), 0,
             hint="Click a card in your hand at the bottom.")
 
@@ -125,6 +127,8 @@ def _ck_states(out: _States) -> None:
                     hint="You are playing as the rival whose knight was pushed off.")
     except StopIteration:
         pass
+
+    _barbarian_ship_states(out, room, host, lab, start)
 
     group = "Barbarians & events · real board"
     # Barbarians win: no active knights, so every city owner with the least strength loses one.
@@ -211,7 +215,10 @@ def _ck_states(out: _States) -> None:
                               and v in g2.scenario.island_by_vertex), None)
         if robber_vertex:
             knight = g2.board.knights.pop(mine); g2.board.knights[robber_vertex] = knight
-            out.add(room, host, group, "Knight next to the robber · chase it away", g2, 0)
+            out.add(room, host, group, "Knight next to the robber · chase it away", g2, 0,
+                    hint="Click the knight beside the robber: pick Chase away the robber, then a glowing tile.")
+            out.add(room, host, group, "Chase · choose where to send the robber", deepcopy(g2), 0,
+                    open_={"target": {"type": "chase_token", "source": robber_vertex}})
     out.add(room, host, group, "City improvements · pick a track", deepcopy(g), 0,
             open_={"improve": True})
     g3 = deepcopy(g)
@@ -219,6 +226,50 @@ def _ck_states(out: _States) -> None:
     _give(g3, 0, commodities={Commodity.CLOTH: 4})
     out.add(room, host, group, "Improvement level 4 · choose the metropolis city", g3, 0,
             open_={"improve": True})
+
+
+def _barbarian_ship_states(out: _States, room, host, lab, start) -> None:
+    """The barbarian ship on the sea frame: far, near and undefended, defended, attack resolving."""
+    group = "Barbarian ship · real board"
+
+    def strength(g):
+        return sum(b.kind in (BuildingKind.CITY, BuildingKind.METROPOLIS) for b in g.board.buildings.values())
+
+    def defense(g):
+        return sum(int(k.level) for k in g.board.knights.values() if k.active)
+
+    def defend(g):
+        for k in g.board.knights.values():
+            k.active = True
+        spots = (v for v in sorted(g.board.vertices) if g._can_build_knight(0, v))
+        while defense(g) < strength(g):
+            g.board.knights[next(spots)] = Knight(0, KnightLevel.MIGHTY, active=True)
+        return g
+
+    def undefend(g):
+        for k in g.board.knights.values():
+            k.active = False
+        return g
+
+    g = defend(deepcopy(lab)); g.barbarian_distance = g.barbarian_start_distance
+    out.add(room, host, group, "Far · 7 advances away", g, 0, hint="The ship starts at the south end of the west frame.")
+    g = undefend(deepcopy(lab)); g.barbarian_distance = 2
+    assert defense(g) < strength(g)
+    out.add(room, host, group, "Near · 2 away, undefended", g, 0, hint="Red badge, pulsing: too few active knights.")
+    g = defend(deepcopy(lab)); g.barbarian_distance = 4
+    out.add(room, host, group, "Defended · 4 away", g, 0)
+    # The ship lands with no active knights: city owners choose losses.
+    g = undefend(deepcopy(start))
+    settlement = next((v for v, b in g.board.buildings.items() if b.owner == 0 and b.kind is BuildingKind.SETTLEMENT), None)
+    if settlement:
+        g.board.buildings[settlement] = Building(0, BuildingKind.CITY)
+    g.barbarian_distance = 1
+    _roll(g, 5, "BARBARIAN")
+    if 0 in g.pending_city_losses:
+        g.pending_city_losses = [0] + [p for p in g.pending_city_losses if p != 0]
+        g.acting_players = [0]
+    assert g.pending_city_losses
+    out.add(room, host, group, "Attack resolving · choose a city to lose", g)
 
 
 def _base_states(out: _States) -> None:

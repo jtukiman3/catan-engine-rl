@@ -446,14 +446,6 @@
 .game-options label:has(input[type="number"]) {display:grid}
 .game-options small,.options-summary {display:block;font-size:.7rem;line-height:1.5;color:var(--muted,#536b68);margin:5px 0}
 .game-options label:has(input:disabled) {opacity:.6;cursor:default}
-.barbarian-approach {display:flex;align-items:center;gap:18px;max-width:1180px;margin:10px auto 0;padding:8px 12px;border:1px solid #759a99;border-radius:9px;background:#163942;color:#edf5eb}
-.barbarian-heading {flex:none;font-size:.76rem}.barbarian-heading strong,.barbarian-heading span {display:block}.barbarian-heading span {font-size:.65rem;margin-top:3px}
-.barbarian-route {display:flex;flex:1;align-items:center;justify-content:space-between;gap:4px;max-width:360px;background:linear-gradient(#88b6b1,#88b6b1) center/100% 2px no-repeat}
-.barbarian-stop {display:grid;place-items:center;width:25px;height:25px;flex:none;border-radius:50%;background:#24515a;color:#afc7c3;border:1px solid #789b98;font-size:1.2rem}
-.barbarian-stop.passed {border-color:#e2c886}.barbarian-stop.fleet-here {background:#f4dfa9;color:#203b3e;border-color:#f4dfa9;box-shadow:0 0 0 2px #e2c88640}
-.barbarian-strength {margin-left:auto;font-size:.73rem}.barbarian-strength small {display:block;font-size:.62rem;margin-top:3px}.barbarian-strength span {margin:0 4px}
-.barbarian-approach.near-attack {border-color:#e6a079;background:#513a34}.near-attack .barbarian-heading span {color:#ffe0b8;font-weight:700}
-@media(max-width:650px){.barbarian-approach {display:grid;grid-template-columns:1fr 1fr;gap:5px 8px;padding:7px 9px}.barbarian-heading strong {display:inline;margin-right:5px;font-size:.65rem}.barbarian-heading span {font-size:.58rem}.barbarian-route {grid-column:1/-1;grid-row:2;max-width:none}.barbarian-stop {width:20px;height:20px;font-size:1rem}.barbarian-strength {font-size:.61rem;text-align:right}.barbarian-strength small {font-size:.55rem}}
 #table #log {border:1px solid var(--line);border-radius:10px;background:var(--paper);padding:10px 12px;overflow-y:scroll;scrollbar-width:auto;scrollbar-gutter:stable;scrollbar-color:#829c91 #e5ebe2;box-shadow:inset 0 -5px 12px #17323a08;outline-offset:2px}
 #table #log:focus-visible {outline:2px solid var(--deep)}
 #log .log-turn:first-child {margin-top:0}#log .log-item:last-child {border-bottom:0}
@@ -856,7 +848,7 @@ button.pchip:focus-visible {outline:2px solid #e3a93a;outline-offset:1px}
      the board; the stage and canvas paint above it. */
   #table .board-stage {position:relative}
   #table .board-viewport::before {content:"";position:absolute;left:0;right:0;top:-100vh;bottom:-100vh}
-  #table :is(.players-panel,.hand-dock) :is(.player,.road-status,.bank-strip,.barbarian-approach,.paired-turn-status,.table-map,.turn-card,button,a,select,input,label,.resource,.held-card,.hand-heading,.hand-extras>*>b) {pointer-events:auto}
+  #table :is(.players-panel,.hand-dock) :is(.player,.road-status,.bank-strip,.paired-turn-status,.table-map,.turn-card,button,a,select,input,label,.resource,.held-card,.hand-heading,.hand-extras>*>b) {pointer-events:auto}
   /* Scrollers that can overflow keep their scrollbars usable; they hug their content. */
   #table :is(#players.extended-table,.hand-resources,#hand .resources,.hand-extras) {pointer-events:auto}
   #table :is(.table-map,.paired-turn-status,.turn-card,.hand-heading,.hand-extras>*>b),
@@ -1023,7 +1015,7 @@ button.pchip:focus-visible {outline:2px solid #e3a93a;outline-offset:1px}
 #hand:has(.progress-hand.compact) {height:142px}
 @media(min-width:901px){#table .hand-controls .turn-card {display:none}}
 
-/* Declutter pass 2: board controls live in one View menu; barbarians sit on the map. */
+/* Declutter pass 2: board controls live in one View menu; the barbarian ship sails on the sea frame. */
 #table .board-tools {display:flex;justify-content:flex-end;align-items:flex-start;gap:6px}
 #table .board-tools>* {pointer-events:auto}
 .view-menu {position:relative}
@@ -1039,22 +1031,10 @@ button.pchip:focus-visible {outline:2px solid #e3a93a;outline-offset:1px}
 #viewLegend .map-legend,#table #viewLegend .map-legend {position:static;display:flex;flex-wrap:wrap;gap:8px 12px;transform:none;max-width:none;width:auto;margin-top:4px;padding:8px 0 0;border:0;border-top:1px solid #ffffff26;border-radius:0;background:none;opacity:1;pointer-events:auto;font-size:.7rem}
 #viewLegend .map-legend[hidden] {display:none}
 [data-theme="light"] .view-menu>summary,[data-theme="light"] .view-menu-panel {background:#fffdf5f5;color:#17323a;border-color:#c8d9d2}
-#table .board-panel>.barbarian-approach {position:absolute;top:10px;left:14px;z-index:6;display:flex;align-items:center;gap:8px;width:auto;max-width:calc(100% - 220px);margin:0;padding:5px 10px;border-radius:10px;background:#163942e6;font-size:.7rem;pointer-events:auto}
-#table .board-panel>.barbarian-approach .barbarian-heading {font-size:.7rem}
-#table .board-panel>.barbarian-approach .barbarian-heading span {font-size:.6rem;margin-top:1px;opacity:.85}
-#table .board-panel>.barbarian-approach .barbarian-route {flex:0 1 150px;max-width:150px;gap:2px}
-#table .board-panel>.barbarian-approach .barbarian-stop {width:15px;height:15px;font-size:.62rem}
-#table .board-panel>.barbarian-approach .barbarian-strength {margin-left:0;font-size:.68rem;white-space:nowrap}
-#table .board-panel>.barbarian-approach .barbarian-strength small {display:none}
-#table .board-panel>.barbarian-approach.undefended .barbarian-strength {color:#ffc9a8;font-weight:700}
-#table .board-panel>.barbarian-approach.undefended {border-color:#d98f6b}
-/* Status line goes top-centre so the corners stay for barbarians (left) and View / Log (right). */
-#table .board-panel>.status {top:10px !important;left:50% !important;transform:translateX(-50%) !important;max-width:min(360px,calc(100% - 560px)) !important;text-align:center}
-#table .board-panel:has(.barbarian-approach[hidden])>.status {max-width:min(420px,calc(100% - 300px)) !important}
+/* Status line goes top-centre, clear of View / Log (right). */
+#table .board-panel>.status {top:10px !important;left:50% !important;transform:translateX(-50%) !important;max-width:min(420px,calc(100% - 300px)) !important;text-align:center}
 #table .inventor-panel {top:58px}
 @media(max-width:900px){
-  #table .board-panel>.barbarian-approach {top:6px;left:8px;max-width:calc(100% - 170px);padding:4px 7px}
-  #table .board-panel>.barbarian-approach .barbarian-route {display:none}
   #table .board-panel>.status {top:auto !important;bottom:8px;max-width:calc(100% - 24px) !important}
 }
 /* In a game the header keeps only the brand, theme and room badge. */
@@ -1063,17 +1043,155 @@ body:has(#table:not([hidden])) .theme-toggle {margin-left:auto}
 @media(max-width:900px){
   #table .board-tools {top:6px !important;overflow:visible !important;padding-bottom:0 !important;justify-content:flex-end !important}
   #table .board-panel {padding-top:52px !important}
-  #table .board-panel>.barbarian-approach {max-width:calc(100% - 200px)}
-  #table .board-panel>.barbarian-approach .barbarian-heading span {display:none}
   .view-menu>summary,#table .board-tools #toggleSidebar {min-height:36px;padding:6px 10px}
 }
-.barbarian-compact {display:none;font-weight:800;white-space:nowrap}
-@media(max-width:600px){
-  #table .board-panel>.barbarian-approach>:not(.barbarian-compact) {display:none}
-  #table .board-panel>.barbarian-approach .barbarian-compact {display:inline}
+/* Hex choices (Inventor, robber, Bishop…): outline eligible tiles above the terrain art. */
+#board .hex-choice {fill:none;stroke:#ffe26a;stroke-width:4;stroke-linejoin:round;filter:drop-shadow(0 0 4px rgba(255,214,80,.85))}
+#board .hex-choice.picked {stroke:#fff;stroke-width:5;stroke-dasharray:10 6}
+#board .inventor-dim {fill:#0b2229;opacity:.62}
+#board .number-token.choice .number {stroke:#ffd23f;stroke-width:3.5;filter:drop-shadow(0 0 5px rgba(255,210,63,.9))}
+#board .number-token.locked {opacity:.45}
+/* Inventor panel docks at the bottom of the board so it never covers tiles. */
+#table .inventor-panel {top:auto;bottom:10px;left:50%;transform:translateX(-50%);width:min(440px,calc(100% - 24px))}
+#table .inventor-panel.compact {padding:8px 10px 8px 14px;width:min(560px,calc(100% - 24px))}
+.inventor-panel.compact .inventor-title {display:block;font-size:.78rem;letter-spacing:.04em;text-transform:uppercase;opacity:.75}
+.inventor-row {display:flex;align-items:center;gap:12px}.inventor-row .inventor-step {flex:1;margin:0;font-size:.9rem}.inventor-row button {flex:none}
+.inventor-review {flex-wrap:wrap;row-gap:6px}.inventor-review .inventor-swap {gap:12px;font-size:.88rem}
+.inventor-review .inventor-effect {margin:0;flex:1 1 auto}.inventor-review .inventor-effect span {padding:2px 8px;font-size:.8rem}
+.inventor-actions {display:flex;gap:8px;margin-left:auto}
+/* Round 2: grouped tray menus (Build ▾, Knights ▾). */
+#table .action-tray[data-layout="stable"] {overflow:visible}
+.tray-menu-group {display:inline-flex;position:relative}
+#table .action-tray[data-layout="stable"] .tray-menu-toggle {flex-direction:row;gap:6px;padding:3px 10px 3px 12px}
+.tray-count {font-style:normal;display:inline-grid;place-items:center;min-width:18px;height:18px;padding:0 4px;border-radius:9px;background:var(--deep);color:#fff;font-size:.66rem;font-weight:800}
+.tray-caret {font-size:.7rem;opacity:.7}
+.tray-menu {position:absolute;bottom:calc(100% + 8px);left:0;z-index:40;display:flex;flex-direction:column;gap:4px;min-width:220px;padding:6px;border-radius:12px;background:var(--paper,#fffdf5);border:1px solid var(--line);box-shadow:0 12px 32px rgba(10,30,35,.35)}
+[data-theme="dark"] .tray-menu {background:#1b2d31}
+#table .action-tray .tray-menu .tray-menu-item {display:flex;flex-direction:column;align-items:stretch;height:auto;min-height:40px;padding:6px 10px;text-align:left;border-radius:8px;background:transparent;border:1px solid transparent}
+#table .action-tray .tray-menu .tray-menu-item:not(.unavailable):hover {background:rgba(229,187,115,.18);border-color:var(--gold)}
+#table .action-tray .tray-menu .tray-menu-item.unavailable {background:transparent;border:1px solid transparent;opacity:.6}
+.tray-menu-label {display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%}
+#table .action-tray .tray-menu .tray-menu-label>* {flex-direction:row}
+.tray-menu-item small {font-size:.68rem;font-weight:500;line-height:1.25;white-space:normal;margin-top:2px}
+/* Round 3: player cards show passive counts unboxed, on one row. */
+.player-chips {gap:2px 10px;margin-top:5px;flex-wrap:nowrap;overflow:hidden}
+.pchip:not(.award):not(button) {border-color:transparent;background:transparent;padding:1px 0}
+button.pchip:not(.award) {border-color:transparent;background:transparent;padding:1px 2px}
+.pchip svg {width:15px;height:15px}
+/* Round 6: last roll is a small pill under the board tools; the board keeps the space. */
+#table .roll-dice {display:flex;align-items:center;gap:7px;min-width:0;padding:4px 10px 4px 5px;border-radius:99px;top:58px;right:14px;bottom:auto}
+#table .roll-dice .roll-dice-label {display:none}
+#table .roll-dice .roll-dice-faces {gap:4px}
+#table .roll-dice .die {width:24px;height:24px;padding:3px;border-radius:6px;box-shadow:inset 0 -2px 0 #c9b98f,0 1px 3px #0005}
+#table .roll-dice .die.red {box-shadow:inset 0 -2px 0 #8e2f21,0 1px 3px #0005}
+#table .roll-dice .die .pip {width:4.5px;height:4.5px}
+#table .roll-dice .roll-dice-total {font-size:1.15rem}
+#table .roll-dice .roll-dice-event {font-size:.62rem;padding:1px 7px}
+#table .roll-dice.fresh {animation:rollPop .5s ease-out}
+@keyframes rollPop {0%{transform:scale(1.5)}100%{transform:scale(1)}}
+@media (prefers-reduced-motion:reduce){#table .roll-dice.fresh {animation:none}}
+#table .board-panel>.status.duplicate {display:none}
+/* Round 7: on wide screens the bank line lives in the header row. */
+#gameHeader>.table-topline {flex:1 1 auto;justify-content:center;margin:0 12px;max-width:none;min-width:0}
+body:has(#table[hidden]) #gameHeader>.table-topline {display:none}
+#gameHeader>.table-topline .bank-strip {pointer-events:auto}
+body:has(#table:not([hidden])) #gameHeader>.table-topline+.theme-toggle {margin-left:0}
+@media (max-width:900px){#table .action-tray[data-layout="stable"] {flex-wrap:wrap;row-gap:6px;max-height:none}}
+#gameHeader>.table-topline .table-map {color:var(--ink);text-shadow:none}
+[data-theme="dark"] #gameHeader>.table-topline .table-map {color:#e1ede4}
+/* Live play: news pop-ups are a slim line on the board, never over the player cards. */
+.event-notice {width:min(360px,calc(100% - 24px));padding:7px 32px 7px 9px;border-width:1px;border-radius:12px;box-shadow:0 6px 18px #17323a40}
+.notice-icon {flex:0 0 34px;font-size:1.4rem}.notice-icon svg {width:34px;height:28px}
+#eventNoticeContent {gap:9px}
+#eventNoticeContent strong {font-size:.84rem}#eventNoticeContent small {margin-top:1px;font-size:.7rem}
+#closeEventNotice {top:1px;right:2px;padding:4px 8px;font-size:1.1rem}
+@media(max-width:600px){.event-notice {padding:6px 30px 6px 8px}}
+/* Trade offers: one compact card docked at the bottom of the board, the only place to answer. */
+#table .trade-offer:not(.inventor-panel) {width:min(390px,calc(100% - 16px));padding:9px 12px 10px;bottom:10px;border-width:1px}
+.trade-offer .trade-partners {margin:0 0 7px;font-size:.8rem}
+.trade-offer .trade-partners strong {margin-right:4px;font-size:.86rem}
+.trade-offer .trade-terms {gap:6px}
+.trade-offer .trade-terms>div {display:flex;align-items:center;justify-content:space-between;gap:6px;padding:3px 8px}
+.trade-offer .trade-terms span {margin:0;font-size:.72rem}
+.trade-offer .trade-terms .trade-chip svg {width:22px;height:22px}
+.trade-offer .trade-responses {display:flex;flex-wrap:wrap;gap:5px;margin-top:7px}
+.trade-offer .trade-response {flex:1 1 150px;padding:3px 7px;gap:6px}
+.trade-offer .trade-response .victim-swatch {width:20px;height:20px;font-size:.7rem}
+.trade-offer .trade-response-who {flex-direction:row;flex-wrap:wrap;align-items:baseline;column-gap:6px;font-size:.78rem}
+.trade-offer .trade-response-who strong {font-size:.8rem}
+.trade-offer .trade-response-note {margin-top:6px;font-size:.72rem}
+.trade-offer .trade-response-actions {margin-top:8px;gap:6px}
+.trade-offer .trade-response-actions button {min-height:36px;padding:4px 14px}
+/* Header row never wraps: the road chip drops its caption (the tooltip keeps it) and long names truncate. */
+#gameHeader>.table-topline {flex-wrap:nowrap}
+#gameHeader>.table-topline .road-status .road-caption {display:none}
+#gameHeader>.table-topline .road-status {height:30px}
+#gameHeader>.table-topline .bank-strip {flex-wrap:nowrap;white-space:nowrap}
+#gameHeader>.table-topline .table-map {min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#gameHeader #roomBadge {white-space:nowrap}
+body:has(#gameHeader>.table-topline) #gameHeader .brand {white-space:nowrap}
+@media (max-width:1400px){body:has(#gameHeader>.table-topline) #gameHeader #brandExpansion {display:none}}
+@media (max-width:600px){body:has(#table:not([hidden])) #brandExpansion {display:none}}
+/* The trade card lists answers one per line: name · answer · pick button. */
+.trade-offer .trade-responses {display:grid;gap:4px}
+.trade-offer .trade-response {padding:3px 7px}
+.trade-offer .trade-response-who {flex-wrap:nowrap;white-space:nowrap;overflow:hidden}
+.trade-offer .trade-response-who .trade-counter-terms {white-space:normal}
+.trade-offer .trade-response button {min-height:30px;padding:2px 14px}
+#table[data-phase="trade_response"] .hand-controls .turn-card {display:none}
+/* Errors flash mid-screen, clear of the trade card and the action tray. */
+#toast {bottom:auto;top:40%}
+.trade-offer .trade-response-who:has(.trade-counter-terms) {flex-wrap:wrap;white-space:normal}
+/* Phone: the five tray slots share one row; dividers become plain gaps. */
+@media (max-width:600px){
+  #table .action-tray[data-layout="stable"] {gap:4px}
+  #table .action-tray[data-layout="stable"] .action-group {gap:4px}
+  #table .action-tray[data-layout="stable"] button {padding:4px 7px;font-size:.7rem;min-height:40px}
+  #table .action-tray[data-layout="stable"] .tray-menu-toggle {padding:3px 6px;gap:3px}
+  #table .action-tray[data-layout="stable"] .action-group+.action-group>button:first-child {margin-left:0}
+  #table .action-tray[data-layout="stable"] .action-group+.action-group>button:first-child::before {display:none}
 }
-/* Between the phone layout and wide screens, stack the status under the barbarian card instead of centring it beside. */
-@media(min-width:901px) and (max-width:1399px){
-  #table .board-panel:has(.barbarian-approach:not([hidden]))>.status {top:52px !important;left:14px !important;transform:none !important;max-width:min(300px,calc(50% - 40px)) !important;text-align:left}
-  #table .board-panel:has(.barbarian-approach:not([hidden])) .inventor-panel {top:100px}
-}
+/* A docked decision card (trade, Inventor) keeps the bottom: the bot caption moves to the top of the board. */
+.board-panel:has(#inventorPanel:not([hidden])) .bot-action-caption {bottom:auto;top:52px}
+/* While your trade card is up it already shows every answer: the caption would only repeat it. */
+.board-panel:has(#tradeOffer:not([hidden])) .bot-action-caption {display:none}
+/* Phone: when you have a button to press, the raw phase line above it only repeats it. */
+@media (max-width:600px){#table .hand-controls:has(.action-tray button) .turn-card {display:none}}
+/* C&K barbarians on the sea frame: faint marks for the stops still ahead, the ship, one 🛡/⚔ badge. */
+.barbarian-track-layer {position:absolute;inset:0;z-index:5;pointer-events:none;--ship-size:34px}
+.barbarian-track-layer[hidden] {display:none}
+.barbarian-mark {position:absolute;width:7px;height:7px;margin:-3.5px 0 0 -3.5px;border-radius:50%;background:#e8f3ef66;box-shadow:0 0 0 1px #0d2f3a80}
+.barbarian-mark.barbarian-landing {width:13px;height:13px;margin:-6.5px 0 0 -6.5px;background:#c4573fcc;box-shadow:0 0 0 2px #f4dfa9b0}
+#barbarianShip {position:absolute;display:flex;flex-direction:column;align-items:center;gap:0;min-height:0;width:auto;padding:0;transform:translate(-50%,calc(var(--ship-size) * -.5));border:0;border-radius:8px;background:transparent;box-shadow:none;color:#f2ecd8;line-height:1;cursor:help;pointer-events:auto}
+#barbarianShip:hover {background:transparent;box-shadow:none;transform:translate(-50%,calc(var(--ship-size) * -.5))}
+#barbarianShip:focus-visible {outline:2px solid #ffe68d;outline-offset:2px}
+.barbarian-hull {display:block;width:var(--ship-size);height:var(--ship-size);filter:drop-shadow(0 2px 2px #0b293a99);font-size:calc(var(--ship-size) * .7);text-align:center}
+.barbarian-hull img {display:block;width:100%;height:100%;image-rendering:pixelated}
+#barbarianShip.mirrored .barbarian-hull img {transform:scaleX(-1)}
+.barbarian-badge {display:inline-flex;align-items:center;gap:3px;margin-top:-2px;transform:translateX(var(--badge-shift,0px));padding:2px 6px;border:1px solid #88b6b1;border-radius:9px;background:#163942ee;font-size:.68rem;font-weight:800;white-space:nowrap;box-shadow:0 1px 3px #0b293a80}
+.barbarian-badge i {font-style:normal;opacity:.6}
+.barbarian-badge em {font-style:normal;color:#ffd7bf}
+#barbarianShip.undefended .barbarian-badge {border-color:#e6a079;background:#6b2f26ee;color:#ffe3d2}
+#barbarianShip.resolving .barbarian-badge {border-color:#ffb08c;background:#8a3324f2;color:#fff1e6}
+#barbarianShip.near-attack .barbarian-badge {animation:barbarian-pulse 1.6s ease-in-out infinite}
+@keyframes barbarian-pulse {0%,100% {box-shadow:0 1px 3px #0b293a80} 50% {box-shadow:0 0 0 4px #e6a07966,0 1px 3px #0b293a80}}
+@media(prefers-reduced-motion:reduce){#barbarianShip.near-attack .barbarian-badge {animation:none;box-shadow:0 0 0 3px #e6a07966}}
+@media(max-width:600px){.barbarian-badge {gap:1px;font-size:.58rem;padding:1px 4px}.barbarian-badge em {display:none}}
+/* Board targeting (chase the robber, move a knight, Merchant…): the hint names the target and offers Cancel. */
+#table .board-panel>.status.targeting {pointer-events:auto;white-space:normal;overflow:visible;text-overflow:clip;line-height:1.5}
+.status .status-cancel {margin-left:10px;padding:3px 11px;min-height:0;border-radius:999px;border:1px solid #9fb8b0;background:#fff;color:#17323a;font:700 .78rem/1.2 system-ui,sans-serif;cursor:pointer;vertical-align:middle;white-space:nowrap}
+.status .status-cancel:hover {background:#eef6f2}
+[data-theme="dark"] .status .status-cancel {background:#2c4249;color:var(--ink);border-color:#56706f}
+/* HD-2D hex choices: dim the other land tiles and outline each choice, as the 2D board does. */
+.hex-targets {position:absolute;inset:0;z-index:4;overflow:hidden;pointer-events:none}
+.hex-targets[hidden] {display:none}
+.hex-targets svg {width:100%;height:100%;overflow:visible}
+.hex-targets .hex-dim {fill:#0b2229;opacity:.5}
+.hex-targets .hex-target {fill:none;stroke:#ffe26a;stroke-width:4;stroke-linejoin:round;filter:drop-shadow(0 0 5px rgba(255,214,80,.9))}
+.hex-targets .hex-target.picked {stroke:#fff;stroke-width:5;stroke-dasharray:10 6}
+/* Knight menu: one short choice per kind of action; the cost sits under the name. */
+.choice-grid.knight-kinds>button {display:grid;grid-template-columns:auto 1fr;grid-template-rows:auto auto;column-gap:10px;align-content:center;text-align:left}
+.choice-grid.knight-kinds>button .choice-art {grid-row:1/3}
+.choice-grid.knight-kinds>button strong {align-self:end}
+.choice-grid.knight-kinds>button small {grid-column:2;align-self:start;color:var(--muted,#5b6f72);font-weight:600}
+.choice-grid.knight-kinds>button:not(:has(small)) strong {grid-row:1/3;align-self:center}

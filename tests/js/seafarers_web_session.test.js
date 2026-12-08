@@ -97,7 +97,7 @@ function actionHarness() {
     $: basicElement,
     document: {getElementById: basicElement, querySelectorAll: selector => inputs.get(selector) || []},
     view: {seats:[{name:"Host"},{name:'<img src=x onerror="bad()"> & Mate'}], game:{you:{ports:[]}}},
-    room:"TEST",token:"host-token",actionDialog:null,
+    room:"TEST",token:"host-token",actionDialog:null,trayMenu:null,
     selectedType: null,
     selectedSource: null,
     materialSymbols: {},
@@ -134,7 +134,7 @@ function developmentCardHarness() {
       {type:"play_development",card:"YEAR_OF_PLENTY",resources:["BRICK","LUMBER"]}],
   }};
   vm.runInContext(app.slice(app.indexOf("const developmentArt="),app.indexOf("const progressIcons="))+
-    app.slice(app.indexOf("function heldCard("),app.indexOf("function renderBarbarianApproach(")),c);
+    app.slice(app.indexOf("function heldCard("),app.indexOf("function barbarianInfo(")),c);
   return h;
 }
 
@@ -182,8 +182,9 @@ function developmentCardPlayUsesOnlyCurrentLegalActionsAndConfirms() {
   assert.equal(h.result().confirmed,g.legal_actions[4]);
   assert.equal(JSON.stringify(h.result().confirmed.resources),'["BRICK","LUMBER"]');
   h.reset();g.legal_actions=[{type:"play_development",card:"KNIGHT"}];
-  c.renderActions(g);h.elements.get("actionTray").buttons.find(b=>b.dataset.type==="play_development").onclick();
-  assert.equal(h.result().dialog.title,"Knight","the action tray opens help even when there is just one card");
+  c.renderActions(g);assert.ok(!h.elements.get("actionTray").buttons.some(b=>b.dataset.type==="play_development"),"cards are played from the hand, not the tray");
+  c.showDevelopmentCard("KNIGHT");
+  assert.equal(h.result().dialog.title,"Knight","the hand opens help even when there is just one card");
   assert.equal(h.result().submitted,null,"a single Knight must not be consumed by the generic action shortcut");
   c.chooseDevelopmentCards([{type:"play_development",card:"MONOPOLY",resource:"ORE"},{type:"play_development",card:"MONOPOLY",resource:"WOOL"},...g.legal_actions]);
   assert.equal((h.result().dialog.html.match(/data-inspect-development=/g)||[]).length,2,"the card picker groups resource variants under one card");
@@ -355,9 +356,14 @@ function regularTurnTrayKeepsFixedSlots() {
   const base = {phase:"action", current_player:0, you:{id:0, resources:{BRICK:1, LUMBER:1, WOOL:0, GRAIN:0, ORE:0}}, expansions:[],
     legal_actions:[{type:"build_route", edge:"e1"}, {type:"propose_trade"}, {type:"end_turn"}]};
   h.actions.renderActions(base);
-  const expected = "end_turn,build_route,build_settlement,build_city,buy_development,play_development,trade";
-  assert.equal(order(), expected, "base turn actions keep fixed slots");
+  assert.equal(order(), "end_turn,buy_development,trade", "closed menus show only the turn slot, single buttons and Trade");
+  assert.match(tray.html, /data-menu="build"[^>]*aria-expanded="false"/);
+  c.trayMenu = "build";
+  h.actions.renderActions(base);
+  const expected = "end_turn,build_route,build_settlement,build_city,buy_development,trade";
+  assert.equal(order(), expected, "an open menu lists its actions in fixed order");
   assert.match(tray.html, /data-type="buy_development" title="[^"]*Needs 1 Wool, 1 Grain, 1 Ore more\."/, "unavailable actions explain why");
+  assert.match(tray.html, /data-type="build_city"[^>]*>.*?<small>Needs 2 Grain, 3 Ore more\.<\/small>/, "menu items explain why inline");
   // Legality changes must not move or swap the buttons.
   h.actions.renderActions({...base, legal_actions:[{type:"buy_development"}, {type:"end_turn"}]});
   assert.equal(order(), expected, "the tray order does not depend on which actions are legal");
@@ -373,9 +379,14 @@ function regularTurnTrayKeepsFixedSlots() {
   h.reset();
   tray.buttons.find(b => b.dataset.type === "buy_development").onclick();
   assert.equal(h.result().submitted.type, "buy_development", "available slots still act");
-  // Cities & Knights with Seafarers swaps development cards for knights and walls; extras go last.
+  assert.equal(c.trayMenu, null, "acting closes the menu");
+  // Cities & Knights with Seafarers swaps development cards for knights and walls; progress cards play from the hand; extras go last.
   h.actions.renderActions({...base, expansions:["seafarers","cities_knights"], barbarian:{}, legal_actions:[{type:"move_knight", vertex:"v1"}, {type:"end_turn"}]});
-  assert.equal(order(), "end_turn,build_route,move_ship,build_settlement,build_city,build_wall,build_knight,activate_knight,promote_knight,improve_city,play_progress,trade,move_knight");
+  assert.equal(order(), "end_turn,improve_city,trade,move_knight");
+  c.trayMenu = "build";
+  h.actions.renderActions({...base, expansions:["seafarers","cities_knights"], barbarian:{}, legal_actions:[{type:"move_knight", vertex:"v1"}, {type:"end_turn"}]});
+  assert.equal(order(), "end_turn,build_route,move_ship,build_settlement,build_city,build_wall,improve_city,trade,move_knight");
+  c.trayMenu = null;
   h.actions.renderActions({...base, phase:"roll", legal_actions:[{type:"roll"}]});
   assert.equal(order().split(",")[0], "roll", "before the roll the turn slot rolls the dice");
   // Phase-specific choices keep the compact list of legal actions.
@@ -581,7 +592,7 @@ function inventorPreviewsTheSwapOnTheBoardWithoutAPopup() {
   c.renderInventorPanel(c.view.game);
   const panel=h.elements.get("inventorPanel");
   assert.equal(panel.hidden,false);
-  assert.match(panel.innerHTML,/Now tap the tile to swap it with/);
+  assert.match(panel.innerHTML,/now tap the tile to swap with/);
   vm.runInContext('selectedInventorSecond="b"', c);
   c.renderInventorPanel(c.view.game);
   // 11 (2 pips) -> 4 (3 pips) on a, 4 -> 11 on b: You +1 -1 = net 0 (hidden), seat 1's city +2.
@@ -602,10 +613,9 @@ function tradesStatsAndLogStayClearAndAccurate() {
   assert.match(panel.innerHTML,/You give<\/span><span class="trade-chips"><span class="trade-chip material-grain" title="1 /);
   assert.match(panel.innerHTML,/You receive<\/span><span class="trade-chips"><span class="trade-chip material-wool" title="2 /);
   assert.ok(!panel.innerHTML.includes('<img src=x'));
+  assert.match(panel.innerHTML,/id="tradeAccept"/);assert.match(panel.innerHTML,/id="tradeDecline"/);
   h.actions.renderActions(c.view.game);
-  h.elements.get("actionTray").buttons.find(b=>b.dataset.type==="accept_trade").onclick();
-  assert.deepEqual(h.result().confirmed,{type:"accept_trade",id:7});
-  assert.equal(h.result().submitted,null,"accepting first reviews the terms");
+  assert.equal(h.elements.get("actionTray").innerHTML,"","the trade card is the only place to answer");
   assert.match(h.actions.actionDetail({type:"accept_trade"}),/You give 1 GRAIN; you receive 2 WOOL/);
   c.view.game.you.id=1;
   c.renderTradeOffer(c.view.game);
@@ -614,9 +624,11 @@ function tradesStatsAndLogStayClearAndAccurate() {
   c.renderTradeOffer(c.view.game);
   assert.match(panel.innerHTML,/don’t have the requested cards/);
   c.view.game.pending_trade.to="all";c.view.game.acting_players=[0,2];
-  c.renderTradeOffer(c.view.game);assert.match(panel.innerHTML,/Everyone/);assert.match(panel.innerHTML,/You give<\/span><span class="trade-chips"><span class="trade-chip material-grain" title="1 /);
+  c.renderTradeOffer(c.view.game);assert.match(panel.innerHTML,/everyone/);assert.match(panel.innerHTML,/You give<\/span><span class="trade-chips"><span class="trade-chip material-grain" title="1 /);
   c.view.game.legal_actions=[];c.view.game.acting_players=[2];
   c.renderTradeOffer(c.view.game);assert.match(panel.innerHTML,/You declined/);assert.match(panel.innerHTML,/Waiting for Player 3/);
+  c.view.game.pending_trade={...c.view.game.pending_trade,from:2,to:3};c.renderTradeOffer(c.view.game);
+  assert.equal(panel.hidden,true,"a trade between two other players shows no card");
   c.view.game.pending_trade=null;c.renderTradeOffer(c.view.game);
   assert.equal(panel.hidden,true);assert.equal(panel.innerHTML,"");
 
@@ -890,6 +902,8 @@ function awardCardPopupsAndBotCuesRespectPrivacyAndCheckpoints() {
   assert.equal(notices.length,2);assert.match(notices[0].title,/Alchemist/);assert.match(notices[0].body,/3 \+ 4/);
   assert.match(notices[1].title,/gains Longest Road/);assert.match(notices[1].body,/taken from Host/);
   assert.equal(c.eventNotifications([{cue:{type:"buy_development"}},{cue:{type:"choose_progress"}}],seats).length,0,"private draws have no card reveal popup");
+  const mine=c.eventNotifications(events,seats,1);
+  assert.equal(mine.length,1,"your own card play is not announced back to you");assert.equal(mine[0].title,"You gain Longest Road");
   const previous={room:"ROOM",revision:1},next={room:"ROOM",revision:3,seats,events,game:{},bot_animation:false};
   c.processGameEvents(null,next);assert.equal(element("eventNotice").hidden,true,"joining does not replay old events");
   c.processGameEvents(previous,next);assert.equal(element("eventNotice").hidden,false);
@@ -933,11 +947,9 @@ function topPlayerCardsShowOwnPrivateTotalAndPublicOpponentTotals() {
   const ck=c.playerCard({id:1,visible_score:5,public_hand_count:6,progress_count:2,played_knights:0,longest_route:3,improvements:{SCIENCE:2,TRADE:3,POLITICS:0},defender_points:1,walls:2},g,false);
   assert.match(ck,/data-chip="progress"[^>]*aria-label="2 progress cards"/);
   assert.ok(!ck.includes('data-chip="knights"')&&!ck.includes('data-chip="development"'),"C&K has no development cards or Largest Army");
-  assert.match(ck,/aria-label="City improvements: Science 2, Trade 3, Politics 0"/);
-  assert.equal((ck.match(/<i class="on"><\/i>/g)||[]).length,5,"one pip per improvement level");
-  assert.match(ck,/data-chip="defense"[^>]*aria-label="Defense 2 · 1 of 2 knights active"[^>]*>.*<b>2<\/b><small>1\/2<\/small>/);
+  assert.ok(!ck.includes('data-chip="improvements"')&&!ck.includes('data-chip="walls"'),"improvements and walls live in the seat details");
+  assert.match(ck,/data-chip="defense"[^>]*aria-label="Defense 2 · 1 of 2 knights active"[^>]*>.*<b>2<\/b>/);
   assert.match(ck,/data-chip="defender"[^>]*aria-label="Defender of Catan · 1 VP"/);
-  assert.match(ck,/data-chip="walls"[^>]*aria-label="2 city walls"/);
 }
 
 async function privateSeatLinkRestoresAndRemovesCredential() {

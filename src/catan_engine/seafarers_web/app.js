@@ -743,6 +743,7 @@ global.CatanBoard3D={Board3D,contactShadows,project,unproject,boardScale,coastEd
 const $=id=>document.getElementById(id), colors=["#e9785c","#55a9d1","#e5b74f","#83b488","#b08cdb","#d0b8a0"],colorNames=["Red","Blue","Yellow","Green","Purple","Tan"];
 let boardMode="2d",board3D=null,orbitMode=false,boardYaw=0,boardTilt=.95,boardQuality="balanced",testFeedback=null;
 let shownResultKey=null;
+let trayMenu=null;
 let room=null,token=null,view=null,poll=null,refreshInFlight=null,sessionGeneration=0,connectionFailures=0,actionDialog=null,zoom=1,pan={x:0,y:0},drag=null,selectedType=null,selectedSource=null,selectedProgressCard=null,selectedActionTrack=null,selectedInventorHex=null,selectedInventorSecond=null;
 const labels={setup_settlement:"Place settlement",setup_route:"Place route",roll:"Roll dice",discard:"Discard cards",move_token:"Move robber or pirate",steal:"Choose a player",choose_gold:"Choose gold resources",choose_aqueduct:"Choose aqueduct resource",choose_treasure:"Choose treasure resource",build_route:"Build road or ship",move_ship:"Move a ship",build_settlement:"Build settlement",build_city:"Upgrade to city",buy_development:"Buy development card",play_development:"Play development card",maritime_trade:"Trade with the bank",propose_trade:"Offer a trade",accept_trade:"Accept trade",reject_trade:"Decline trade",cancel_trade:"Cancel offer",counter_trade:"Counter-offer",confirm_trade:"Complete trade",build_knight:"Recruit knight",activate_knight:"Activate knight",promote_knight:"Promote knight",move_knight:"Move knight",displace_knight:"Displace knight",retreat_knight:"Retreat knight",chase_token:"Chase robber or pirate",build_wall:"Build city wall",improve_city:"Improve city",play_progress:"Play progress card",commercial_harbor_offer:"Commercial Harbor offer",discard_progress:"Discard progress card",choose_progress:"Choose progress card",progress_choice:"Resolve progress card",choose_city_loss:"Choose city to lose",move_number_token:"Move a home number token",end_turn:"End turn"};
 const fallbackScenarios=[{id:"new-shores",title:"Heading for New Shores",players:[3,4]},{id:"four-islands",title:"The Four Islands",players:[3,4]}];
@@ -864,14 +865,14 @@ function render(){if(!view)return;$("landing").hidden=true;$("lobby").hidden=vie
 function renderLobby(){renderBotPolicy();$("lobbyOptions").textContent=gameOptionsText();const target=view.target_score;$("lobbyTargetInfo").textContent=target?`First to ${target} VP on their turn wins.`:"";$("lobbyTargetForm").hidden=!view.is_host||!Number.isInteger(target);if(document.activeElement!==$("lobbyTargetScore"))$("lobbyTargetScore").value=String(target||"");$("lobbyTitle").textContent=view.scenario.title;$("lobbyExpansions").textContent=expansionNames().join(" + ")||"Base game";$("shareUrl").value=`${location.origin}/#${view.room}`;if(seatPolicyRoom!==view.room){seatPolicyRoom=view.room;seatPolicyChoices={}}const chooser=view.is_host&&!view.seats.some(s=>s.bot)&&(view.bot_policies||[]).length>1;const seatsHtml=view.seats.map(s=>`<div class="seat" style="--seat-color:${colors[s.seat]}"><i class="pawn"></i><div><strong>${esc(s.name||"Open seat")}</strong><small>${s.bot?(s.bot_policy==="local"?"Local bot":`${botPolicyName(s.bot_policy)} opponent`):s.name?(s.ready?"Ready to play":"Getting ready"):"Waiting for a player"}</small>${!s.name&&chooser?seatPolicySelect(s.seat):""}</div></div>`).join("");if($("seats").innerHTML!==seatsHtml){$("seats").innerHTML=seatsHtml;bindSeatPolicies()}let me=view.seats[view.seat];$("readyBtn").textContent=me.ready?"Ready ✓":"I’m ready";$("fillBots").hidden=!view.is_host;$("fillBots").textContent=view.seats.some(s=>s.bot)?"Open bot seats":"Fill open seats with bots";$("startBtn").hidden=!view.is_host;$("startBtn").disabled=view.seats.some(s=>!s.name||(!s.bot&&!s.ready))}
 function esc(s){return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
 const cityAbilities={SCIENCE:{name:"Aqueduct",icon:"💧",effect:"When a roll other than 7 gives you no resources or commodities, choose one resource from the bank."},TRADE:{name:"Trading House",icon:"⚖",effect:"Trade any commodity at a 2:1 rate with the bank."},POLITICS:{name:"Fortress",icon:"🏰",effect:"You can promote strong knights to mighty knights (strength 3)."}};
-function improvementBadge(track,level){const a=cityAbilities[track];return `<button class="track-${track.toLowerCase()} improvement-badge ${level>=3?"ability-unlocked":""}" data-improvement="${track}" title="${esc(a.effect)}">${level>=3?`<span aria-hidden="true">${a.icon}</span> `:""}${pretty(track)} <b>${level}</b>${level>=3?` · ${a.name}`:""}</button>`}
+function improvementBadge(track,level){const a=cityAbilities[track];return `<button class="track-${track.toLowerCase()} improvement-badge ${level>=3?"ability-unlocked":""}" data-improvement="${track}" title="${esc(`${level>=3?`${a.name} unlocked · `:`${a.name} at level 3 · `}${a.effect}`)}">${pretty(track)} <b>${level}</b>${level>=3?` <span class="ability-mark" aria-label="${esc(a.name)} unlocked">${a.icon}</span>`:""}</button>`}
 function showImprovement(track){const a=cityAbilities[track],level=view.game.you?.improvements?.[track]||0;openDialog(`${pretty(track)} · level ${level}`,`<div class="ability-description"><span aria-hidden="true">${a.icon}</span><h3>${a.name}${level>=3?" unlocked":" · unlocks at level 3"}</h3><p>${esc(a.effect)}</p></div>`)}
 function improvementSummary(values){return Object.entries(values||{}).map(([track,level])=>`${pretty(track)} ${level}${level>=3?` · ${cityAbilities[track]?.name||""}`:""}`).join(" · ")}
 function cardName(card){return pretty(typeof card==="string"?card:card?.name||card?.card||"Progress card")}
 // Compact public seat summary: icon chips with labels; full text lives in the details popover.
 function playerCard(p,g,own=false,pinned=null){
   const ck=hasCitiesKnights(),name=view.seats[p.id]?.name||p.name||`Player ${p.id+1}`,current=g.current_player===p.id,score=own?(p.score??0):(p.visible_score??0);
-  return `<div ${own?'id="yourPlayer"':""} class="player ${own?"your-player":""} ${current?"current":""}" data-player="${p.id}" style="--seat-color:${colors[p.id]}" role="group" tabindex="0" aria-label="${esc(name)} · ${score} VP${current?" · taking a turn":""} · press Enter for details"><div class="player-line"><span class="seat-avatar" aria-hidden="true">${esc(name[0]?.toUpperCase()||"?")}<small class="seat-number" title="Player ${p.id+1}">${p.id+1}</small></span><span class="player-name" title="${esc(name)}">${esc(name)}${(()=>{const order=g.turn_order&&String(g.phase).startsWith("setup")?`Start ${g.turn_order.indexOf(p.id)+1}/${g.turn_order.length}`:"",who=own?(p.id===view.seat?"You":"Playing as"):"";return who||order?`<small>${[who,order].filter(Boolean).join(" · ")}</small>`:""})()}</span><span class="player-score">${score} <small${own?' title="Includes your hidden victory points"':""}>VP</small></span></div><div class="player-chips">${playerChips(p,g,ck,pinned)}</div></div>`;
+  return `<div ${own?'id="yourPlayer"':""} class="player ${own?"your-player":""} ${current?"current":""}" data-player="${p.id}" style="--seat-color:${colors[p.id]}" role="group" tabindex="0" aria-label="${esc(name)} · ${score} VP${current?" · taking a turn":""} · press Enter for details"><div class="player-line"><span class="seat-avatar" aria-hidden="true">${esc(name[0]?.toUpperCase()||"?")}<small class="seat-number" title="Player ${p.id+1}">${p.id+1}</small></span><span class="player-name" title="${esc(name)}">${esc(name)}${(()=>{const order=g.turn_order&&String(g.phase).startsWith("setup")?`Start ${g.turn_order.indexOf(p.id)+1}/${g.turn_order.length}`:"",who=own?(p.id===view.seat?(name==="You"?"":"You"):"Playing as"):"";return who||order?`<small>${[who,order].filter(Boolean).join(" · ")}</small>`:""})()}</span><span class="player-score">${score} <small${own?' title="Includes your hidden victory points"':""}>VP</small></span></div><div class="player-chips">${playerChips(p,g,ck,pinned)}</div></div>`;
 }
 const chipIcons={
  hand:'<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="3.5" width="11" height="15" rx="2" fill="#4b7269" stroke="#f8eccf" stroke-width="1.3"/><rect x="9" y="6" width="11" height="15" rx="2" fill="#6d978a" stroke="#f8eccf" stroke-width="1.3"/></svg>',
@@ -897,10 +898,9 @@ function playerChips(p,g,ck,pinned=null){
     const held=!!p.has_longest_route,label=`Longest road ${p.longest_route}${held?" · holds Longest Road +2 VP":""}`;
     chips.push(`<button type="button" class="pchip pchip-road${held?" award":""}" data-chip="road" data-road-player="${p.id}" aria-pressed="${pinned===p.id}" aria-label="${esc(label)} · show on the board" title="${esc(label)} · hover or tap to show it on the board">${chipIcons.road(colors[p.id])}<b>${p.longest_route}</b>${held?award:""}</button>`);
   }else if(p.has_longest_route)chips.push(chip("road",chipIcons.road(colors[p.id]),"+2","Longest Road · +2 VP"," award"));
-  if(ck&&p.improvements&&Object.values(p.improvements).some(Boolean)){const label=`City improvements: ${Object.entries(trackNames).map(([track,name])=>`${name} ${p.improvements[track]||0}`).join(", ")}`;chips.push(`<span class="pchip pchip-improvements" data-chip="improvements" role="img" aria-label="${esc(label)}" title="${esc(label)}">${improvementPips(p.improvements)}</span>`)}
-  if(ck){const s=knightStats(p,g);chips.push(chip("defense",chipIcons.shield,s.defense,`Defense ${s.defense} · ${s.active} of ${plural(s.total,"knight")} active`,"",`<small>${s.active}/${s.total}</small>`))}
-  if(p.defender_points)chips.push(chip("defender",chipIcons.defender,p.defender_points,`Defender of Catan · ${p.defender_points} VP`));
-  if(p.walls)chips.push(chip("walls",chipIcons.wall,p.walls,plural(p.walls,"city wall")));
+  // Improvements, walls and knight counts live in the seat details (tap the card); the card keeps what you scan for.
+  if(ck){const s=knightStats(p,g);chips.push(chip("defense",chipIcons.shield,s.defense,`Defense ${s.defense} · ${s.active} of ${plural(s.total,"knight")} active`))}
+  if(p.defender_points)chips.push(chip("defender",chipIcons.defender,p.defender_points,`Defender of Catan · ${p.defender_points} VP`," award"));
   return chips.join("");
 }
 // Small vector symbols keep the hand readable without raster assets or animation.
@@ -1063,7 +1063,7 @@ function showProgressCard(card){
     if(card==="CRANE")return chooseImprovement(actions);
     // Nothing left to choose: the card dialog was the confirmation.
     if(actions.length===1&&Object.keys(actions[0]).every(k=>k==="type"||k==="card"))return submit(actions[0]);
-    if(actions.every(hasTarget)){renderGame();if(card!=="INVENTOR")toast(`${pretty(card)}: choose a highlighted place on the board`)}else choose(actions);
+    if(actions.every(hasTarget))renderGame();else choose(actions);
   };
 }
 function animateDrawnProgress(previous,next){
@@ -1079,14 +1079,70 @@ function heldCard(card,note="",progress=false,fresh=false){
   const shown=progress||/^(Ready · inspect|Inspect)$/.test(note)?"":note;
   return `<button type="button" class="held-card${art?" illustrated-card":""}${progress&&!ready?" not-ready":""}" ${progress?`data-progress-card="${esc(card)}"`:`data-development-card="${esc(card)}" data-fresh="${fresh}"`} aria-label="Inspect ${esc(name)} · ${esc(note)}"${art?` style="--development-accent:${art.color}"`:""} title="${esc(name+(note?` · ${note}`:""))}">${art?`<svg viewBox="0 0 80 64" aria-hidden="true">${art.art}</svg>`:""}<span class="held-card-name">${esc(name)}</span>${shown?`<small>${esc(shown)}</small>`:""}</button>`;
 }
-function renderBarbarianApproach(g){
-  const panel=$("barbarianApproach"),barbarian=g?.barbarian;panel.hidden=!barbarian;if(!barbarian){panel.innerHTML="";return}
-  const start=barbarian.start_distance||7,distance=Math.max(0,Math.min(start,barbarian.distance??start)),progress=barbarian.resolving?start:start-distance;
+// C&K barbarians: the ship sails along the sea frame toward the island; one small badge carries the numbers.
+function barbarianInfo(g){
+  const barbarian=g?.barbarian;if(!barbarian)return null;
+  const start=Math.max(1,barbarian.start_distance||7),distance=Math.max(0,Math.min(start,barbarian.distance??start)),resolving=!!barbarian.resolving,progress=resolving?start:start-distance;
   const strength=barbarian.strength??Object.values(g.buildings||{}).filter(b=>["CITY","METROPOLIS"].includes(b.kind)).length;
-  const defense=barbarian.defense??Object.values(g.knights||{}).reduce((n,k)=>n+(k.active?({BASIC:1,STRONG:2,MIGHTY:3}[k.level]||Number(k.level)||0):0),0);
-  panel.classList.toggle("near-attack",distance<=2||barbarian.resolving);
-  panel.classList.toggle("undefended",!barbarian.resolving&&defense<strength);const summary=barbarian.resolving?"Barbarians are attacking: cities are being assessed and losses chosen.":`Barbarians attack in ${distance} advance${distance===1?"":"s"}. Active knights ${defense} vs barbarians ${strength} (one per city): ${defense>=strength?"currently defended":"more active knights needed"}.`;panel.title=summary;panel.setAttribute("aria-label",summary);
-  panel.innerHTML=`<span class="barbarian-compact" aria-hidden="true">⛵ ${barbarian.resolving?"Attack!":distance} · 🛡 ${defense}/${strength}</span><div class="barbarian-heading"><strong>Barbarians</strong><span>${barbarian.resolving?"Attack resolving · choose city losses":`Attack in ${distance} advance${distance===1?"":"s"}`}</span></div><div class="barbarian-route" role="img" aria-label="Barbarian ship ${distance} advances from Catan">${Array.from({length:start+1},(_,i)=>`<span class="barbarian-stop ${i===progress?"fleet-here":""} ${i<=progress?"passed":""}" aria-hidden="true">${i===progress?"⛵":i===start?"🏰":"·"}</span>`).join("")}</div><div class="barbarian-strength">${barbarian.resolving?"All cities are assessed together":`🛡 Knights ${defense} <span>/</span> ⚔ Barbarians ${strength}<small>${defense>=strength?"Currently defended":"More active knights needed"}</small>`}</div>`;
+  const knightLevel=k=>({BASIC:1,STRONG:2,MIGHTY:3}[k.level]||Number(k.level)||0);
+  const defense=barbarian.defense??Object.values(g.knights||{}).reduce((n,k)=>n+(k.active?knightLevel(k):0),0);
+  const summary=resolving?"Barbarians are attacking: cities are being assessed and losses chosen.":`Barbarians attack in ${distance} advance${distance===1?"":"s"}. Active knights ${defense} vs barbarians ${strength} (one per city): ${defense>=strength?"currently defended":"more active knights needed"}.`;
+  return {start,distance,progress,resolving,strength,defense,knightLevel,summary,near:resolving||distance<=2,undefended:!resolving&&defense<strength};
+}
+// Stops sit mid-way across the frame's water band, centred on the west side; the fleet sails from the south end north.
+const barbarianPathCache=new WeakMap();
+function barbarianPath(layout,stops){
+  const cached=barbarianPathCache.get(layout);if(cached?.stops===stops)return cached.points;
+  const frame=CatanBoard3D.boardFrame(layout),inner=frame?.layers.find(l=>l.distance===13)?.points,outer=frame?.layers.find(l=>l.distance===34)?.points;
+  if(!inner||!outer)return null;
+  const ring=inner.map((p,i)=>({x:(p.x+outer[i].x)/2,y:(p.y+outer[i].y)/2})),n=ring.length,c={x:ring.reduce((s,p)=>s+p.x,0)/n,y:ring.reduce((s,p)=>s+p.y,0)/n};
+  const lengths=ring.map((p,i)=>Math.hypot(ring[(i+1)%n].x-p.x,ring[(i+1)%n].y-p.y)),perimeter=lengths.reduce((a,b)=>a+b,0);
+  let center=null;
+  for(let i=0,s=0;i<n;s+=lengths[i],i++){const a=ring[i],b=ring[(i+1)%n];if(a.y===b.y||(a.y-c.y)*(b.y-c.y)>0)continue;const t=(c.y-a.y)/(b.y-a.y),x=a.x+t*(b.x-a.x);if(x<c.x&&(!center||x<center.x))center={x,s:s+t*lengths[i]}}
+  if(!center||!(perimeter>0))return null;
+  const at=s=>{s=((s%perimeter)+perimeter)%perimeter;for(let i=0;i<n;i++){if(s<=lengths[i]||i===n-1){const a=ring[i],b=ring[(i+1)%n],t=lengths[i]?Math.min(1,s/lengths[i]):0;return{x:a.x+t*(b.x-a.x),y:a.y+t*(b.y-a.y)}}s-=lengths[i]}};
+  const span=Math.min(perimeter*.3,stops*44),ends=[at(center.s-span/2),at(center.s+span/2)],sign=ends[1].y>ends[0].y?-1:1;
+  const points=Array.from({length:stops+1},(_,i)=>at(center.s+sign*(i*span/stops-span/2)));
+  barbarianPathCache.set(layout,{stops,points});return points;
+}
+let barbarianShipArt=null;
+function updateBarbarianTrack(){
+  let layer=$("barbarianTrack");
+  if(!layer){
+    layer=document.createElement("div");layer.id="barbarianTrack";layer.className="barbarian-track-layer";
+    layer.innerHTML=`<div class="barbarian-marks" aria-hidden="true"></div><button type="button" id="barbarianShip" class="barbarian-ship" aria-haspopup="dialog"><span class="barbarian-hull" aria-hidden="true"></span><span class="barbarian-badge" aria-hidden="true"></span></button>`;
+    $("boardViewport").append(layer);const ship=$("barbarianShip");ship.onpointerdown=e=>e.stopPropagation();ship.onclick=()=>toggleInfoPopover("barbarian",null);
+  }
+  const g=view?.game,info=barbarianInfo(g),layout=g?.layout,path=info&&layout?barbarianPath(layout,info.start):null;
+  layer.hidden=!path;if(!path)return;
+  const ship=$("barbarianShip"),key=JSON.stringify([info.start,info.progress,info.resolving,info.defense,info.strength,info.summary]);
+  if(layer.dataset.key!==key){
+    layer.dataset.key=key;ship.title=info.summary;ship.setAttribute("aria-label",`${info.summary} Select for details.`);
+    ship.classList.toggle("near-attack",info.near);ship.classList.toggle("undefended",info.undefended);ship.classList.toggle("resolving",info.resolving);
+    if(!barbarianShipArt)try{barbarianShipArt=CatanHDArt.spriteArt("barbarianShip").canvas.toDataURL()}catch{barbarianShipArt=""}
+    ship.querySelector(".barbarian-hull").innerHTML=barbarianShipArt?`<img src="${barbarianShipArt}" alt="">`:"⛵";
+    ship.querySelector(".barbarian-badge").innerHTML=`${info.resolving?"<em>Attack!</em> ":""}<span>🛡${info.defense}</span><i>/</i><span>⚔${info.strength}</span>`;
+    // Only the stops still ahead are marked; the last one is the landing.
+    layer.querySelector(".barbarian-marks").innerHTML=path.map((_,i)=>i>info.progress?`<i class="barbarian-mark${i===info.start?" barbarian-landing":""}" data-stop="${i}"></i>`:"").join("");
+  }
+  const rect=$("boardViewport").getBoundingClientRect();let project,scale;
+  if(boardMode==="hd2d"){const camera=boardCamera();project=p=>CatanBoard3D.project({...p,z:2},camera,rect);scale=CatanBoard3D.boardScale(camera,rect)}
+  else{const m=$("board").getScreenCTM();if(!m){layer.hidden=true;return}project=p=>({x:m.a*p.x+m.c*p.y+m.e-rect.left,y:m.b*p.x+m.d*p.y+m.f-rect.top});scale=Math.hypot(m.a,m.b)}
+  layer.style.setProperty("--ship-size",`${Math.round(Math.max(34,Math.min(60,52*(scale||1))))}px`);
+  for(const mark of layer.querySelectorAll(".barbarian-mark")){const p=project(path[mark.dataset.stop]);mark.style.left=`${p.x}px`;mark.style.top=`${p.y}px`}
+  const here=project(path[info.progress]),next=project(path[Math.min(info.start,info.progress+1)]),back=project(path[Math.max(0,info.progress-1)]);
+  // The sprite faces right; mirror it when the next stop is to the left on screen.
+  ship.classList.toggle("mirrored",(next.x-back.x)< -1);
+  ship.style.left=`${here.x}px`;ship.style.top=`${here.y}px`;
+  // Keep the badge readable when the frame runs along the screen edge (phones); the ship stays on its stop.
+  const badge=ship.querySelector(".barbarian-badge");badge.style.removeProperty("--badge-shift");
+  const box=badge.getBoundingClientRect(),minX=Math.max(rect.left,0)+4,maxX=Math.min(rect.right,innerWidth)-4;
+  const shift=box.left<minX?minX-box.left:box.right>maxX?maxX-box.right:0;if(shift)badge.style.setProperty("--badge-shift",`${Math.round(shift)}px`);
+}
+function barbarianDetailsHTML(g){
+  const info=barbarianInfo(g);if(!info)return "";
+  const name=id=>view.seats?.[id]?.name||`Player ${id+1}`,rows=(g.players||[]).map(p=>({id:p.id,knights:Object.values(g.knights||{}).filter(k=>k.owner===p.id&&k.active).reduce((n,k)=>n+info.knightLevel(k),0),cities:Object.values(g.buildings||{}).filter(b=>b.owner===p.id&&["CITY","METROPOLIS"].includes(b.kind)).length}));
+  return `<p class="road-summary">${esc(info.summary)}</p><ul class="detail-list barbarian-standings">${rows.map(r=>`<li class="${r.id===g.you?.id?"focused":""}"><span class="detail-icon" style="color:${colors[r.id]}">●</span><span>${esc(name(r.id))}${r.id===g.you?.id?" (you)":""}</span><strong>🛡 ${r.knights} <small>· ${r.cities} cit${r.cities===1?"y":"ies"}</small></strong></li>`).join("")}</ul><p class="detail-note">The ship advances on each barbarian roll of the event die. When it lands, active knights (🛡) face one barbarian per city and metropolis (⚔). If Catan loses, the city owners with the fewest active knights each lose a city (metropolises are safe).</p>`;
 }
 function renderCKStatus(g){let box=$("ckStatus"),barbarian=g.barbarian;if(!barbarian){box.innerHTML="";return}let start=barbarian.start_distance||7,distance=barbarian.distance??start,decks=g.progress_decks||{},merchant=g.merchant;box.innerHTML=`<div class="event-line"><b>${g.event_die?`Event: ${pretty(g.event_die)}`:"Event die"}</b><span>Barbarians ${distance}/${start}</span></div><div class="barbarian-track" aria-label="Barbarian fleet ${distance} spaces away">${Array.from({length:start},(_,i)=>`<i class="${i>=distance?"advanced":""}"></i>`).join("")}</div>${Object.keys(decks).length?`<div class="progress-decks">${Object.entries(decks).map(([track,n])=>`<span class="track-${track.toLowerCase()}">${pretty(track)} ${n}</span>`).join("")}</div>`:""}${merchant?`<small>Merchant: ${esc(view.seats[merchant.owner]?.name||`Player ${merchant.owner+1}`)} · ${pretty(merchant.resource)} 2:1 · +1 VP</small>`:""}`}
 // Public bank and deck counts. Totals come from the engine's supply when available.
@@ -1104,8 +1160,9 @@ function bankItems(g){
   return items.map(item=>({...item,low:item.count<=3,text:`${item.name}: ${item.count}${Number.isInteger(item.total)?` of ${item.total}`:""} ${item.group==="progress"?"in the deck":"left"}`}));
 }
 function renderBankStrip(g){
-  const strip=$("bankStrip"),items=bankItems(g);let previous=null;
-  const html=items.length?`<span class="bank-title" aria-hidden="true">Bank</span>${items.map(item=>{const gap=previous&&previous!==item.group?'<i class="bank-sep" aria-hidden="true"></i>':"";previous=item.group;return `${gap}<button type="button" class="bank-chip bank-${item.group}${item.low?" low":""}${item.count?"":" empty"}" data-bank="${esc(item.key)}" aria-label="${esc(item.text)}${item.low?" · running low":""}" title="${esc(item.text)}">${item.icon}<b>${item.count}</b></button>`}).join("")}`:"";
+  // Resources always show; commodities and decks only when they run low, the rest sits behind "More".
+  const strip=$("bankStrip"),all=bankItems(g),items=all.filter(item=>item.group==="resources"||item.group==="decks"&&!hasCitiesKnights()||item.low),hidden=all.length-items.length;let previous=null;
+  const html=all.length?`<span class="bank-title" aria-hidden="true">Bank</span>${items.map(item=>{const gap=previous&&previous!==item.group?'<i class="bank-sep" aria-hidden="true"></i>':"";previous=item.group;return `${gap}<button type="button" class="bank-chip bank-${item.group}${item.low?" low":""}${item.count?"":" empty"}" data-bank="${esc(item.key)}" aria-label="${esc(item.text)}${item.low?" · running low":""}" title="${esc(item.text)}">${item.icon}<b>${item.count}</b></button>`}).join("")}${hidden?`<button type="button" class="bank-chip bank-more" data-bank="" aria-label="Show all ${all.length} bank and deck counts" title="Commodities and progress decks">+${hidden}</button>`:""}`:"";
   strip.hidden=!html;if(strip.renderedHTML!==html){strip.innerHTML=html;strip.renderedHTML=html}
 }
 function bankDetailsHTML(g,focus){
@@ -1149,7 +1206,9 @@ function roadStatusText(status,g){
 }
 function renderRoadStatus(g){
   const chip=$("roadStatus"),me=g.you?.id,status=me==null?null:longestRoadStatus(g.players||[],me);
-  chip.hidden=!status;if(!status){chip.innerHTML="";chip.renderedHTML="";return}
+  // Only surface the race when it is about to change hands: one road from taking it, or your lead is one or less.
+  const urgent=status&&(status.state==="hold"?status.lead<=1&&status.bestOther>=4:status.need<=1||status.contested);
+  chip.hidden=!urgent;if(!urgent){chip.innerHTML="";chip.renderedHTML="";return}
   const text=roadStatusText(status,g),icon=chipIcons.road(colors[me]);
   const body=status.state==="hold"?`<b>${status.mine}</b><span class="road-held">Yours</span><span class="road-gap">${status.lead>0?`+${status.lead} lead`:"tied"}</span>`:`<b>${status.mine}</b><span class="road-arrow" aria-hidden="true">→</span><b>${status.target}</b><span class="road-gap">+${status.need}</span>`;
   const html=`<span class="road-caption">Longest road</span>${icon}${body}`;
@@ -1163,7 +1222,7 @@ function roadStandingsHTML(g){
 }
 // One small non-modal popover for bank and seat details; it follows live updates.
 let infoPopover=null,lastPointerDown=null;
-function infoPopoverAnchor(){return infoPopover?.kind==="player"?document.querySelector(`#players [data-player="${infoPopover.id}"]`):$(infoPopover?.kind==="road"?"roadStatus":"bankStrip")}
+function infoPopoverAnchor(){return infoPopover?.kind==="player"?document.querySelector(`#players [data-player="${infoPopover.id}"]`):$(infoPopover?.kind==="road"?"roadStatus":infoPopover?.kind==="barbarian"?"barbarianShip":"bankStrip")}
 function positionInfoPopover(){
   const pop=$("infoPopover"),anchor=infoPopoverAnchor();if(pop.hidden)return;
   const sheet=innerWidth<=600||!anchor;pop.classList.toggle("sheet",sheet);
@@ -1179,6 +1238,7 @@ function renderInfoPopover(){
   let title,html;
   if(infoPopover.kind==="player"){const p=(g.players||[]).find(x=>x.id===infoPopover.id);if(!p)return closeInfoPopover(false);const name=view.seats[p.id]?.name||p.name||`Player ${p.id+1}`;title=`${name}${p.id===g.you?.id?" (you)":""}`;html=playerDetailsHTML(p,g);pop.style.setProperty("--seat-color",colors[p.id])}
   else if(infoPopover.kind==="road"){title="Longest Road";html=roadStandingsHTML(g);pop.style.setProperty("--seat-color",colors[g.you?.id]??colors[0])}
+  else if(infoPopover.kind==="barbarian"){if(!g.barbarian)return closeInfoPopover(false);title="Barbarians";html=barbarianDetailsHTML(g);pop.style.setProperty("--seat-color","#c4573f")}
   else{title="Bank & decks";html=bankDetailsHTML(g,infoPopover.id);pop.style.removeProperty("--seat-color")}
   $("infoPopoverTitle").textContent=title;
   const body=$("infoPopoverBody");if(body.renderedHTML!==html){body.innerHTML=html;body.renderedHTML=html}
@@ -1223,7 +1283,10 @@ function renderTradePreferences(){
   if(available)$("autoDeclineTrades").checked=seat.auto_decline_trades;
 }
 $("autoDeclineTrades").onchange=async()=>{const input=$("autoDeclineTrades"),enabled=input.checked;input.disabled=true;try{await post("preferences",{auto_decline_trades:enabled})}finally{input.disabled=false;renderTradePreferences()}};
-function renderGame(){renderBarbarianApproach(view.game);$("gameOptionsSummary").textContent=gameOptionsText();{const title=view.game?.scenario?.title||view.scenario?.title||"";$("tableMap").textContent=title;$("tableMap").hidden=!title||/^catan$/i.test(title.trim())}renderPresentationSettings();$("winTarget").textContent=`Victory target: ${view.game?.scenario?.target_score||view.target_score} VP`;renderTradePreferences();renderTableMode();renderTestPanel();let g=view.game||{},players=g.players||[],ck=hasCitiesKnights();
+// Desktop: the bank/road line sits in the header row instead of taking its own row above the seats.
+function placeTopline(){const line=document.querySelector(".table-topline"),header=$("gameHeader");if(!line||!header?.insertBefore)return;const wide=innerWidth>900,inHeader=line.parentElement===header;if(wide&&!inHeader)header.insertBefore(line,$("themeToggle"));else if(!wide&&inHeader)document.querySelector(".players-panel")?.prepend(line)}
+addEventListener("resize",()=>placeTopline());
+function renderGame(){placeTopline();$("gameOptionsSummary").textContent=gameOptionsText();{const title=view.game?.scenario?.title||view.scenario?.title||"";$("tableMap").textContent=title;$("tableMap").hidden=!title||/^catan$/i.test(title.trim())}renderPresentationSettings();$("winTarget").textContent=`Victory target: ${view.game?.scenario?.target_score||view.target_score} VP`;renderTradePreferences();renderTableMode();renderTestPanel();let g=view.game||{},players=g.players||[],ck=hasCitiesKnights();
   let youId=g.you?.id??view.seat;
   $("players").classList.toggle("extended-table",players.length>=5);
   const pair=g.paired_turn,classic=g.special_build,pairShown=!!(pair||classic)&&!String(g.phase).startsWith("setup_")&&g.winner==null;
@@ -1234,15 +1297,17 @@ function renderGame(){renderBarbarianApproach(view.game);$("gameOptionsSummary")
   // Polls repeat unchanged seats; keep the DOM (hover, focus) unless something changed.
   if($("players").renderedHTML!==playerHTML){$("players").innerHTML=playerHTML;$("players").renderedHTML=playerHTML}
   renderBankStrip(g);renderRoadStatus(g);
-  $("turnText").textContent=g.winner!=null?`${view.seats[g.winner]?.name} wins!`:(g.special_build?.is_special?"Special build · ":g.paired_turn?.is_special?"Special · ":"")+(g.phase?.replaceAll("_"," ")||"In progress");$("dice").textContent=g.last_roll?`🎲 ${Array.isArray(g.last_roll)?g.last_roll.join(" + "):g.last_roll}`:"";renderRollDice(g);
+  $("table").dataset.phase=g.phase||"";$("turnText").textContent=g.winner!=null?`${view.seats[g.winner]?.name} wins!`:(g.special_build?.is_special?"Special build · ":g.paired_turn?.is_special?"Special · ":"")+(g.phase?.replaceAll("_"," ")||"In progress");$("dice").textContent=g.last_roll?`🎲 ${Array.isArray(g.last_roll)?g.last_roll.join(" + "):g.last_roll}`:"";renderRollDice(g);
   let resources=g.you?.resources||{},commodities=g.you?.commodities||{},ready=g.you?.development_cards||[],fresh=g.you?.new_development_cards||[],progress=g.you?.progress_cards||[];
   let freshVP=fresh.filter(c=>c==="VICTORY_POINT"),freshLater=fresh.filter(c=>c!=="VICTORY_POINT");
-  const total=Object.values(resources).reduce((sum,n)=>sum+n,0)+(ck?Object.values(commodities).reduce((sum,n)=>sum+n,0)+progress.length:ready.length+fresh.length);
-  $("hand").innerHTML=`<div class="hand-resources"><div class="hand-heading"><strong>Your hand</strong><small>${total} card${total===1?"":"s"}</small></div><div class="resources" tabindex="0" aria-label="Resource cards">${Object.entries(resources).map(([k,n])=>materialCard(k,n)).join("")}${ck?Object.entries(commodities).map(([k,n])=>materialCard(k,n,true)).join(""):""}</div></div><div class="hand-extras">${ck&&g.you?.improvements?`<div class="city-improvements"><b>City improvements</b>${Object.entries(g.you.improvements).map(([track,level])=>improvementBadge(track,level)).join("")}</div>`:""}${ck&&progress.length?`<div class="progress-hand${progress.length>4?" compact":""}"><b>Progress cards <small>${progress.length}</small></b>${progress.map(c=>heldCard(c,"",true)).join("")}</div>`:!ck&&(ready.length||fresh.length)?`<div class="development-hand"><b>Development cards</b>${ready.map(c=>heldCard(c)).join("")}${freshVP.map(c=>heldCard(c,"",false,true)).join("")}${freshLater.map(c=>heldCard(c,"",false,true)).join("")}</div>`:""}</div>`;
+  // The hand count is materials only (what a 7 discards); cards are counted in their own section.
+  const total=Object.values(resources).reduce((sum,n)=>sum+n,0)+(ck?Object.values(commodities).reduce((sum,n)=>sum+n,0):0);
+  {const playable=new Set(humanActions(g).filter(a=>a.type==="play_progress").map(a=>a.card));progress=[...progress.filter(c=>playable.has(c)),...progress.filter(c=>!playable.has(c))]}
+  $("hand").innerHTML=`<div class="hand-resources"><div class="hand-heading"><strong>Your hand</strong><small>${total} card${total===1?"":"s"}</small></div><div class="resources" tabindex="0" aria-label="Resource cards">${Object.entries(resources).map(([k,n])=>materialCard(k,n)).join("")}${ck?Object.entries(commodities).map(([k,n])=>materialCard(k,n,true)).join(""):""}</div></div><div class="hand-extras">${ck&&g.you?.improvements?`<div class="city-improvements"><b>Improvements</b>${Object.entries(g.you.improvements).map(([track,level])=>improvementBadge(track,level)).join("")}</div>`:""}${ck&&progress.length?`<div class="progress-hand${progress.length>4?" compact":""}"><b>Progress cards <small>${progress.length}</small></b>${progress.map(c=>heldCard(c,"",true)).join("")}</div>`:!ck&&(ready.length||fresh.length)?`<div class="development-hand"><b>Development cards</b>${ready.map(c=>heldCard(c)).join("")}${freshVP.map(c=>heldCard(c,"",false,true)).join("")}${freshLater.map(c=>heldCard(c,"",false,true)).join("")}</div>`:""}</div>`;
   $("hand").querySelectorAll("[data-progress-card]").forEach(button=>button.onclick=()=>showProgressCard(button.dataset.progressCard));
   $("hand").querySelectorAll("[data-development-card]").forEach(button=>button.onclick=()=>showDevelopmentCard(button.dataset.developmentCard,button.dataset.fresh==="true"));
   $("hand").querySelectorAll("[data-improvement]").forEach(button=>button.onclick=()=>showImprovement(button.dataset.improvement));
-  if(ck)renderCKStatus(g);else $("ckStatus").innerHTML="";$("status").textContent=view.test?.editing?(view.is_host?"Editing position · choose a tool and click the board":"Host is editing · play paused"):selectedProgressCard==="INVENTOR"?(selectedInventorSecond?"Inventor: check the swap below":selectedInventorHex?"Inventor: choose the second tile · tap the first again to reset":"Inventor: choose the first tile"):selectedSource?"Now choose the glowing destination":selectedActionTrack?`${pretty(selectedActionTrack)}: choose a highlighted city`:selectedProgressCard?`${pretty(selectedProgressCard)}: choose a highlighted place`:statusText(g);$("status").classList.toggle("idle",$("status").textContent===phaseHint("action"));renderGameLog(g);$("botToggle").hidden=$("botStep").hidden=!view.is_host;$("botToggle").textContent=view.bots_paused?"Resume bots":"Pause bots";renderBoard(g);renderActions(g);renderTradeOffer(g);renderInventorPanel(g);renderRollStats(g);renderTestFeedback();renderJevStatus();renderGameSummary(g);syncRoadChips();renderInfoPopover()}
+  if(ck)renderCKStatus(g);else $("ckStatus").innerHTML="";$("status").textContent=view.test?.editing?(view.is_host?"Editing position · choose a tool and click the board":"Host is editing · play paused"):selectedProgressCard==="INVENTOR"?(selectedInventorSecond?"Inventor: check the swap below":selectedInventorHex?"Inventor: choose the second tile · tap the first again to reset":"Inventor: choose the first tile"):targetingHint(g)||statusText(g);$("status").classList.toggle("idle",$("status").textContent===phaseHint("action"));renderTargetCancel(g);renderGameLog(g);$("botToggle").hidden=$("botStep").hidden=!view.is_host;$("botToggle").textContent=view.bots_paused?"Resume bots":"Pause bots";renderBoard(g);renderActions(g);dedupeStatus(g);renderTradeOffer(g);renderInventorPanel(g);renderRollStats(g);renderTestFeedback();renderJevStatus();renderGameSummary(g);syncRoadChips();renderInfoPopover()}
 let popupQueue=[],popupTimer=null,botCueTimer=null,activeBotFocus=null,popupsEnabled=true;
 try{popupsEnabled=localStorage.getItem("catan:event-popups")!=="off"}catch{}
 function resetPresentation(){
@@ -1258,17 +1323,18 @@ function renderPresentationSettings(){
 }
 $("eventPopups").onchange=()=>{popupsEnabled=$("eventPopups").checked;try{localStorage.setItem("catan:event-popups",popupsEnabled?"on":"off")}catch{}if(!popupsEnabled){popupQueue=[];dismissEventNotice()}};
 $("botAnimation").onchange=async()=>{const input=$("botAnimation");input.disabled=true;try{await post("bots",{command:"animation",enabled:input.checked})}finally{renderPresentationSettings()}};
-function eventNotifications(events,seats){
-  const name=id=>seats[id]?.name||`Player ${id+1}`,items=[];
+function eventNotifications(events,seats,me=view?.game?.you?.id){
+  // Pop-ups are for news: what you did yourself is already on screen, so only awards say "You".
+  const name=id=>id===me?"You":seats[id]?.name||`Player ${id+1}`,verb=(id,v)=>id===me?v:`${v}s`,items=[];
   for(const event of events){
     for(const award of ["Longest Road","Largest Army"]){
       const changes=(event.vp_changes||[]).flatMap(c=>c.sources.filter(s=>s.source===award).map(s=>({player:c.player,delta:s.delta})));
       const gain=changes.find(c=>c.delta>0),loss=changes.find(c=>c.delta<0);
-      if(gain)items.push({title:`${name(gain.player)} gains ${award}`,body:`+2 VP${loss?` · taken from ${name(loss.player)}`:""}`,icon:"🏆"});
-      else if(loss)items.push({title:`${name(loss.player)} loses ${award}`,body:"−2 VP · the award is unclaimed",icon:"🏆"});
+      if(gain)items.push({title:`${name(gain.player)} ${verb(gain.player,"gain")} ${award}`,body:`+2 VP${loss?` · taken from ${name(loss.player)}`:""}`,icon:"🏆"});
+      else if(loss)items.push({title:`${name(loss.player)} ${verb(loss.player,"lose")} ${award}`,body:"−2 VP · the award is unclaimed",icon:"🏆"});
     }
-    for(const change of event.improvement_changes||[]){const ability=cityAbilities[change.track];if(change.ability&&ability)items.push({title:`${name(change.player)} unlocks ${ability.name}`,body:`${pretty(change.track)} level ${change.after} · ${ability.effect}`,icon:ability.icon})}
-    if(["play_development","play_progress"].includes(event.cue?.type))items.push({title:`${name(event.player)} plays ${pretty(event.cue.card)}`,body:event.details?.length?event.details.slice(0,2).join(" "):event.cue.type==="play_progress"?"Cities & Knights progress card":"Development card",icon:"📜",card:event.cue.card,progress:event.cue.type==="play_progress"});
+    for(const change of event.improvement_changes||[]){const ability=cityAbilities[change.track];if(change.ability&&ability&&change.player!==me)items.push({title:`${name(change.player)} unlocks ${ability.name}`,body:`${pretty(change.track)} level ${change.after} · ${ability.effect}`,icon:ability.icon})}
+    if(["play_development","play_progress"].includes(event.cue?.type)&&event.player!==me)items.push({title:`${name(event.player)} plays ${pretty(event.cue.card)}`,body:event.details?.length?event.details.slice(0,2).join(" "):event.cue.type==="play_progress"?"Cities & Knights progress card":"Development card",icon:"📜",card:event.cue.card,progress:event.cue.type==="play_progress"});
   }
   return items;
 }
@@ -1277,8 +1343,14 @@ function showNextEventNotice(){
   const item=popupQueue.shift();if(!item||!popupsEnabled){$("eventNotice").hidden=true;return}
   const art=item.progress?progressArt(item.card):developmentArt[item.card]||progressArt(item.card);
   $("eventNoticeContent").innerHTML=`<span class="notice-icon" aria-hidden="true">${art?`<svg viewBox="0 0 80 64">${art.art}</svg>`:item.icon}</span><div><strong>${esc(item.title)}</strong><small>${esc(item.body)}</small></div>`;
-  $("eventNotice").hidden=false;
+  $("eventNotice").hidden=false;placeEventNotice();
   popupTimer=setTimeout(showNextEventNotice,3200);
+}
+function placeEventNotice(){
+  // Sit on the board (over the sea under the board tools), never over the player cards.
+  const panel=typeof document!=="undefined"&&document.querySelector?.("#table:not([hidden]) .board-panel"),notice=$("eventNotice");
+  if(!panel){notice.style.top="";notice.style.left="";return}
+  const r=panel.getBoundingClientRect();notice.style.top=`${Math.round(r.top+50)}px`;notice.style.left=`${Math.round(r.left+r.width/2)}px`;
 }
 function dismissEventNotice(){clearTimeout(popupTimer);popupTimer=null;$("eventNotice").hidden=true;if(popupQueue.length)showNextEventNotice()}
 $("closeEventNotice").onclick=dismissEventNotice;
@@ -1322,7 +1394,9 @@ function updateInventorSelection(){
 function updateBotFocus(){
   updateMapPreview();
   updateInventorSelection();
+  updateHexTargets();
   updateMerchantMarker();
+  updateBarbarianTrack();
   updateRouteHighlight();
   const ring=$("botActionHighlight");if(!activeBotFocus||!view?.game){ring.hidden=true;return}
   const rect=$("boardViewport").getBoundingClientRect();let p;
@@ -1516,6 +1590,8 @@ function renderTradeOffer(g){
   if(panel.hidden){panel.innerHTML="";return}
   let name=id=>view.seats[id]?.name||`Player ${id+1}`,you=g.you?.id,sender=you===trade.from,all=trade.to==="all",legal=g.legal_actions||[];
   let recipient=all?!sender:you===trade.to,pending=recipient&&legal.some(a=>a.type==="reject_trade"&&a.id===trade.id);
+  // A trade between two other players is news, not a decision: the caption and log carry it.
+  if(!sender&&!recipient){panel.hidden=true;panel.innerHTML="";return}
   let review=Array.isArray(trade.responses),open=!Object.values(trade.receive||{}).some(n=>n>0);
   let ask=open?`<b class="trade-open">Open: ${sender?"waiting for offers":"name your price"}</b>`:null;
   let terms=recipient?[["You give",ask||tradeChips(trade.receive)],["You receive",tradeChips(trade.give)]]:sender?[["You give",tradeChips(trade.give)],["You receive",ask||tradeChips(trade.receive)]]:[[`${name(trade.from)} gives`,tradeChips(trade.give)],[all?"In return":`${name(trade.to)} gives`,ask||tradeChips(trade.receive)]];
@@ -1526,25 +1602,28 @@ function renderTradeOffer(g){
     // Second round, Catan-Universe style: every recipient's answer is public; the proposer picks one.
     const recipients=all?(g.players||[]).map(p=>p.id).filter(id=>id!==trade.from):[trade.to],byPlayer=Object.fromEntries(trade.responses.map(r=>[r.player,r]));
     const confirmable=new Set(legal.filter(a=>a.type==="confirm_trade").map(a=>a.player));
-    rows=`<ul class="trade-responses">${recipients.map(id=>{const r=byPlayer[id],st=r?.status||"waiting",me=id===you;
+    const shown=recipients.filter(id=>!(pending&&id===you));
+    rows=shown.length?`<ul class="trade-responses">${shown.map(id=>{const r=byPlayer[id],st=r?.status||"waiting",me=id===you;
       const label={waiting:"Thinking…",accepted:"✓ Accepts",declined:"✗ Declines",countered:"↺ Counter-offer"}[st];
       const [a1,a2]=sender?["You give","you get"]:me?["You get","you give"]:[`${esc(name(trade.from))} gives`,"gets"];
       const counterTerms=st==="countered"?`<span class="trade-counter-terms">${a1} ${tradeChips(r.give)} <span aria-hidden="true">·</span> ${a2} ${tradeChips(r.receive)}</span>`:"";
       const pick=sender&&confirmable.has(id)?`<button type="button" class="primary" data-confirm-trade="${id}">Trade</button>`:sender&&(st==="accepted"||st==="countered")?`<small class="trade-unavailable">Cards no longer available</small>`:"";
-      return `<li class="trade-response status-${st}"><span class="choice-art victim-swatch" style="--seat-color:${colors[id]}" aria-hidden="true">${id+1}</span><span class="trade-response-who"><strong>${esc(me?"You":name(id))}</strong><span class="trade-status">${label}</span>${counterTerms}</span>${pick}</li>`}).join("")}</ul>`;
+      return `<li class="trade-response status-${st}"><span class="choice-art victim-swatch" style="--seat-color:${colors[id]}" aria-hidden="true">${id+1}</span><span class="trade-response-who"><strong>${esc(me?"You":name(id))}</strong><span class="trade-status">${label}</span>${counterTerms}</span>${pick}</li>`}).join("")}</ul>`:"";
     if(sender){
       const answered=trade.responses.length,offers=trade.responses.filter(r=>r.status!=="declined").length;
       buttons=`<button type="button" id="tradeCancel">${answered&&!(g.acting_players||[]).some(p=>p!==you)?"Accept none":"Cancel offer"}</button>`;
       note=offers?"Pick who to trade with, or accept none.":answered<recipients.length?`Waiting for ${waiting}.`:"";
     }else if(pending){
       buttons=`${canAccept?`<button type="button" class="primary" id="tradeAccept">Accept</button>`:""}${canCounter?`<button type="button" id="tradeCounter">Counter-offer</button>`:""}<button type="button" id="tradeDecline">Decline</button>`;
-      note=open?`${name(trade.from)} asks what you would give: make a counter-offer, or decline.`:canAccept?`${name(trade.from)} confirms the trade after everyone answers.`:"You don’t have the requested cards. Counter-offer or decline.";
+      note=open?`${name(trade.from)} asks what you would give: make a counter-offer, or decline.`:canAccept?"":"You don’t have the requested cards. Counter-offer or decline.";
     }else note=recipient?`Waiting for ${name(trade.from)} to choose.`:`${name(trade.from)} picks a partner after the answers are in.`;
   }else{
-    note=pending?(canAccept?"Accept or decline below.":"You don’t have the requested cards. You can decline below."):`${recipient?"You declined. ":""}Waiting for ${waiting} to respond.${sender?" You can cancel your offer below.":""}`;
+    note=pending?(canAccept?"":"You don’t have the requested cards."):`${recipient?"You declined. ":""}Waiting for ${waiting} to respond.`;
+    if(pending)buttons=`${canAccept?`<button type="button" class="primary" id="tradeAccept">Accept</button>`:""}<button type="button" id="tradeDecline">Decline</button>`;
+    else if(sender&&legal.some(a=>a.type==="cancel_trade"))buttons=`<button type="button" id="tradeCancel">Cancel offer</button>`;
     if(all)note+=" First acceptance completes the trade.";
   }
-  panel.innerHTML=`<strong>Trade offer</strong><p class="trade-partners">${esc(name(trade.from))} → ${all?"Everyone":esc(name(trade.to))}</p><div class="trade-terms">${terms.map(([label,cards])=>`<div><span>${esc(label)}</span>${cards||"<b>—</b>"}</div>`).join("")}</div>${rows}${note?`<p class="trade-response-note">${esc(note)}</p>`:""}${buttons?`<div class="trade-response-actions">${buttons}</div>`:""}`;
+  panel.innerHTML=`<p class="trade-partners"><strong>Trade</strong> ${esc(sender?"You":name(trade.from))} → ${all?"everyone":esc(you===trade.to?"you":name(trade.to))}</p><div class="trade-terms">${terms.map(([label,cards])=>`<div><span>${esc(label)}</span>${cards||"<b>—</b>"}</div>`).join("")}</div>${rows}${note?`<p class="trade-response-note">${esc(note)}</p>`:""}${buttons?`<div class="trade-response-actions">${buttons}</div>`:""}`;
   const act=found=>found?submit(found):toast("That choice is no longer available");
   panel.querySelectorAll("[data-confirm-trade]").forEach(b=>b.onclick=()=>act(legal.find(a=>a.type==="confirm_trade"&&a.player===Number(b.dataset.confirmTrade))));
   if($("tradeCancel"))$("tradeCancel").onclick=()=>act(legal.find(a=>a.type==="cancel_trade"));
@@ -1583,13 +1662,22 @@ function gameplayEntries(g){
 // Large dice beside the board: who rolled, both faces and the total (C&K: red die and event).
 const diePips={1:[4],2:[0,8],3:[0,4,8],4:[0,2,6,8],5:[0,2,4,6,8],6:[0,2,3,5,6,8]};
 function dieFace(n,cls=""){return `<span class="die ${cls}">${Array.from({length:9},(_,i)=>diePips[n]?.includes(i)?'<i class="pip"></i>':'<i></i>').join("")}</span>`}
+// The status pill hides when it only repeats the single action button in the tray.
+function dedupeStatus(g=view?.game){
+  // The status line hides when something else already says it: the same words on the only button,
+  // a forced choice whose buttons name the step, or the trade card.
+  const status=$("status"),buttons=[...$("actionTray").querySelectorAll?.("button")||[]],text=status.textContent.trim().toLowerCase(),phase=String(g?.phase||"").toLowerCase();
+  const mine=(g?.acting_players||[g?.current_player]).includes(g?.you?.id),forced=mine&&!["action","roll"].includes(phase)&&buttons.length>0&&buttons.length<=2&&text===phaseHint(phase).toLowerCase();
+  const t=g?.pending_trade,trade=phase==="trade_response"&&!!t&&!view?.test?.editing&&(t.from===g?.you?.id||t.to===g?.you?.id||t.to==="all");
+  status.classList?.toggle("duplicate",trade||forced||buttons.length===1&&buttons[0].textContent.trim().toLowerCase()===text)}
 function renderRollDice(g){
   const box=$("rollDice"),roll=Array.isArray(g.last_roll)&&g.last_roll.length?g.last_roll:null;
   box.hidden=!roll;if(!roll)return;
   const total=roll.reduce((a,b)=>a+b,0),entry=gameplayEntries(g).findLast(e=>e.category==="roll"),who=entry?.player!=null?view.seats[entry.player]?.name:null;
   const html=`<span class="roll-dice-label">${who?`${esc(who)} rolled`:"Last roll"}</span><span class="roll-dice-faces">${roll.map((n,i)=>dieFace(n,g.event_die&&i===0?"red":"")).join("")}</span><strong class="roll-dice-total${total===7?" seven":""}">${total}</strong>${g.event_die?`<span class="roll-dice-event">${esc(pretty(g.event_die))}</span>`:""}`;
   if(box.renderedHTML===html)return;
-  box.innerHTML=html;box.renderedHTML=html;
+  const isNew=box.renderedHTML!=null;box.innerHTML=html;box.renderedHTML=html;box.title=`${who?`${who} rolled`:"Last roll"} ${total}`;
+  if(isNew&&box.classList){box.classList.remove("fresh");void box.offsetWidth;box.classList.add("fresh")}
   box.setAttribute("aria-label",`${who?`${who} rolled`:"Last roll"} ${roll.join(" and ")}, total ${total}${g.event_die?`, event ${pretty(g.event_die)}`:""}`);
 }
 function vpChangesHTML(changes){
@@ -1784,6 +1872,35 @@ function renderBoardLegend(g){
   legend.hidden=!ck;
   legend.innerHTML=`${ck?`<span class="knight-legend"><span>${knightIcon(true)}Active</span><span>${knightIcon(false)}Inactive</span><span class="knight-legend-strength">Number = strength</span></span>`:''}`;
 }
+// Board-targeting modes (a chosen knight, ship or card waiting for its board target) name the target and offer Cancel.
+const progressTargetHints={MERCHANT:"Place the merchant on a glowing tile",BISHOP:"Bishop: choose where to send the robber",MEDICINE:"Medicine: choose a glowing settlement to upgrade",ENGINEER:"Engineer: choose a glowing city for the wall"};
+function chaseTokens(g,vertex){return [...new Set(humanActions(g).filter(a=>a.type==="chase_token"&&(vertex==null||a.knight_vertex===vertex)).map(a=>a.token||"robber"))]}
+function targetingHint(g){
+  if(view.test?.editing||selectedProgressCard==="INVENTOR")return null;
+  if(selectedSource){if(selectedType==="chase_token")return `Choose where to send the ${chaseTokens(g,selectedSource).join(" or ")||"robber"}`;return ({move_knight:"Choose where to move this knight",displace_knight:"Choose the knight to displace",move_ship:"Choose where to move this ship"})[selectedType]||"Now choose the glowing destination"}
+  if(selectedActionTrack)return `${pretty(selectedActionTrack)}: choose a highlighted city`;
+  if(selectedProgressCard)return progressTargetHints[selectedProgressCard]||`${pretty(selectedProgressCard)}: choose a highlighted place`;
+  return null;
+}
+function cancelTargeting(){selectedType=null;selectedSource=null;selectedProgressCard=null;selectedActionTrack=null;selectedInventorHex=null;selectedInventorSecond=null;if(view?.game)renderGame()}
+function renderTargetCancel(g){
+  const status=$("status"),on=!!targetingHint(g);status.classList.toggle("targeting",on);
+  if(!on||typeof status.append!=="function"||typeof document.createElement!=="function")return;
+  const button=document.createElement("button");button.type="button";button.className="status-cancel";button.textContent="Cancel";button.onclick=e=>{e.stopPropagation();cancelTargeting()};status.append(button);
+}
+function updateHexTargets(){
+  // HD-2D draws hex choices as thin lines in the scene; this overlay dims the other land tiles and outlines
+  // each choice, like the 2D board does.
+  const viewport=$("boardViewport");if(!viewport||typeof document.createElement!=="function")return;
+  let layer=$("hexTargets");if(!layer){layer=document.createElement("div");layer.id="hexTargets";layer.className="hex-targets";layer.setAttribute("aria-hidden","true");viewport.append(layer)}
+  const g=view?.game,l=g?.layout,{legalH}=g&&l&&boardMode==="hd2d"&&board3D&&!view.test?.editing?boardTargets(g):{legalH:new Set()};
+  if(!legalH.size){layer.hidden=true;layer.innerHTML="";return}
+  const rect=viewport.getBoundingClientRect(),camera=boardCamera(g),sea=h=>(h.terrain||"sea").toLowerCase()==="sea";
+  const points=h=>CatanBoard3D.polygonPoints(h,l).map(v=>CatanBoard3D.project({...v,z:sea(h)?0:8},camera,rect)).map(p=>`${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(" ");
+  let dim="",glow="";
+  for(const [id,h] of Object.entries(l.hexes||{})){if(legalH.has(id))glow+=`<polygon class="hex-target${id===selectedInventorHex||id===selectedSource?" picked":""}" points="${points(h)}"/>`;else if(!sea(h))dim+=`<polygon class="hex-dim" points="${points(h)}"/>`}
+  layer.innerHTML=`<svg viewBox="0 0 ${rect.width} ${rect.height}">${dim}${glow}</svg>`;layer.hidden=false;
+}
 function boardTargets(g){
   let {hexes,verts,edges}=layoutData(g);
   let actions=humanActions(g).filter(a=>(!selectedType||a.type===selectedType)&&(!selectedProgressCard||a.card===selectedProgressCard)&&(!selectedActionTrack||a.track===selectedActionTrack)),legalV=new Set(),legalE=new Set(),legalH=new Set();
@@ -1800,12 +1917,14 @@ function renderBoard(g){
   let {l,hexes,verts,edges}=layoutData(g),svg=$("board"),vb=updateBoardViewport(g),surface=CatanBoard3D.boardSurface(g.layout||l);
   let {legalV,legalE,legalH}=boardTargets(g);
   if(boardMode==="hd2d"){try{ensureBoard3D();board3D.setGame(g,{legalV,legalE,legalH},colors,selectedSource);updateBoardViewport(g);return}catch(error){boardMode="2d";syncBoardMode();toast("HD-2D is unavailable; showing the 2D board.");console.warn(error)}}
-  const swap=inventorSwap(g),dimHexes=!view.test?.editing&&legalH.size>0&&Object.entries(hexes).some(([id,h])=>(h.terrain||"sea").toLowerCase()!=="sea"&&!legalH.has(id));
+  const swap=inventorSwap(g),inventorMode=selectedProgressCard==="INVENTOR"&&!view.test?.editing,dimHexes=!view.test?.editing&&legalH.size>0&&Object.entries(hexes).some(([id,h])=>(h.terrain||"sea").toLowerCase()!=="sea"&&!legalH.has(id));
   if(swap)hexes={...hexes,[swap.a]:{...hexes[swap.a],number:swap.nb},[swap.b]:{...hexes[swap.b],number:swap.na}};
   const normalLayout=CatanArt.boardLayout(g,colors);
   let parts=[`<defs><filter id="pieceShadow"><feDropShadow dx="0" dy="2" stdDeviation="1.5" flood-opacity=".38"/></filter><filter id="hexInset"><feDropShadow dx="0" dy="2" stdDeviation="1" flood-color="#174752" flood-opacity=".28"/></filter></defs>`];
   parts.push(CatanBoard3D.boardFrame(g.layout||l)?.svg||'');
-  for(let [id,h] of Object.entries(hexes)){let c=point(h),terrain=(h.terrain||"sea").toLowerCase(),pts=(h.points||(h.vertices||[]).map(x=>point(verts[x])));if(!pts.length)pts=Array.from({length:6},(_,i)=>({x:c.x+52*Math.cos(Math.PI/3*i),y:c.y+52*Math.sin(Math.PI/3*i)}));parts.push(`<g class="hex-tile"><polygon data-kind="hex" data-id="${id}" class="hex ${terrain} ${legalH.has(id)?"legal":""}" points="${pts.map(p=>`${p.x},${p.y}`).join(" ")}"/>${terrain==="hidden"?terrainArt(terrain,c):CatanArt.boardTerrain(h,normalLayout).svg}${dimHexes&&terrain!=="sea"&&!legalH.has(id)?`<polygon class="inventor-dim" points="${pts.map(p=>`${p.x},${p.y}`).join(" ")}"/>`:""}</g>`);if(h.number){let hot=h.number===6||h.number===8;parts.push(`<g class="number-token ${hot?"hot":""}" transform="translate(${g.robber_hex===id?-12:0} 0)"><circle class="number" cx="${c.x}" cy="${c.y}" r="16"/><text class="number-text" x="${c.x}" y="${c.y-2}">${h.number}</text><text class="number-pips" x="${c.x}" y="${c.y+10}">${probabilityPips(h.number)}</text></g>`)}else{const marker=numberMarker(id,g);if(marker)parts.push(`<g class="number-token ${marker.kind}"><title>${marker.title}</title><circle class="number" cx="${c.x}" cy="${c.y}" r="16"/><text class="number-text" x="${c.x}" y="${c.y+4}">${marker.text}</text></g>`)}}
+  for(let [id,h] of Object.entries(hexes)){let c=point(h),terrain=(h.terrain||"sea").toLowerCase(),pts=(h.points||(h.vertices||[]).map(x=>point(verts[x])));if(!pts.length)pts=Array.from({length:6},(_,i)=>({x:c.x+52*Math.cos(Math.PI/3*i),y:c.y+52*Math.sin(Math.PI/3*i)}));parts.push(`<g class="hex-tile"><polygon data-kind="hex" data-id="${id}" class="hex ${terrain} ${legalH.has(id)?"legal":""}" points="${pts.map(p=>`${p.x},${p.y}`).join(" ")}"/>${terrain==="hidden"?terrainArt(terrain,c):CatanArt.boardTerrain(h,normalLayout).svg}${dimHexes&&terrain!=="sea"&&!legalH.has(id)?`<polygon class="inventor-dim" points="${pts.map(p=>`${p.x},${p.y}`).join(" ")}"/>`:""}</g>`);if(h.number){let hot=h.number===6||h.number===8,pick=inventorMode&&terrain!=="sea"?(legalH.has(id)?" choice":" locked"):"";parts.push(`<g class="number-token ${hot?"hot":""}${pick}" transform="translate(${g.robber_hex===id?-12:0} 0)"><circle class="number" cx="${c.x}" cy="${c.y}" r="16"/><text class="number-text" x="${c.x}" y="${c.y-2}">${h.number}</text><text class="number-pips" x="${c.x}" y="${c.y+10}">${probabilityPips(h.number)}</text></g>`)}else{const marker=numberMarker(id,g);if(marker)parts.push(`<g class="number-token ${marker.kind}"><title>${marker.title}</title><circle class="number" cx="${c.x}" cy="${c.y}" r="16"/><text class="number-text" x="${c.x}" y="${c.y+4}">${marker.text}</text></g>`)}}
+  // Hex choices: outline every eligible tile above the terrain art (the .hex stroke sits underneath it).
+  if(legalH.size&&!view.test?.editing)parts.push(`<g class="hex-choices" pointer-events="none">${[...legalH].map(id=>{const h=hexes[id];if(!h)return "";const pts=h.points||(h.vertices||[]).map(x=>point(verts[x]));return pts.length?`<polygon class="hex-choice${id===selectedInventorHex||id===selectedSource?" picked":""}" points="${pts.map(p=>`${p.x},${p.y}`).join(" ")}"/>`:""}).join("")}</g>`);
   parts.push(surface.svg);
   let short={BRICK:"Brick",LUMBER:"Lumber",WOOL:"Wool",GRAIN:"Grain",ORE:"Ore"},cx=vb.x+vb.width/2,cy=vb.y+vb.height/2;
   for(let port of l.ports||[]){
@@ -1869,10 +1988,10 @@ function renderInventorPanel(g){
     const changes=inventorPipChanges(g,s).sort((x,y)=>(y.player===g.you?.id)-(x.player===g.you?.id));
     body=`<div class="inventor-swap"><span><b>1</b>${esc(name(s.a))} ${token(s.na)}→${token(s.nb)}</span><span><b>2</b>${esc(name(s.b))} ${token(s.nb)}→${token(s.na)}</span></div>
       <p class="inventor-effect">${changes.length?changes.map(c=>`<span class="${c.n>0?"gain":"loss"}" style="--seat-color:${colors[c.player]}">${esc(who(c.player))} ${c.n>0?"+":"−"}${Math.abs(c.n)} pip${Math.abs(c.n)===1?"":"s"}</span>`).join(""):"No settlement or city touches these tiles."}</p>
-      <div class="confirmation-buttons"><button id="inventorReset">Pick again</button><button id="inventorConfirm" class="primary">Swap tokens</button></div>`;
-  }else body=`<p class="inventor-step">${selectedInventorHex?`<b>1</b> ${esc(name(selectedInventorHex))} ${token(hexes[selectedInventorHex].number)} chosen. Now tap the tile to swap it with.`:"Tap the first tile. 2, 6, 8 and 12 can’t be swapped, so they’re dimmed."}</p>
-      <div class="confirmation-buttons"><button id="inventorCancel">Keep the card</button></div>`;
-  panel.innerHTML=`<header><strong>Inventor</strong><small>Swap two number tokens</small></header>${body}`;
+      <div class="inventor-actions"><button id="inventorReset">Pick again</button><button id="inventorConfirm" class="primary">Swap tokens</button></div>`;
+  }else body=`<div class="inventor-row"><p class="inventor-step">${selectedInventorHex?`<b>1</b> ${token(hexes[selectedInventorHex].number)} ${esc(name(selectedInventorHex))} · now tap the tile to swap with`:"Tap two glowing numbers to swap them (2, 6, 8, 12 are locked)"}</p><button id="inventorCancel">Keep the card</button></div>`;
+  panel.classList?.add("compact");
+  panel.innerHTML=`<strong class="inventor-title">Inventor</strong>${s?`<div class="inventor-row inventor-review">${body}</div>`:body}`;
   const cancel=()=>{selectedType=null;selectedProgressCard=null;selectedInventorHex=null;selectedInventorSecond=null;renderGame()};
   $("inventorCancel")&&($("inventorCancel").onclick=cancel);
   $("inventorReset")&&($("inventorReset").onclick=()=>{selectedInventorHex=null;selectedInventorSecond=null;renderGame()});
@@ -1888,13 +2007,27 @@ function selectNumberTokenTile(id,g){
   selectedType="move_number_token";selectedSource=id;renderGame();
   toast(`Number ${sources[0].number} selected — choose its glowing destination tile`);
 }
-function target(kind,id,g){if(selectedProgressCard==="INVENTOR"&&kind==="hex"&&!view.test?.editing)return selectInventorTile(id,g);if(view.test?.editing && view.is_host)return testCommand("patch",{kind:editTool,target:id,player:view.test.player});if(g.phase==="choose_number_token"&&kind==="hex")return selectNumberTokenTile(id,g);let legal=humanActions(g).filter(a=>(!selectedProgressCard||a.card===selectedProgressCard)&&(!selectedActionTrack||a.track===selectedActionTrack)),moves=legal.filter(a=>a.type==="move_ship");if(kind==="edge"&&!selectedType&&moves.some(a=>a.from_edge===id)){selectedType="move_ship";selectedSource=id;renderGame();return toast("Ship selected — choose a glowing coastal or sea edge")}if(selectedType==="move_ship"&&kind==="edge"){if(!selectedSource){if(moves.some(a=>a.from_edge===id)){selectedSource=id;renderGame();return toast("Ship selected — choose a glowing coastal or sea edge")}return}let action=moves.find(a=>a.from_edge===selectedSource&&a.to_edge===id);if(action)return confirmAction(action);return toast("Choose a glowing destination")}if(["move_knight","displace_knight"].includes(selectedType)&&kind==="vertex"){let choices=legal.filter(a=>a.type===selectedType);if(!selectedSource&&choices.some(a=>a.from_vertex===id)){selectedSource=id;renderGame();return toast("Knight selected — choose a glowing destination")}let action=choices.find(a=>a.from_vertex===selectedSource&&a.to_vertex===id);if(action)return confirmAction(action)}if(selectedType==="chase_token"){let choices=legal.filter(a=>a.type==="chase_token");if(kind==="vertex"&&!selectedSource&&choices.some(a=>a.knight_vertex===id)){selectedSource=id;renderGame();return toast("Knight selected — choose the robber or pirate destination")}if(kind==="hex"){let action=choices.find(a=>a.knight_vertex===selectedSource&&a.hex===id);if(action)return confirmAction(action)}}let keys=kind==="hex"?["hex","hex_a","hex_b","destination_hex"]:kind==="vertex"?["vertex","vertices","from_vertex","to_vertex","knight_vertex"]:["edge","to_edge","from_edge"],actions=legal.filter(a=>(!selectedType||a.type===selectedType)&&(!selectedSource||a.from_vertex===selectedSource||a.knight_vertex===selectedSource)&&keys.some(k=>Array.isArray(a[k])?a[k].includes(id):a[k]===id));choose(actions)}
+function target(kind,id,g){if(selectedProgressCard==="INVENTOR"&&kind==="hex"&&!view.test?.editing)return selectInventorTile(id,g);if(view.test?.editing && view.is_host)return testCommand("patch",{kind:editTool,target:id,player:view.test.player});if(g.phase==="choose_number_token"&&kind==="hex")return selectNumberTokenTile(id,g);let legal=humanActions(g).filter(a=>(!selectedProgressCard||a.card===selectedProgressCard)&&(!selectedActionTrack||a.track===selectedActionTrack)),moves=legal.filter(a=>a.type==="move_ship");if(kind==="edge"&&!selectedType&&moves.some(a=>a.from_edge===id)){selectedType="move_ship";selectedSource=id;renderGame();return toast("Ship selected — choose a glowing coastal or sea edge")}if(selectedType==="move_ship"&&kind==="edge"){if(!selectedSource){if(moves.some(a=>a.from_edge===id)){selectedSource=id;renderGame();return toast("Ship selected — choose a glowing coastal or sea edge")}return}let action=moves.find(a=>a.from_edge===selectedSource&&a.to_edge===id);if(action)return confirmAction(action);return toast("Choose a glowing destination")}if(["move_knight","displace_knight"].includes(selectedType)&&kind==="vertex"){let choices=legal.filter(a=>a.type===selectedType);if(!selectedSource&&choices.some(a=>a.from_vertex===id)){selectedSource=id;renderGame();return}let action=choices.find(a=>a.from_vertex===selectedSource&&a.to_vertex===id);if(action)return confirmAction(action)}if(selectedType==="chase_token"){let choices=legal.filter(a=>a.type==="chase_token");if(kind==="vertex"&&!selectedSource&&choices.some(a=>a.knight_vertex===id)){selectedSource=id;renderGame();return}if(kind==="hex"){let action=choices.find(a=>a.knight_vertex===selectedSource&&a.hex===id);if(action)return confirmAction(action);if(selectedSource)return toast("Choose a glowing tile")}}if(kind==="vertex"&&KNIGHT_TARGET_TYPES.includes(selectedType)&&selectedSource){if(id===selectedSource)return cancelTargeting();const here=knightActionsAt(g,id);if(here.length){cancelTargeting();return knightMenu(id,here)}}if(kind==="vertex"&&!selectedType&&!selectedProgressCard&&!selectedActionTrack){const here=knightActionsAt(g,id);if(here.length)return knightMenu(id,here)}let keys=kind==="hex"?["hex","hex_a","hex_b","destination_hex"]:kind==="vertex"?["vertex","vertices","from_vertex","to_vertex","knight_vertex"]:["edge","to_edge","from_edge"],actions=legal.filter(a=>(!selectedType||a.type===selectedType)&&(!selectedSource||a.from_vertex===selectedSource||a.knight_vertex===selectedSource)&&keys.some(k=>Array.isArray(a[k])?a[k].includes(id):a[k]===id));choose(actions)}
 function smithChoiceAvailable(a,g){
   const own=Object.values(g.knights||{}).filter(k=>k.owner===g.you?.id),counts={BASIC:0,STRONG:0,MIGHTY:0},next={BASIC:"STRONG",STRONG:"MIGHTY"};
   for(const k of own)counts[k.level]++;
   if(!Array.isArray(a.vertices)||!a.vertices.length||a.vertices.length>2||new Set(a.vertices).size!==a.vertices.length)return false;
   for(const v of a.vertices){const k=g.knights?.[v];if(!k||k.owner!==g.you?.id||!next[k.level]||(k.level==="STRONG"&&(g.you?.improvements?.POLITICS||0)<3))return false;counts[k.level]--;counts[next[k.level]]++}
   return Object.values(counts).every(n=>n<=2);
+}
+// Clicking your knight offers one short choice per kind of knight action; moves and chases then target the board.
+const KNIGHT_KINDS=["activate_knight","promote_knight","move_knight","displace_knight","chase_token"],KNIGHT_TARGET_TYPES=["move_knight","displace_knight","chase_token"];
+function knightActionsAt(g,vertex){return humanActions(g).filter(a=>KNIGHT_KINDS.includes(a.type)&&(a.type==="chase_token"?a.knight_vertex:a.type.endsWith("_knight")&&a.from_vertex?a.from_vertex:a.vertex)===vertex)}
+function knightKindLabel(type,g,vertex){return type==="chase_token"?`Chase away the ${chaseTokens(g,vertex).join(" or ")}`:({activate_knight:"Activate",promote_knight:"Promote",move_knight:"Move knight",displace_knight:"Displace a knight"})[type]}
+function knightMenu(vertex,actions){
+  const g=view.game,kinds=KNIGHT_KINDS.filter(t=>actions.some(a=>a.type===t));
+  const pick=type=>{const group=actions.filter(a=>a.type===type);if(group.length===1&&!KNIGHT_TARGET_TYPES.includes(type))return submit(group[0]);selectedType=type;selectedSource=vertex;selectedProgressCard=null;selectedActionTrack=null;selectedInventorHex=null;selectedInventorSecond=null;renderGame()};
+  if(kinds.length===1&&KNIGHT_TARGET_TYPES.includes(kinds[0]))return pick(kinds[0]);
+  if(kinds.length===1)return confirmAction(actions[0]);
+  openDialog("Knight",kinds.map(type=>{const a=actions.find(a=>a.type===type),cost=actionCost(a);return `<button type="button" data-knight-kind="${type}">${actionChoiceArt(a)}<strong>${esc(knightKindLabel(type,g,vertex))}</strong>${cost?`<small>${esc(cost.replace(/^Cost: /,""))}</small>`:""}</button>`}).join(""));
+  $("dialogBody").className="choice-grid knight-kinds";
+  const fresh=pickerGuard();
+  $("dialogBody").querySelectorAll("[data-knight-kind]").forEach(b=>b.onclick=()=>{if(!fresh()){closeDialog();return toast("Game changed — choose again")}closeDialog();pick(b.dataset.knightKind)});
 }
 function humanActions(g){return(g.legal_actions||[]).filter(a=>a.card!=="SMITH"||smithChoiceAvailable(a,g))}
 function smithUnavailableReason(g){
@@ -1919,7 +2052,7 @@ function trayGroups(g){
   const ex=g.expansions||view?.expansions||[],ck=ex.includes("cities_knights")||g.barbarian!=null,sea=ex.includes("seafarers");
   // One turn slot (Roll dice, then End turn) and one Trade slot keep the tray short; positions never move.
   return [["turn","Turn",[g.phase==="roll"?"roll":"end_turn"]],["build","Build",["build_route",...(sea?["move_ship"]:[]),"build_settlement","build_city",...(ck?["build_wall"]:[])]],
-    ...(ck?[["knights","Knights",["build_knight","activate_knight","promote_knight"]],["cards","Cards",["improve_city","play_progress"]]]:[["cards","Cards",["buy_development","play_development"]]]),["trade","Trade",["trade"]]];
+    ...(ck?[["knights","Knights",["build_knight","activate_knight","promote_knight"]],["cards","Improve",["improve_city"]]]:[["cards","Cards",["buy_development"]]]),["trade","Trade",["trade"]]];
 }
 function traySlotLabel(t,g){
   if(t==="roll"||t==="end_turn")return typeLabel(t);
@@ -1937,16 +2070,27 @@ function trayUnavailableReason(t,g){
   if(missing.length)return `Needs ${missing.join(", ")} more.`;
   return ({build_route:"No open place for a road or ship, or no pieces left.",move_ship:"No ship can move right now. Ships at the open end of a line can move once per turn.",build_settlement:"No open corner on your roads or ships, or no settlements left.",build_city:"No settlement to upgrade, or no cities left.",buy_development:"The development deck is empty.",play_development:"No card you can play now. Cards bought this turn wait, and only one card per turn.",build_knight:"No open place next to your roads, or no knights left.",activate_knight:"No inactive knight to activate.",promote_knight:"No knight you can promote now.",build_wall:"No city without a wall, or no walls left.",improve_city:"You need a city and enough commodities for the next level.",play_progress:"No progress card you can play now.",maritime_trade:"Not enough matching cards for a bank or harbor trade.",propose_trade:"No player trade is possible right now."})[t]||"Not available right now.";
 }
-function renderActions(g){if(g.winner!=null&&!view.test?.editing){$("actionTray").innerHTML='<button id="showGameSummary" class="primary">View game results</button>';$("showGameSummary").onclick=()=>showGameSummary(view.game);return}let actions=humanActions(g),types=[...new Set(actions.map(a=>a.type))],tray=$("actionTray"),reasons={};
+function renderActions(g){if(g.winner!=null&&!view.test?.editing){$("actionTray").innerHTML='<button id="showGameSummary" class="primary">View game results</button>';$("showGameSummary").onclick=()=>showGameSummary(view.game);return}if(g.phase==="trade_response"&&g.pending_trade&&!view.test?.editing){const tray=$("actionTray");tray.dataset.layout="";tray.innerHTML="";return}let actions=humanActions(g),types=[...new Set(actions.map(a=>a.type))],tray=$("actionTray"),reasons={};
   if(stableTrayActive(g)){
     // The Trade slot covers bank/harbor and player trades (the dialog has tabs for both).
     if(types.some(t=>t==="maritime_trade"||t==="propose_trade"))types.push("trade");
-    const groups=trayGroups(g),slotted=new Set([...groups.flatMap(group=>group[2]),"maritime_trade","propose_trade","roll","end_turn"]),extra=types.filter(t=>!slotted.has(t));
+    const groups=trayGroups(g),slotted=new Set([...groups.flatMap(group=>group[2]),"maritime_trade","propose_trade","roll","end_turn","play_progress","play_development"]),extra=types.filter(t=>!slotted.has(t));
     tray.dataset.layout="stable";
-    tray.innerHTML=[...groups,...(extra.length?[["more","More actions",extra]]:[])].map(([key,label,slots])=>`<div class="action-group action-group-${key}" role="group" aria-label="${label}">${slots.map(t=>{const ok=types.includes(t),full=typeLabel(t);if(!ok)reasons[t]=trayUnavailableReason(t,g);return `<button class="${[selectedType===t?"selected":"",ok?"":"unavailable"].filter(Boolean).join(" ")}" data-type="${t}" title="${esc(ok?full:`${full} · ${reasons[t]}`)}"${ok?"":' aria-disabled="true"'}>${actionButtonContent(t,traySlotLabel(t,g))}</button>`}).join("")}</div>`).join("");
+    const slotButton=t=>{const ok=types.includes(t),full=typeLabel(t);if(!ok)reasons[t]=trayUnavailableReason(t,g);return `<button class="${[selectedType===t?"selected":"",ok?"":"unavailable"].filter(Boolean).join(" ")}" data-type="${t}" title="${esc(ok?full:`${full} · ${reasons[t]}`)}"${ok?"":' aria-disabled="true"'}>${actionButtonContent(t,traySlotLabel(t,g))}</button>`};
+    // Groups with several actions collapse into one menu button; the menu lists every action with its cost.
+    const menuItem=t=>{const ok=types.includes(t);if(!ok)reasons[t]=trayUnavailableReason(t,g);return `<button class="tray-menu-item ${selectedType===t?"selected":""} ${ok?"":"unavailable"}" data-type="${t}"${ok?"":' aria-disabled="true"'}><span class="tray-menu-label">${actionButtonContent(t,traySlotLabel(t,g))}</span>${ok?"":`<small>${esc(reasons[t])}</small>`}</button>`};
+    if(trayMenu&&!groups.some(([key,,slots])=>key===trayMenu&&slots.length>1))trayMenu=null;
+    tray.innerHTML=[...groups,...(extra.length?[["more","More",extra]]:[])].map(([key,label,slots])=>{
+      if(slots.length<2)return `<div class="action-group action-group-${key}" role="group" aria-label="${label}">${slots.map(slotButton).join("")}</div>`;
+      const live=slots.filter(t=>types.includes(t)),picked=slots.find(t=>t===selectedType),open=trayMenu===key;
+      return `<div class="action-group action-group-${key} tray-menu-group" role="group" aria-label="${label}"><button class="tray-menu-toggle ${live.length?"":"unavailable"} ${picked?"selected":""}" data-menu="${key}" aria-haspopup="true" aria-expanded="${open}" title="${esc(live.length?`${label}: ${live.map(t=>traySlotLabel(t,g)).join(", ")}`:`${label}: nothing available right now`)}"><span>${esc(label)}</span>${live.length?`<i class="tray-count">${live.length}</i>`:""}<span class="tray-caret" aria-hidden="true">▾</span></button>${open?`<div class="tray-menu" role="menu" aria-label="${label}">${slots.map(menuItem).join("")}</div>`:""}</div>`}).join("");
   }else{tray.dataset.layout="";tray.innerHTML=types.map(t=>`<button class="${selectedType===t?"selected":""}" data-type="${t}">${actionButtonContent(t)}</button>`).join("")}
-  tray.querySelectorAll("button").forEach(b=>b.onclick=()=>{let t=b.dataset.type;if(reasons[t])return toast(reasons[t]);if(t==="trade"){const bank=actions.filter(a=>a.type==="maritime_trade"),offer=actions.find(a=>a.type==="propose_trade");selectedType=selectedSource=selectedProgressCard=selectedActionTrack=selectedInventorHex=selectedInventorSecond=null;renderGame();return bank.length?bankTradeDialog(bank,g):parameterize("propose_trade",offer,g)}let group=actions.filter(a=>a.type===t),targeted=group.filter(hasTarget),untargeted=group.filter(a=>!hasTarget(a));selectedSource=null;selectedProgressCard=null;selectedActionTrack=null;selectedInventorHex=null;selectedInventorSecond=null;selectedType=t;renderGame();if(t==="improve_city")return chooseImprovement(group);if(t==="play_progress")return chooseProgressCards(group);if(t==="play_development")return chooseDevelopmentCards(group);if(t==="maritime_trade")return bankTradeDialog(group,g);if(["discard","choose_gold","propose_trade"].includes(t))return parameterize(t,group[0],g);if(t==="progress_choice"&&group.length===1&&group[0].count!=null)return parameterizeProgressChoice(group[0],g);if(t==="progress_choice"&&group.length&&group.every(a=>a.card))return spyPicker(group,g);if(t==="accept_trade")return confirmAction(group[0]);if(t==="counter_trade")return playerTradeDialog(group[0],g);if(group.length===1&&!targeted.length)return submit(group[0]);if(targeted.length&&untargeted.length)return choose(untargeted);if(!targeted.length)return choose(group);toast(({move_ship:"Choose a glowing ship to move",move_knight:"Choose a glowing knight to move",displace_knight:"Choose your glowing knight",chase_token:"Choose a glowing knight",move_number_token:"Choose a glowing home-island number to move"})[t]||"Choose a glowing place on the map")})}
-function typeLabel(t){if(t==="move_token"&&!(view?.game?.legal_actions||[]).some(a=>a.token==="pirate"))return "Move the robber";if(["discard","choose_gold"].includes(t)){const count=view?.game?.legal_actions?.find(a=>a.type===t)?.count;if(count!=null)return t==="discard"?`Discard ${count} cards`:view?.game?.treasure_islands?.resolving?`Choose ${count} treasure resource${count===1?"":"s"}`:`Choose ${count} gold resources`}return(t==="end_turn"&&view?.game?.special_build?.is_special?"End building phase":labels[t]||pretty(t))}
+  fitTrayMenu();
+  tray.querySelectorAll("[data-menu]").forEach(b=>b.onclick=e=>{e.stopPropagation();trayMenu=trayMenu===b.dataset.menu?null:b.dataset.menu;renderActions(view.game);tray.querySelector(".tray-menu-item:not(.unavailable)")?.focus()});
+  tray.querySelectorAll("button[data-type]").forEach(b=>b.onclick=()=>{let t=b.dataset.type;if(reasons[t])return toast(reasons[t]);trayMenu=null;if(t==="trade"){const bank=actions.filter(a=>a.type==="maritime_trade"),offer=actions.find(a=>a.type==="propose_trade");selectedType=selectedSource=selectedProgressCard=selectedActionTrack=selectedInventorHex=selectedInventorSecond=null;renderGame();return bank.length?bankTradeDialog(bank,g):parameterize("propose_trade",offer,g)}let group=actions.filter(a=>a.type===t),targeted=group.filter(hasTarget),untargeted=group.filter(a=>!hasTarget(a));selectedSource=null;selectedProgressCard=null;selectedActionTrack=null;selectedInventorHex=null;selectedInventorSecond=null;selectedType=t;renderGame();if(t==="improve_city")return chooseImprovement(group);if(t==="play_progress")return chooseProgressCards(group);if(t==="play_development")return chooseDevelopmentCards(group);if(t==="maritime_trade")return bankTradeDialog(group,g);if(["discard","choose_gold","propose_trade"].includes(t))return parameterize(t,group[0],g);if(t==="progress_choice"&&group.length===1&&group[0].count!=null)return parameterizeProgressChoice(group[0],g);if(t==="progress_choice"&&group.length&&group.every(a=>a.card))return spyPicker(group,g);if(t==="accept_trade")return confirmAction(group[0]);if(t==="counter_trade")return playerTradeDialog(group[0],g);if(group.length===1&&!targeted.length)return submit(group[0]);if(targeted.length&&untargeted.length)return choose(untargeted);if(!targeted.length)return choose(group);toast(({move_ship:"Choose a glowing ship to move",move_knight:"Choose a glowing knight to move",displace_knight:"Choose your glowing knight",chase_token:"Choose the glowing knight that chases",move_number_token:"Choose a glowing home-island number to move"})[t]||"Choose a glowing place on the map")})}
+// Keep an open tray menu inside the viewport (re-run after every render and resize).
+function fitTrayMenu(){const menu=document.querySelector?.("#actionTray .tray-menu");if(!menu)return;menu.style.transform="";const r=menu.getBoundingClientRect(),shift=Math.min(0,innerWidth-8-r.right)||Math.max(0,8-r.left);if(shift)menu.style.transform=`translateX(${Math.round(shift)}px)`}
+function typeLabel(t){if(t==="chase_token"){const tokens=chaseTokens(view?.game||{});if(tokens.length)return `Chase the ${tokens.join(" or ")}`}if(t==="move_token"&&!(view?.game?.legal_actions||[]).some(a=>a.token==="pirate"))return "Move the robber";if(["discard","choose_gold"].includes(t)){const count=view?.game?.legal_actions?.find(a=>a.type===t)?.count;if(count!=null)return t==="discard"?`Discard ${count} cards`:view?.game?.treasure_islands?.resolving?`Choose ${count} treasure resource${count===1?"":"s"}`:`Choose ${count} gold resources`}return(t==="end_turn"&&view?.game?.special_build?.is_special?"End building phase":labels[t]||pretty(t))}
 function tradeTabs(mode,g){
   const actions=g.legal_actions||[];
   return `<div class="trade-tabs" role="group" aria-label="Trade partner"><button type="button" data-trade-mode="bank" aria-pressed="${mode==='bank'}" ${actions.some(a=>a.type==='maritime_trade')?'':'disabled'}>Bank & harbors</button><button type="button" data-trade-mode="players" aria-pressed="${mode==='players'}" ${actions.some(a=>a.type==='propose_trade')?'':'disabled'}>Players</button></div>`;
@@ -2117,7 +2261,8 @@ function actionChoiceArt(a){
   const materials=[a.resource,a.give,a.get].filter(r=>materialSymbols[r]);
   if(materials.length)return `<span class="choice-art" aria-hidden="true">${materials.map(r=>`<svg viewBox="0 0 52 52">${materialSymbols[r]}</svg>`).join('<span>→</span>')}</span>`;
   if(a.card){const art=a.type==="play_development"?developmentArt[a.card]:progressArt(a.card)||developmentArt[a.card];if(art)return `<span class="choice-art" aria-hidden="true"><svg viewBox="0 0 80 64">${art.art}</svg></span>`}
-  if(a.type.includes("knight"))return `<span class="choice-art" aria-hidden="true"><svg viewBox="0 0 80 64">${developmentArt.KNIGHT.art}</svg></span>`;
+  if(a.type==="chase_token"){const kind=a.token==="pirate"?"pirate":"robber";try{return `<span class="choice-art token-art" aria-hidden="true"><svg viewBox="-17 -36 34 42">${CatanArt.paths(CatanArt.model(kind,kind==="robber"?"#364853":undefined))}</svg></span>`}catch{}}
+  if(a.type.includes("knight")||a.type==="chase_token")return `<span class="choice-art" aria-hidden="true"><svg viewBox="0 0 80 64">${developmentArt.KNIGHT.art}</svg></span>`;
   return "";
 }
 function routeChoices(actions){
@@ -2248,7 +2393,7 @@ function actionLocationLines(a){
   for(const [key,kind,label] of [["from_edge","edge","From"],["from_vertex","vertex","From"],["edge","edge","Beside"],["vertex","vertex","Beside"],["to_edge","edge","To"],["to_vertex","vertex","To"],["hex","hex","Tile"],["hex_a","hex","First tile"],["hex_b","hex","Second tile"]])
     if(typeof a[key]==="string")lines.push(`${label}: ${actionLocation(kind,a[key])}`);
   for(const vertex of a.vertices||[])lines.push(`Knight: ${actionLocation("vertex",vertex)}`);
-  if(a.knight_vertex)lines.push(`Knight: ${actionLocation("vertex",a.knight_vertex)}`);
+  if(a.knight_vertex&&a.type!=="chase_token")lines.push(`Knight: ${actionLocation("vertex",a.knight_vertex)}`);
   return lines;
 }
 function actionCost(a,g=view.game){
@@ -2391,7 +2536,7 @@ document.addEventListener("pointerdown",e=>{lastPointerDown={x:e.clientX,y:e.cli
 document.addEventListener("pointerover",e=>{if(routeHighlight.hover!=null&&e.pointerType!=="touch"&&!roadChip(e)&&!document.activeElement?.matches?.("[data-road-player]:focus-visible"))setRouteHover(null)});
 document.addEventListener("click",e=>{
   const target=e.target,dragged=lastPointerDown&&Math.hypot(e.clientX-lastPointerDown.x,e.clientY-lastPointerDown.y)>6;
-  if(infoPopover&&!target.closest?.("#infoPopover,#players [data-player],#bankStrip,#roadStatus,#dialog"))closeInfoPopover(false);
+  if(infoPopover&&!target.closest?.("#infoPopover,#players [data-player],#bankStrip,#roadStatus,#barbarianShip,#dialog"))closeInfoPopover(false);
   if(routeHighlight.pinned!=null&&!dragged&&!target.closest?.("[data-road-player],#infoPopover,#dialog"))clearRouteHighlight();
 });
 window.addEventListener("resize",()=>positionInfoPopover());
@@ -2527,4 +2672,7 @@ async function restoreSeatLink(){
   if(code)await restoreSavedSession(code);
 }
 (async()=>{if(location.hash==="#lab"){const s=document.createElement("script");s.src=(document.querySelector('script[src$="app.js"]')?.getAttribute("src")||"/assets/app.js").replace(/app\.js$/,"lab.js")+"?v="+Date.now();document.body.appendChild(s);return}await restoreSeatLink()})();
-
+// Close an open tray menu on an outside click or Escape.
+document.addEventListener("click",e=>{if(trayMenu&&!e.target.closest?.(".tray-menu-group")){trayMenu=null;if(view?.game)renderActions(view.game)}});
+document.addEventListener("keydown",e=>{if(e.key==="Escape"&&trayMenu){trayMenu=null;if(view?.game)renderActions(view.game)}});
+addEventListener("resize",()=>fitTrayMenu());
