@@ -7,8 +7,11 @@ const ownershipColors={'#e9785c':'#d25d43','#55a9d1':'#287bb8','#e5b74f':'#d88e2
 function pieceColor(color){return ownershipColors[String(color).toLowerCase()]||color;}
 function harborColor(resource){return {BRICK:'#a94d3b',LUMBER:'#245e47',WOOL:'#557b37',GRAIN:'#b47716',ORE:'#4c6572'}[resource]||'#315c91';}
 function shade(color,amount){const parts=color.match(/\w\w/g).map(h=>Math.round(parseInt(h,16)*amount));return '#'+parts.map(n=>Math.min(255,n).toString(16).padStart(2,'0')).join('');}
-function model(kind,color='#e9785c',tile=true){
- if(pieces.includes(kind)||['wall','knight'].includes(kind))color=pieceColor(color);
+// City-improvement track colors (match the .track-* rules in fixes.css).
+const trackColors={SCIENCE:'#56a36f',TRADE:'#e5bb3d',POLITICS:'#4f72a5'};
+function trackColor(track){return trackColors[String(track).toUpperCase()]||'#e5bb3d';}
+function model(kind,color='#e9785c',tile=true,track=''){
+ if(pieces.includes(kind)||['wall','knight','metropolis'].includes(kind))color=pieceColor(color);
  const faces=[];let part=0;
  const face=(v,c,over)=>{const f={v,c,part};if(over)f.over=over;faces.push(f);return f;};
  // A flat door or window drawn just after the wall it sits on, at every camera angle.
@@ -31,6 +34,19 @@ function model(kind,color='#e9785c',tile=true){
   if(kind==='sea')for(let row=-1;row<=1;row++)for(let j=-1;j<=1;j++){part++;box(j*22+row*3,row*19,1,12,1.5,.5,'#79c7c7');}
  }else if(kind==='settlement')house(0,0,1);
  else if(kind==='city'){box(0,1,-1,36,26,2,'#2c454b');const hall=box(0,1,0,34,24,19,'#d8d4b6');box(0,1,18,36,26,2,'#fff0ce');box(0,1,20,32,22,1.5,color);const tower=box(-10,-3,19,14,15,17,'#eee1bd');box(-10,-3,35,18,18,1.5,'#fff3ce');gable(-10,-3,36.5,9,9,10);panel(tower[2],-10,-10.75,23,5,8,color);panel(hall[4],-8,13.25,0,7,12,color);panel(hall[4],10,13.25,7,5,6,color);}
+ else if(kind==='metropolis'){
+  // A wider city hall around a tall crenellated keep: player roofs, and a
+  // pennant plus a hanging banner in the improvement track's color.
+  const flag=trackColor(track);
+  box(0,1,-1,44,30,2,'#2c454b');const hall=box(0,2,0,40,24,16,'#d8d4b6');box(0,2,15,42,26,2,'#fff0ce');
+  for(const x of [-12.5,12.5])gable(x,2,17,7.5,12,9);
+  const keep=box(0,0,17,15,15,22,'#eee1bd');box(0,0,38,19,19,2,'#fff3ce');
+  for(const [dx,dy] of [[-7,-7],[7,-7],[7,7],[-7,7]])box(dx,dy,40,5,5,4,'#eee1bd');
+  cone(0,0,40,8.5,17,4,color,Math.PI/4);prism(0,0,56,.8,13,4,'#76553b');
+  face([[0,0,71],[18,0,66.5],[0,0,61]],flag);
+  panel(keep[4],0,7.75,21,7,13,flag);panel(hall[4],0,14.25,0,7,12,shade(color,.8));
+  for(const x of [-13,13])panel(hall[4],x,14.25,6,5,6,color);
+ }
  else if(kind==='wall'){for(const y of [-19,19]){box(0,y,0,46,5,13,color);for(let x=-20;x<=20;x+=10)box(x,y,13,6,5,5,color);}for(const x of [-21,21])box(x,0,0,5,38,13,color);}
  else if(kind==='knight'){prism(0,0,0,13,4,12,color);cone(0,0,4,10,21,6,color);prism(0,0,24,6,8,8,'#e7dbc1');cone(0,0,31,8,9,6,color);}
  else if(kind==='road'){box(0,0,0,31,11,1.5,'#29444c');box(0,0,1.5,30,10,1,'#fff0ce');box(0,0,2.5,28,8,4.5,color);box(0,0,7,24,3,1,shade(color,1.18));}
@@ -60,15 +76,12 @@ function convexHull(points){
 function boardBuilding(piece,color,walled=false,track=''){
  const kind=String(piece.kind).toLowerCase(),key=JSON.stringify([kind,color,walled,track]);
  if(boardArtCache.has(key))return boardArtCache.get(key);
- const settlement=kind==='settlement',scale=settlement?boardSizes.settlement:boardSizes.city,faces=model(settlement?'settlement':'city',color);
+ const settlement=kind==='settlement',metropolis=kind==='metropolis',scale=settlement?boardSizes.settlement:boardSizes.city;
+ const faces=model(settlement?'settlement':metropolis?'metropolis':'city',color,true,track);
  const points=projected(faces).flatMap(f=>f.v.map(p=>[p[0]*scale,p[1]*scale]));
- const rx=settlement?12:15,ry=settlement?6.5:8;for(let i=0;i<16;i++)points.push([rx*Math.cos(i*Math.PI/8),3+ry*Math.sin(i*Math.PI/8)]);
+ const rx=settlement?12:metropolis?17:15,ry=settlement?6.5:metropolis?9:8;for(let i=0;i<16;i++)points.push([rx*Math.cos(i*Math.PI/8),3+ry*Math.sin(i*Math.PI/8)]);
  let body=`<ellipse class="piece-plinth" cy="3" rx="${rx}" ry="${ry}" fill="${pieceColor(color)}"/><g class="island-art" transform="scale(${scale})">${paths(faces)}</g>`;
  if(walled){const walls=model('wall',color);points.push(...projected(walls).flatMap(f=>f.v.map(p=>[p[0]*boardSizes.wall,p[1]*boardSizes.wall])));body=`<g class="city-wall"><g transform="scale(${boardSizes.wall})">${paths(walls)}</g></g>`+body;}
- if(kind==='metropolis'){
-  const y=boundsOf(points).top+9;
-  body+=`<g transform="translate(0 ${y})"><path class="metropolis-crown track-${String(track).toLowerCase()}" d="M-12 0L-7-9L0-2L7-9L12 0V5H-12Z"/><text class="metropolis-label" y="2">${String(track).slice(0,1)}</text></g>`;
- }
  const result={svg:body,bounds:boundsOf(points),outline:convexHull(points)};boardArtCache.set(key,result);return result;
 }
 function boardKnight(color,active,level){return `<g transform="translate(-15 -19) scale(${boardSizes.knight})">${knightBadge(color,active,level)}</g>`;}
@@ -192,7 +205,7 @@ function paintKnightBadge(ctx,color,active,level){
  for(const s of knightShapes(color,active)){const path=new Path2D(s.d);ctx.lineJoin='round';ctx.lineCap='round';if(s.fill!=='none'){ctx.fillStyle=s.fill;ctx.fill(path)}if(s.stroke){ctx.strokeStyle=s.stroke;ctx.lineWidth=s.width;ctx.stroke(path)}}
  ctx.fillStyle=active?'#203741':'#fff4d8';ctx.font='800 18px system-ui,sans-serif';ctx.textAlign='center';ctx.fillText(knightStrength(level),22,36);
 }
-global.CatanArt={terrains,pieces,ports,harbor,harborSvg,model,projected,paths,svg,obj,knightStrength,knightBadge,paintKnightBadge,pieceColor,harborColor,boardSizes,boardBuilding,boardKnight,boardLayout,boardTerrain,terrainParts,segmentBox};
+global.CatanArt={terrains,pieces,ports,harbor,harborSvg,model,trackColor,projected,paths,svg,obj,knightStrength,knightBadge,paintKnightBadge,pieceColor,harborColor,boardSizes,boardBuilding,boardKnight,boardLayout,boardTerrain,terrainParts,segmentBox};
 })(globalThis);
 
 /* Pixel illustrations promoted from the HD-2D study into the live game.
@@ -270,10 +283,24 @@ function spriteArt(kind,color='#b96546'){
    polygon(ctx,'#54533e',[[3,49],[17,40],[50,40],[62,49],[58,62],[6,62]]);
    rect(ctx,'#c6ba92',7,49,51,10);rect(ctx,'#8b8d70',8,54,49,6);
    for(let x=7;x<58;x+=8){rect(ctx,'#e6d3a6',x,46,5,7);rect(ctx,'#626d58',x+5,50,2,9);}
-  } else if(kind==='crown'){
-   polygon(ctx,'#755738',[[13,34],[13,16],[25,27],[33,11],[41,27],[53,16],[53,34],[47,43],[19,43]]);
-   polygon(ctx,'#e1bd65',[[17,32],[17,24],[26,32],[33,18],[40,32],[49,24],[49,32],[44,39],[22,39]]);
-   rect(ctx,'#fae0a0',21,34,24,3);rect(ctx,color,29,29,7,5);
+  } else if(kind.startsWith('metropolis')){
+   // A wide hall with two player-roofed wings around a tall crenellated keep;
+   // the pennant and hanging banner carry the improvement track's color.
+   const hi=lighten(color),flag=global.CatanArt?.trackColor?.(kind.split('-')[1])||'#e5bb3d';
+   rect(ctx,'#514939',5,59,54,4);
+   for(const x of [7,41]){
+    rect(ctx,'#d9d0af',x,40,16,19);rect(ctx,'#ada990',x+12,40,4,19);
+    polygon(ctx,'#433e35',[[x-3,41],[x+8,29],[x+19,41],[x+19,44],[x-3,44]]);polygon(ctx,color,[[x,40],[x+8,32],[x+16,40],[x+16,41],[x,41]]);rect(ctx,hi,x+5,36,6,1);
+    rect(ctx,'#575747',x+5,47,5,6);rect(ctx,'#ffe0a0',x+6,48,3,4);
+   }
+   rect(ctx,'#44463b',21,21,22,38);rect(ctx,'#a4a68f',22,22,20,37);rect(ctx,'#dcd6b5',22,22,12,37);rect(ctx,'#7b7d65',22,36,20,2);
+   for(const x of [21,28,35])rect(ctx,'#44463b',x,15,8,7);
+   for(const x of [22,29,36])rect(ctx,'#dcd6b5',x,16,6,6);
+   rect(ctx,'#7b7d65',21,21,22,2);
+   polygon(ctx,'#44463b',[[23,19],[32,4],[41,19]]);polygon(ctx,color,[[25,18],[32,7],[39,18]]);rect(ctx,hi,30,11,3,1);rect(ctx,hi,28,14,5,1);
+   rect(ctx,'#6b5a3f',31,0,2,8);polygon(ctx,'#34453c',[[33,0],[46,4],[33,8]]);polygon(ctx,flag,[[33,1],[43,4],[33,7]]);
+   rect(ctx,'#34453c',27,25,10,13);rect(ctx,flag,28,25,8,11);polygon(ctx,'#a4a68f',[[29,37],[32,34],[35,37]]);rect(ctx,'#fff0c0',28,26,8,1);
+   rect(ctx,'#453b30',27,46,10,13);rect(ctx,'#655743',28,47,8,12);rect(ctx,'#453b30',31,48,2,11);
   } else if(kind==='city'){
    const hi=lighten(color);
    // One hall and an attached tower: a city silhouette without three wings.
@@ -557,7 +584,7 @@ function program(gl,vertex,fragment){
 function contactShadows(sprites,atlas){
  const data=[];
  for(const sprite of sprites){
-  if(!sprite.foot||sprite.key.includes('crown')||sprite.key.includes('wall'))continue;
+  if(!sprite.foot||sprite.key.includes('wall'))continue;
   const art=atlas.get(sprite.key);if(!art)continue;
   const rx=art.w*.30*(sprite.scale||1),ry=Math.max(2,rx*.28),z=sprite.z-.05;
   for(let i=0;i<24;i++)for(const [x,y,a] of [[0,0,.24],[Math.cos(i*TAU/24)*rx,Math.sin(i*TAU/24)*ry,0],[Math.cos((i+1)*TAU/24)*rx,Math.sin((i+1)*TAU/24)*ry,0]])data.push(sprite.x+x,sprite.y+y,z,.12,.16,.13,a);
@@ -601,14 +628,15 @@ class Board3D{
     const color=CatanArt.pieceColor(this.knightColors[owner]);
     item(`owner-${owner}`,c=>{c.fillStyle='#253b39';c.fillRect(28,10,8,106);c.fillStyle='#fff2d0';c.fillRect(31,12,3,102);c.fillStyle='#fff2d0';c.fillRect(35,11,76,69);c.fillStyle=this.knightColors[owner];c.fillRect(39,15,68,61);c.fillStyle='#213b3d';c.font='bold 42px sans-serif';c.textAlign='center';c.fillText(owner+1,73,62);},16,18);
 
-    for(const [kind,w,h] of [['house',34,38],['city',43,47],['ship',38,38],['merchant',26,31],['wall',45,30],['crown',28,25]])sprite(`hd-${kind}-${owner}`,kind,color,w,h);
+    for(const [kind,w,h] of [['house',34,38],['city',43,47],['ship',38,38],['merchant',26,31],['wall',45,30]])sprite(`hd-${kind}-${owner}`,kind,color,w,h);
+    for(const track of ['science','trade','politics'])sprite(`hd-metropolis-${owner}-${track}`,`metropolis-${track}`,color,52,52);
     for(const active of [false,true])for(let level=1;level<=3;level++)sprite(`hd-knight-${owner}-${active}-${level}`,`knight-${level}-${active?'active':'inactive'}`,color,32,37);
    }
    for(const kind of ['robber','pirate'])sprite('hd-'+kind,kind,undefined,kind==='robber'?30:42,kind==='robber'?40:42);
   }
   const gl=this.gl;this.texture=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,this.texture);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,canvas);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,this.hd?gl.NEAREST:gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
  }
- model(kind,color){const key=kind+color;if(!this.models.has(key))this.models.set(key,CatanArt.model(kind,color,false));return this.models.get(key);}
+ model(kind,color,track=''){const key=kind+color+track;if(!this.models.has(key))this.models.set(key,CatanArt.model(kind,color,false,track));return this.models.get(key);}
  upload(name,data){const gl=this.gl;gl.bindBuffer(gl.ARRAY_BUFFER,this.buffers[name]);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(data),name==='terrain'?gl.STATIC_DRAW:gl.DYNAMIC_DRAW);this.counts[name]=data.length/(name==='ground'?5:['labels','scenery','sprites','shadows'].includes(name)?7:6);}
  setGame(g,targets,colors,selected){
   if(this.lost)throw Error('3D context unavailable');
@@ -671,9 +699,9 @@ class Board3D{
   for(const [id,v] of Object.entries(vertices)){
    const piece=g.buildings?.[id],knight=g.knights?.[id],legal=targets.legalV.has(id);
    if(legal||surface.landVertices.has(id))mesh.disc(v.x,v.y,9,legal?9:1.7,legal?'#ffe36c':'#65795f');
-   if(piece){const color=CatanArt.pieceColor(colors[piece.owner]);if(this.hd){mesh.ellipse(v.x,v.y,9.3,9,4,color);}else{mesh.disc(v.x,v.y,9.2,15,'#fff1cc');mesh.disc(v.x,v.y,9.3,12,color);}if(walls.has(id)){if(this.hd)this.pieceSprites.push({key:`hd-wall-${piece.owner}`,x:v.x,y:v.y,z:10,foot:true});else mesh.model(this.model('wall',color),v.x,v.y,10,.85);}if(this.hd)this.pieceSprites.push({key:`hd-${piece.kind==='SETTLEMENT'?'house':'city'}-${piece.owner}`,x:v.x,y:v.y,z:10,foot:true});else mesh.model(this.model(piece.kind==='SETTLEMENT'?'settlement':'city',color),v.x,v.y,10,.8);
-    if(this.hd)labels.push({key:`owner-${piece.owner}`,x:v.x,y:v.y,z:10,offsetX:16,offsetY:piece.kind==='SETTLEMENT'?32:40});
-    if(piece.kind==='METROPOLIS'){const track=g.metropolis_tracks?.[id]||'';if(this.hd){this.pieceSprites.push({key:`hd-crown-${piece.owner}`,x:v.x,y:v.y,z:40,foot:true});labels.push({key:'badge'+(track[0]||'S'),x:v.x,y:v.y,z:40,offsetX:15,scale:.6});}else labels.push({key:'badge'+(track[0]||'S'),x:v.x,y:v.y,z:52});}
+   if(piece){const color=CatanArt.pieceColor(colors[piece.owner]);if(this.hd){mesh.ellipse(v.x,v.y,9.3,9,4,color);}else{mesh.disc(v.x,v.y,9.2,15,'#fff1cc');mesh.disc(v.x,v.y,9.3,12,color);}if(walls.has(id)){if(this.hd)this.pieceSprites.push({key:`hd-wall-${piece.owner}`,x:v.x,y:v.y,z:10,foot:true});else mesh.model(this.model('wall',color),v.x,v.y,10,.85);}const kind=piece.kind==='SETTLEMENT'?'settlement':piece.kind==='METROPOLIS'?'metropolis':'city',track=String(g.metropolis_tracks?.[id]||'SCIENCE').toLowerCase();
+    if(this.hd)this.pieceSprites.push({key:kind==='metropolis'?`hd-metropolis-${piece.owner}-${track}`:`hd-${kind==='settlement'?'house':'city'}-${piece.owner}`,x:v.x,y:v.y,z:10,foot:true});else mesh.model(this.model(kind,color,kind==='metropolis'?track:''),v.x,v.y,10,.8);
+    if(this.hd)labels.push({key:`owner-${piece.owner}`,x:v.x,y:v.y,z:10,offsetX:kind==='metropolis'?23:16,offsetY:kind==='settlement'?32:kind==='metropolis'?30:40});
    }else if(knight){const color=CatanArt.pieceColor(colors[knight.owner]);if(this.hd){mesh.ellipse(v.x,v.y,9.3,7,3,color);}else{mesh.disc(v.x,v.y,9.2,13,'#fff1cc');mesh.disc(v.x,v.y,9.3,11,color);}if(legal)mesh.disc(v.x,v.y,9.4,16,'#ffe36c');if(this.hd){labels.push({key:`owner-${knight.owner}`,x:v.x,y:v.y,z:10,offsetX:-16,offsetY:25});this.pieceSprites.push({key:`hd-knight-${knight.owner}-${!!knight.active}-${CatanArt.knightStrength(knight.level)}`,x:v.x,y:v.y,z:10,foot:true});labels.push({key:'badge'+CatanArt.knightStrength(knight.level),x:v.x,y:v.y,z:10,offsetX:12,offsetY:-4,scale:.65});}else labels.push({key:`knight-${knight.owner}-${!!knight.active}-${CatanArt.knightStrength(knight.level)}`,x:v.x,y:v.y,z:22});}
   }
   for(const id of targets.legalH){const h=hexes[id];if(!h)continue;const ps=polygonPoints(h,l);for(let i=0;i<ps.length;i++)mesh.line(ps[i],ps[(i+1)%ps.length],4,10,'#ffe36c');}

@@ -226,6 +226,23 @@ def _ck_states(out: _States) -> None:
     _give(g3, 0, commodities={Commodity.CLOTH: 4})
     out.add(room, host, group, "Improvement level 4 · choose the metropolis city", g3, 0,
             open_={"improve": True})
+    out.add(room, host, group, "Metropolises · one per track beside plain cities", _metropolis_board(lab), 0,
+            hint="Science, Trade and Politics metropolises next to ordinary cities; yours are walled.")
+
+
+def _metropolis_board(lab):
+    """All buildings become cities; seats 0-2 each turn one into a metropolis (one track each); yours all get walls."""
+    g = deepcopy(lab)
+    tracks = ["SCIENCE", "TRADE", "POLITICS"]
+    for v, b in sorted(g.board.buildings.items()):
+        b.kind = BuildingKind.CITY
+        if b.owner < 3 and tracks[b.owner] not in g.metropolis_tracks.values():
+            b.kind = BuildingKind.METROPOLIS
+            g.metropolis_tracks[v] = tracks[b.owner]
+            g.players[b.owner].improvements[tracks[b.owner]] = 4
+        if b.owner == 0:
+            g.walls.add(v)
+    return g
 
 
 def _barbarian_ship_states(out: _States, room, host, lab, start) -> None:

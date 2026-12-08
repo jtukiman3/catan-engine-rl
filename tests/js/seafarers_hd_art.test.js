@@ -5,7 +5,7 @@ const context=vm.createContext({document:{createElement:()=>({getContext:()=>ctx
 for(const file of ['art.js','hd-art.js','board3d.js'])vm.runInContext(fs.readFileSync('src/catan_engine/seafarers_web/'+file,'utf8'),context);
 const colors=['#e9785c','#55a9d1','#e5b74f','#83b488','#b08cdb','#d0b8a0'];
 // Every playable illustration must paint without the standalone demo or Three.js.
-for(const color of colors)for(const kind of ['tree','wheat','harvest','sheep','rock','kiln','gold','house','city','wall','crown','ship','merchant','robber','pirate',...Array.from({length:3},(_,i)=>[`knight-${i+1}-active`,`knight-${i+1}-inactive`]).flat()]){
+for(const color of colors)for(const kind of ['tree','wheat','harvest','sheep','rock','kiln','gold','house','city','wall','metropolis-science','metropolis-trade','metropolis-politics','ship','merchant','robber','pirate',...Array.from({length:3},(_,i)=>[`knight-${i+1}-active`,`knight-${i+1}-inactive`]).flat()]){
  const art=context.CatanHDArt.spriteArt(kind,color);
  assert.equal(art.canvas.width,64);assert.equal(art.canvas.height,64);
  assert.equal(art,context.CatanHDArt.spriteArt(kind,color),'reuse cached pixel artwork');
@@ -21,7 +21,7 @@ Object.assign(board,{hd:true,knightColors:colors,gl:new Proxy({}, {get:(_o,key)=
 board.makeAtlas();
 assert.ok(board.atlasItems.size>128,'all six owners and knight states fit, not just four players');
 for(const [key,item] of board.atlasItems){assert.ok(item.u>=0&&item.v>=0&&item.u+item.du<=1&&item.v+item.dv<=1,`${key} exceeds the sprite atlas`);}
-for(let owner=0;owner<6;owner++)for(const key of [`hd-knight-${owner}-true-3`,`hd-wall-${owner}`,`hd-crown-${owner}`,`owner-${owner}`])assert.ok(board.atlasItems.has(key));
+for(let owner=0;owner<6;owner++)for(const key of [`hd-knight-${owner}-true-3`,`hd-wall-${owner}`,`hd-metropolis-${owner}-science`,`hd-metropolis-${owner}-politics`,`owner-${owner}`])assert.ok(board.atlasItems.has(key));
 for(const kind of ['forest','pasture','fields','hills','mountains','desert','gold','sea','hidden'])assert.ok(board.atlasItems.has('ground-'+kind));
 console.log('HD-2D: self-contained artwork, cache reuse and six-player atlas bounds passed');
 // Contact shadows must meet the sprite anchor, fade out, and vanish with it.
