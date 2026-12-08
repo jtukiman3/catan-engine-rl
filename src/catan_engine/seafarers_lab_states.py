@@ -87,6 +87,8 @@ def _ck_states(out: _States) -> None:
         g = roll if card == "ALCHEMIST" else lab
         out.add(room, host, group, card.replace("_", " ").title(), deepcopy(g), 0,
                 open_={"progress": card})
+    out.add(room, host, group, "Merchant · choose the tile", deepcopy(lab), 0, open_={"select": "MERCHANT"})
+    out.add(room, host, group, "Bishop · choose the tile", deepcopy(lab), 0, open_={"select": "BISHOP"})
     out.add(room, host, group, "Hand with every card (pick any)", deepcopy(lab), 0,
             hint="Click a card in your hand at the bottom.")
 
@@ -213,7 +215,10 @@ def _ck_states(out: _States) -> None:
                               and v in g2.scenario.island_by_vertex), None)
         if robber_vertex:
             knight = g2.board.knights.pop(mine); g2.board.knights[robber_vertex] = knight
-            out.add(room, host, group, "Knight next to the robber · chase it away", g2, 0)
+            out.add(room, host, group, "Knight next to the robber · chase it away", g2, 0,
+                    hint="Click the knight beside the robber: pick Chase away the robber, then a glowing tile.")
+            out.add(room, host, group, "Chase · choose where to send the robber", deepcopy(g2), 0,
+                    open_={"target": {"type": "chase_token", "source": robber_vertex}})
     out.add(room, host, group, "City improvements · pick a track", deepcopy(g), 0,
             open_={"improve": True})
     g3 = deepcopy(g)

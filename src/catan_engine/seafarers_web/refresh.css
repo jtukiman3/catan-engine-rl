@@ -1177,3 +1177,21 @@ body:has(#gameHeader>.table-topline) #gameHeader .brand {white-space:nowrap}
 @keyframes barbarian-pulse {0%,100% {box-shadow:0 1px 3px #0b293a80} 50% {box-shadow:0 0 0 4px #e6a07966,0 1px 3px #0b293a80}}
 @media(prefers-reduced-motion:reduce){#barbarianShip.near-attack .barbarian-badge {animation:none;box-shadow:0 0 0 3px #e6a07966}}
 @media(max-width:600px){.barbarian-badge {gap:1px;font-size:.58rem;padding:1px 4px}.barbarian-badge em {display:none}}
+/* Board targeting (chase the robber, move a knight, Merchant…): the hint names the target and offers Cancel. */
+#table .board-panel>.status.targeting {pointer-events:auto}
+.status .status-cancel {margin-left:10px;padding:3px 11px;min-height:0;border-radius:999px;border:1px solid #9fb8b0;background:#fff;color:#17323a;font:700 .78rem/1.2 system-ui,sans-serif;cursor:pointer;vertical-align:middle}
+.status .status-cancel:hover {background:#eef6f2}
+[data-theme="dark"] .status .status-cancel {background:#2c4249;color:var(--ink);border-color:#56706f}
+/* HD-2D hex choices: dim the other land tiles and outline each choice, as the 2D board does. */
+.hex-targets {position:absolute;inset:0;z-index:4;overflow:hidden;pointer-events:none}
+.hex-targets[hidden] {display:none}
+.hex-targets svg {width:100%;height:100%;overflow:visible}
+.hex-targets .hex-dim {fill:#0b2229;opacity:.5}
+.hex-targets .hex-target {fill:none;stroke:#ffe26a;stroke-width:4;stroke-linejoin:round;filter:drop-shadow(0 0 5px rgba(255,214,80,.9))}
+.hex-targets .hex-target.picked {stroke:#fff;stroke-width:5;stroke-dasharray:10 6}
+/* Knight menu: one short choice per kind of action; the cost sits under the name. */
+.choice-grid.knight-kinds>button {display:grid;grid-template-columns:auto 1fr;grid-template-rows:auto auto;column-gap:10px;align-content:center;text-align:left}
+.choice-grid.knight-kinds>button .choice-art {grid-row:1/3}
+.choice-grid.knight-kinds>button strong {align-self:end}
+.choice-grid.knight-kinds>button small {grid-column:2;align-self:start;color:var(--muted,#5b6f72);font-weight:600}
+.choice-grid.knight-kinds>button:not(:has(small)) strong {grid-row:1/3;align-self:center}

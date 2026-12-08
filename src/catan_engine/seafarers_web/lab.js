@@ -77,6 +77,7 @@ function liveState(state,layouts){
   render();$("labHint").textContent=state.hint||"";$("labHint").hidden=!state.hint;
   const o=state.open||{},legal=v.game.legal_actions||[];
   if(o.select){selectedType="play_progress";selectedProgressCard=o.select;[selectedInventorHex=null,selectedInventorSecond=null]=o.hexes||[];renderGame()}
+  else if(o.target){selectedType=o.target.type;selectedSource=o.target.source;renderGame()}
   else if(o.progress)showProgressCard(o.progress);
   else if(o.development)showDevelopmentCard(o.development);
   else if(o.improve)chooseImprovement(legal.filter(a=>a.type==="improve_city"));
