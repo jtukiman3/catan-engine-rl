@@ -1872,7 +1872,7 @@ const progressTargetHints={MERCHANT:"Place the merchant on a glowing tile",BISHO
 function chaseTokens(g,vertex){return [...new Set(humanActions(g).filter(a=>a.type==="chase_token"&&(vertex==null||a.knight_vertex===vertex)).map(a=>a.token||"robber"))]}
 function targetingHint(g){
   if(view.test?.editing||selectedProgressCard==="INVENTOR")return null;
-  if(selectedSource){if(selectedType==="chase_token")return `Choose where to send the ${chaseTokens(g,selectedSource).join(" or ")}`;return ({move_knight:"Choose where to move this knight",displace_knight:"Choose the knight to displace",move_ship:"Choose where to move this ship"})[selectedType]||"Now choose the glowing destination"}
+  if(selectedSource){if(selectedType==="chase_token")return `Choose where to send the ${chaseTokens(g,selectedSource).join(" or ")||"robber"}`;return ({move_knight:"Choose where to move this knight",displace_knight:"Choose the knight to displace",move_ship:"Choose where to move this ship"})[selectedType]||"Now choose the glowing destination"}
   if(selectedActionTrack)return `${pretty(selectedActionTrack)}: choose a highlighted city`;
   if(selectedProgressCard)return progressTargetHints[selectedProgressCard]||`${pretty(selectedProgressCard)}: choose a highlighted place`;
   return null;
