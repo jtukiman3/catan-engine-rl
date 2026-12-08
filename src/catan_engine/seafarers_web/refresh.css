@@ -1178,8 +1178,8 @@ body:has(#gameHeader>.table-topline) #gameHeader .brand {white-space:nowrap}
 @media(prefers-reduced-motion:reduce){#barbarianShip.near-attack .barbarian-badge {animation:none;box-shadow:0 0 0 3px #e6a07966}}
 @media(max-width:600px){.barbarian-badge {gap:1px;font-size:.58rem;padding:1px 4px}.barbarian-badge em {display:none}}
 /* Board targeting (chase the robber, move a knight, Merchant…): the hint names the target and offers Cancel. */
-#table .board-panel>.status.targeting {pointer-events:auto}
-.status .status-cancel {margin-left:10px;padding:3px 11px;min-height:0;border-radius:999px;border:1px solid #9fb8b0;background:#fff;color:#17323a;font:700 .78rem/1.2 system-ui,sans-serif;cursor:pointer;vertical-align:middle}
+#table .board-panel>.status.targeting {pointer-events:auto;white-space:normal;overflow:visible;text-overflow:clip;line-height:1.5}
+.status .status-cancel {margin-left:10px;padding:3px 11px;min-height:0;border-radius:999px;border:1px solid #9fb8b0;background:#fff;color:#17323a;font:700 .78rem/1.2 system-ui,sans-serif;cursor:pointer;vertical-align:middle;white-space:nowrap}
 .status .status-cancel:hover {background:#eef6f2}
 [data-theme="dark"] .status .status-cancel {background:#2c4249;color:var(--ink);border-color:#56706f}
 /* HD-2D hex choices: dim the other land tiles and outline each choice, as the 2D board does. */

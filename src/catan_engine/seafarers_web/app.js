@@ -1888,7 +1888,7 @@ function updateHexTargets(){
   // each choice, like the 2D board does.
   const viewport=$("boardViewport");if(!viewport||typeof document.createElement!=="function")return;
   let layer=$("hexTargets");if(!layer){layer=document.createElement("div");layer.id="hexTargets";layer.className="hex-targets";layer.setAttribute("aria-hidden","true");viewport.append(layer)}
-  const g=view?.game,l=g?.layout,{legalH}=g&&l&&boardMode==="hd2d"&&!view.test?.editing?boardTargets(g):{legalH:new Set()};
+  const g=view?.game,l=g?.layout,{legalH}=g&&l&&boardMode==="hd2d"&&board3D&&!view.test?.editing?boardTargets(g):{legalH:new Set()};
   if(!legalH.size){layer.hidden=true;layer.innerHTML="";return}
   const rect=viewport.getBoundingClientRect(),camera=boardCamera(g),sea=h=>(h.terrain||"sea").toLowerCase()==="sea";
   const points=h=>CatanBoard3D.polygonPoints(h,l).map(v=>CatanBoard3D.project({...v,z:sea(h)?0:8},camera,rect)).map(p=>`${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(" ");
