@@ -14,6 +14,7 @@ from catan_engine import headless
 from catan_engine.model import Terrain
 from catan_engine.seafarers import SeafarersGame
 from catan_engine.seafarers_maps import (LEGACY_RANDOM_SEAFARERS_BOARDS, REGION_POOL_BOARDS, SEAFARERS_BOARD_SALT,
+                                         board_algorithm,
                                          build_scenario, randomize_board, region_pools, supports_random_board)
 from catan_engine.seafarers_saves import pack_game
 from catan_engine.seafarers_server import Room, RoomApplication
@@ -141,16 +142,18 @@ def test_board_seeds_are_pinned():
     legacy = {key: gs.board_block(SeafarersGame(*key, seed=7, board_seed=2026))["layout_hash"][:12]
               for key in sorted(LEGACY_RANDOM_SEAFARERS_BOARDS)}
     assert legacy == {("four-islands", 3): "80fa24943c30", ("four-islands", 4): "7237b2a6b368",
-                      ("new-shores", 3): "fa21fadf06d8", ("new-shores", 4): "7841e781315f"}
+                      ("new-shores", 3): "a18df3302a0b", ("new-shores", 4): "7841e781315f"}
+    # 2026-12-08: NS 3p seed 2026 had a red token on gold; re-pinned under "+no-red-gold".
 
 
 PINNED_RANDOM = {("through-the-desert", 3): "4dd803faa4e6", ("fog-islands", 4): "3a643de959b7",
-                 ("oceania", 3): "4be66b1cc818", ("new-shores", 5): "2e0acbedcacd",
-                 ("four-islands", 6): "03ae58bd2e43", ("through-the-desert", 6): "f08faa68f0ee"}
+                 ("oceania", 3): "4be66b1cc818", ("new-shores", 5): "c3a8edb06deb",
+                 ("four-islands", 6): "03ae58bd2e43", ("through-the-desert", 6): "1da4e24c736a"}
+# 2026-12-08: NS 5p and TD 6p re-pinned (no 6/8 on gold; board_algorithm gained "+no-red-gold" for these maps).
 
 
 # Printed layouts (no board seed), computed before random boards reached these maps: unchanged bit for bit.
-PRINTED = {("through-the-desert", 3): "f5cb0acda78f", ("through-the-desert", 4): "2e1ac39aae18",
+PRINTED = {("through-the-desert", 3): "f5cb0acda78f", ("through-the-desert", 4): "d99c9e6e355f",
            ("through-the-desert", 5): "4eb75335cdaa", ("through-the-desert", 6): "4eb75335cdaa",
            ("fog-islands", 3): "5b1a724c52fd", ("fog-islands", 4): "7a0e821a8396",
            ("fog-islands", 5): "141e6024f946", ("fog-islands", 6): "141e6024f946",
@@ -179,7 +182,7 @@ def test_headless_random_board_games_complete_and_verify(scenario, players, back
     assert row["outcome"] == "completed" and row["board_seed"] == 808
     assert row["stats"]["status"] == "ok", row["stats"]
     replay = row["replay"]
-    assert replay["board_seed"] == 808 and replay["board_algorithm"] == SEAFARERS_BOARD_SALT
+    assert replay["board_seed"] == 808 and replay["board_algorithm"] == board_algorithm(scenario)
     box = gs.analyze(gs.record_from_replay(replay))
     assert box["status"] == "ok" and box["game"]["board"]["layout_hash"] == row["stats"]["game"]["board"]["layout_hash"]
     assert gs.analyze(gs.record_from_replay({**replay, "board_seed": 809}))["status"] == "unreproducible"
@@ -238,7 +241,7 @@ def test_experiments_accept_random_boards_on_these_maps(scenario, players):
             "boards": {"mode": "random", "count": 2, "seed": 9}, "lineup": ["random"] * players}
     assert ex.validate(spec) == []
     resolved = ex.resolve(spec)
-    assert resolved["boards"]["algorithm"] == SEAFARERS_BOARD_SALT
+    assert resolved["boards"]["algorithm"] == board_algorithm(scenario)
     tasks = ex.expand(resolved)
     assert len({t["board_seed"] for t in tasks}) == 2 and all(t["board_seed"] is not None for t in tasks)
     # Without boards.mode the map keeps its printed board, as before.

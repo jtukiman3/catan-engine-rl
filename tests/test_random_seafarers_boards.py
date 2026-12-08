@@ -14,7 +14,7 @@ from catan_engine.expansion_builder import ExpansionBuilder
 from catan_engine.model import Terrain
 from catan_engine.seafarers import SeafarersGame
 from catan_engine.seafarers_bots import bot_observation
-from catan_engine.seafarers_maps import SEAFARERS_BOARD_SALT, build_scenario
+from catan_engine.seafarers_maps import SEAFARERS_BOARD_SALT, board_algorithm, build_scenario
 from catan_engine.seafarers_saves import pack_game
 from catan_engine.seafarers_server import Room, RoomApplication
 from catan_engine.seafarers_snapshot import export_snapshot, import_snapshot
@@ -134,7 +134,7 @@ def test_headless_random_board_games_complete_and_verify(scenario, players, back
     assert row["stats"]["status"] == "ok", row["stats"]
     assert row["stats"]["game"]["board"]["board_seed"] == 808
     replay = row["replay"]
-    assert replay["board_seed"] == 808 and replay["board_algorithm"] == SEAFARERS_BOARD_SALT
+    assert replay["board_seed"] == 808 and replay["board_algorithm"] == board_algorithm(scenario)
     box = gs.analyze(gs.record_from_replay(replay))
     assert box["status"] == "ok" and box["game"]["board"]["layout_hash"] == row["stats"]["game"]["board"]["layout_hash"]
     # The board seed is part of the game: the same decisions on another board do not reproduce.
@@ -273,7 +273,7 @@ def test_experiments_accept_random_boards_on_these_maps(scenario, players):
             "boards": {"mode": "random", "count": 2, "seed": 9}, "lineup": ["random"] * players}
     assert ex.validate(spec) == []
     resolved = ex.resolve(spec)
-    assert resolved["boards"]["algorithm"] == SEAFARERS_BOARD_SALT
+    assert resolved["boards"]["algorithm"] == board_algorithm(scenario)
     tasks = ex.expand(resolved)
     assert len({t["board_seed"] for t in tasks}) == 2 and all(t["board_seed"] is not None for t in tasks)
     greater = {**spec, "rules": {"scenario": "greater-catan", "players": 3}, "lineup": ["random"] * 3}

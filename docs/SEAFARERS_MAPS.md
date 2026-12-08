@@ -45,7 +45,9 @@ are `seafarers_maps.region_pools`; they shuffle a sorted inventory, so a board
 seed never depends on how the scenario dealt its printed tiles. Conservative
 choices: deserts on Through the Desert stay put, each foreign region keeps its
 own tiles (rather than pooling all outer islands as New Shores does), and fog
-contents are not tied to the board seed. Red tokens are kept apart only among
+contents are not tied to the board seed. On every random board a red token (6/8)
+never lands on a face-up gold field (the rulebook's Through the Desert variable
+set-up rule, applied to all maps since 2026-12-08). Red tokens are kept apart only among
 face-up tiles; a revealed fog tile can still land a 6/8 next to one, as on the
 printed board.
 
@@ -108,6 +110,15 @@ player's first settlement in each of four foreign scoring regions. The
 logical scoring region even though it is physically connected through ordinary
 land vertices. Desert edges still permit roads. The four-region definition
 caps the printed bonus at 8 points for either player count.
+
+Audit 2026-12-08 against the 2021 rulebook (pp. 11–13, 17–19): Four Islands
+3p/4p and Through the Desert 3p match hex for hex. Four Islands really does use
+the same 35-hex frame at both counts. Through the Desert 4p had the gold 5 and
+the fields 4 on the two southern foreign islands swapped (gold sat on the
+south-east island); fixed, so results measured on 4p TD before then used the
+swapped board. Known deviation, not yet changed: the open sea ring outside the
+printed frame is sailable (about 45% of ship edges), whereas the physical frame
+cannot be sailed around.
 
 The rules text for 3-player New Shores says the “pirate” starts on the hills 12,
 but the setup diagram shows the robber there and the pirate at sea. This module

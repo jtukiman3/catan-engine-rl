@@ -126,3 +126,31 @@ def test_base_sea_ring_holds_harbors_but_no_ships(players):
 def test_invalid_player_counts_are_rejected(scenario_id):
     with pytest.raises(ValueError):
         build_scenario(scenario_id, 2)
+
+
+def test_through_the_desert_4p_gold_sits_where_the_rulebook_prints_it():
+    # 2021 rulebook p. 19: the bottom-left foreign island has the gold 5 (above the pasture 3); the bottom-right
+    # foreign island has the fields 4 (between the hills 2 and the mountains 9).
+    hexes = build_scenario("through-the-desert", 4, seed=1).board.hexes
+    assert (hexes["h_q2_r10"].terrain, hexes["h_q2_r10"].number) == (Terrain.GOLD, 5)
+    assert (hexes["h_q5_r11"].terrain, hexes["h_q5_r11"].number) == (Terrain.FIELDS, 4)
+
+
+@pytest.mark.parametrize(("scenario_id", "players"), [
+    ("new-shores", 3), ("new-shores", 4), ("through-the-desert", 3), ("through-the-desert", 4),
+    ("fog-islands", 4), ("oceania", 4)])
+def test_random_boards_put_no_red_token_on_gold(scenario_id, players):
+    # Rulebook p. 19 (variable set-up): no 6 or 8 on gold fields.
+    from catan_engine.seafarers_maps import randomize_board
+    for board_seed in range(60):
+        scenario = build_scenario(scenario_id, players, seed=1)
+        randomize_board(scenario, board_seed)
+        assert not [h.id for h in scenario.board.hexes.values()
+                    if h.terrain is Terrain.GOLD and h.number in (6, 8)], board_seed
+
+
+def test_old_new_shores_replays_are_refused_not_rebuilt():
+    from catan_engine.rl import check_board_algorithm
+    with pytest.raises(ValueError):
+        check_board_algorithm({"scenario": "new-shores", "board_seed": 4, "board_algorithm": "seafarers-island-groups-v1"})
+    check_board_algorithm({"scenario": "four-islands", "board_seed": 4, "board_algorithm": "seafarers-island-groups-v1"})

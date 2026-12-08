@@ -277,7 +277,9 @@ def test_frozen_bots_load_only_unchanged_modules(name):
             continue
         checked += 1
         if str(rel) in ("src/catan_engine/builder_models.py", "src/catan_engine/expansion_builder.py",
-                        "src/catan_engine/expansion_cards.py", "src/catan_engine/experiments.py"):
+                        "src/catan_engine/expansion_cards.py", "src/catan_engine/experiments.py",
+                        # 2026-12-08 rulebook fix: TD 4p gold/fields swap + no 6/8 on gold (bots unchanged)
+                        "src/catan_engine/seafarers_maps.py"):
             continue
         assert hashlib.sha256(_git_blob(str(rel))).hexdigest() == probe["modules"][module], module
     assert checked > 10

@@ -611,10 +611,10 @@ def _through_desert(players: int, seed: int | None) -> Scenario:
         rows = [
             (0,4,Terrain.FOREST,9),(0,8,Terrain.MOUNTAINS,6),(0,10,Terrain.FIELDS,12),
             (1,1,Terrain.PASTURE,3),(1,3,Terrain.PASTURE,11),(1,5,Terrain.MOUNTAINS,4),
-            (2,0,Terrain.HILLS,12),(2,2,Terrain.HILLS,6),(2,4,Terrain.FIELDS,5),(2,6,Terrain.FOREST,8),(2,10,Terrain.FIELDS,5),(2,12,Terrain.PASTURE,3),
+            (2,0,Terrain.HILLS,12),(2,2,Terrain.HILLS,6),(2,4,Terrain.FIELDS,5),(2,6,Terrain.FOREST,8),(2,10,Terrain.GOLD,5),(2,12,Terrain.PASTURE,3),
             (3,3,Terrain.FOREST,10),(3,5,Terrain.HILLS,11),(3,7,Terrain.PASTURE,9),
             (4,0,Terrain.FIELDS,8),(4,2,Terrain.DESERT,None),(4,4,Terrain.MOUNTAINS,8),(4,6,Terrain.FIELDS,10),(4,8,Terrain.FOREST,4),(4,12,Terrain.HILLS,2),
-            (5,1,Terrain.MOUNTAINS,11),(5,3,Terrain.DESERT,None),(5,5,Terrain.HILLS,3),(5,7,Terrain.PASTURE,6),(5,11,Terrain.GOLD,4),
+            (5,1,Terrain.MOUNTAINS,11),(5,3,Terrain.DESERT,None),(5,5,Terrain.HILLS,3),(5,7,Terrain.PASTURE,6),(5,11,Terrain.FIELDS,4),
             (6,2,Terrain.GOLD,10),(6,4,Terrain.DESERT,None),(6,6,Terrain.FOREST,5),(6,10,Terrain.MOUNTAINS,9),
         ]
         foreign_strip = {(4,0),(5,1),(6,2)}
@@ -909,9 +909,20 @@ def supports_random_board(scenario_id: str, players: int) -> bool:
     return scenario_id == "base" or (scenario_id, players) in RANDOM_SEAFARERS_BOARDS
 
 
+# Maps whose random boards changed on 2026-12-08 (no 6/8 on face-up gold; Through the Desert 4p also had its
+# printed gold and fields swapped back to the rulebook). Same RNG salt, so every board that already obeyed the
+# rule is unchanged, but replays recorded under the old name must not silently rebuild a different board.
+GOLD_RULE_BOARD_SCENARIOS = frozenset({"new-shores", "through-the-desert"})
+
+
 def board_algorithm(scenario_id: str) -> str:
-    """The salt (algorithm name) a ``board_seed`` on this scenario is generated with."""
-    return BOARD_SALT if scenario_id == "base" else SEAFARERS_BOARD_SALT
+    """The algorithm name a ``board_seed`` on this scenario is generated with (the salt, plus a version suffix
+    where the generator changed after the salt was fixed)."""
+    if scenario_id == "base":
+        return BOARD_SALT
+    if scenario_id in GOLD_RULE_BOARD_SCENARIOS:
+        return SEAFARERS_BOARD_SALT + "+no-red-gold"
+    return SEAFARERS_BOARD_SALT
 
 
 def _board_rng(board_seed: int, salt: str) -> random.Random:
@@ -927,7 +938,8 @@ def _initial_robber(board: Board) -> str | None:
 
 
 def _shuffle_land(scenario: Scenario, groups: list[list[Hex]], rng: random.Random, *, canonical: bool = False) -> None:
-    """Shuffle terrain within each group, then numbers within each group until no 6/8 touch anywhere.
+    """Shuffle terrain within each group, then numbers within each group until no 6/8 touch anywhere and no
+    6/8 sits on a gold field (Seafarers rulebook, Through the Desert variable set-up).
 
     Each group keeps its own terrain and number multisets; deserts get no number.
     With one group this is exactly the v1 base algorithm (same RNG draws).
@@ -942,16 +954,21 @@ def _shuffle_land(scenario: Scenario, groups: list[list[Hex]], rng: random.Rando
         numbers = [sorted(group) for group in numbers]
     for group in terrains:
         rng.shuffle(group)
-    productive = [[h for h, terrain in zip(tiles, group) if terrain is not Terrain.DESERT]
+    # (hex, terrain it receives) for every tile that takes a number, in number order.
+    productive = [[(h, terrain) for h, terrain in zip(tiles, group) if terrain is not Terrain.DESERT]
                   for tiles, group in zip(groups, terrains)]
     for _ in range(10000):
         for group in numbers:
             rng.shuffle(group)
-        red = [h for tiles, group in zip(productive, numbers) for h, number in zip(tiles, group) if number in (6, 8)]
-        if all(len(set(a.vertices) & set(b.vertices)) < 2 for i, a in enumerate(red) for b in red[i + 1:]):
+        red_tiles = [(h, terrain) for tiles, group in zip(productive, numbers)
+                     for (h, terrain), number in zip(tiles, group) if number in (6, 8)]
+        red = [h for h, _ in red_tiles]
+        red_on_gold = any(terrain is Terrain.GOLD for _, terrain in red_tiles)
+        if not red_on_gold and all(len(set(a.vertices) & set(b.vertices)) < 2
+                                   for i, a in enumerate(red) for b in red[i + 1:]):
             break
     else:
-        raise ValueError("could not generate a non-touching red-token layout")
+        raise ValueError("could not generate a red-token layout (6/8 apart and off gold)")
     for tiles, group, group_numbers in zip(groups, terrains, numbers):
         remaining = iter(group_numbers)
         for tile, terrain in zip(tiles, group):
