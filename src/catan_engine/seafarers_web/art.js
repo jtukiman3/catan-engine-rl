@@ -7,8 +7,11 @@ const ownershipColors={'#e9785c':'#d25d43','#55a9d1':'#287bb8','#e5b74f':'#d88e2
 function pieceColor(color){return ownershipColors[String(color).toLowerCase()]||color;}
 function harborColor(resource){return {BRICK:'#a94d3b',LUMBER:'#245e47',WOOL:'#557b37',GRAIN:'#b47716',ORE:'#4c6572'}[resource]||'#315c91';}
 function shade(color,amount){const parts=color.match(/\w\w/g).map(h=>Math.round(parseInt(h,16)*amount));return '#'+parts.map(n=>Math.min(255,n).toString(16).padStart(2,'0')).join('');}
-function model(kind,color='#e9785c',tile=true){
- if(pieces.includes(kind)||['wall','knight'].includes(kind))color=pieceColor(color);
+// City-improvement track colors (match the .track-* rules in fixes.css).
+const trackColors={SCIENCE:'#56a36f',TRADE:'#e5bb3d',POLITICS:'#4f72a5'};
+function trackColor(track){return trackColors[String(track).toUpperCase()]||'#e5bb3d';}
+function model(kind,color='#e9785c',tile=true,track=''){
+ if(pieces.includes(kind)||['wall','knight','metropolis'].includes(kind))color=pieceColor(color);
  const faces=[];let part=0;
  const face=(v,c,over)=>{const f={v,c,part};if(over)f.over=over;faces.push(f);return f;};
  // A flat door or window drawn just after the wall it sits on, at every camera angle.
@@ -31,6 +34,19 @@ function model(kind,color='#e9785c',tile=true){
   if(kind==='sea')for(let row=-1;row<=1;row++)for(let j=-1;j<=1;j++){part++;box(j*22+row*3,row*19,1,12,1.5,.5,'#79c7c7');}
  }else if(kind==='settlement')house(0,0,1);
  else if(kind==='city'){box(0,1,-1,36,26,2,'#2c454b');const hall=box(0,1,0,34,24,19,'#d8d4b6');box(0,1,18,36,26,2,'#fff0ce');box(0,1,20,32,22,1.5,color);const tower=box(-10,-3,19,14,15,17,'#eee1bd');box(-10,-3,35,18,18,1.5,'#fff3ce');gable(-10,-3,36.5,9,9,10);panel(tower[2],-10,-10.75,23,5,8,color);panel(hall[4],-8,13.25,0,7,12,color);panel(hall[4],10,13.25,7,5,6,color);}
+ else if(kind==='metropolis'){
+  // A wider city hall around a tall crenellated keep: player roofs, and a
+  // pennant plus a hanging banner in the improvement track's color.
+  const flag=trackColor(track);
+  box(0,1,-1,44,30,2,'#2c454b');const hall=box(0,2,0,40,24,16,'#d8d4b6');box(0,2,15,42,26,2,'#fff0ce');
+  for(const x of [-12.5,12.5])gable(x,2,17,7.5,12,9);
+  const keep=box(0,0,17,15,15,22,'#eee1bd');box(0,0,38,19,19,2,'#fff3ce');
+  for(const [dx,dy] of [[-7,-7],[7,-7],[7,7],[-7,7]])box(dx,dy,40,5,5,4,'#eee1bd');
+  cone(0,0,40,8.5,17,4,color,Math.PI/4);prism(0,0,56,.8,13,4,'#76553b');
+  face([[0,0,71],[18,0,66.5],[0,0,61]],flag);
+  panel(keep[4],0,7.75,21,7,13,flag);panel(hall[4],0,14.25,0,7,12,shade(color,.8));
+  for(const x of [-13,13])panel(hall[4],x,14.25,6,5,6,color);
+ }
  else if(kind==='wall'){for(const y of [-19,19]){box(0,y,0,46,5,13,color);for(let x=-20;x<=20;x+=10)box(x,y,13,6,5,5,color);}for(const x of [-21,21])box(x,0,0,5,38,13,color);}
  else if(kind==='knight'){prism(0,0,0,13,4,12,color);cone(0,0,4,10,21,6,color);prism(0,0,24,6,8,8,'#e7dbc1');cone(0,0,31,8,9,6,color);}
  else if(kind==='road'){box(0,0,0,31,11,1.5,'#29444c');box(0,0,1.5,30,10,1,'#fff0ce');box(0,0,2.5,28,8,4.5,color);box(0,0,7,24,3,1,shade(color,1.18));}
@@ -60,15 +76,12 @@ function convexHull(points){
 function boardBuilding(piece,color,walled=false,track=''){
  const kind=String(piece.kind).toLowerCase(),key=JSON.stringify([kind,color,walled,track]);
  if(boardArtCache.has(key))return boardArtCache.get(key);
- const settlement=kind==='settlement',scale=settlement?boardSizes.settlement:boardSizes.city,faces=model(settlement?'settlement':'city',color);
+ const settlement=kind==='settlement',metropolis=kind==='metropolis',scale=settlement?boardSizes.settlement:boardSizes.city;
+ const faces=model(settlement?'settlement':metropolis?'metropolis':'city',color,true,track);
  const points=projected(faces).flatMap(f=>f.v.map(p=>[p[0]*scale,p[1]*scale]));
- const rx=settlement?12:15,ry=settlement?6.5:8;for(let i=0;i<16;i++)points.push([rx*Math.cos(i*Math.PI/8),3+ry*Math.sin(i*Math.PI/8)]);
+ const rx=settlement?12:metropolis?17:15,ry=settlement?6.5:metropolis?9:8;for(let i=0;i<16;i++)points.push([rx*Math.cos(i*Math.PI/8),3+ry*Math.sin(i*Math.PI/8)]);
  let body=`<ellipse class="piece-plinth" cy="3" rx="${rx}" ry="${ry}" fill="${pieceColor(color)}"/><g class="island-art" transform="scale(${scale})">${paths(faces)}</g>`;
  if(walled){const walls=model('wall',color);points.push(...projected(walls).flatMap(f=>f.v.map(p=>[p[0]*boardSizes.wall,p[1]*boardSizes.wall])));body=`<g class="city-wall"><g transform="scale(${boardSizes.wall})">${paths(walls)}</g></g>`+body;}
- if(kind==='metropolis'){
-  const y=boundsOf(points).top+9;
-  body+=`<g transform="translate(0 ${y})"><path class="metropolis-crown track-${String(track).toLowerCase()}" d="M-12 0L-7-9L0-2L7-9L12 0V5H-12Z"/><text class="metropolis-label" y="2">${String(track).slice(0,1)}</text></g>`;
- }
  const result={svg:body,bounds:boundsOf(points),outline:convexHull(points)};boardArtCache.set(key,result);return result;
 }
 function boardKnight(color,active,level){return `<g transform="translate(-15 -19) scale(${boardSizes.knight})">${knightBadge(color,active,level)}</g>`;}
@@ -192,5 +205,5 @@ function paintKnightBadge(ctx,color,active,level){
  for(const s of knightShapes(color,active)){const path=new Path2D(s.d);ctx.lineJoin='round';ctx.lineCap='round';if(s.fill!=='none'){ctx.fillStyle=s.fill;ctx.fill(path)}if(s.stroke){ctx.strokeStyle=s.stroke;ctx.lineWidth=s.width;ctx.stroke(path)}}
  ctx.fillStyle=active?'#203741':'#fff4d8';ctx.font='800 18px system-ui,sans-serif';ctx.textAlign='center';ctx.fillText(knightStrength(level),22,36);
 }
-global.CatanArt={terrains,pieces,ports,harbor,harborSvg,model,projected,paths,svg,obj,knightStrength,knightBadge,paintKnightBadge,pieceColor,harborColor,boardSizes,boardBuilding,boardKnight,boardLayout,boardTerrain,terrainParts,segmentBox};
+global.CatanArt={terrains,pieces,ports,harbor,harborSvg,model,trackColor,projected,paths,svg,obj,knightStrength,knightBadge,paintKnightBadge,pieceColor,harborColor,boardSizes,boardBuilding,boardKnight,boardLayout,boardTerrain,terrainParts,segmentBox};
 })(globalThis);

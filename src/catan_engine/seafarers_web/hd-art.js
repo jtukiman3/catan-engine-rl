@@ -73,10 +73,24 @@ function spriteArt(kind,color='#b96546'){
    polygon(ctx,'#54533e',[[3,49],[17,40],[50,40],[62,49],[58,62],[6,62]]);
    rect(ctx,'#c6ba92',7,49,51,10);rect(ctx,'#8b8d70',8,54,49,6);
    for(let x=7;x<58;x+=8){rect(ctx,'#e6d3a6',x,46,5,7);rect(ctx,'#626d58',x+5,50,2,9);}
-  } else if(kind==='crown'){
-   polygon(ctx,'#755738',[[13,34],[13,16],[25,27],[33,11],[41,27],[53,16],[53,34],[47,43],[19,43]]);
-   polygon(ctx,'#e1bd65',[[17,32],[17,24],[26,32],[33,18],[40,32],[49,24],[49,32],[44,39],[22,39]]);
-   rect(ctx,'#fae0a0',21,34,24,3);rect(ctx,color,29,29,7,5);
+  } else if(kind.startsWith('metropolis')){
+   // A wide hall with two player-roofed wings around a tall crenellated keep;
+   // the pennant and hanging banner carry the improvement track's color.
+   const hi=lighten(color),flag=global.CatanArt?.trackColor?.(kind.split('-')[1])||'#e5bb3d';
+   rect(ctx,'#514939',5,59,54,4);
+   for(const x of [7,41]){
+    rect(ctx,'#d9d0af',x,40,16,19);rect(ctx,'#ada990',x+12,40,4,19);
+    polygon(ctx,'#433e35',[[x-3,41],[x+8,29],[x+19,41],[x+19,44],[x-3,44]]);polygon(ctx,color,[[x,40],[x+8,32],[x+16,40],[x+16,41],[x,41]]);rect(ctx,hi,x+5,36,6,1);
+    rect(ctx,'#575747',x+5,47,5,6);rect(ctx,'#ffe0a0',x+6,48,3,4);
+   }
+   rect(ctx,'#44463b',21,21,22,38);rect(ctx,'#a4a68f',22,22,20,37);rect(ctx,'#dcd6b5',22,22,12,37);rect(ctx,'#7b7d65',22,36,20,2);
+   for(const x of [21,28,35])rect(ctx,'#44463b',x,15,8,7);
+   for(const x of [22,29,36])rect(ctx,'#dcd6b5',x,16,6,6);
+   rect(ctx,'#7b7d65',21,21,22,2);
+   polygon(ctx,'#44463b',[[23,19],[32,4],[41,19]]);polygon(ctx,color,[[25,18],[32,7],[39,18]]);rect(ctx,hi,30,11,3,1);rect(ctx,hi,28,14,5,1);
+   rect(ctx,'#6b5a3f',31,0,2,8);polygon(ctx,'#34453c',[[33,0],[46,4],[33,8]]);polygon(ctx,flag,[[33,1],[43,4],[33,7]]);
+   rect(ctx,'#34453c',27,25,10,13);rect(ctx,flag,28,25,8,11);polygon(ctx,'#a4a68f',[[29,37],[32,34],[35,37]]);rect(ctx,'#fff0c0',28,26,8,1);
+   rect(ctx,'#453b30',27,46,10,13);rect(ctx,'#655743',28,47,8,12);rect(ctx,'#453b30',31,48,2,11);
   } else if(kind==='city'){
    const hi=lighten(color);
    // One hall and an attached tower: a city silhouette without three wings.

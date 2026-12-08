@@ -26,7 +26,7 @@
     ['pirate', 'Pirate', 'piece', 'A slate hull and dark sail mark the sea blocker. Compare it with a player ship and judge whether the difference is immediate.'],
     ['knight', 'Knight', 'piece', 'A compact shield badge. The number shows strength; the pale or dark shield and small activity mark show whether it defends.'],
     ['wall', 'City wall', 'piece', 'Owner-colored walls and crenellations surround a city. Look at the outline and how clearly the wall remains visible beneath the building.'],
-    ['metropolis', 'Metropolis', 'piece', 'The original city with a compact crown tucked into its roof silhouette. Compare its track marker with an ordinary city.'],
+    ['metropolis', 'Metropolis', 'piece', 'A grander city: two wings around a crenellated keep. Its pennant and banner show the improvement track (green Science, gold Trade, blue Politics).'],
     ['merchant', 'Merchant', 'piece', 'A bag marker with an owner-colored rim. Look at its identity and its distinction from the robber.'],
     ...Object.entries(A.ports).map(([key, [name]]) => [key, name, 'port', 'Two timber piers connect the coastal corners to a painted canopy and cargo sign. Compare the resource symbols, colors, and trade ratios.']),
   ].map(([key, name, category, description], i) => ({key, name, category, description, index: i + 1}));
@@ -123,7 +123,7 @@
     if (key === 'knight') return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="-10 -7 64 66" role="img" aria-label="Knight">${A.knightBadge(color, state.active, state.strength)}</svg>`;
     if (key === 'hidden') return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="-65 -65 130 115" role="img" aria-label="Unexplored fog"><polygon points="52,0 26,45 -26,45 -52,0 -26,-45 26,-45" fill="#789aa2"/>${fog}</svg>`;
     if (key === 'merchant') return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="-8 -8 96 85" role="img" aria-label="Merchant"><circle cx="40" cy="32" r="34" fill="#fff2d5" stroke="${color}" stroke-width="5"/>${bag}</svg>`;
-    if (key === 'metropolis') return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="-65 -65 130 115" role="img" aria-label="Metropolis">${A.paths(A.model('city', color))}<path d="M-17-44L-10-54L0-45L10-54L17-44V-37H-17Z" fill="#f2cd54" stroke="#6c5523" stroke-width="1.5"/><text y="-41" text-anchor="middle" fill="#4d4025" style="font:900 8px sans-serif">S</text></svg>`;
+    if (key === 'metropolis') return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="-65 -65 130 115" role="img" aria-label="Metropolis">${A.paths(A.model('metropolis', color, true, 'SCIENCE'))}</svg>`;
     return A.svg(key, color);
   }
 
@@ -311,15 +311,9 @@
     const scale = Math.min(rect.width, rect.height) * .0078 * modelCamera.zoom;
     ctx.translate(rect.width / 2, rect.height * .59); ctx.scale(scale, scale);
     ctx.fillStyle = '#294c3520'; ctx.beginPath(); ctx.ellipse(0, 7, 40, 12, 0, 0, Math.PI * 2); ctx.fill();
-    const kind = state.selected === 'metropolis' ? 'city' : state.selected;
-    for (const f of A.projected(A.model(kind, colors[state.owner]), modelCamera.yaw, modelCamera.tilt)) {
+    for (const f of A.projected(A.model(state.selected, colors[state.owner], true, 'SCIENCE'), modelCamera.yaw, modelCamera.tilt)) {
       ctx.beginPath(); f.v.forEach((p, i) => i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1])); ctx.closePath();
       ctx.fillStyle = ctx.strokeStyle = f.c; ctx.lineWidth = .25; ctx.fill(); ctx.stroke();
-    }
-    if (state.selected === 'metropolis') {
-      ctx.fillStyle = '#fff5d9'; ctx.strokeStyle = '#4a6768'; ctx.lineWidth = 1;
-      ctx.beginPath(); ctx.arc(-10, -49, 7, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-      ctx.fillStyle = '#234349'; ctx.font = 'bold 9px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('S', -10, -46);
     }
   }
   function setView(mode) {
