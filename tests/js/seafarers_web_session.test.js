@@ -583,6 +583,7 @@ function twoRoundTradePanelShowsAnswersAndLetsTheProposerPick() {
 function inventorPreviewsTheSwapOnTheBoardWithoutAPopup() {
   const h = actionHarness(), c = h.context;
   const start = app.indexOf("// Inventor: the two chosen tiles"), end = app.indexOf("function selectNumberTokenTile", start);
+  vm.runInContext('var boardMode="2d"', c);
   vm.runInContext(app.slice(start,end), c);
   c.view.game = {you:{id:0},layout:{hexes:{a:{terrain:"fields",number:11,vertices:["v1","v2"]},b:{terrain:"pasture",number:4,vertices:["v3"]}}},
     buildings:{v1:{owner:0,kind:"SETTLEMENT"},v2:{owner:1,kind:"CITY"},v3:{owner:0,kind:"SETTLEMENT"}},
@@ -600,6 +601,18 @@ function inventorPreviewsTheSwapOnTheBoardWithoutAPopup() {
   assert.match(panel.innerHTML,/Ben \+2 pips/);
   assert.deepEqual(JSON.parse(JSON.stringify(c.inventorAction(c.view.game))),c.view.game.legal_actions[0]);
   assert.equal(h.result().confirmed,null,"no confirmation popup");
+  // The board swap is labelled a preview, with a toggle back to the original numbers (2D only).
+  assert.match(panel.innerHTML,/<strong>preview<\/strong>/);
+  assert.match(panel.innerHTML,/id="inventorToggle">Show original</);
+  assert.equal(c.inventorShowsPreview(c.inventorSwap(c.view.game)),true);
+  vm.runInContext('inventorOriginalKey="a|b"', c);
+  assert.equal(c.inventorShowsPreview(c.inventorSwap(c.view.game)),false);
+  c.renderInventorPanel(c.view.game);
+  assert.match(panel.innerHTML,/<strong>original<\/strong>/);
+  assert.match(panel.innerHTML,/id="inventorToggle">Show swap</);
+  vm.runInContext('boardMode="hd2d";inventorOriginalKey=null', c);
+  c.renderInventorPanel(c.view.game);
+  assert.ok(!panel.innerHTML.includes("inventorToggle"),"HD-2D does not swap the board, so no toggle");
 }
 
 function tradesStatsAndLogStayClearAndAccurate() {
