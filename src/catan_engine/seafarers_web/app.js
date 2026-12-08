@@ -1074,14 +1074,70 @@ function heldCard(card,note="",progress=false,fresh=false){
   const shown=progress||/^(Ready · inspect|Inspect)$/.test(note)?"":note;
   return `<button type="button" class="held-card${art?" illustrated-card":""}${progress&&!ready?" not-ready":""}" ${progress?`data-progress-card="${esc(card)}"`:`data-development-card="${esc(card)}" data-fresh="${fresh}"`} aria-label="Inspect ${esc(name)} · ${esc(note)}"${art?` style="--development-accent:${art.color}"`:""} title="${esc(name+(note?` · ${note}`:""))}">${art?`<svg viewBox="0 0 80 64" aria-hidden="true">${art.art}</svg>`:""}<span class="held-card-name">${esc(name)}</span>${shown?`<small>${esc(shown)}</small>`:""}</button>`;
 }
-function renderBarbarianApproach(g){
-  const panel=$("barbarianApproach"),barbarian=g?.barbarian;panel.hidden=!barbarian;if(!barbarian){panel.innerHTML="";return}
-  const start=barbarian.start_distance||7,distance=Math.max(0,Math.min(start,barbarian.distance??start)),progress=barbarian.resolving?start:start-distance;
+// C&K barbarians: the ship sails along the sea frame toward the island; one small badge carries the numbers.
+function barbarianInfo(g){
+  const barbarian=g?.barbarian;if(!barbarian)return null;
+  const start=Math.max(1,barbarian.start_distance||7),distance=Math.max(0,Math.min(start,barbarian.distance??start)),resolving=!!barbarian.resolving,progress=resolving?start:start-distance;
   const strength=barbarian.strength??Object.values(g.buildings||{}).filter(b=>["CITY","METROPOLIS"].includes(b.kind)).length;
-  const defense=barbarian.defense??Object.values(g.knights||{}).reduce((n,k)=>n+(k.active?({BASIC:1,STRONG:2,MIGHTY:3}[k.level]||Number(k.level)||0):0),0);
-  panel.classList.toggle("near-attack",distance<=2||barbarian.resolving);
-  panel.classList.toggle("undefended",!barbarian.resolving&&defense<strength);const summary=barbarian.resolving?"Barbarians are attacking: cities are being assessed and losses chosen.":`Barbarians attack in ${distance} advance${distance===1?"":"s"}. Active knights ${defense} vs barbarians ${strength} (one per city): ${defense>=strength?"currently defended":"more active knights needed"}.`;panel.title=summary;panel.setAttribute("aria-label",summary);
-  panel.innerHTML=`<span class="barbarian-compact" aria-hidden="true">⛵ ${barbarian.resolving?"Attack!":distance} · 🛡 ${defense}/${strength}</span><div class="barbarian-heading"><strong>Barbarians</strong><span>${barbarian.resolving?"Attack resolving · choose city losses":`Attack in ${distance} advance${distance===1?"":"s"}`}</span></div><div class="barbarian-route" role="img" aria-label="Barbarian ship ${distance} advances from Catan">${Array.from({length:start+1},(_,i)=>`<span class="barbarian-stop ${i===progress?"fleet-here":""} ${i<=progress?"passed":""}" aria-hidden="true">${i===progress?"⛵":i===start?"🏰":"·"}</span>`).join("")}</div><div class="barbarian-strength">${barbarian.resolving?"All cities are assessed together":`🛡 Knights ${defense} <span>/</span> ⚔ Barbarians ${strength}<small>${defense>=strength?"Currently defended":"More active knights needed"}</small>`}</div>`;
+  const knightLevel=k=>({BASIC:1,STRONG:2,MIGHTY:3}[k.level]||Number(k.level)||0);
+  const defense=barbarian.defense??Object.values(g.knights||{}).reduce((n,k)=>n+(k.active?knightLevel(k):0),0);
+  const summary=resolving?"Barbarians are attacking: cities are being assessed and losses chosen.":`Barbarians attack in ${distance} advance${distance===1?"":"s"}. Active knights ${defense} vs barbarians ${strength} (one per city): ${defense>=strength?"currently defended":"more active knights needed"}.`;
+  return {start,distance,progress,resolving,strength,defense,knightLevel,summary,near:resolving||distance<=2,undefended:!resolving&&defense<strength};
+}
+// Stops sit mid-way across the frame's water band, centred on the west side; the fleet sails from the south end north.
+const barbarianPathCache=new WeakMap();
+function barbarianPath(layout,stops){
+  const cached=barbarianPathCache.get(layout);if(cached?.stops===stops)return cached.points;
+  const frame=CatanBoard3D.boardFrame(layout),inner=frame?.layers.find(l=>l.distance===13)?.points,outer=frame?.layers.find(l=>l.distance===34)?.points;
+  if(!inner||!outer)return null;
+  const ring=inner.map((p,i)=>({x:(p.x+outer[i].x)/2,y:(p.y+outer[i].y)/2})),n=ring.length,c={x:ring.reduce((s,p)=>s+p.x,0)/n,y:ring.reduce((s,p)=>s+p.y,0)/n};
+  const lengths=ring.map((p,i)=>Math.hypot(ring[(i+1)%n].x-p.x,ring[(i+1)%n].y-p.y)),perimeter=lengths.reduce((a,b)=>a+b,0);
+  let center=null;
+  for(let i=0,s=0;i<n;s+=lengths[i],i++){const a=ring[i],b=ring[(i+1)%n];if(a.y===b.y||(a.y-c.y)*(b.y-c.y)>0)continue;const t=(c.y-a.y)/(b.y-a.y),x=a.x+t*(b.x-a.x);if(x<c.x&&(!center||x<center.x))center={x,s:s+t*lengths[i]}}
+  if(!center||!(perimeter>0))return null;
+  const at=s=>{s=((s%perimeter)+perimeter)%perimeter;for(let i=0;i<n;i++){if(s<=lengths[i]||i===n-1){const a=ring[i],b=ring[(i+1)%n],t=lengths[i]?Math.min(1,s/lengths[i]):0;return{x:a.x+t*(b.x-a.x),y:a.y+t*(b.y-a.y)}}s-=lengths[i]}};
+  const span=Math.min(perimeter*.3,stops*44),ends=[at(center.s-span/2),at(center.s+span/2)],sign=ends[1].y>ends[0].y?-1:1;
+  const points=Array.from({length:stops+1},(_,i)=>at(center.s+sign*(i*span/stops-span/2)));
+  barbarianPathCache.set(layout,{stops,points});return points;
+}
+let barbarianShipArt=null;
+function updateBarbarianTrack(){
+  let layer=$("barbarianTrack");
+  if(!layer){
+    layer=document.createElement("div");layer.id="barbarianTrack";layer.className="barbarian-track-layer";
+    layer.innerHTML=`<div class="barbarian-marks" aria-hidden="true"></div><button type="button" id="barbarianShip" class="barbarian-ship" aria-haspopup="dialog"><span class="barbarian-hull" aria-hidden="true"></span><span class="barbarian-badge" aria-hidden="true"></span></button>`;
+    $("boardViewport").append(layer);const ship=$("barbarianShip");ship.onpointerdown=e=>e.stopPropagation();ship.onclick=()=>toggleInfoPopover("barbarian",null);
+  }
+  const g=view?.game,info=barbarianInfo(g),layout=g?.layout,path=info&&layout?barbarianPath(layout,info.start):null;
+  layer.hidden=!path;if(!path)return;
+  const ship=$("barbarianShip"),key=JSON.stringify([info.start,info.progress,info.resolving,info.defense,info.strength,info.summary]);
+  if(layer.dataset.key!==key){
+    layer.dataset.key=key;ship.title=info.summary;ship.setAttribute("aria-label",`${info.summary} Select for details.`);
+    ship.classList.toggle("near-attack",info.near);ship.classList.toggle("undefended",info.undefended);ship.classList.toggle("resolving",info.resolving);
+    if(!barbarianShipArt)try{barbarianShipArt=CatanHDArt.spriteArt("barbarianShip").canvas.toDataURL()}catch{barbarianShipArt=""}
+    ship.querySelector(".barbarian-hull").innerHTML=barbarianShipArt?`<img src="${barbarianShipArt}" alt="">`:"⛵";
+    ship.querySelector(".barbarian-badge").innerHTML=`${info.resolving?"<em>Attack!</em> ":""}<span>🛡${info.defense}</span><i>/</i><span>⚔${info.strength}</span>`;
+    // Only the stops still ahead are marked; the last one is the landing.
+    layer.querySelector(".barbarian-marks").innerHTML=path.map((_,i)=>i>info.progress?`<i class="barbarian-mark${i===info.start?" barbarian-landing":""}" data-stop="${i}"></i>`:"").join("");
+  }
+  const rect=$("boardViewport").getBoundingClientRect();let project,scale;
+  if(boardMode==="hd2d"){const camera=boardCamera();project=p=>CatanBoard3D.project({...p,z:2},camera,rect);scale=CatanBoard3D.boardScale(camera,rect)}
+  else{const m=$("board").getScreenCTM();if(!m){layer.hidden=true;return}project=p=>({x:m.a*p.x+m.c*p.y+m.e-rect.left,y:m.b*p.x+m.d*p.y+m.f-rect.top});scale=Math.hypot(m.a,m.b)}
+  layer.style.setProperty("--ship-size",`${Math.round(Math.max(34,Math.min(60,52*(scale||1))))}px`);
+  for(const mark of layer.querySelectorAll(".barbarian-mark")){const p=project(path[mark.dataset.stop]);mark.style.left=`${p.x}px`;mark.style.top=`${p.y}px`}
+  const here=project(path[info.progress]),next=project(path[Math.min(info.start,info.progress+1)]),back=project(path[Math.max(0,info.progress-1)]);
+  // The sprite faces right; mirror it when the next stop is to the left on screen.
+  ship.classList.toggle("mirrored",(next.x-back.x)< -1);
+  ship.style.left=`${here.x}px`;ship.style.top=`${here.y}px`;
+  // Keep the badge readable when the frame runs along the screen edge (phones); the ship stays on its stop.
+  const badge=ship.querySelector(".barbarian-badge");badge.style.removeProperty("--badge-shift");
+  const box=badge.getBoundingClientRect(),minX=Math.max(rect.left,0)+4,maxX=Math.min(rect.right,innerWidth)-4;
+  const shift=box.left<minX?minX-box.left:box.right>maxX?maxX-box.right:0;if(shift)badge.style.setProperty("--badge-shift",`${Math.round(shift)}px`);
+}
+function barbarianDetailsHTML(g){
+  const info=barbarianInfo(g);if(!info)return "";
+  const name=id=>view.seats?.[id]?.name||`Player ${id+1}`,rows=(g.players||[]).map(p=>({id:p.id,knights:Object.values(g.knights||{}).filter(k=>k.owner===p.id&&k.active).reduce((n,k)=>n+info.knightLevel(k),0),cities:Object.values(g.buildings||{}).filter(b=>b.owner===p.id&&["CITY","METROPOLIS"].includes(b.kind)).length}));
+  return `<p class="road-summary">${esc(info.summary)}</p><ul class="detail-list barbarian-standings">${rows.map(r=>`<li class="${r.id===g.you?.id?"focused":""}"><span class="detail-icon" style="color:${colors[r.id]}">●</span><span>${esc(name(r.id))}${r.id===g.you?.id?" (you)":""}</span><strong>🛡 ${r.knights} <small>· ${r.cities} cit${r.cities===1?"y":"ies"}</small></strong></li>`).join("")}</ul><p class="detail-note">The ship advances on each barbarian roll of the event die. When it lands, active knights (🛡) face one barbarian per city and metropolis (⚔). If Catan loses, the city owners with the fewest active knights each lose a city (metropolises are safe).</p>`;
 }
 function renderCKStatus(g){let box=$("ckStatus"),barbarian=g.barbarian;if(!barbarian){box.innerHTML="";return}let start=barbarian.start_distance||7,distance=barbarian.distance??start,decks=g.progress_decks||{},merchant=g.merchant;box.innerHTML=`<div class="event-line"><b>${g.event_die?`Event: ${pretty(g.event_die)}`:"Event die"}</b><span>Barbarians ${distance}/${start}</span></div><div class="barbarian-track" aria-label="Barbarian fleet ${distance} spaces away">${Array.from({length:start},(_,i)=>`<i class="${i>=distance?"advanced":""}"></i>`).join("")}</div>${Object.keys(decks).length?`<div class="progress-decks">${Object.entries(decks).map(([track,n])=>`<span class="track-${track.toLowerCase()}">${pretty(track)} ${n}</span>`).join("")}</div>`:""}${merchant?`<small>Merchant: ${esc(view.seats[merchant.owner]?.name||`Player ${merchant.owner+1}`)} · ${pretty(merchant.resource)} 2:1 · +1 VP</small>`:""}`}
 // Public bank and deck counts. Totals come from the engine's supply when available.
@@ -1161,7 +1217,7 @@ function roadStandingsHTML(g){
 }
 // One small non-modal popover for bank and seat details; it follows live updates.
 let infoPopover=null,lastPointerDown=null;
-function infoPopoverAnchor(){return infoPopover?.kind==="player"?document.querySelector(`#players [data-player="${infoPopover.id}"]`):$(infoPopover?.kind==="road"?"roadStatus":"bankStrip")}
+function infoPopoverAnchor(){return infoPopover?.kind==="player"?document.querySelector(`#players [data-player="${infoPopover.id}"]`):$(infoPopover?.kind==="road"?"roadStatus":infoPopover?.kind==="barbarian"?"barbarianShip":"bankStrip")}
 function positionInfoPopover(){
   const pop=$("infoPopover"),anchor=infoPopoverAnchor();if(pop.hidden)return;
   const sheet=innerWidth<=600||!anchor;pop.classList.toggle("sheet",sheet);
@@ -1177,6 +1233,7 @@ function renderInfoPopover(){
   let title,html;
   if(infoPopover.kind==="player"){const p=(g.players||[]).find(x=>x.id===infoPopover.id);if(!p)return closeInfoPopover(false);const name=view.seats[p.id]?.name||p.name||`Player ${p.id+1}`;title=`${name}${p.id===g.you?.id?" (you)":""}`;html=playerDetailsHTML(p,g);pop.style.setProperty("--seat-color",colors[p.id])}
   else if(infoPopover.kind==="road"){title="Longest Road";html=roadStandingsHTML(g);pop.style.setProperty("--seat-color",colors[g.you?.id]??colors[0])}
+  else if(infoPopover.kind==="barbarian"){if(!g.barbarian)return closeInfoPopover(false);title="Barbarians";html=barbarianDetailsHTML(g);pop.style.setProperty("--seat-color","#c4573f")}
   else{title="Bank & decks";html=bankDetailsHTML(g,infoPopover.id);pop.style.removeProperty("--seat-color")}
   $("infoPopoverTitle").textContent=title;
   const body=$("infoPopoverBody");if(body.renderedHTML!==html){body.innerHTML=html;body.renderedHTML=html}
@@ -1224,7 +1281,7 @@ $("autoDeclineTrades").onchange=async()=>{const input=$("autoDeclineTrades"),ena
 // Desktop: the bank/road line sits in the header row instead of taking its own row above the seats.
 function placeTopline(){const line=document.querySelector(".table-topline"),header=$("gameHeader");if(!line||!header?.insertBefore)return;const wide=innerWidth>900,inHeader=line.parentElement===header;if(wide&&!inHeader)header.insertBefore(line,$("themeToggle"));else if(!wide&&inHeader)document.querySelector(".players-panel")?.prepend(line)}
 addEventListener("resize",()=>placeTopline());
-function renderGame(){placeTopline();renderBarbarianApproach(view.game);$("gameOptionsSummary").textContent=gameOptionsText();{const title=view.game?.scenario?.title||view.scenario?.title||"";$("tableMap").textContent=title;$("tableMap").hidden=!title||/^catan$/i.test(title.trim())}renderPresentationSettings();$("winTarget").textContent=`Victory target: ${view.game?.scenario?.target_score||view.target_score} VP`;renderTradePreferences();renderTableMode();renderTestPanel();let g=view.game||{},players=g.players||[],ck=hasCitiesKnights();
+function renderGame(){placeTopline();$("gameOptionsSummary").textContent=gameOptionsText();{const title=view.game?.scenario?.title||view.scenario?.title||"";$("tableMap").textContent=title;$("tableMap").hidden=!title||/^catan$/i.test(title.trim())}renderPresentationSettings();$("winTarget").textContent=`Victory target: ${view.game?.scenario?.target_score||view.target_score} VP`;renderTradePreferences();renderTableMode();renderTestPanel();let g=view.game||{},players=g.players||[],ck=hasCitiesKnights();
   let youId=g.you?.id??view.seat;
   $("players").classList.toggle("extended-table",players.length>=5);
   const pair=g.paired_turn,classic=g.special_build,pairShown=!!(pair||classic)&&!String(g.phase).startsWith("setup_")&&g.winner==null;
@@ -1333,6 +1390,7 @@ function updateBotFocus(){
   updateMapPreview();
   updateInventorSelection();
   updateMerchantMarker();
+  updateBarbarianTrack();
   updateRouteHighlight();
   const ring=$("botActionHighlight");if(!activeBotFocus||!view?.game){ring.hidden=true;return}
   const rect=$("boardViewport").getBoundingClientRect();let p;
@@ -2428,7 +2486,7 @@ document.addEventListener("pointerdown",e=>{lastPointerDown={x:e.clientX,y:e.cli
 document.addEventListener("pointerover",e=>{if(routeHighlight.hover!=null&&e.pointerType!=="touch"&&!roadChip(e)&&!document.activeElement?.matches?.("[data-road-player]:focus-visible"))setRouteHover(null)});
 document.addEventListener("click",e=>{
   const target=e.target,dragged=lastPointerDown&&Math.hypot(e.clientX-lastPointerDown.x,e.clientY-lastPointerDown.y)>6;
-  if(infoPopover&&!target.closest?.("#infoPopover,#players [data-player],#bankStrip,#roadStatus,#dialog"))closeInfoPopover(false);
+  if(infoPopover&&!target.closest?.("#infoPopover,#players [data-player],#bankStrip,#roadStatus,#barbarianShip,#dialog"))closeInfoPopover(false);
   if(routeHighlight.pinned!=null&&!dragged&&!target.closest?.("[data-road-player],#infoPopover,#dialog"))clearRouteHighlight();
 });
 window.addEventListener("resize",()=>positionInfoPopover());

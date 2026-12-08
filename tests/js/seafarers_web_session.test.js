@@ -134,7 +134,7 @@ function developmentCardHarness() {
       {type:"play_development",card:"YEAR_OF_PLENTY",resources:["BRICK","LUMBER"]}],
   }};
   vm.runInContext(app.slice(app.indexOf("const developmentArt="),app.indexOf("const progressIcons="))+
-    app.slice(app.indexOf("function heldCard("),app.indexOf("function renderBarbarianApproach(")),c);
+    app.slice(app.indexOf("function heldCard("),app.indexOf("function barbarianInfo(")),c);
   return h;
 }
 
