@@ -161,6 +161,10 @@ def policy_state(policy):
     """A bot policy's saved state. A wrapper (a ``policy`` attribute, e.g. LearnedSetup) saves its own
     fields plus its wrapped policy's state."""
     state = vars(policy)
+    if 'base' in state and 'negotiator' in state:  # TradeWrapper / CKTradeWrapper (builder-v2-trader)
+        return {'trade': encode({k: v for k, v in state.items() if k not in ('base', 'negotiator')}),
+                'negotiator': encode(vars(state['negotiator'])),
+                'inner': policy_state(state['base'])}
     if 'rollout_policy' in state:  # SearchBuilder (Look-ahead Builder): its rollout Builder is a nested policy
         return {'search': encode({k: v for k, v in state.items() if k != 'rollout_policy'}),
                 'rollout': policy_state(state['rollout_policy'])}
@@ -171,6 +175,10 @@ def policy_state(policy):
 
 
 def restore_policy_state(policy, state):
+    if isinstance(state, dict) and 'trade' in state:
+        policy.__dict__.update(decode(state['trade']))
+        policy.negotiator.__dict__.update(decode(state['negotiator']))
+        return restore_policy_state(policy.base, state['inner'])
     if isinstance(state, dict) and 'search' in state:
         if 'policy' in vars(policy):  # a plain look-ahead save, now wrapped (LearnedSetup): restore the search
             return restore_policy_state(policy.policy, state)
@@ -210,7 +218,11 @@ def restore_room(data, app):
     for seat, state in data['builder_policies'].items():
         seat = int(seat)
         kind = (room.seats[seat] or {}).get('bot_policy', 'builder')
-        policy = playable_bot(kind, room.scenario_id, room.expansions, room.seed + seat)
+        if kind in ('builder-v2', 'builder-v2-trader'):
+            from .bot_catalog import playable_v2_bot
+            policy = playable_v2_bot(kind, room.scenario_id, room.expansions, room.seed + seat)
+        else:
+            policy = playable_bot(kind, room.scenario_id, room.expansions, room.seed + seat)
         restore_policy_state(policy, state)
         room._builder_policies[seat] = policy
     for seat, state in data['mcts_policies'].items():

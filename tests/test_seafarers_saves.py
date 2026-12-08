@@ -258,3 +258,36 @@ def test_server_entrypoint_restores_saved_room_and_releases_directory(tmp_path, 
     app = RoomApplication(save_dir=tmp_path)
     assert app.get(sessions[0][0]).seat_for(sessions[0][1]) == 0
     app.close()
+
+
+@pytest.mark.parametrize("kind,expansions", [
+    ("builder-v2-trader", ["cities_knights"]),
+    ("builder-v2-trader", []),
+    ("builder-v2", ["cities_knights"]),
+])
+def test_v2_room_bots_save_and_restore(kind, expansions):
+    from catan_engine.bot_catalog import playable_v2_bot
+    from catan_engine.seafarers_saves import _dump, policy_state, restore_policy_state
+    policy = playable_v2_bot(kind, "base", expansions, 7)
+    if hasattr(policy, "negotiator"):
+        policy._offers, policy._offered = 2, {"x"}
+        policy.stats["offers"] += 3
+    state = json.loads(_dump(policy_state(policy)))
+    fresh = playable_v2_bot(kind, "base", expansions, 7)
+    restore_policy_state(fresh, state)
+    assert policy_state(fresh) == policy_state(policy)
+    if hasattr(fresh, "negotiator"):
+        assert fresh._offers == 2 and fresh._offered == {"x"} and fresh.stats["offers"] == 3
+
+
+def test_v2_room_bot_restores_from_saved_room(tmp_path):
+    from catan_engine.seafarers_saves import restore_room, room_checkpoint
+    from catan_engine.bot_catalog import playable_v2_bot
+    app = RoomApplication(save_dir=None)
+    from catan_engine.seafarers_server import Room
+    room = Room("ABCDEF", "base", 4, "Host", seed=3, expansions=["cities_knights"])
+    room.seats[1] = {"name": "Bot", "bot": True, "bot_policy": "builder-v2-trader"}
+    room._builder_policies[1] = playable_v2_bot("builder-v2-trader", "base", ["cities_knights"], 4)
+    data = json.loads(json.dumps(room_checkpoint(room)))
+    restored = restore_room(data, app)
+    assert type(restored._builder_policies[1]).__name__ == "CKTradeWrapper"
