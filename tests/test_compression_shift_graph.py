@@ -1,4 +1,4 @@
-"""scripts/compression_shift_graph.py (state-compression R5): zero-initialised transfer of Base graph models
+"""scripts/compression/compression_shift_graph.py (state-compression R5): zero-initialised transfer of Base graph models
 to other modes, bwr Builder-56 alignment, board-disjoint splits, recalibration and early stopping."""
 from __future__ import annotations
 
@@ -10,7 +10,7 @@ import numpy as np
 import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT / "scripts"))
+sys.path.insert(0, str(ROOT / "scripts" / "compression"))
 sys.path.insert(0, str(ROOT / "src"))
 sys.path.insert(0, str(ROOT / "tests"))
 torch = pytest.importorskip("torch")

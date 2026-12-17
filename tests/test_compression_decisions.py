@@ -1,4 +1,4 @@
-"""scripts/compression_decisions.py (state-compression M2b) on a tiny real bank."""
+"""scripts/compression/compression_decisions.py (state-compression M2b) on a tiny real bank."""
 from __future__ import annotations
 
 import json
@@ -9,7 +9,7 @@ import numpy as np
 import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT / "scripts"))
+sys.path.insert(0, str(ROOT / "scripts" / "compression"))
 sys.path.insert(0, str(ROOT / "src"))
 import compression_decisions as cd  # noqa: E402
 from catan_engine import decision_bank as db  # noqa: E402

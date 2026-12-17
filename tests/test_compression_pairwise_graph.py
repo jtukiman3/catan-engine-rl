@@ -1,4 +1,4 @@
-"""scripts/compression_pairwise_graph.py (state-compression G3): targets, loss, split, bank disjointness."""
+"""scripts/compression/compression_pairwise_graph.py (state-compression G3): targets, loss, split, bank disjointness."""
 from __future__ import annotations
 
 import json
@@ -10,7 +10,7 @@ import numpy as np
 import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT / "scripts"))
+sys.path.insert(0, str(ROOT / "scripts" / "compression"))
 sys.path.insert(0, str(ROOT / "src"))
 import compression_pairwise_graph as pg  # noqa: E402
 from catan_engine import decision_bank as db  # noqa: E402

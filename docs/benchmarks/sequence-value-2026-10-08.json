@@ -8188,10 +8188,10 @@
   "PYTHONPATH=src python -m catan_engine.experiments run experiments/specs/seqval-bww.json",
   "PYTHONPATH=src python -m catan_engine.experiments run experiments/specs/seqval-bbw.json",
   "PYTHONPATH=src python -m catan_engine.experiments run experiments/specs/seqval-bwr.json",
-  "python scripts/experiment_sequence_value.py --output /home/meta_arcuz/code/catan/work/sequence-value-20261008 extract",
-  "python scripts/experiment_sequence_value.py --output /home/meta_arcuz/code/catan/work/sequence-value-20261008 fit",
-  "python scripts/experiment_sequence_value.py --output /home/meta_arcuz/code/catan/work/sequence-value-20261008 evaluate",
-  "python scripts/experiment_sequence_value.py --output /home/meta_arcuz/code/catan/work/sequence-value-20261008 report"
+  "python scripts/experiment_sequence_value.py --output work/sequence-value-20261008 extract",
+  "python scripts/experiment_sequence_value.py --output work/sequence-value-20261008 fit",
+  "python scripts/experiment_sequence_value.py --output work/sequence-value-20261008 evaluate",
+  "python scripts/experiment_sequence_value.py --output work/sequence-value-20261008 report"
  ],
  "extractor_version": 1,
  "feature_version": 2,

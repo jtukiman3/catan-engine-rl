@@ -1759,9 +1759,9 @@ SEAFARERS_L1_MODEL = Path(__file__).with_name('models') / 'builder-seafarers-l1.
 
 def seafarers_l1(seed):
     """Rung L1 of the Seafarers map study: seafarers_marginal with CMA-ES-tuned shared weights and gold multiplier
-    (models/builder-seafarers-l1.json, written by scripts/tune_seafarers_cma.py freeze)."""
+    (models/builder-seafarers-l1.json, written by scripts/training/tune_seafarers_cma.py freeze)."""
     if not SEAFARERS_L1_MODEL.exists():
-        raise FileNotFoundError(f'{SEAFARERS_L1_MODEL} is not frozen yet: run scripts/tune_seafarers_cma.py freeze')
+        raise FileNotFoundError(f'{SEAFARERS_L1_MODEL} is not frozen yet: run scripts/training/tune_seafarers_cma.py freeze')
     return ExpansionBuilder.load(SEAFARERS_L1_MODEL, seed, route_policy='marginal')
 
 

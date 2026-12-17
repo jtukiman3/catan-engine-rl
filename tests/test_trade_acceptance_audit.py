@@ -335,7 +335,7 @@ def test_script_writes_separate_artifacts_once(tmp_path, full_game):
     with gzip.open(experiment / "games.jsonl.gz", "wt") as stream:
         stream.write(json.dumps(row) + "\n")
     (experiment / "spec.json").write_text(json.dumps({"name": "t", "identity": "x", "provenance": {"runs": []}}))
-    path = Path(__file__).resolve().parents[1] / "scripts" / "pilot_trade_acceptance.py"
+    path = Path(__file__).resolve().parents[1] / "scripts" / "experiments" / "pilot_trade_acceptance.py"
     spec = importlib.util.spec_from_file_location("pilot_trade_acceptance", path)
     script = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(script)

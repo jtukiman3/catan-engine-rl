@@ -38,9 +38,9 @@
   ],
   "models_hash": "1574c801823b8c500a936ba00382838e9454681e7443bc319569b1fedd137bb8",
   "previous_models": {
-    "/home/meta_arcuz/code/catan/work/critic-rl-v2-20261004/critic-17.json": "fe2560983beec3acea52fae7f7a4489b925fbe65be7818bcfa4f95bb33db0afc",
-    "/home/meta_arcuz/code/catan/work/critic-rl-v2-20261004/critic-31.json": "39790218cc06e551737e0eb827d834fffa37b38a389610ca99f0fba1fcc57f2e",
-    "/home/meta_arcuz/code/catan/work/critic-rl-v2-20261004/critic-53.json": "720d0e3030788091016fb0a2df94a93d37de459cbcff6bab669fe751a1ca7525"
+    "work/critic-rl-v2-20261004/critic-17.json": "fe2560983beec3acea52fae7f7a4489b925fbe65be7818bcfa4f95bb33db0afc",
+    "work/critic-rl-v2-20261004/critic-31.json": "39790218cc06e551737e0eb827d834fffa37b38a389610ca99f0fba1fcc57f2e",
+    "work/critic-rl-v2-20261004/critic-53.json": "720d0e3030788091016fb0a2df94a93d37de459cbcff6bab669fe751a1ca7525"
   },
   "source": {
     "source/scripts/critic_rl.py": "26efbe42ecfae538ec8f39f32608fd992f1462ee5b802267f9d7c323e8cc2ff5",

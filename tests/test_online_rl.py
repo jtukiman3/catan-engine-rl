@@ -6,7 +6,7 @@ import pytest
 
 np = pytest.importorskip('numpy')
 
-SPEC = importlib.util.spec_from_file_location('online_rl_test_target', Path(__file__).parents[1]/'scripts/online_rl.py')
+SPEC = importlib.util.spec_from_file_location('online_rl_test_target', Path(__file__).parents[1]/'scripts/rl/online_rl.py')
 rl = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(rl)
 
@@ -75,7 +75,7 @@ def test_probability_stability():
 def runner(monkeypatch):
     import sys
     monkeypatch.setitem(sys.modules, 'online_rl', rl)
-    spec = importlib.util.spec_from_file_location('online_runner', Path(__file__).parents[1]/'scripts/experiment_online_rl.py')
+    spec = importlib.util.spec_from_file_location('online_runner', Path(__file__).parents[1]/'scripts/rl/experiment_online_rl.py')
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     return module

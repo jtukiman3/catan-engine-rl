@@ -200,7 +200,7 @@ def test_opponent_victory_point_card_stays_hidden():
 
 
 def _script():
-    path = Path(__file__).resolve().parents[1] / "scripts" / "extract_state_tokens.py"
+    path = Path(__file__).resolve().parents[1] / "scripts" / "compression" / "extract_state_tokens.py"
     spec = importlib.util.spec_from_file_location("extract_state_tokens", path)
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)

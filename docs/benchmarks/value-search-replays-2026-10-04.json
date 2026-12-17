@@ -1,17 +1,17 @@
 {
   "matched": 12,
   "artifacts": [
-    "/home/meta_arcuz/code/catan/work/value-search-20261004/smoke/6000000-0-actor-17.json.gz",
-    "/home/meta_arcuz/code/catan/work/value-search-20261004/smoke/6000000-0-greedy-17.json.gz",
-    "/home/meta_arcuz/code/catan/work/value-search-20261004/smoke/6000000-0-value6-17.json.gz",
-    "/home/meta_arcuz/code/catan/work/value-search-20261004/smoke/6000000-0-value64-17.json.gz",
-    "/home/meta_arcuz/code/catan/work/value-search-20261004/primary/6100000-0-actor-17.json.gz",
-    "/home/meta_arcuz/code/catan/work/value-search-20261004/primary/6100000-0-greedy-17.json.gz",
-    "/home/meta_arcuz/code/catan/work/value-search-20261004/primary/6100000-0-value6-17.json.gz",
-    "/home/meta_arcuz/code/catan/work/value-search-20261004/primary/6100000-0-value64-17.json.gz",
-    "/home/meta_arcuz/code/catan/work/value-search-20261004/transfer/6200000-0-actor-17.json.gz",
-    "/home/meta_arcuz/code/catan/work/value-search-20261004/transfer/6200000-0-greedy-17.json.gz",
-    "/home/meta_arcuz/code/catan/work/value-search-20261004/transfer/6200000-0-value6-17.json.gz",
-    "/home/meta_arcuz/code/catan/work/value-search-20261004/transfer/6200000-0-value64-17.json.gz"
+    "work/value-search-20261004/smoke/6000000-0-actor-17.json.gz",
+    "work/value-search-20261004/smoke/6000000-0-greedy-17.json.gz",
+    "work/value-search-20261004/smoke/6000000-0-value6-17.json.gz",
+    "work/value-search-20261004/smoke/6000000-0-value64-17.json.gz",
+    "work/value-search-20261004/primary/6100000-0-actor-17.json.gz",
+    "work/value-search-20261004/primary/6100000-0-greedy-17.json.gz",
+    "work/value-search-20261004/primary/6100000-0-value6-17.json.gz",
+    "work/value-search-20261004/primary/6100000-0-value64-17.json.gz",
+    "work/value-search-20261004/transfer/6200000-0-actor-17.json.gz",
+    "work/value-search-20261004/transfer/6200000-0-greedy-17.json.gz",
+    "work/value-search-20261004/transfer/6200000-0-value6-17.json.gz",
+    "work/value-search-20261004/transfer/6200000-0-value64-17.json.gz"
   ]
 }

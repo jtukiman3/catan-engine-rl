@@ -1,5 +1,5 @@
 {
-  "rows": "/home/meta_arcuz/code/catan/work/initial-placement-20261017/runs/rung2/ip-h2h-ck-rows.csv",
+  "rows": "work/initial-placement-20261017/runs/rung2/ip-h2h-ck-rows.csv",
   "games": 2000,
   "boards": 500,
   "decided_games": 2000,

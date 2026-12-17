@@ -5,7 +5,7 @@ import pytest
 
 @pytest.fixture
 def policy(monkeypatch):
-    monkeypatch.syspath_prepend(str(Path(__file__).parents[1]/'scripts'))
+    monkeypatch.syspath_prepend(str(Path(__file__).parents[1]/'scripts' / "rl"))
     import deployment_menu_rl
     sentinel=object()
     monkeypatch.setattr(deployment_menu_rl.menu_rl,'make_policy',lambda *a,**kw:SimpleNamespace(sampler=sentinel))

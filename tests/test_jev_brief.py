@@ -353,7 +353,7 @@ def test_full_three_player_game_against_builders_with_fake_jev():
 def _runner():
     import sys
     from pathlib import Path
-    sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts" / "experiments"))
     import experiment_jev_brief
     return experiment_jev_brief
 

@@ -1,4 +1,4 @@
-"""Synthetic tests for scripts/compression_tokens.py (state-compression milestone 1c)."""
+"""Synthetic tests for scripts/compression/compression_tokens.py (state-compression milestone 1c)."""
 from __future__ import annotations
 
 import json
@@ -12,7 +12,7 @@ pytest.importorskip("sklearn")
 torch = pytest.importorskip("torch")
 
 ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT / "scripts"))
+sys.path.insert(0, str(ROOT / "scripts" / "compression"))
 sys.path.insert(0, str(ROOT / "src"))
 import compression_tokens as ct  # noqa: E402
 from catan_engine import state_tokens as st  # noqa: E402

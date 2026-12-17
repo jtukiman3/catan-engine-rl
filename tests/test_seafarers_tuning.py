@@ -1,4 +1,4 @@
-"""Seafarers L1 tuner (scripts/tune_seafarers_cma.py) and the expansion Builder's gold multiplier."""
+"""Seafarers L1 tuner (scripts/training/tune_seafarers_cma.py) and the expansion Builder's gold multiplier."""
 import json
 import math
 import sys
@@ -7,7 +7,7 @@ from pathlib import Path
 import numpy as np
 import pytest
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts" / "training"))
 
 import tune_seafarers_cma as tune  # noqa: E402
 from catan_engine import expansion_builder as eb  # noqa: E402
@@ -155,7 +155,7 @@ def test_l0_candidate_plays_the_same_game_as_headless():
 
 
 def test_pooled_needs_the_five_complete_holdout_runs(monkeypatch):
-    runs = Path("/home/meta_arcuz/code/catan/work/experiments")
+    runs = Path(__file__).resolve().parents[1] / "work" / "experiments"
     dirs = [runs / f"seafarers-maps-{k}4p" for k in tune.MAPS]
     if not all((d / "games.jsonl.gz").exists() for d in dirs):
         pytest.skip("milestone-1 runs not present")

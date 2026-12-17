@@ -10,7 +10,7 @@ pytest.importorskip('numpy')
 
 @pytest.fixture
 def planner(monkeypatch):
-    monkeypatch.syspath_prepend(str(Path(__file__).parents[1]/'scripts'))
+    monkeypatch.syspath_prepend(str(Path(__file__).parents[1]/'scripts' / "rl"))
     import rhea_search
     features=ModuleType('catan_engine.features')
     features.Position=SimpleNamespace(from_observation=lambda obs:SimpleNamespace(players=3,phase='action',current_player=0,seat=0,target=10))

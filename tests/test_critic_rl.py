@@ -9,7 +9,7 @@ np=pytest.importorskip('numpy')
 
 @pytest.fixture
 def model(monkeypatch):
-    monkeypatch.syspath_prepend(str(Path(__file__).parents[1]/'scripts'))
+    monkeypatch.syspath_prepend(str(Path(__file__).parents[1]/'scripts' / "rl"))
     import critic_rl
     return critic_rl
 

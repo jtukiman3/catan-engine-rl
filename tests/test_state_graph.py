@@ -119,7 +119,7 @@ def test_other_modes_build(mode):
 
 
 def _load_script():
-    path = Path(__file__).resolve().parents[1] / "scripts" / "compression_graph.py"
+    path = Path(__file__).resolve().parents[1] / "scripts" / "compression" / "compression_graph.py"
     spec = importlib.util.spec_from_file_location("compression_graph", path)
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)

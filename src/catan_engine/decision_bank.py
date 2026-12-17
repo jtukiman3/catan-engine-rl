@@ -1,6 +1,6 @@
 """Decision bank with counterfactual action values (state-compression milestone 2, base game).
 
-The design (docs/superpowers/specs/2026-11-30-state-compression-design.md, revision item 6):
+The design (docs/design/2026-11-30-state-compression-design.md, revision item 6):
 models pick an action from the mover's own view; every candidate is valued by PAIRED
 Builder continuations over determinizations of the hidden state consistent with that
 view; the primary metric is the paired win-value difference against Builder's own pick.

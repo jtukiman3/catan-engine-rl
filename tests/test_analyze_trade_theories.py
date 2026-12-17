@@ -1,4 +1,4 @@
-"""scripts/analyze_trade_theories.py on synthetic records: -4c leader pace, stage-d acceptance, free routes, partial runs."""
+"""scripts/experiments/analyze_trade_theories.py on synthetic records: -4c leader pace, stage-d acceptance, free routes, partial runs."""
 from __future__ import annotations
 
 import gzip
@@ -7,7 +7,7 @@ import json
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-_spec = importlib.util.spec_from_file_location("analyze_trade_theories", ROOT / "scripts" / "analyze_trade_theories.py")
+_spec = importlib.util.spec_from_file_location("analyze_trade_theories", ROOT / "scripts" / "experiments" / "analyze_trade_theories.py")
 at = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(at)
 

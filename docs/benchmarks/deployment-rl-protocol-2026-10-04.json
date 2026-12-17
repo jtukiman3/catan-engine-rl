@@ -93,7 +93,7 @@
     "combo-31": "5b7ab6c91347270374fdf33ac50faee2c7ff34457256834fa06953b74d7a6f2c",
     "combo-53": "37627740ea25563526591ca90ab43f1cd2f6ddeced48218b6a15fa85d6075e5f"
   },
-  "model_source": "/home/meta_arcuz/code/catan/work/menu-rl-20261004",
+  "model_source": "work/menu-rl-20261004",
   "excluded_layouts": {
     "work/online-rl-20261004/layouts.json": "59dcb1c95e3b8b80da61333088d95ef936e6f5d328ad6df009f7cc1c53412029",
     "work/critic-rl-v2-20261004/layouts.json": "953bb9d55222d3e68361dfce76192e8858ab41cb79abd3352e0733e9be4ee788",

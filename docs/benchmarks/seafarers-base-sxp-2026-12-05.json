@@ -427,7 +427,7 @@
     }
    ]
   },
-  "exported": "/home/meta_arcuz/code/catan/work/seafarers-base-sxp-20261205/tree/src/catan_engine/initial_placement_weights/seafarers-builder-v2.json"
+  "exported": "work/seafarers-base-sxp-20261205/tree/src/catan_engine/initial_placement_weights/seafarers-builder-v2.json"
  },
  "seafarers_v2_weights": {
   "format": "catan-initial-placement-weights",

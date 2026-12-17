@@ -1,6 +1,6 @@
 {
   "scope": "27 paired fixed-iteration searches on nine development positions; alternating order under concurrent load. Exact plans and all non-timing tree statistics must match.",
-  "frozen_source": "/home/meta_arcuz/code/catan/work/information-search-main-20261004/source",
+  "frozen_source": "work/information-search-main-20261004/source",
   "module_sha256": "b2cb4c356fddb7161e947e3e674995b64694a230d88b575c036b69b80ed7851c",
   "pairs": 27,
   "median_cpu_speedup": 1.085657072442863,

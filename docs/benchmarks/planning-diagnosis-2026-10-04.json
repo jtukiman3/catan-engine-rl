@@ -974,7 +974,7 @@
     },
     "examples": [
       {
-        "artifact": "/home/meta_arcuz/code/catan/work/planning-screen-20261004/primary/68100000-0-flat.json.gz",
+        "artifact": "work/planning-screen-20261004/primary/68100000-0-flat.json.gz",
         "turn": 6,
         "step": 31,
         "arm": "flat",
@@ -992,7 +992,7 @@
         }
       },
       {
-        "artifact": "/home/meta_arcuz/code/catan/work/planning-screen-20261004/primary/68100000-0-flat.json.gz",
+        "artifact": "work/planning-screen-20261004/primary/68100000-0-flat.json.gz",
         "turn": 63,
         "step": 211,
         "arm": "flat",
@@ -1016,7 +1016,7 @@
         }
       },
       {
-        "artifact": "/home/meta_arcuz/code/catan/work/planning-screen-20261004/primary/68100000-0-heuristic.json.gz",
+        "artifact": "work/planning-screen-20261004/primary/68100000-0-heuristic.json.gz",
         "turn": 0,
         "step": 13,
         "arm": "heuristic",
@@ -1034,7 +1034,7 @@
         }
       },
       {
-        "artifact": "/home/meta_arcuz/code/catan/work/planning-screen-20261004/primary/68100000-0-heuristic.json.gz",
+        "artifact": "work/planning-screen-20261004/primary/68100000-0-heuristic.json.gz",
         "turn": 3,
         "step": 19,
         "arm": "heuristic",
@@ -1052,7 +1052,7 @@
         }
       },
       {
-        "artifact": "/home/meta_arcuz/code/catan/work/planning-screen-20261004/primary/68100000-0-heuristic.json.gz",
+        "artifact": "work/planning-screen-20261004/primary/68100000-0-heuristic.json.gz",
         "turn": 6,
         "step": 26,
         "arm": "heuristic",
@@ -1070,7 +1070,7 @@
         }
       },
       {
-        "artifact": "/home/meta_arcuz/code/catan/work/planning-screen-20261004/primary/68100000-0-heuristic.json.gz",
+        "artifact": "work/planning-screen-20261004/primary/68100000-0-heuristic.json.gz",
         "turn": 45,
         "step": 159,
         "arm": "heuristic",
@@ -1094,7 +1094,7 @@
         }
       },
       {
-        "artifact": "/home/meta_arcuz/code/catan/work/planning-screen-20261004/primary/68100000-0-heuristic.json.gz",
+        "artifact": "work/planning-screen-20261004/primary/68100000-0-heuristic.json.gz",
         "turn": 54,
         "step": 197,
         "arm": "heuristic",
@@ -1118,7 +1118,7 @@
         }
       },
       {
-        "artifact": "/home/meta_arcuz/code/catan/work/planning-screen-20261004/primary/68100000-0-heuristic.json.gz",
+        "artifact": "work/planning-screen-20261004/primary/68100000-0-heuristic.json.gz",
         "turn": 57,
         "step": 210,
         "arm": "heuristic",
@@ -1142,7 +1142,7 @@
         }
       },
       {
-        "artifact": "/home/meta_arcuz/code/catan/work/planning-screen-20261004/primary/68100000-0-ismcts.json.gz",
+        "artifact": "work/planning-screen-20261004/primary/68100000-0-ismcts.json.gz",
         "turn": 6,
         "step": 31,
         "arm": "ismcts",
@@ -1160,7 +1160,7 @@
         }
       },
       {
-        "artifact": "/home/meta_arcuz/code/catan/work/planning-screen-20261004/primary/68100000-0-ismcts.json.gz",
+        "artifact": "work/planning-screen-20261004/primary/68100000-0-ismcts.json.gz",
         "turn": 75,
         "step": 252,
         "arm": "ismcts",
@@ -1184,7 +1184,7 @@
         }
       },
       {
-        "artifact": "/home/meta_arcuz/code/catan/work/planning-screen-20261004/primary/68100000-0-ismcts.json.gz",
+        "artifact": "work/planning-screen-20261004/primary/68100000-0-ismcts.json.gz",
         "turn": 87,
         "step": 307,
         "arm": "ismcts",
@@ -1202,7 +1202,7 @@
         }
       },
       {
-        "artifact": "/home/meta_arcuz/code/catan/work/planning-screen-20261004/primary/68100000-0-ismcts.json.gz",
+        "artifact": "work/planning-screen-20261004/primary/68100000-0-ismcts.json.gz",
         "turn": 90,
         "step": 318,
         "arm": "ismcts",
@@ -1220,7 +1220,7 @@
         }
       },
       {
-        "artifact": "/home/meta_arcuz/code/catan/work/planning-screen-20261004/primary/68100000-0-ismcts.json.gz",
+        "artifact": "work/planning-screen-20261004/primary/68100000-0-ismcts.json.gz",
         "turn": 93,
         "step": 327,
         "arm": "ismcts",
@@ -1238,7 +1238,7 @@
         }
       },
       {
-        "artifact": "/home/meta_arcuz/code/catan/work/planning-screen-20261004/primary/68100000-0-rhea.json.gz",
+        "artifact": "work/planning-screen-20261004/primary/68100000-0-rhea.json.gz",
         "turn": 0,
         "step": 13,
         "arm": "rhea",
@@ -1256,7 +1256,7 @@
         }
       },
       {
-        "artifact": "/home/meta_arcuz/code/catan/work/planning-screen-20261004/primary/68100000-0-rhea.json.gz",
+        "artifact": "work/planning-screen-20261004/primary/68100000-0-rhea.json.gz",
         "turn": 6,
         "step": 30,
         "arm": "rhea",
@@ -1274,7 +1274,7 @@
         }
       },
       {
-        "artifact": "/home/meta_arcuz/code/catan/work/planning-screen-20261004/primary/68100000-0-rhea.json.gz",
+        "artifact": "work/planning-screen-20261004/primary/68100000-0-rhea.json.gz",
         "turn": 12,
         "step": 48,
         "arm": "rhea",
@@ -1298,7 +1298,7 @@
         }
       },
       {
-        "artifact": "/home/meta_arcuz/code/catan/work/planning-screen-20261004/primary/68100000-0-rhea.json.gz",
+        "artifact": "work/planning-screen-20261004/primary/68100000-0-rhea.json.gz",
         "turn": 15,
         "step": 61,
         "arm": "rhea",
@@ -1322,7 +1322,7 @@
         }
       },
       {
-        "artifact": "/home/meta_arcuz/code/catan/work/planning-screen-20261004/primary/68100000-0-rhea.json.gz",
+        "artifact": "work/planning-screen-20261004/primary/68100000-0-rhea.json.gz",
         "turn": 48,
         "step": 166,
         "arm": "rhea",
@@ -1346,7 +1346,7 @@
         }
       },
       {
-        "artifact": "/home/meta_arcuz/code/catan/work/planning-screen-20261004/primary/68100000-0-rhea.json.gz",
+        "artifact": "work/planning-screen-20261004/primary/68100000-0-rhea.json.gz",
         "turn": 66,
         "step": 234,
         "arm": "rhea",
@@ -1370,7 +1370,7 @@
         }
       },
       {
-        "artifact": "/home/meta_arcuz/code/catan/work/planning-screen-20261004/primary/68100000-0-rhea.json.gz",
+        "artifact": "work/planning-screen-20261004/primary/68100000-0-rhea.json.gz",
         "turn": 72,
         "step": 258,
         "arm": "rhea",

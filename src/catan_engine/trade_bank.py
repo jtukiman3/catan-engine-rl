@@ -46,7 +46,7 @@ from .trade_theories import HandTracker, TheoryNegotiator, scalar
 from .trade_rules import (PointView, RaceValuer, RuleContext, norm, phase_of, proposal_offer_pool,
                           select_proposal_offers, ttb_candidates)
 
-RUNS_ROOT = Path("/home/meta_arcuz/code/catan/work/trade-theories-20261202/runs")
+RUNS_ROOT = Path(__file__).resolve().parents[2] / "work" / "trade-theories-20261202" / "runs"
 MAP_RUNS = {
     "base": ["ctl-base", "r1-base-t1l05", "r1-base-t1l10", "r1-base-t2"],
     "ns": ["ctl-ns", "r1-ns-t1l05", "r1-ns-t1l10"],

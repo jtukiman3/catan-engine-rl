@@ -12,7 +12,7 @@
     0.7,
     0.65
   ],
-  "theta_source": "/home/meta_arcuz/code/catan/src/catan_engine/models/dynamic-combined-v1.json",
+  "theta_source": "src/catan_engine/models/dynamic-combined-v1.json",
   "best_search_name": "i32_d4_c40_nov_m3",
   "search": {
     "iterations": 32,

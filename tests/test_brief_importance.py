@@ -1,11 +1,11 @@
-"""Row-extractor contracts for scripts/fit_brief_importance.py: no hidden inputs, aligned labels."""
+"""Row-extractor contracts for scripts/training/fit_brief_importance.py: no hidden inputs, aligned labels."""
 from copy import deepcopy
 from pathlib import Path
 import sys
 
 import pytest
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts" / "training"))
 import fit_brief_importance as fbi  # noqa: E402
 from catan_engine.builder import builder_factory  # noqa: E402
 from catan_engine.model import Resource  # noqa: E402

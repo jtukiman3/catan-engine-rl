@@ -423,7 +423,7 @@
     }
    }
   },
-  "exported": "/home/meta_arcuz/code/catan/work/ck-setup-anatomy-20261205/tree/src/catan_engine/initial_placement_weights/ck-builder-v2.json"
+  "exported": "work/ck-setup-anatomy-20261205/tree/src/catan_engine/initial_placement_weights/ck-builder-v2.json"
  },
  "studies": {
   "ck-setup-v2-4p-2026-12-05": {
@@ -8825,7 +8825,7 @@
  "diagnostics": {
   "runs": [
    {
-    "run": "/home/meta_arcuz/code/catan/work/ck-setup-anatomy-20261205/runs/ck-setup-v2-4p-2026-12-05",
+    "run": "work/ck-setup-anatomy-20261205/runs/ck-setup-v2-4p-2026-12-05",
     "name": "ck-setup-v2-4p-2026-12-05",
     "players": 4,
     "ck": true,
@@ -9205,7 +9205,7 @@
     ]
    },
    {
-    "run": "/home/meta_arcuz/code/catan/work/ck-setup-anatomy-20261205/runs/ck-setup-v2-3p-2026-12-05",
+    "run": "work/ck-setup-anatomy-20261205/runs/ck-setup-v2-3p-2026-12-05",
     "name": "ck-setup-v2-3p-2026-12-05",
     "players": 3,
     "ck": true,
@@ -9568,7 +9568,7 @@
     ]
    },
    {
-    "run": "/home/meta_arcuz/code/catan/work/ck-setup-anatomy-20261205/runs/ck-setup-v2-play-transfer-4p-2026-12-05",
+    "run": "work/ck-setup-anatomy-20261205/runs/ck-setup-v2-play-transfer-4p-2026-12-05",
     "name": "ck-setup-v2-play-transfer-4p-2026-12-05",
     "players": 4,
     "ck": true,
@@ -9948,7 +9948,7 @@
     ]
    },
    {
-    "run": "/home/meta_arcuz/code/catan/work/ck-setup-anatomy-20261205/runs/base-snake-setup-3p-2026-12-05",
+    "run": "work/ck-setup-anatomy-20261205/runs/base-snake-setup-3p-2026-12-05",
     "name": "base-snake-setup-3p-2026-12-05",
     "players": 3,
     "ck": false,
@@ -10091,7 +10091,7 @@
     ]
    },
    {
-    "run": "/home/meta_arcuz/code/catan/work/ck-setup-anatomy-20261205/runs/base-snake-setup-4p-2026-12-05",
+    "run": "work/ck-setup-anatomy-20261205/runs/base-snake-setup-4p-2026-12-05",
     "name": "base-snake-setup-4p-2026-12-05",
     "players": 4,
     "ck": false,

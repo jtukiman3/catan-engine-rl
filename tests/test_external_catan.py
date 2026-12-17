@@ -9,7 +9,7 @@ pytest.importorskip('networkx',reason='optional external Catanatron benchmark de
 if not (Path(__file__).resolve().parents[1]/'work/external-benchmark-20261005/upstream/catanatron').exists():
     pytest.skip('external source checkout is not installed',allow_module_level=True)
 
-sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'scripts'))
+sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'scripts' / "training"))
 import benchmark_external_catan as b
 
 

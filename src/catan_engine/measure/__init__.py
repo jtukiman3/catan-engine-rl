@@ -24,7 +24,7 @@ needed, naive vs adjusted. ``maps`` finds readable board axes and where an effec
 Reuses ``catan_engine.compression``: ``extract`` (verified replay re-walk and its cache, here at fixed
 rounds), ``fit`` (board folds, ridge models, board bootstrap), ``interpret.STABLE`` and ``report``
 (NaN-safe JSON). Writes ``MEASURE.md`` + ``measure.json`` (``POWER.md`` / ``MAPS.md`` for the others).
-Design: docs/superpowers/specs/2026-12-03-measurement-module-design.md.
+Design: docs/design/2026-12-03-measurement-module-design.md.
 """
 from __future__ import annotations
 

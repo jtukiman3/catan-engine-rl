@@ -9,7 +9,7 @@ pytest.importorskip('networkx')
 ROOT=Path(__file__).resolve().parents[1]
 if not (ROOT/'work/external-benchmark-20261005/upstream/catanatron').exists():
     pytest.skip('external benchmark environment absent',allow_module_level=True)
-sys.path.insert(0,str(ROOT/'scripts'))
+sys.path.insert(0,str(ROOT/'scripts' / "training"))
 import benchmark_player_counts as benchmark
 from player_count_builder import CountPosition, WeightedBuilder, DEFAULT
 from tune_player_count_builder import native_game

@@ -186,7 +186,7 @@ def test_seed_bases_default_unchanged_and_recorded(tmp_path):
     import importlib.util
     from pathlib import Path
     spec = importlib.util.spec_from_file_location(
-        "decision_bank_script", Path(__file__).resolve().parents[1] / "scripts" / "decision_bank.py")
+        "decision_bank_script", Path(__file__).resolve().parents[1] / "scripts" / "compression" / "decision_bank.py")
     script = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(script)
     assert (db.BOARD_SEED_BASE, db.GAME_SEED_BASE) == (900_000, 1_900_000)

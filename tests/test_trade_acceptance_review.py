@@ -62,7 +62,7 @@ def test_cli_fails_if_no_game_was_audited(tmp_path, rows):
     with gzip.open(source / "games.jsonl.gz", "wt") as stream:
         for row in rows:
             stream.write(json.dumps(row) + "\n")
-    main = runpy.run_path(str(Path(__file__).resolve().parents[1] / "scripts/pilot_trade_acceptance.py"))["main"]
+    main = runpy.run_path(str(Path(__file__).resolve().parents[1] / "scripts/experiments/pilot_trade_acceptance.py"))["main"]
     output = tmp_path / "audit"
     assert main([str(source), "--output", str(output)]) == 1
     summary = json.loads((output / "summary.json").read_text())

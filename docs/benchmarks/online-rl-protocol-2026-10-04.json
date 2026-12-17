@@ -104,7 +104,7 @@
     "https://deepmind.google/blog/alphastar-grandmaster-level-in-starcraft-ii-using-multi-agent-reinforcement-learning/"
   ],
   "excluded_layouts": {
-    "/home/meta_arcuz/code/catan/work/online-rl-pilot-20261004/layouts.json": "f9e43632cbb4b5dd3d4544726a5cfe61c55b63981c4246e0097579f50c103846"
+    "work/online-rl-pilot-20261004/layouts.json": "f9e43632cbb4b5dd3d4544726a5cfe61c55b63981c4246e0097579f50c103846"
   },
   "smoke_start": 3000000,
   "layout_sha256": "59dcb1c95e3b8b80da61333088d95ef936e6f5d328ad6df009f7cc1c53412029"

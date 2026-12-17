@@ -1,4 +1,4 @@
-"""scripts/seafarers_pace.py and scripts/seafarers_gold_value.py on synthetic rows and a real setup."""
+"""scripts/experiments/seafarers_pace.py and scripts/experiments/seafarers_gold_value.py on synthetic rows and a real setup."""
 import gzip
 import json
 from pathlib import Path
@@ -8,7 +8,7 @@ import sys
 import numpy as np
 import pytest
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts" / "experiments"))
 import seafarers_gold_value as gv  # noqa: E402
 import seafarers_pace as sp  # noqa: E402
 from catan_engine.seafarers import SeafarersGame  # noqa: E402

@@ -1,4 +1,4 @@
-"""scripts/compression_theory_check.py: predicted agreement formula, pair-difference variances, top-2 gap stats."""
+"""scripts/compression/compression_theory_check.py: predicted agreement formula, pair-difference variances, top-2 gap stats."""
 from __future__ import annotations
 
 from pathlib import Path
@@ -8,7 +8,7 @@ import numpy as np
 import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT / "scripts"))
+sys.path.insert(0, str(ROOT / "scripts" / "compression"))
 import compression_theory_check as tc  # noqa: E402
 
 

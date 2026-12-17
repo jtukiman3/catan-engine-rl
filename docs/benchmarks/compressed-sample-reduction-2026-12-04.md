@@ -133,7 +133,7 @@ CATAN_EXPERIMENTS_DIR=RESULTS/live PYTHONPATH=src python -m catan_engine.experim
 Live specs: Base 4p `builder_params:port_route_tuned` + 3 `builder` (BuildPolicy), C&K 4p
 `ck_room_builder_full` + 3 `ck_room_builder`; 150 random boards (seeds 2026120401 / 2026120402) x 4
 rotations, shared stream vs `rules.isolated_dice_rng: true` (2400 games, all completed). This session's run
-used `/home/meta_arcuz/code/catan/work/compressed-eval-20261204/{cache,results}` (the state cache copied
+used `work/compressed-eval-20261204/{cache,results}` (the state cache copied
 read-only from the state-compression worktree). Study wall time about 15 minutes on 4 processes; live games
 about 12 minutes on 4 workers.
 

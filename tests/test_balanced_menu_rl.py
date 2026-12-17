@@ -5,7 +5,7 @@ np=pytest.importorskip('numpy')
 
 @pytest.fixture
 def module(monkeypatch):
-    monkeypatch.syspath_prepend(str(Path(__file__).parents[1]/'scripts'))
+    monkeypatch.syspath_prepend(str(Path(__file__).parents[1]/'scripts' / "rl"))
     import balanced_menu_rl
     return balanced_menu_rl
 

@@ -15,7 +15,7 @@ from catan_engine.builder_params import (BUNDLED, DEFAULT_WEIGHTS, WEIGHTS_DIR, 
 from catan_engine.model import Building, BuildingKind
 
 ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT / "scripts"))
+sys.path.insert(0, str(ROOT / "scripts" / "experiments"))
 import port_synergy  # noqa: E402
 
 

@@ -3,7 +3,7 @@ from copy import deepcopy
 from pathlib import Path
 import math
 import sys
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'scripts'))
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'scripts' / "rl"))
 
 import pytest
 from catan_engine.expansion_builder import ExpansionBuilder

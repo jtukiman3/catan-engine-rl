@@ -1,14 +1,22 @@
 __pycache__/
 *.py[cod]
 .pytest_cache/
+.mypy_cache/
+.ruff_cache/
 .coverage
 dist/
 build/
 *.egg-info/
 .venv/
+venv/
+.DS_Store
 
-# Experiment output, screenshots and review evidence stay local.
+# Experiment output, screenshots, local caches, and review evidence stay local.
 work/
+
+# Local AI agent worktrees and scratch directories.
+.claude/
+.superpowers/
 
 # Optional Rust engine builds are local to each checkout/interpreter.
 native/target/

@@ -88,7 +88,7 @@
     "balanced_selfplay-31": "b7452c9a209b0e7bc863cba0950be2b9d47a58b0ca4ed59f0649979414ddef6d",
     "balanced_selfplay-53": "aa2e8a3cb1fc5cdc17b1647950d8547c4894a1d4b00cf7d60d14474ad6284c08"
   },
-  "model_source": "/home/meta_arcuz/code/catan/work/balanced-rl-20261004",
+  "model_source": "work/balanced-rl-20261004",
   "excluded_layouts": {
     "work/menu-rl-20261004/layouts.json": "247ce24200b1a30bc1213ca6f5c1512690115d798dff6fa022ae3edc301275d3",
     "work/balanced-rl-20261004/layouts.json": "cc91490bee458033c1e9ea33b8c1df742ef62f8eea22ae2677048b53c7477c9a",

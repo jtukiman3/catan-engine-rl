@@ -1,4 +1,4 @@
-"""Pace metrics of scripts/seafarers_newland_diagnosis.py (VP sources, pips split, wasted ships)."""
+"""Pace metrics of scripts/experiments/seafarers_newland_diagnosis.py (VP sources, pips split, wasted ships)."""
 import importlib.util
 from pathlib import Path
 
@@ -8,7 +8,7 @@ from catan_engine.headless import play_game
 from catan_engine.model import Building, BuildingKind, Route, RouteKind
 from catan_engine.seafarers import SeafarersGame
 
-_PATH = Path(__file__).resolve().parents[1] / "scripts" / "seafarers_newland_diagnosis.py"
+_PATH = Path(__file__).resolve().parents[1] / "scripts" / "experiments" / "seafarers_newland_diagnosis.py"
 _SPEC = importlib.util.spec_from_file_location("seafarers_newland_diagnosis", _PATH)
 diag = importlib.util.module_from_spec(_SPEC)
 _SPEC.loader.exec_module(diag)

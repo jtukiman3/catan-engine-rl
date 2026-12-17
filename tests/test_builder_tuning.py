@@ -3,7 +3,7 @@ from pathlib import Path
 
 import numpy as np
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts" / "training"))
 
 import tune_builder_cma as tune  # noqa: E402
 from builder_cma import CMAES  # noqa: E402

@@ -9,7 +9,7 @@ an L1 path, forward selection) on board-held-out splits and writes ``COMPRESSION
 ``compression.json``: the most informative fields and groups, PLS components named by their
 fields, the same by game stage, an information curve, and a bootstrap stability score for every
 importance claim. ``compare`` shows which fields' distributions and win-weights differ between two
-runs (for example policy A vs policy B). Design: docs/superpowers/specs/2026-12-01-compression-module-design.md.
+runs (for example policy A vs policy B). Design: docs/design/2026-12-01-compression-module-design.md.
 
 Modules: ``extract`` (replays -> cached float32 rows), ``fit`` (models and metrics), ``interpret``
 (importance, stages, stability), ``compare``, ``report``. Needs numpy and scipy

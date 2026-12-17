@@ -1,4 +1,4 @@
-"""scripts/compression_robustness.py (state-compression R): split-half oracle, CVaR, pick agreement,
+"""scripts/compression/compression_robustness.py (state-compression R): split-half oracle, CVaR, pick agreement,
 board-disjoint sampling, the pairwise rows, the L1 solver and the vectorised scorer."""
 from __future__ import annotations
 
@@ -10,7 +10,7 @@ import numpy as np
 import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT / "scripts"))
+sys.path.insert(0, str(ROOT / "scripts" / "compression"))
 sys.path.insert(0, str(ROOT / "src"))
 import compression_robustness as cr  # noqa: E402
 import compression_pairwise_graph as pg  # noqa: E402

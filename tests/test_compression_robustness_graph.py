@@ -1,4 +1,4 @@
-"""scripts/compression_robustness_graph.py (state-compression R part 2): graph variants (bottleneck,
+"""scripts/compression/compression_robustness_graph.py (state-compression R part 2): graph variants (bottleneck,
 depth, Builder-56 injection), arm registration through part 1's hook, and matched flat reruns."""
 from __future__ import annotations
 
@@ -10,7 +10,7 @@ import numpy as np
 import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT / "scripts"))
+sys.path.insert(0, str(ROOT / "scripts" / "compression"))
 sys.path.insert(0, str(ROOT / "src"))
 sys.path.insert(0, str(ROOT / "tests"))
 torch = pytest.importorskip("torch")

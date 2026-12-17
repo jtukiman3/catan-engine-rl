@@ -9,7 +9,7 @@ pytest.importorskip('numpy')
 
 @pytest.fixture
 def lab(monkeypatch):
-    monkeypatch.syspath_prepend(str(Path(__file__).parents[1]/'scripts'))
+    monkeypatch.syspath_prepend(str(Path(__file__).parents[1]/'scripts' / "rl"))
     import planning_lab
     return planning_lab
 

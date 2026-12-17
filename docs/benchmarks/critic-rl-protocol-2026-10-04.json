@@ -110,9 +110,9 @@
   ],
   "predecessor": "A14 in methodology.md; different actor/menu/tactics means this study cannot attribute differences from A14 to the critic or removal of hand scores.",
   "excluded_layouts": {
-    "/home/meta_arcuz/code/catan/work/online-rl-20261004/layouts.json": "59dcb1c95e3b8b80da61333088d95ef936e6f5d328ad6df009f7cc1c53412029",
-    "/home/meta_arcuz/code/catan/work/critic-rl-pilot2-20261004/layouts.json": "c87ce4087cceb1dc03759503fb9ed6975a1b66b46aa98d19aa2fda3e54916b01",
-    "/home/meta_arcuz/code/catan/work/critic-rl-20261004/layouts.json": "107590b58f4ce5c54ab77561caf6edf93212cbfe1d89bef9d658fd7dfe6eb400"
+    "work/online-rl-20261004/layouts.json": "59dcb1c95e3b8b80da61333088d95ef936e6f5d328ad6df009f7cc1c53412029",
+    "work/critic-rl-pilot2-20261004/layouts.json": "c87ce4087cceb1dc03759503fb9ed6975a1b66b46aa98d19aa2fda3e54916b01",
+    "work/critic-rl-20261004/layouts.json": "107590b58f4ce5c54ab77561caf6edf93212cbfe1d89bef9d658fd7dfe6eb400"
   },
   "layouts_hash": "953bb9d55222d3e68361dfce76192e8858ab41cb79abd3352e0733e9be4ee788"
 }

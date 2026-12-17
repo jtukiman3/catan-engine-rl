@@ -7,7 +7,7 @@ pytest.importorskip('networkx',reason='optional external benchmark dependency')
 ROOT=Path(__file__).resolve().parents[1]
 if not (ROOT/'work/external-benchmark-20261005/upstream/catanatron').exists():
     pytest.skip('external checkout not installed',allow_module_level=True)
-sys.path.insert(0,str(ROOT/'scripts'))
+sys.path.insert(0,str(ROOT/'scripts' / "training"))
 import benchmark_player_counts as bench
 
 

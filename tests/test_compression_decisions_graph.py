@@ -1,4 +1,4 @@
-"""scripts/compression_decisions_graph.py (state-compression G2) on a tiny real bank."""
+"""scripts/compression/compression_decisions_graph.py (state-compression G2) on a tiny real bank."""
 from __future__ import annotations
 
 import json
@@ -9,7 +9,7 @@ import numpy as np
 import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT / "scripts"))
+sys.path.insert(0, str(ROOT / "scripts" / "compression"))
 sys.path.insert(0, str(ROOT / "src"))
 import compression_decisions as cd  # noqa: E402
 import compression_decisions_graph as cg2  # noqa: E402

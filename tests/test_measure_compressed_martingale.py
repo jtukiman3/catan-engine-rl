@@ -217,7 +217,7 @@ def test_default_games_are_unchanged_and_have_no_dice_stream():
     SeafarersEnv.replay(row["replay"], fast=True)   # verifies the fingerprint
 
 
-STORED = Path("/home/meta_arcuz/code/catan/work/experiments/port-route-base-3p")
+STORED = Path(__file__).resolve().parents[1] / "work" / "experiments" / "port-route-base-3p"
 
 
 @pytest.mark.skipif(not STORED.exists(), reason="stored experiment run not on this machine")

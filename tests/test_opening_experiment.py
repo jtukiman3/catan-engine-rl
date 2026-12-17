@@ -6,7 +6,7 @@ import pytest
 
 @pytest.fixture(scope="module")
 def experiment():
-    path = Path(__file__).resolve().parents[1] / "scripts/experiment_opening.py"
+    path = Path(__file__).resolve().parents[1] / "scripts/experiments/experiment_opening.py"
     spec = importlib.util.spec_from_file_location("opening_experiment", path)
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)

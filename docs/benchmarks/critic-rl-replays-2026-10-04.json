@@ -1,14 +1,14 @@
 {
   "matched": 9,
   "artifacts": [
-    "/home/meta_arcuz/code/catan/work/critic-rl-v2-20261004/smoke/5000000-0-initial.json.gz",
-    "/home/meta_arcuz/code/catan/work/critic-rl-v2-20261004/smoke/5000003-0-initial.json.gz",
-    "/home/meta_arcuz/code/catan/work/critic-rl-v2-20261004/smoke/5000005-2-initial.json.gz",
-    "/home/meta_arcuz/code/catan/work/critic-rl-v2-20261004/primary/5200000-0-critic-17.json.gz",
-    "/home/meta_arcuz/code/catan/work/critic-rl-v2-20261004/primary/5200040-0-critic-17.json.gz",
-    "/home/meta_arcuz/code/catan/work/critic-rl-v2-20261004/primary/5200079-2-scalar-53.json.gz",
-    "/home/meta_arcuz/code/catan/work/critic-rl-v2-20261004/transfer/5300000-0-critic-17.json.gz",
-    "/home/meta_arcuz/code/catan/work/critic-rl-v2-20261004/transfer/5300020-0-critic-17.json.gz",
-    "/home/meta_arcuz/code/catan/work/critic-rl-v2-20261004/transfer/5300039-2-scalar-53.json.gz"
+    "work/critic-rl-v2-20261004/smoke/5000000-0-initial.json.gz",
+    "work/critic-rl-v2-20261004/smoke/5000003-0-initial.json.gz",
+    "work/critic-rl-v2-20261004/smoke/5000005-2-initial.json.gz",
+    "work/critic-rl-v2-20261004/primary/5200000-0-critic-17.json.gz",
+    "work/critic-rl-v2-20261004/primary/5200040-0-critic-17.json.gz",
+    "work/critic-rl-v2-20261004/primary/5200079-2-scalar-53.json.gz",
+    "work/critic-rl-v2-20261004/transfer/5300000-0-critic-17.json.gz",
+    "work/critic-rl-v2-20261004/transfer/5300020-0-critic-17.json.gz",
+    "work/critic-rl-v2-20261004/transfer/5300039-2-scalar-53.json.gz"
   ]
 }

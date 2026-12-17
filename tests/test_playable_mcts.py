@@ -14,7 +14,7 @@ pytest.importorskip('catan_engine._catan_native')
 
 def test_packaged_search_matches_benchmarked_source():
     root = Path(__file__).resolve().parents[1]
-    assert (root / 'src/catan_engine/expansion_mcts.py').read_bytes() == (root / 'scripts/expansion_mcts_v2.py').read_bytes()
+    assert (root / 'src/catan_engine/expansion_mcts.py').read_bytes() == (root / 'scripts/rl/expansion_mcts_v2.py').read_bytes()
 
 
 @pytest.mark.parametrize('backend', ['python', 'rust'])

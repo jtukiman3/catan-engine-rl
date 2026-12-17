@@ -221,7 +221,7 @@
     ],
     "wall_seconds": 929.4406582040247,
     "configuration": {
-      "output": "/home/meta_arcuz/code/catan/work/opening-20261003/main-complete",
+      "output": "work/opening-20261003/main-complete",
       "backend": "rust",
       "workers": 6,
       "context_seeds": 180,

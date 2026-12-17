@@ -118,7 +118,7 @@ def test_random_boards_shuffle_the_scenario_tiles_and_never_touch_red_tokens(pla
 
 
 def test_random_boards_match_the_research_randomize_board():
-    spec = importlib.util.spec_from_file_location("experiment_trader", ROOT / "scripts" / "experiment_trader.py")
+    spec = importlib.util.spec_from_file_location("experiment_trader", ROOT / "scripts" / "experiments" / "experiment_trader.py")
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     for players in (3, 4):

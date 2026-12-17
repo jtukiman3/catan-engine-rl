@@ -12,7 +12,7 @@
     0.227026,
     0.461486
   ],
-  "theta_source": "/home/meta_arcuz/code/catan/src/catan_engine/models/dynamic-ck-v1.json",
+  "theta_source": "src/catan_engine/models/dynamic-ck-v1.json",
   "best_search_name": "i24_d4_c40_nov_m1.5",
   "search": {
     "iterations": 24,

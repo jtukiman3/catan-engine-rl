@@ -34,9 +34,9 @@ The overnight campaign ran **25 standardized `catan_engine.experiments` specs, 4
 
 ### 1a. Tier-1 regime vectors (`theta`)
 
-Tuning was CMA-ES with 6 generations × 10 candidates. Fitness was `win_excess + 0.06·vp_margin_norm + 0.04·blowout − 0.08·disaster − 0.002·|θ|²`. The winner was selected on validation-panel mean win excess and was never allowed to fall below θ = 0. The Base and Seafarers 6D columns are from the [2026-12-04 report](file:///home/meta_arcuz/code/catan/docs/benchmarks/dynamic-objectives-depth-2026-12-04.md), for context.
+Tuning was CMA-ES with 6 generations × 10 candidates. Fitness was `win_excess + 0.06·vp_margin_norm + 0.04·blowout − 0.08·disaster − 0.002·|θ|²`. The winner was selected on validation-panel mean win excess and was never allowed to fall below θ = 0. The Base and Seafarers 6D columns are from the [2026-12-04 report](dynamic-objectives-depth-2026-12-04.md), for context.
 
-| Regime Gate | Bounds | C&K [`dynamic-ck-v1.json`](file:///home/meta_arcuz/code/catan/src/catan_engine/models/dynamic-ck-v1.json) | Combined [`dynamic-combined-v1.json`](file:///home/meta_arcuz/code/catan/src/catan_engine/models/dynamic-combined-v1.json) | Base (12-04) | Seafarers (12-04) | Interpretation |
+| Regime Gate | Bounds | C&K [`dynamic-ck-v1.json`](../../src/catan_engine/models/dynamic-ck-v1.json) | Combined [`dynamic-combined-v1.json`](../../src/catan_engine/models/dynamic-combined-v1.json) | Base (12-04) | Seafarers (12-04) | Interpretation |
 |---|---|---:|---:|---:|---:|---|
 | `closing_focus` (θ0) | [-2, 2] | `+0.010` | `+0.35` | `+0.302` | `+0.196` | C&K CMA-ES switched it off. Metropolis VP already closes C&K games. |
 | `comeback_swing` (θ1) | [-2, 2] | `+0.025` | `+0.55` | `+0.279` | `+0.697` | Off in C&K. There is no Largest Army, and Longest Road is a minor C&K swing award. |
@@ -68,7 +68,7 @@ How each winner was selected (validation summaries inside each checkpoint):
 
 `search_margin > 0` enables a fast path: the Builder's move is returned without running PUCT when it beats the runner-up safe action by more than the margin.
 
-**C&K** ([`dynamic-ck-search-v1.json`](file:///home/meta_arcuz/code/catan/src/catan_engine/models/dynamic-ck-search-v1.json); Rung 1 = C&K 3p + 4p, Rung 2 = 3p + 4p + 6p; winner in bold):
+**C&K** ([`dynamic-ck-search-v1.json`](../../src/catan_engine/models/dynamic-ck-search-v1.json); Rung 1 = C&K 3p + 4p, Rung 2 = 3p + 4p + 6p; winner in bold):
 
 | Rung | Config | `use_ck_value` (weight) | `search_margin` | Games | Win Excess | Blowout | Disaster | City-Wipe | Fast-Path Rate | p50 / p95 ms |
 |---|---|---|---:|---:|---:|---:|---:|---:|---:|---:|
@@ -86,7 +86,7 @@ How each winner was selected (validation summaries inside each checkpoint):
 | 2 | `i32_d4_c28_nov_m0` | False | 0.0 | 236 | +5.2pp | 14.8% | 41.5% | 23.7% | 0.0% | 9.1 / 58.5 |
 | 2 | `no_search` | — (no search) | — | 236 | -1.8pp | 11.4% | 40.3% | 25.0% | — | 0.4 / 1.6 |
 
-**Combined** ([`dynamic-combined-search-v1.json`](file:///home/meta_arcuz/code/catan/src/catan_engine/models/dynamic-combined-search-v1.json); Rung 1 = NS 4p + TTD 4p, Rung 2 = NS 3p + NS 4p + TTD 4p):
+**Combined** ([`dynamic-combined-search-v1.json`](../../src/catan_engine/models/dynamic-combined-search-v1.json); Rung 1 = NS 4p + TTD 4p, Rung 2 = NS 3p + NS 4p + TTD 4p):
 
 | Rung | Config | `use_ck_value` (weight) | `search_margin` | Games | Win Excess | Blowout | Disaster | City-Wipe | Fast-Path Rate | p50 / p95 ms |
 |---|---|---|---:|---:|---:|---:|---:|---:|---:|---:|
@@ -124,29 +124,29 @@ All runs used `domestic_trade: false`, `turn_rule: paired`, `seating: all_rotati
 
 | Spec | Mode | Games (Boards) | Lineup | Cand WR [95% CI] | Ref WR [95% CI] | H2H Diff [95% CI] | Δ Mean VP | Δ Blowout (+4 VP) | Δ Comeback (≥2 VP) | Δ Disaster Loss | Report |
 |---|---|---:|---|---|---|---|---:|---:|---:|---:|---|
-| `dynamic-ck3p-dynamics` | Base 3p C&K | 360 (120) | `ck_dynamic` ×1 vs `ck_carbon` ×2 | 31.1% [28.1, 34.2] | 34.4% [32.9, 36.0] | -3.3pp [-7.9, +1.2] | +0.13 | -1.1pp | -4.2pp | -4.0pp* | [DYNAMICS.md](file:///home/meta_arcuz/code/catan/work/experiments/dynamic-ck3p-dynamics/DYNAMICS.md) |
-| `dynamic-ck3p-search-dynamics` | Base 3p C&K | 240 (80) | `ck_dynamic_search` ×1 vs `ck_carbon` ×2 | 42.9% [37.5, 48.3] | 28.5% [25.8, 31.2] | +14.4pp* [+6.2, +22.5] | +0.96* | +7.3pp* | +5.1pp | -8.8pp* | [DYNAMICS.md](file:///home/meta_arcuz/code/catan/work/experiments/dynamic-ck3p-search-dynamics/DYNAMICS.md) |
-| `dynamic-ck4p-paired-dynamics` | Base 4p C&K | 300 (150) | `ck_dynamic` ×2 vs `ck_room_builder_full` ×2 | 31.2% [28.5, 33.8] | 18.8% [16.2, 21.5] | +12.3pp* [+7.0, +17.7] | +0.65* | +6.7pp* | +9.8pp* | -3.5pp | [DYNAMICS.md](file:///home/meta_arcuz/code/catan/work/experiments/dynamic-ck4p-paired-dynamics/DYNAMICS.md) |
-| `dynamic-ck4p-2v2-dynamics` | Base 4p C&K | 300 (150) | `ck_dynamic` ×2 vs `ck_carbon` ×2 | 25.5% [23.2, 27.8] | 24.5% [22.2, 26.8] | +1.0pp [-3.7, +5.7] | +0.20 | +1.0pp | -0.4pp | -0.7pp | [DYNAMICS.md](file:///home/meta_arcuz/code/catan/work/experiments/dynamic-ck4p-2v2-dynamics/DYNAMICS.md) |
-| `dynamic-ck4p-search-2v2-dynamics` | Base 4p C&K | 160 (80) | `ck_dynamic_search` ×2 vs `ck_carbon` ×2 | 30.6% [27.2, 33.8] | 19.4% [16.2, 22.8] | +11.2pp* [+4.4, +17.5] | +0.99* | +7.5pp* | +7.8pp* | -9.4pp* | [DYNAMICS.md](file:///home/meta_arcuz/code/catan/work/experiments/dynamic-ck4p-search-2v2-dynamics/DYNAMICS.md) |
-| `dynamic-ck5p-paired-dynamics` | Base 5p C&K | 200 (40) | `ck_dynamic` ×2 vs `ck_carbon` ×3 | 23.5% [20.0, 27.0] | 17.7% [15.3, 20.0] | +5.8pp [+0.0, +11.7] | +0.64* | +2.1pp | +2.7pp | -9.3pp* | [DYNAMICS.md](file:///home/meta_arcuz/code/catan/work/experiments/dynamic-ck5p-paired-dynamics/DYNAMICS.md) |
-| `dynamic-ck6p-3v3-dynamics` | Base 6p C&K | 180 (90) | `ck_dynamic` ×3 vs `ck_carbon` ×3 | 19.3% [17.0, 21.7] | 14.1% [11.7, 16.3] | +5.2pp* [+0.7, +10.0] | +0.77* | +2.6pp | +3.4pp | -7.4pp* | [DYNAMICS.md](file:///home/meta_arcuz/code/catan/work/experiments/dynamic-ck6p-3v3-dynamics/DYNAMICS.md) |
-| `dynamic-ck6p-search-3v3-dynamics` | Base 6p C&K | 120 (60) | `ck_dynamic_search` ×3 vs `ck_carbon` ×3 | 21.4% [18.6, 23.9] | 11.9% [9.4, 14.7] | +9.4pp* [+3.9, +14.4] | +1.30* | +4.7pp* | +4.4pp | -14.4pp* | [DYNAMICS.md](file:///home/meta_arcuz/code/catan/work/experiments/dynamic-ck6p-search-3v3-dynamics/DYNAMICS.md) |
+| `dynamic-ck3p-dynamics` | Base 3p C&K | 360 (120) | `ck_dynamic` ×1 vs `ck_carbon` ×2 | 31.1% [28.1, 34.2] | 34.4% [32.9, 36.0] | -3.3pp [-7.9, +1.2] | +0.13 | -1.1pp | -4.2pp | -4.0pp* | `work/experiments/dynamic-ck3p-dynamics/DYNAMICS.md` |
+| `dynamic-ck3p-search-dynamics` | Base 3p C&K | 240 (80) | `ck_dynamic_search` ×1 vs `ck_carbon` ×2 | 42.9% [37.5, 48.3] | 28.5% [25.8, 31.2] | +14.4pp* [+6.2, +22.5] | +0.96* | +7.3pp* | +5.1pp | -8.8pp* | `work/experiments/dynamic-ck3p-search-dynamics/DYNAMICS.md` |
+| `dynamic-ck4p-paired-dynamics` | Base 4p C&K | 300 (150) | `ck_dynamic` ×2 vs `ck_room_builder_full` ×2 | 31.2% [28.5, 33.8] | 18.8% [16.2, 21.5] | +12.3pp* [+7.0, +17.7] | +0.65* | +6.7pp* | +9.8pp* | -3.5pp | `work/experiments/dynamic-ck4p-paired-dynamics/DYNAMICS.md` |
+| `dynamic-ck4p-2v2-dynamics` | Base 4p C&K | 300 (150) | `ck_dynamic` ×2 vs `ck_carbon` ×2 | 25.5% [23.2, 27.8] | 24.5% [22.2, 26.8] | +1.0pp [-3.7, +5.7] | +0.20 | +1.0pp | -0.4pp | -0.7pp | `work/experiments/dynamic-ck4p-2v2-dynamics/DYNAMICS.md` |
+| `dynamic-ck4p-search-2v2-dynamics` | Base 4p C&K | 160 (80) | `ck_dynamic_search` ×2 vs `ck_carbon` ×2 | 30.6% [27.2, 33.8] | 19.4% [16.2, 22.8] | +11.2pp* [+4.4, +17.5] | +0.99* | +7.5pp* | +7.8pp* | -9.4pp* | `work/experiments/dynamic-ck4p-search-2v2-dynamics/DYNAMICS.md` |
+| `dynamic-ck5p-paired-dynamics` | Base 5p C&K | 200 (40) | `ck_dynamic` ×2 vs `ck_carbon` ×3 | 23.5% [20.0, 27.0] | 17.7% [15.3, 20.0] | +5.8pp [+0.0, +11.7] | +0.64* | +2.1pp | +2.7pp | -9.3pp* | `work/experiments/dynamic-ck5p-paired-dynamics/DYNAMICS.md` |
+| `dynamic-ck6p-3v3-dynamics` | Base 6p C&K | 180 (90) | `ck_dynamic` ×3 vs `ck_carbon` ×3 | 19.3% [17.0, 21.7] | 14.1% [11.7, 16.3] | +5.2pp* [+0.7, +10.0] | +0.77* | +2.6pp | +3.4pp | -7.4pp* | `work/experiments/dynamic-ck6p-3v3-dynamics/DYNAMICS.md` |
+| `dynamic-ck6p-search-3v3-dynamics` | Base 6p C&K | 120 (60) | `ck_dynamic_search` ×3 vs `ck_carbon` ×3 | 21.4% [18.6, 23.9] | 11.9% [9.4, 14.7] | +9.4pp* [+3.9, +14.4] | +1.30* | +4.7pp* | +4.4pp | -14.4pp* | `work/experiments/dynamic-ck6p-search-3v3-dynamics/DYNAMICS.md` |
 
 ### Track 2 — Combined Seafarers + C&K (3p / 4p / 6p across NS, Fog, TTD, Oceania)
 
 | Spec | Mode | Games (Boards) | Lineup | Cand WR [95% CI] | Ref WR [95% CI] | H2H Diff [95% CI] | Δ Mean VP | Δ Blowout (+4 VP) | Δ Comeback (≥2 VP) | Δ Disaster Loss | Report |
 |---|---|---:|---|---|---|---|---:|---:|---:|---:|---|
-| `dynamic-combined3p-ns-dynamics` | NS 3p | 300 (100) | `combined_dynamic` ×1 vs `combined_carbon` ×2 | 34.3% [30.7, 38.3] | 32.8% [30.8, 34.7] | +1.5pp [-4.0, +7.5] | +0.04 | +0.8pp | -1.1pp | -1.7pp | [DYNAMICS.md](file:///home/meta_arcuz/code/catan/work/experiments/dynamic-combined3p-ns-dynamics/DYNAMICS.md) |
-| `dynamic-combined4p-ns-paired-dynamics` | NS 4p | 150 (75) | `combined_dynamic` ×2 vs `combined_all_fixes` ×2 | 33.0% [29.3, 36.3] | 17.0% [13.7, 20.7] | +16.0pp* [+8.7, +22.7] | +1.68* | +11.3pp* | +11.5pp* | -16.7pp* | [DYNAMICS.md](file:///home/meta_arcuz/code/catan/work/experiments/dynamic-combined4p-ns-paired-dynamics/DYNAMICS.md) |
-| `dynamic-combined4p-fog-paired-dynamics` | Fog 4p | 150 (75) | `combined_dynamic` ×2 vs `combined_all_fixes` ×2 | 31.3% [28.0, 35.0] | 18.7% [15.0, 22.0] | +12.7pp* [+6.0, +20.0] | +1.54* | +10.7pp* | +8.7pp* | -14.7pp* | [DYNAMICS.md](file:///home/meta_arcuz/code/catan/work/experiments/dynamic-combined4p-fog-paired-dynamics/DYNAMICS.md) |
-| `dynamic-combined4p-ns-2v2-dynamics` | NS 4p | 240 (120) | `combined_dynamic` ×2 vs `combined_carbon` ×2 | 24.8% [22.1, 27.5] | 25.2% [22.5, 27.9] | -0.4pp [-5.8, +5.0] | +0.08 | +2.5pp | +0.6pp | -1.0pp | [DYNAMICS.md](file:///home/meta_arcuz/code/catan/work/experiments/dynamic-combined4p-ns-2v2-dynamics/DYNAMICS.md) |
-| `dynamic-combined4p-search-ns-2v2-dynamics` | NS 4p | 120 (60) | `combined_dynamic_search` ×2 vs `combined_carbon` ×2 | 27.5% [22.9, 32.1] | 22.5% [17.9, 27.1] | +5.0pp [-4.2, +14.2] | +0.68 | +2.1pp | +3.9pp | -7.9pp | [DYNAMICS.md](file:///home/meta_arcuz/code/catan/work/experiments/dynamic-combined4p-search-ns-2v2-dynamics/DYNAMICS.md) |
-| `dynamic-combined4p-ttd-2v2-dynamics` | TTD 4p | 200 (100) | `combined_dynamic` ×2 vs `combined_carbon` ×2 | 23.8% [20.5, 26.8] | 26.2% [23.2, 29.5] | -2.5pp [-9.0, +3.5] | -0.09 | -2.0pp | -3.1pp | -1.0pp | [DYNAMICS.md](file:///home/meta_arcuz/code/catan/work/experiments/dynamic-combined4p-ttd-2v2-dynamics/DYNAMICS.md) |
-| `dynamic-combined4p-search-ttd-2v2-dynamics` | TTD 4p | 120 (60) | `combined_dynamic_search` ×2 vs `combined_carbon` ×2 | 28.3% [23.8, 32.9] | 21.7% [17.1, 26.2] | +6.7pp [-2.5, +15.8] | +1.06* | +6.2pp | +4.8pp | -12.1pp* | [DYNAMICS.md](file:///home/meta_arcuz/code/catan/work/experiments/dynamic-combined4p-search-ttd-2v2-dynamics/DYNAMICS.md) |
-| `dynamic-combined4p-oceania-2v2-dynamics` | Oceania 4p | 200 (100) | `combined_dynamic` ×2 vs `combined_carbon` ×2 | 26.5% [23.5, 29.5] | 23.5% [20.5, 26.5] | +3.0pp [-3.0, +9.0] | +0.18 | +0.5pp | +4.8pp | -1.2pp | [DYNAMICS.md](file:///home/meta_arcuz/code/catan/work/experiments/dynamic-combined4p-oceania-2v2-dynamics/DYNAMICS.md) |
-| `dynamic-combined6p-ns-3v3-dynamics` | NS 6p | 150 (75) | `combined_dynamic` ×3 vs `combined_carbon` ×3 | 19.6% [16.7, 22.4] | 13.8% [10.9, 16.7] | +5.8pp [+0.0, +11.6] | +1.10* | +4.0pp | +3.2pp | -12.9pp* | [DYNAMICS.md](file:///home/meta_arcuz/code/catan/work/experiments/dynamic-combined6p-ns-3v3-dynamics/DYNAMICS.md) |
-| `dynamic-combined6p-search-ns-3v3-dynamics` | NS 6p | 120 (60) | `combined_dynamic_search` ×3 vs `combined_carbon` ×3 | 19.2% [16.1, 22.2] | 14.2% [11.1, 17.2] | +5.0pp [-1.1, +11.1] | +1.35* | +3.9pp | +2.6pp | -12.2pp* | [DYNAMICS.md](file:///home/meta_arcuz/code/catan/work/experiments/dynamic-combined6p-search-ns-3v3-dynamics/DYNAMICS.md) |
+| `dynamic-combined3p-ns-dynamics` | NS 3p | 300 (100) | `combined_dynamic` ×1 vs `combined_carbon` ×2 | 34.3% [30.7, 38.3] | 32.8% [30.8, 34.7] | +1.5pp [-4.0, +7.5] | +0.04 | +0.8pp | -1.1pp | -1.7pp | `work/experiments/dynamic-combined3p-ns-dynamics/DYNAMICS.md` |
+| `dynamic-combined4p-ns-paired-dynamics` | NS 4p | 150 (75) | `combined_dynamic` ×2 vs `combined_all_fixes` ×2 | 33.0% [29.3, 36.3] | 17.0% [13.7, 20.7] | +16.0pp* [+8.7, +22.7] | +1.68* | +11.3pp* | +11.5pp* | -16.7pp* | `work/experiments/dynamic-combined4p-ns-paired-dynamics/DYNAMICS.md` |
+| `dynamic-combined4p-fog-paired-dynamics` | Fog 4p | 150 (75) | `combined_dynamic` ×2 vs `combined_all_fixes` ×2 | 31.3% [28.0, 35.0] | 18.7% [15.0, 22.0] | +12.7pp* [+6.0, +20.0] | +1.54* | +10.7pp* | +8.7pp* | -14.7pp* | `work/experiments/dynamic-combined4p-fog-paired-dynamics/DYNAMICS.md` |
+| `dynamic-combined4p-ns-2v2-dynamics` | NS 4p | 240 (120) | `combined_dynamic` ×2 vs `combined_carbon` ×2 | 24.8% [22.1, 27.5] | 25.2% [22.5, 27.9] | -0.4pp [-5.8, +5.0] | +0.08 | +2.5pp | +0.6pp | -1.0pp | `work/experiments/dynamic-combined4p-ns-2v2-dynamics/DYNAMICS.md` |
+| `dynamic-combined4p-search-ns-2v2-dynamics` | NS 4p | 120 (60) | `combined_dynamic_search` ×2 vs `combined_carbon` ×2 | 27.5% [22.9, 32.1] | 22.5% [17.9, 27.1] | +5.0pp [-4.2, +14.2] | +0.68 | +2.1pp | +3.9pp | -7.9pp | `work/experiments/dynamic-combined4p-search-ns-2v2-dynamics/DYNAMICS.md` |
+| `dynamic-combined4p-ttd-2v2-dynamics` | TTD 4p | 200 (100) | `combined_dynamic` ×2 vs `combined_carbon` ×2 | 23.8% [20.5, 26.8] | 26.2% [23.2, 29.5] | -2.5pp [-9.0, +3.5] | -0.09 | -2.0pp | -3.1pp | -1.0pp | `work/experiments/dynamic-combined4p-ttd-2v2-dynamics/DYNAMICS.md` |
+| `dynamic-combined4p-search-ttd-2v2-dynamics` | TTD 4p | 120 (60) | `combined_dynamic_search` ×2 vs `combined_carbon` ×2 | 28.3% [23.8, 32.9] | 21.7% [17.1, 26.2] | +6.7pp [-2.5, +15.8] | +1.06* | +6.2pp | +4.8pp | -12.1pp* | `work/experiments/dynamic-combined4p-search-ttd-2v2-dynamics/DYNAMICS.md` |
+| `dynamic-combined4p-oceania-2v2-dynamics` | Oceania 4p | 200 (100) | `combined_dynamic` ×2 vs `combined_carbon` ×2 | 26.5% [23.5, 29.5] | 23.5% [20.5, 26.5] | +3.0pp [-3.0, +9.0] | +0.18 | +0.5pp | +4.8pp | -1.2pp | `work/experiments/dynamic-combined4p-oceania-2v2-dynamics/DYNAMICS.md` |
+| `dynamic-combined6p-ns-3v3-dynamics` | NS 6p | 150 (75) | `combined_dynamic` ×3 vs `combined_carbon` ×3 | 19.6% [16.7, 22.4] | 13.8% [10.9, 16.7] | +5.8pp [+0.0, +11.6] | +1.10* | +4.0pp | +3.2pp | -12.9pp* | `work/experiments/dynamic-combined6p-ns-3v3-dynamics/DYNAMICS.md` |
+| `dynamic-combined6p-search-ns-3v3-dynamics` | NS 6p | 120 (60) | `combined_dynamic_search` ×3 vs `combined_carbon` ×3 | 19.2% [16.1, 22.2] | 14.2% [11.1, 17.2] | +5.0pp [-1.1, +11.1] | +1.35* | +3.9pp | +2.6pp | -12.2pp* | `work/experiments/dynamic-combined6p-search-ns-3v3-dynamics/DYNAMICS.md` |
 
 The two paired specs use `combined_all_fixes` as the reference, which is weaker than Carbon. Read them through the paired table below, not as gains over Carbon.
 
@@ -154,13 +154,13 @@ The two paired specs use `combined_all_fixes` as the reference, which is weaker 
 
 | Spec | Mode | Games (Boards) | Lineup | Cand WR [95% CI] | Ref WR [95% CI] | H2H Diff [95% CI] | Δ Mean VP | Δ Blowout (+4 VP) | Δ Comeback (≥2 VP) | Δ Disaster Loss | Report |
 |---|---|---:|---|---|---|---|---:|---:|---:|---:|---|
-| `dynamic-base5p-search-dynamics` | Base 5p | 200 (40) | `base_dynamic_search` ×2 vs `base_carbon` ×3 | 25.5% [21.2, 29.5] | 16.3% [13.7, 19.2] | +9.2pp* [+2.1, +15.8] | +0.43* | +2.6pp | +9.8pp* | -1.0pp | [DYNAMICS.md](file:///home/meta_arcuz/code/catan/work/experiments/dynamic-base5p-search-dynamics/DYNAMICS.md) |
-| `dynamic-base6p-search-3v3-dynamics` | Base 6p | 180 (90) | `base_dynamic_search` ×3 vs `base_carbon` ×3 | 20.4% [18.0, 22.8] | 13.0% [10.6, 15.4] | +7.4pp* [+2.6, +12.2] | +0.38* | +0.7pp | +6.6pp* | -0.6pp | [DYNAMICS.md](file:///home/meta_arcuz/code/catan/work/experiments/dynamic-base6p-search-3v3-dynamics/DYNAMICS.md) |
-| `dynamic-seafarers4p-ttd-2v2-dynamics` | TTD 4p | 200 (100) | `seafarers_dynamic` ×2 vs `seafarers_carbon` ×2 | 29.2% [27.0, 31.5] | 20.8% [18.5, 23.0] | +8.5pp* [+4.0, +13.0] | +0.65* | +3.2pp | +7.8pp* | -8.0pp* | [DYNAMICS.md](file:///home/meta_arcuz/code/catan/work/experiments/dynamic-seafarers4p-ttd-2v2-dynamics/DYNAMICS.md) |
-| `dynamic-seafarers4p-fog-2v2-dynamics` | Fog 4p | 200 (100) | `seafarers_dynamic` ×2 vs `seafarers_carbon` ×2 | 29.2% [27.3, 31.2] | 20.8% [18.8, 22.8] | +8.5pp* [+4.5, +12.5] | +0.40* | +2.0pp | +7.3pp* | -2.8pp | [DYNAMICS.md](file:///home/meta_arcuz/code/catan/work/experiments/dynamic-seafarers4p-fog-2v2-dynamics/DYNAMICS.md) |
-| `dynamic-seafarers4p-oceania-2v2-dynamics` | Oceania 4p | 200 (100) | `seafarers_dynamic` ×2 vs `seafarers_carbon` ×2 | 26.2% [24.2, 28.2] | 23.8% [21.8, 25.8] | +2.5pp [-1.5, +6.5] | +0.12 | -0.8pp | +2.2pp | +2.0pp | [DYNAMICS.md](file:///home/meta_arcuz/code/catan/work/experiments/dynamic-seafarers4p-oceania-2v2-dynamics/DYNAMICS.md) |
-| `dynamic-seafarers6p-sixislands-3v3-dynamics` | Four Islands 6p | 180 (90) | `seafarers_dynamic` ×3 vs `seafarers_carbon` ×3 | 17.2% [15.2, 19.3] | 16.1% [14.1, 18.1] | +1.1pp [-3.0, +5.2] | +0.30* | -1.1pp | +2.6pp | -5.9pp* | [DYNAMICS.md](file:///home/meta_arcuz/code/catan/work/experiments/dynamic-seafarers6p-sixislands-3v3-dynamics/DYNAMICS.md) |
-| `dynamic-seafarers6p-puct-ns-3v3-dynamics` | NS 6p | 120 (60) | `seafarers_dynamic_puct` ×3 vs `seafarers_carbon` ×3 | 16.9% [14.2, 19.7] | 16.4% [13.6, 19.2] | +0.6pp [-5.0, +6.1] | +0.23 | +0.6pp | -1.1pp | -4.4pp | [DYNAMICS.md](file:///home/meta_arcuz/code/catan/work/experiments/dynamic-seafarers6p-puct-ns-3v3-dynamics/DYNAMICS.md) |
+| `dynamic-base5p-search-dynamics` | Base 5p | 200 (40) | `base_dynamic_search` ×2 vs `base_carbon` ×3 | 25.5% [21.2, 29.5] | 16.3% [13.7, 19.2] | +9.2pp* [+2.1, +15.8] | +0.43* | +2.6pp | +9.8pp* | -1.0pp | `work/experiments/dynamic-base5p-search-dynamics/DYNAMICS.md` |
+| `dynamic-base6p-search-3v3-dynamics` | Base 6p | 180 (90) | `base_dynamic_search` ×3 vs `base_carbon` ×3 | 20.4% [18.0, 22.8] | 13.0% [10.6, 15.4] | +7.4pp* [+2.6, +12.2] | +0.38* | +0.7pp | +6.6pp* | -0.6pp | `work/experiments/dynamic-base6p-search-3v3-dynamics/DYNAMICS.md` |
+| `dynamic-seafarers4p-ttd-2v2-dynamics` | TTD 4p | 200 (100) | `seafarers_dynamic` ×2 vs `seafarers_carbon` ×2 | 29.2% [27.0, 31.5] | 20.8% [18.5, 23.0] | +8.5pp* [+4.0, +13.0] | +0.65* | +3.2pp | +7.8pp* | -8.0pp* | `work/experiments/dynamic-seafarers4p-ttd-2v2-dynamics/DYNAMICS.md` |
+| `dynamic-seafarers4p-fog-2v2-dynamics` | Fog 4p | 200 (100) | `seafarers_dynamic` ×2 vs `seafarers_carbon` ×2 | 29.2% [27.3, 31.2] | 20.8% [18.8, 22.8] | +8.5pp* [+4.5, +12.5] | +0.40* | +2.0pp | +7.3pp* | -2.8pp | `work/experiments/dynamic-seafarers4p-fog-2v2-dynamics/DYNAMICS.md` |
+| `dynamic-seafarers4p-oceania-2v2-dynamics` | Oceania 4p | 200 (100) | `seafarers_dynamic` ×2 vs `seafarers_carbon` ×2 | 26.2% [24.2, 28.2] | 23.8% [21.8, 25.8] | +2.5pp [-1.5, +6.5] | +0.12 | -0.8pp | +2.2pp | +2.0pp | `work/experiments/dynamic-seafarers4p-oceania-2v2-dynamics/DYNAMICS.md` |
+| `dynamic-seafarers6p-sixislands-3v3-dynamics` | Four Islands 6p | 180 (90) | `seafarers_dynamic` ×3 vs `seafarers_carbon` ×3 | 17.2% [15.2, 19.3] | 16.1% [14.1, 18.1] | +1.1pp [-3.0, +5.2] | +0.30* | -1.1pp | +2.6pp | -5.9pp* | `work/experiments/dynamic-seafarers6p-sixislands-3v3-dynamics/DYNAMICS.md` |
+| `dynamic-seafarers6p-puct-ns-3v3-dynamics` | NS 6p | 120 (60) | `seafarers_dynamic_puct` ×3 vs `seafarers_carbon` ×3 | 16.9% [14.2, 19.7] | 16.4% [13.6, 19.2] | +0.6pp [-5.0, +6.1] | +0.23 | +0.6pp | -1.1pp | -4.4pp | `work/experiments/dynamic-seafarers6p-puct-ns-3v3-dynamics/DYNAMICS.md` |
 
 `dynamic-seafarers6p-sixislands-3v3` runs the **Four Islands** scenario at 6p, despite its name.
 
@@ -170,9 +170,9 @@ Each row pairs the candidate run (A) with the Carbon v2 run (B) on the same boar
 
 | Pair (A vs B) | Seat-Games | A Won / B Lost | A Lost / B Won | Both Won / Both Lost | Win Diff [95% CI] | Margin When Both Won | Δ VP | Δ Disaster | Δ Discards | Comeback ≥2 VP (A / B) | `early_city_wipe` share of losses (A / B) | Report |
 |---|---:|---:|---:|---|---|---|---|---|---|---:|---:|---|
-| `ck_dynamic` vs `ck_carbon` (C&K 4p, ref `ck_room_builder_full`) | 600 | **60** | 40 | 127 / 373 | **`+3.3pp*` [+0.7, +5.8]** | 4.03 vs 4.24 (`-0.21` [-0.54, +0.12]) | `+0.20` [-0.01, +0.41] | `-1.2pp` [-4.5, +2.2] | `-0.29` [-0.70, +0.11] | 22.3% / 17.9% (`+4.4pp`) | 39.7% / 43.4% | [DYNAMICS.md](file:///home/meta_arcuz/code/catan/work/experiments/dynamic-ck4p-paired-dynamics/paired_vs_carbon/DYNAMICS.md) |
-| `combined_dynamic` vs `combined_carbon` (NS 4p, ref `combined_all_fixes`) | 300 | 38 | **42** | 61 / 159 | `-1.3pp` [-5.7, +3.0] | 5.57 vs 5.70 (`-0.13` [-0.94, +0.68]) | `+0.18` [-0.23, +0.58] | `+1.7pp` [-4.7, +8.3] | `-0.33` [-1.17, +0.50] | 23.4% / 25.9% (`-2.5pp`) | 35.8% / 46.2% | [DYNAMICS.md](file:///home/meta_arcuz/code/catan/work/experiments/dynamic-combined4p-ns-paired-dynamics/paired_vs_carbon/DYNAMICS.md) |
-| `combined_dynamic` vs `combined_carbon` (Fog 4p, ref `combined_all_fixes`) | 300 | **38** | 36 | 56 / 170 | `+0.7pp` [-3.7, +5.0] | 4.98 vs 5.57 (`-0.59` [-1.20, +0.00]) | `+0.18` [-0.12, +0.51] | `-3.0pp` [-7.7, +1.7] | **`-0.89*`** [-1.50, -0.29] | 21.4% / 19.8% (`+1.6pp`) | 51.0% / 55.8% | [DYNAMICS.md](file:///home/meta_arcuz/code/catan/work/experiments/dynamic-combined4p-fog-paired-dynamics/paired_vs_carbon/DYNAMICS.md) |
+| `ck_dynamic` vs `ck_carbon` (C&K 4p, ref `ck_room_builder_full`) | 600 | **60** | 40 | 127 / 373 | **`+3.3pp*` [+0.7, +5.8]** | 4.03 vs 4.24 (`-0.21` [-0.54, +0.12]) | `+0.20` [-0.01, +0.41] | `-1.2pp` [-4.5, +2.2] | `-0.29` [-0.70, +0.11] | 22.3% / 17.9% (`+4.4pp`) | 39.7% / 43.4% | `work/experiments/dynamic-ck4p-paired-dynamics/paired_vs_carbon/DYNAMICS.md` |
+| `combined_dynamic` vs `combined_carbon` (NS 4p, ref `combined_all_fixes`) | 300 | 38 | **42** | 61 / 159 | `-1.3pp` [-5.7, +3.0] | 5.57 vs 5.70 (`-0.13` [-0.94, +0.68]) | `+0.18` [-0.23, +0.58] | `+1.7pp` [-4.7, +8.3] | `-0.33` [-1.17, +0.50] | 23.4% / 25.9% (`-2.5pp`) | 35.8% / 46.2% | `work/experiments/dynamic-combined4p-ns-paired-dynamics/paired_vs_carbon/DYNAMICS.md` |
+| `combined_dynamic` vs `combined_carbon` (Fog 4p, ref `combined_all_fixes`) | 300 | **38** | 36 | 56 / 170 | `+0.7pp` [-3.7, +5.0] | 4.98 vs 5.57 (`-0.59` [-1.20, +0.00]) | `+0.18` [-0.12, +0.51] | `-3.0pp` [-7.7, +1.7] | **`-0.89*`** [-1.50, -0.29] | 21.4% / 19.8% (`+1.6pp`) | 51.0% / 55.8% | `work/experiments/dynamic-combined4p-fog-paired-dynamics/paired_vs_carbon/DYNAMICS.md` |
 
 How to read the large paired numbers:
 - `ck_dynamic`'s `+12.3pp*` over `ck_room_builder_full` breaks down as Carbon v2's own edge over that reference (`+5.7pp*` in the B run) plus a `+3.3pp*` same-board gain from the dynamic gates.
@@ -207,7 +207,7 @@ How to read the large paired numbers:
 - **At 5–6p, yes, and strongly.**
   - `early_city_wipe` per seat-game fell `34.8% → 24.8%` (C&K 5p), `33.3% → 25.4%` (C&K 6p) and `34.0% → 19.1%` (Combined NS 6p).
   - Disaster-loss rate fell `-9.3pp*`, `-7.4pp*` and `-12.9pp*` respectively.
-- **Why the effect depends on player count.** `SmartSetup` skips its own setup logic at ≥5 seats ([`smart_setup.py:176`](file:///home/meta_arcuz/code/catan/src/catan_engine/smart_setup.py)) and hands setup to the body. At 5–6p, `DynamicCKBuilder` then applies its Ore/Grain/Wool setup floor ([`dynamic_ck.py:13`](file:///home/meta_arcuz/code/catan/src/catan_engine/dynamic_ck.py), `shield_floor` at line 115). The `ck_carbon` and `combined_carbon` bodies fall back to the default `ExpansionBuilder` setup.
+- **Why the effect depends on player count.** `SmartSetup` skips its own setup logic at ≥5 seats ([`smart_setup.py:176`](../../src/catan_engine/smart_setup.py)) and hands setup to the body. At 5–6p, `DynamicCKBuilder` then applies its Ore/Grain/Wool setup floor ([`dynamic_ck.py:13`](../../src/catan_engine/dynamic_ck.py), `shield_floor` at line 115). The `ck_carbon` and `combined_carbon` bodies fall back to the default `ExpansionBuilder` setup.
   - At 3–4p, both arms keep `SmartSetup`'s learned scoring, and the floor is only a smooth term inside it.
   - The Tier-1 win gains follow the same pattern: `+5.2pp*` to `+5.8pp` at 5–6p versus `-3.3pp` / `+1.0pp` at 3p / 4p.
   - **Inference, not yet tested:** the setup floor, not the in-game knight shield, is what removes early city-wipes. The 5–6p Tier-1 gain is therefore part setup and part play.
@@ -237,7 +237,7 @@ How to read the large paired numbers:
 
 ### 3c. Cross-map generalization (zero-shot transfer)
 
-`seafarers_dynamic` (θ from [`dynamic-seafarers-v1.json`](file:///home/meta_arcuz/code/catan/src/catan_engine/models/dynamic-seafarers-v1.json)) was tuned and validated only on `ns_4p`, `ns_3p` and `fi_4p` panels:
+`seafarers_dynamic` (θ from [`dynamic-seafarers-v1.json`](../../src/catan_engine/models/dynamic-seafarers-v1.json)) was tuned and validated only on `ns_4p`, `ns_3p` and `fi_4p` panels:
 
 | Map (players) | Seen in tuning? | H2H Win Diff [95% CI] | Δ Comeback ≥2 VP | Δ Lead R12 → Win | Δ `longest_road_vp` | Largest Army VP in wins (dyn / carbon) | `army_dev_control` wins (dyn / carbon) |
 |---|---|---|---:|---:|---:|---:|---:|
@@ -254,7 +254,7 @@ How to read the large paired numbers:
 
 ### 3d. Scaling curve (3p → 4p → 5p → 6p) and caveats
 
-Head-to-head win diff against the Carbon v2 reference of the same mode. The 3p/4p values in brackets are from the [2026-12-04 report](file:///home/meta_arcuz/code/catan/docs/benchmarks/dynamic-objectives-depth-2026-12-04.md). Lineups: 3p 1v2, 4p 2v2, 5p 2v3, 6p 3v3.
+Head-to-head win diff against the Carbon v2 reference of the same mode. The 3p/4p values in brackets are from the [2026-12-04 report](dynamic-objectives-depth-2026-12-04.md). Lineups: 3p 1v2, 4p 2v2, 5p 2v3, 6p 3v3.
 
 | Players | C&K Tier-1 `ck_dynamic` | C&K Search `ck_dynamic_search` | Combined NS Tier-1 | Combined NS Search | Base Search `base_dynamic_search` | Seafarers Tier-1 / Search |
 |---|---|---|---|---|---|---|
@@ -265,10 +265,10 @@ Head-to-head win diff against the Carbon v2 reference of the same mode. The 3p/4
 
 **Search keeps a `+7–14pp` edge from 3p through 6p.** Tier-1 C&K and Combined go from null at 3–4p to `+5–6pp` at 5–6p, which is the setup-delegation boundary.
 
-Shared-engine caveats at 5–6p (from the [5–6p / multi-map audit](file:///home/meta_arcuz/.gemini/antigravity-cli/brain/ebb9d781-b51c-4d06-80e6-a996715d9151/scratch/audit_56p_multimap.md)):
+Shared-engine caveats at 5–6p (from the 5–6p / multi-map audit):
 
 1. **Base `Position` is wrong for 5–6p** (bugs 1–3).
-   - The dev deck is hard-coded at 25 cards with a 14-knight mix ([`builder_features.py:121`](file:///home/meta_arcuz/code/catan/src/catan_engine/builder_features.py), `builder.py:46`). 5–6p uses 34 cards with 20 knights. In 20 of 265 sampled decisions, `buy_development` was legal but pruned.
+   - The dev deck is hard-coded at 25 cards with a 14-knight mix ([`builder_features.py:121`](../../src/catan_engine/builder_features.py), `builder.py:46`). 5–6p uses 34 cards with 20 knights. In 20 of 265 sampled decisions, `buy_development` was legal but pruned.
    - The resource supply is hard-coded at 19 per resource (`builder_features.py:413`, `dynamic_base.py:573`). 5–6p uses 24.
    - Both `base_carbon` and `base_dynamic_search` share this, so the `+9.2pp*` / `+7.4pp*` are fair relative comparisons. Absolute 5–6p Base strength is understated.
 2. **`SmartSetup` delegates setup at ≥5 seats** (bug 9). This makes the C&K, Combined and Seafarers 5–6p comparisons a mix of setup and play (Section 3a). Base policies are not wrapped in `SmartSetup`.
@@ -287,29 +287,29 @@ Shared-engine caveats at 5–6p (from the [5–6p / multi-map audit](file:///hom
 1. **Holdout confirmation before any promotion.** Run `ck_dynamic_search` (C&K 3p/4p) and `seafarers_dynamic` (TTD/Fog 4p) on reserved holdout seeds through the `overfit` generalization audit. These are the only arms whose dev results are significant against the current room-default family. Promotion stays the user's decision.
 2. **Decouple setup from play at 5–6p.** Add a matched-setup control: `ck_carbon` with the Ore/Grain/Wool floor body setup, or `ck_dynamic` with the default body setup. That tells us whether the 5–6p Tier-1 gain and the `early_city_wipe` drop come from setup. If they do, the floor is a cheap fix worth porting to `SmartSetup` at ≥5 seats.
 3. **Fix the Base 5–6p `Position`** before more Base 5–6p tuning:
-   - In [`builder_features.py`](file:///home/meta_arcuz/code/catan/src/catan_engine/builder_features.py), use `view["supply"]["development"]` and `view["supply"]["resources"]` instead of the hard-coded 25 and 19.
+   - In [`builder_features.py`](../../src/catan_engine/builder_features.py), use `view["supply"]["development"]` and `view["supply"]["resources"]` instead of the hard-coded 25 and 19.
    - Select the deck by player count in `builder.py:46`.
    - Fix the Monopoly prune in `dynamic_base.py:573`.
    - Switch the comeback gates to roll count.
    - Then rerun `dynamic-base5p-search` / `dynamic-base6p-search-3v3` on fresh seeds.
 4. **Fix the discard leak in search.** All five C&K and Combined search cells with significant discard changes were up `+1.8` to `+4.3` cards. Add a hand-size or 7-roll penalty to the PUCT leaf, or a `search_margin`-style guard on hoarding lines, and re-SHA on C&K 4p and Combined TTD.
 5. **Resolve Combined search** with ≥150 boards on NS 4p and TTD 4p (currently `+5.0pp` and `+6.7pp`, not significant).
-6. **Wiring and arena.** Expose `ck_dynamic_search`, `combined_dynamic_search`, `base_dynamic_search` and `seafarers_dynamic` as opt-in options in [`playable_carbon`](file:///home/meta_arcuz/code/catan/src/catan_engine/carbon_policies.py) (line 225), not as defaults. Then run a `domestic_trade=True` human-archetype arena, because all 25 specs here banned domestic trade.
+6. **Wiring and arena.** Expose `ck_dynamic_search`, `combined_dynamic_search`, `base_dynamic_search` and `seafarers_dynamic` as opt-in options in [`playable_carbon`](../../src/catan_engine/carbon_policies.py) (line 225), not as defaults. Then run a `domestic_trade=True` human-archetype arena, because all 25 specs here banned domestic trade.
 
 ### Reproducibility index
 
 - **Core modules:**
-  - [dynamic_ck.py](file:///home/meta_arcuz/code/catan/src/catan_engine/dynamic_ck.py) (`DynamicCKBuilder`, `DynamicCKSmartSetup`, `DynamicCKSearchV3`, `DEFAULT_PRIOR_CK`)
-  - [dynamic_objectives.py](file:///home/meta_arcuz/code/catan/src/catan_engine/dynamic_objectives.py) (all factories)
-  - [dynamic_base.py](file:///home/meta_arcuz/code/catan/src/catan_engine/dynamic_base.py), [dynamic_seafarers.py](file:///home/meta_arcuz/code/catan/src/catan_engine/dynamic_seafarers.py)
-  - [carbon_policies.py](file:///home/meta_arcuz/code/catan/src/catan_engine/carbon_policies.py), [smart_setup.py](file:///home/meta_arcuz/code/catan/src/catan_engine/smart_setup.py), [expansion_mcts_v3.py](file:///home/meta_arcuz/code/catan/src/catan_engine/expansion_mcts_v3.py)
-  - [ck_value.py](file:///home/meta_arcuz/code/catan/src/catan_engine/ck_value.py), [dynamics.py](file:///home/meta_arcuz/code/catan/src/catan_engine/dynamics.py), [experiments.py](file:///home/meta_arcuz/code/catan/src/catan_engine/experiments.py)
+  - [dynamic_ck.py](../../src/catan_engine/dynamic_ck.py) (`DynamicCKBuilder`, `DynamicCKSmartSetup`, `DynamicCKSearchV3`, `DEFAULT_PRIOR_CK`)
+  - [dynamic_objectives.py](../../src/catan_engine/dynamic_objectives.py) (all factories)
+  - [dynamic_base.py](../../src/catan_engine/dynamic_base.py), [dynamic_seafarers.py](../../src/catan_engine/dynamic_seafarers.py)
+  - [carbon_policies.py](../../src/catan_engine/carbon_policies.py), [smart_setup.py](../../src/catan_engine/smart_setup.py), [expansion_mcts_v3.py](../../src/catan_engine/expansion_mcts_v3.py)
+  - [ck_value.py](../../src/catan_engine/ck_value.py), [dynamics.py](../../src/catan_engine/dynamics.py), [experiments.py](../../src/catan_engine/experiments.py)
 - **Frozen checkpoints:**
-  - [dynamic-ck-v1.json](file:///home/meta_arcuz/code/catan/src/catan_engine/models/dynamic-ck-v1.json), [dynamic-ck-search-v1.json](file:///home/meta_arcuz/code/catan/src/catan_engine/models/dynamic-ck-search-v1.json)
-  - [dynamic-combined-v1.json](file:///home/meta_arcuz/code/catan/src/catan_engine/models/dynamic-combined-v1.json), [dynamic-combined-search-v1.json](file:///home/meta_arcuz/code/catan/src/catan_engine/models/dynamic-combined-search-v1.json)
-  - [dynamic-seafarers-v1.json](file:///home/meta_arcuz/code/catan/src/catan_engine/models/dynamic-seafarers-v1.json), [dynamic-seafarers-search-v1.json](file:///home/meta_arcuz/code/catan/src/catan_engine/models/dynamic-seafarers-search-v1.json)
-  - [dynamic-base-v1.json](file:///home/meta_arcuz/code/catan/src/catan_engine/models/dynamic-base-v1.json), [dynamic-base-search-v1.json](file:///home/meta_arcuz/code/catan/src/catan_engine/models/dynamic-base-search-v1.json)
-- **Tuning scripts:** [tune_dynamic_ck.py](file:///home/meta_arcuz/code/catan/scripts/tune_dynamic_ck.py), [tune_dynamic_objectives.py](file:///home/meta_arcuz/code/catan/scripts/tune_dynamic_objectives.py)
-- **Tests:** [test_dynamic_ck.py](file:///home/meta_arcuz/code/catan/tests/test_dynamic_ck.py), [test_dynamic_objectives.py](file:///home/meta_arcuz/code/catan/tests/test_dynamic_objectives.py), [test_dynamics.py](file:///home/meta_arcuz/code/catan/tests/test_dynamics.py)
+  - [dynamic-ck-v1.json](../../src/catan_engine/models/dynamic-ck-v1.json), [dynamic-ck-search-v1.json](../../src/catan_engine/models/dynamic-ck-search-v1.json)
+  - [dynamic-combined-v1.json](../../src/catan_engine/models/dynamic-combined-v1.json), [dynamic-combined-search-v1.json](../../src/catan_engine/models/dynamic-combined-search-v1.json)
+  - [dynamic-seafarers-v1.json](../../src/catan_engine/models/dynamic-seafarers-v1.json), [dynamic-seafarers-search-v1.json](../../src/catan_engine/models/dynamic-seafarers-search-v1.json)
+  - [dynamic-base-v1.json](../../src/catan_engine/models/dynamic-base-v1.json), [dynamic-base-search-v1.json](../../src/catan_engine/models/dynamic-base-search-v1.json)
+- **Tuning scripts:** [tune_dynamic_ck.py](../../scripts/tune_dynamic_ck.py), [tune_dynamic_objectives.py](../../scripts/tune_dynamic_objectives.py)
+- **Tests:** [test_dynamic_ck.py](../../tests/test_dynamic_ck.py), [test_dynamic_objectives.py](../../tests/test_dynamic_objectives.py), [test_dynamics.py](../../tests/test_dynamics.py)
 - **Specs:** `experiments/specs/dynamic-*-dynamics.json` (25 specs, board seeds `2026120401–2026120522`). Carbon v2 paired baselines: `experiments/specs/carbon-ck4p-2v2-dynamics.json`, `carbon-combined4p-ns-2v2-dynamics.json`, `carbon-combined4p-fog-2v2-dynamics.json`.
 - **Reproduce one cell:** `PYTHONPATH=src python3 -m catan_engine.experiments run experiments/specs/<name>.json`. Board-overlap check: `PYTHONPATH=src python3 -m catan_engine.experiments ledger --check experiments/specs/<name>.json`.
