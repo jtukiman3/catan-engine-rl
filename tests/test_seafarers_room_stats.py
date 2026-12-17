@@ -242,6 +242,38 @@ def test_recovered_room_without_log_and_tampering_are_unavailable_not_wrong():
     assert room.box_score(host)["status"] == "ok"
 
 
+def test_saved_room_recovery_preserves_box_score(tmp_path):
+    app = RoomApplication(save_dir=tmp_path)
+    room, host = app.create({"scenario_id": "base", "player_count": 3, "seed": 7, "target_score": 5})
+    code = room.code
+    tokens = {0: host}
+    for who in ("Bo", "Cy"):
+        token, seat = room.join(who)
+        tokens[seat] = token
+    for token in tokens.values():
+        room.configure(token, {"revision": room.revision, "ready": True})
+    room.start(host, room.revision)
+    # Play part of the game before a simulated server restart.
+    driver = Driver(room, tokens)
+    for _ in range(25):
+        if room.game.winner is not None:
+            break
+        driver.step()
+    app.save_store.close()
+
+    # Restart server, recover the room from disk, finish the game, and verify the box score.
+    app2 = RoomApplication(save_dir=tmp_path)
+    try:
+        recovered = app2.get(code)
+        assert recovered.recovered
+        Driver(recovered, tokens).finish()
+        payload = recovered.box_score(host)
+        assert payload["status"] == "ok"
+        assert payload["box_score"]["game"]["winner"] == recovered.game.winner
+    finally:
+        app2.save_store.close()
+
+
 def test_a_failed_record_withholds_the_box_score_and_never_breaks_play():
     _, room, host, tokens = started_room(seed=3)
     room.start(host, room.revision)

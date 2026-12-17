@@ -64,6 +64,23 @@ class RoomStats:
         self.started, self.unavailable, self.detail, self._cache = True, None, None, None
         self._pending_words, self._computed = None, None
 
+    def export_state(self) -> dict[str, Any]:
+        """JSON-safe snapshot of the decision log for room save checkpoints."""
+        return {
+            "started": self.started,
+            "unavailable": self.unavailable,
+            "policies": {str(k): list(v) for k, v in self.policies.items()},
+            "decisions": deepcopy(self.decisions),
+        }
+
+    def restore_state(self, state: dict[str, Any]) -> None:
+        """Restore a saved decision log after server recovery."""
+        self.started = bool(state.get("started", False))
+        self.unavailable = state.get("unavailable")
+        self.policies = {int(k): list(v) for k, v in (state.get("policies") or {}).items()}
+        self.decisions = deepcopy(state.get("decisions") or [])
+        self.detail, self._cache, self._computed, self._pending_words = None, None, None, None
+
     def invalidate(self, reason: str) -> None:
         """State changed outside logged decisions; the first reason sticks."""
         if self.unavailable is None:

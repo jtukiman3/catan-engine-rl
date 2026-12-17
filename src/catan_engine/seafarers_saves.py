@@ -199,6 +199,7 @@ def room_checkpoint(room):
     return {'room': {key: getattr(room, key) for key in ROOM_FIELDS},
             'game': pack_game(room.game), 'draft': pack_game(room.test_draft),
             'test_checkpoint': pack_game(room.test_checkpoint),
+            'stats': room.stats.export_state(),
             'builder_policies': {str(p): policy_state(policy) for p, policy in room._builder_policies.items()},
             'mcts_policies': {str(p): policy_state(policy) for p, policy in room._mcts_policies.items()}}
 
@@ -215,6 +216,8 @@ def restore_room(data, app):
         setattr(room, key, meta[key])
     room.game, room.test_draft, room.test_checkpoint = (
         unpack_game(data[key]) for key in ('game', 'draft', 'test_checkpoint'))
+    if 'stats' in data:
+        room.stats.restore_state(data['stats'])
     for seat, state in data['builder_policies'].items():
         seat = int(seat)
         kind = (room.seats[seat] or {}).get('bot_policy', 'builder')
